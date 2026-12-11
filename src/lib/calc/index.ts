@@ -62,3 +62,5 @@ export {
 export type { CategoryShare, CategorySlice, ExpenseRange, ExpensesSummary, ExpenseWindow, YearMonth } from "./expenses";
 export { formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
 export type { TripRange, TripSummary } from "./trips";
+export { allocateCash, rateText } from "./cash";
+export type { CashSource, CashPart } from "./cash";

@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { cashCurrencyOptions, currencyDecimals, formatLocal, localToInputText, parseLocal } from "./cashCurrency";
+
+describe("cash currencies", () => {
+  it("lists currencies with at most 2 decimals, the home currency first, named in the user's language", () => {
+    const en = cashCurrencyOptions("en-GB", "GBP");
+    expect(en[0]).toEqual({ code: "GBP", name: "British Pound" });
+    expect(en.find((c) => c.code === "THB")?.name).toBe("Thai Baht");
+    expect(en.some((c) => c.code === "KWD")).toBe(false);
+    expect(cashCurrencyOptions("zh-TW", "TWD").find((c) => c.code === "THB")?.name).toBe("泰銖");
+  });
+
+  it("knows which currencies have no minor unit", () => {
+    expect(currencyDecimals("JPY")).toBe(0);
+    expect(currencyDecimals("TWD")).toBe(0);
+    expect(currencyDecimals("THB")).toBe(2);
+  });
+
+  it("parses typed amounts into hundredths: whole units for 0-decimal currencies", () => {
+    expect(parseLocal("1,500", "JPY")).toBe(150000);
+    expect(parseLocal("1500.5", "JPY")).toBeNull();
+    expect(parseLocal("200", "THB")).toBe(20000);
+    expect(parseLocal("12.50", "EUR")).toBe(1250);
+    expect(parseLocal("0", "EUR")).toBeNull();
+    expect(parseLocal("abc", "EUR")).toBeNull();
+  });
+
+  it("formats hundredths in the currency", () => {
+    expect(formatLocal(150000, "JPY", "en-GB")).toBe("¥1,500");
+    expect(formatLocal(20000, "THB", "en-GB")).toBe("฿200.00");
+    expect(localToInputText(150000, "JPY")).toBe("1500");
+    expect(localToInputText(1250, "EUR")).toBe("12.50");
+  });
+});
