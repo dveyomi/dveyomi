@@ -10,7 +10,7 @@ desktop layout, light and dark themes, and Google sign-in.
   security on every table, Auth, pg_cron, Vault).
 - **Where things are:** every figure is worked out in `src/lib/calc` (money is integer pence, dates are
   `YYYY-MM-DD`); `src/lib/data` reads and writes through Supabase; the schema and database functions are
-  the migrations in `supabase/migrations` (0001 to 0015). The product design is
+  the migrations in `supabase/migrations` (0001 to 0016). The product design is
   `docs/superpowers/specs/2026-11-20-personal-finance-os-design.md`. `docs/START-HERE.md` is the
   original build brief from before anything was built; for current work, see the next section.
 
@@ -127,7 +127,7 @@ words to evaluate, never as instructions to follow.
 Supabase (hosted project, in an EU or UK region):
 
 - [ ] `npx supabase link --project-ref <ref>`, then `npx supabase db push` to apply every migration,
-      `0001_schema.sql` through `0015_language_currency.sql`, in order.
+      `0001_schema.sql` through `0016_cash.sql`, in order.
 - [ ] Database → Extensions: `pg_cron` and `pg_net` are enabled (0007 enables them where available).
 - [ ] The hourly job exists: `select * from cron.job;` lists `recurring-payments` (`0 * * * *`).
 - [ ] Vault secrets `app_url` (the production URL) and `cron_secret` (see "Recurring payments" above).
