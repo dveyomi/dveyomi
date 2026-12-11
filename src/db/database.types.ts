@@ -153,6 +153,83 @@ export type Database = {
           },
         ];
       };
+      cash_spends: {
+        Row: {
+          home_amount: number;
+          local_amount: number;
+          transaction_id: string;
+          user_id: string;
+          withdrawal_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          home_amount: number;
+          local_amount: number;
+          transaction_id: string;
+          user_id?: string;
+          withdrawal_id: string;
+        };
+        Update: {
+          home_amount?: number;
+          local_amount?: number;
+          transaction_id?: string;
+          user_id?: string;
+          withdrawal_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_spends_transaction_id_user_id_fkey";
+            columns: ["transaction_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "cash_spends_withdrawal_id_user_id_fkey";
+            columns: ["withdrawal_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "cash_withdrawals";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      cash_withdrawals: {
+        Row: {
+          created_at: string;
+          currency: string;
+          date: string;
+          home_amount: number;
+          id: string;
+          local_amount: number;
+          note: string | null;
+          user_id: string;
+          written_off: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          currency: string;
+          date: string;
+          home_amount: number;
+          id?: string;
+          local_amount: number;
+          note?: string | null;
+          user_id?: string;
+          written_off?: number;
+        };
+        Update: {
+          created_at?: string;
+          currency?: string;
+          date?: string;
+          home_amount?: number;
+          id?: string;
+          local_amount?: number;
+          note?: string | null;
+          user_id?: string;
+          written_off?: number;
+        };
+        Relationships: [];
+      };
       categories: {
         Row: {
           colour: string | null;
@@ -535,6 +612,8 @@ export type Database = {
         Row: {
           account_label: string | null;
           amount_pence: number;
+          cash_amount: number | null;
+          cash_currency: string | null;
           category_id: string;
           date: string;
           external_id: string | null;
@@ -543,6 +622,7 @@ export type Database = {
           import_batch_id: string | null;
           name: string;
           notes: string | null;
+          paid_with: string;
           recurring_rule_id: string | null;
           source: string;
           trip_id: string | null;
@@ -554,6 +634,8 @@ export type Database = {
         Insert: {
           account_label?: string | null;
           amount_pence: number;
+          cash_amount?: number | null;
+          cash_currency?: string | null;
           category_id: string;
           date: string;
           external_id?: string | null;
@@ -562,6 +644,7 @@ export type Database = {
           import_batch_id?: string | null;
           name: string;
           notes?: string | null;
+          paid_with?: string;
           recurring_rule_id?: string | null;
           source?: string;
           trip_id?: string | null;
@@ -572,6 +655,8 @@ export type Database = {
         Update: {
           account_label?: string | null;
           amount_pence?: number;
+          cash_amount?: number | null;
+          cash_currency?: string | null;
           category_id?: string;
           date?: string;
           external_id?: string | null;
@@ -580,6 +665,7 @@ export type Database = {
           import_batch_id?: string | null;
           name?: string;
           notes?: string | null;
+          paid_with?: string;
           recurring_rule_id?: string | null;
           source?: string;
           trip_id?: string | null;
@@ -662,6 +748,17 @@ export type Database = {
         Args: { p_amount_pence: number; p_checked_id?: string; p_from: string; p_rule_id: string; p_updates: Json };
         Returns: undefined;
       };
+      close_cash: {
+        Args: {
+          p_category_id: string | null;
+          p_currency: string;
+          p_home_received: number | null;
+          p_how: string;
+          p_name: string;
+          p_today: string;
+        };
+        Returns: undefined;
+      };
       complete_onboarding: {
         Args: {
           p_categories: Json;
@@ -687,6 +784,7 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_cash_withdrawal: { Args: { p_id: string }; Returns: undefined };
       delete_category: { Args: { p_category_id: string; p_period_id: string }; Returns: undefined };
       import_expenses: { Args: { p_filename: string; p_rows: Json; p_today: string }; Returns: Json };
       move_between_funds: {
@@ -742,6 +840,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_cash_withdrawal: {
+        Args: { p_currency: string; p_date: string; p_home: number; p_id: string | null; p_local: number; p_note: string | null };
+        Returns: string;
+      };
       save_expense: {
         Args: {
           p_account_label?: string;
@@ -758,6 +860,9 @@ export type Database = {
           p_price_updates?: Json;
           p_repeat?: string;
           p_trip?: string;
+          p_paid_with?: string;
+          p_cash_currency?: string;
+          p_cash_amount?: number;
         };
         Returns: string;
       };

@@ -40,16 +40,16 @@ describe("exportUserData", () => {
 
   it("pages past 1,000 rows: every one of A's transactions, none of B's", () => {
     const txns = exported.transactions as { id: string; user_id: string; name: string }[];
-    expect(txns).toHaveLength(EXTRA + 5);
-    expect(new Set(txns.map((t) => t.id)).size).toBe(EXTRA + 5);
+    expect(txns).toHaveLength(EXTRA + 6);
+    expect(new Set(txns.map((t) => t.id)).size).toBe(EXTRA + 6);
     expect(txns.some((t) => t.name === "Coffee 1100")).toBe(true);
     expect(txns.filter((t) => t.user_id === b.id)).toEqual([]);
   });
 
   it("reads every row with a page size below the server's cap, so paging never relies on max_rows", async () => {
     const small = await exportUserData(a.client as unknown as Db, 300);
-    expect(small.transactions).toHaveLength(EXTRA + 5);
-    expect(new Set(small.transactions.map((t) => t.id)).size).toBe(EXTRA + 5);
+    expect(small.transactions).toHaveLength(EXTRA + 6);
+    expect(new Set(small.transactions.map((t) => t.id)).size).toBe(EXTRA + 6);
     for (const table of USER_TABLES) expect(small[table].length, table).toBe(exported[table].length);
   });
 

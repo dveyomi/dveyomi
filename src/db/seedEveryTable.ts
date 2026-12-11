@@ -24,7 +24,7 @@ async function insert(table: string, rows: Row | Row[]): Promise<{ id: string }[
  * with a movement, a savings prompt and a leftover decision, a trip with an
  * expense added to it by hand and one taken out of it (manual overrides), a
  * recurring rule with a price and an occurrence, an import with an imported
- * expense, a dismissed detection, a carry adjustment from the fund, and a bug report. `extraTransactions` adds that many more
+ * expense, a dismissed detection, a carry adjustment from the fund, a bug report, and a cash withdrawal with a cash expense. `extraTransactions` adds that many more
  * plain expenses.
  */
 export async function seedEveryTable(userId: string, extraTransactions = 0): Promise<void> {
@@ -84,6 +84,25 @@ export async function seedEveryTable(userId: string, extraTransactions = 0): Pro
     txn({ name: "Pret", amount_pence: 499, source: "csv", import_batch_id: batch.id }),
     txn({ name: "Train", fund_id: fund.id }),
   ]);
+  // A cash withdrawal and a cash expense priced from it.
+  const [withdrawal] = await insert("cash_withdrawals", {
+    user_id: userId,
+    date: "2026-11-10",
+    currency: "EUR",
+    local_amount: 10000,
+    home_amount: 8600,
+  });
+  const [cashTxn] = await insert(
+    "transactions",
+    txn({ name: "Pastéis", amount_pence: 430, paid_with: "cash", cash_currency: "EUR", cash_amount: 500 }),
+  );
+  await insert("cash_spends", {
+    user_id: userId,
+    transaction_id: cashTxn.id,
+    withdrawal_id: withdrawal.id,
+    local_amount: 500,
+    home_amount: 430,
+  });
   for (let done = 0; done < extraTransactions; done += 500) {
     const n = Math.min(500, extraTransactions - done);
     await insert(
