@@ -159,7 +159,9 @@ Built in migration `0016_cash.sql`.
 
 **`close_cash(p_currency, p_how, p_category_id, p_home_received)`** does both leftover choices in one transaction.
 
-**Home currency** is the profile's currency, GBP or TWD, as for every amount today.
+**Home currency** is the profile's currency, GBP or TWD, as for every amount today. Changing it later relabels cash home amounts without converting them, like every other amount. My call, matching the existing rule.
+
+**Export and deletion.** The data export and account deletion cover the two new tables. `src/lib/data/account.ts` lists every user table.
 
 ## Left to the builder
 
