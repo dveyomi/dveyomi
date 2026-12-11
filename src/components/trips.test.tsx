@@ -305,3 +305,34 @@ describe("ExpenseForm Trip row", () => {
     expect(save).toHaveBeenCalledWith(expect.not.objectContaining({ trip: expect.anything() }));
   });
 });
+
+describe("TripSummary: card and cash", () => {
+  it("splits the total into card and cash, and shows the cash left in the trip's currencies", () => {
+    const txns = [
+      txn("t1", "Hotel", 60000, "2026-12-10"),
+      txn("t2", "Night market", 440, "2026-12-03", { paidWith: "cash", cash: { currency: "TWD", amount: 10000 } }),
+    ];
+    render(
+      <TripSummary
+        trip={TAIWAN}
+        txns={txns}
+        removed={[]}
+        categories={[{ id: "food", name: "Food" }]}
+        today={TODAY}
+        removeFromTrip={vi.fn(async () => ({}))}
+        resetToAutomatic={vi.fn(async () => ({}))}
+        cashLeft={[{ currency: "TWD", leftLocal: 250000 }]}
+      />,
+    );
+    const total = screen.getByRole("region", { name: "Total" });
+    expect(total).toHaveTextContent("Card £600.00 · Cash £4.40");
+    expect(total).toHaveTextContent("Cash left: NT$2,500");
+  });
+
+  it("says nothing about cash on an all-card trip", () => {
+    render(
+      <TripSummary trip={TAIWAN} txns={[txn("t1", "Hotel", 60000, "2026-12-10")]} removed={[]} categories={[]} today={TODAY} removeFromTrip={vi.fn(async () => ({}))} resetToAutomatic={vi.fn(async () => ({}))} />,
+    );
+    expect(screen.getByRole("region", { name: "Total" })).not.toHaveTextContent("Cash");
+  });
+});

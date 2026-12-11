@@ -150,9 +150,13 @@ export function TransactionsPanel({ txns, categories, today, returnTo }: Transac
   const headingId = useId();
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [paidWith, setPaidWith] = useState("");
   const needle = query.trim().toLowerCase();
   const shown = txns.filter(
-    (t) => (!needle || t.name.toLowerCase().includes(needle)) && (!categoryId || t.categoryId === categoryId),
+    (t) =>
+      (!needle || t.name.toLowerCase().includes(needle)) &&
+      (!categoryId || t.categoryId === categoryId) &&
+      (!paidWith || t.paidWith === paidWith),
   );
 
   return (
@@ -160,7 +164,7 @@ export function TransactionsPanel({ txns, categories, today, returnTo }: Transac
       <h2 id={headingId} className="text-title font-semibold text-text">
         {o.transactions}
       </h2>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         <TextField
           label={o.search}
           type="search"
@@ -174,6 +178,16 @@ export function TransactionsPanel({ txns, categories, today, returnTo }: Transac
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
           options={[{ value: "", label: o.allCategories }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+        />
+        <Select
+          label={m.cash.paidWith}
+          value={paidWith}
+          onChange={(e) => setPaidWith(e.target.value)}
+          options={[
+            { value: "", label: m.cash.allPaid },
+            { value: "card", label: m.cash.card },
+            { value: "cash", label: m.cash.cashChoice },
+          ]}
         />
       </div>
       <Card className="px-2 py-3">

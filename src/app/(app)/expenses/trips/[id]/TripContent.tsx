@@ -5,6 +5,7 @@ import { tripSubtitle } from "@/components/tripSubtitle";
 import { TripSummary } from "@/components/TripSummary";
 import { ButtonLink } from "@/components/ui";
 import { tripLength } from "@/lib/calc";
+import { loadCashView } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
 import { loadTrip, removedFromTrip, tripTransactions } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -17,11 +18,14 @@ export async function TripContent({ params }: { params: Promise<{ id: string }> 
   const [supabase, today, { id }] = await Promise.all([createClient(), getToday(), params]);
   const trip = await loadTrip(supabase, id);
   if (!trip) notFound();
-  const [txns, removed, { categories }] = await Promise.all([
+  const [txns, removed, { categories }, cash] = await Promise.all([
     tripTransactions(supabase, trip.id),
     removedFromTrip(supabase, trip.id),
     loadExpenseOptions(supabase),
+    loadCashView(supabase),
   ]);
+  const tripCurrencies = new Set(txns.flatMap((t) => (t.cash ? [t.cash.currency] : [])));
+  const cashLeft = cash.pots.filter((p) => tripCurrencies.has(p.currency)).map((p) => ({ currency: p.currency, leftLocal: p.leftLocal }));
   const days = tripLength({ start: trip.startDate, end: trip.endDate });
   const { m, locale } = await getServerI18n();
 
@@ -49,6 +53,7 @@ export async function TripContent({ params }: { params: Promise<{ id: string }> 
         today={today}
         removeFromTrip={removeFromTripAction}
         resetToAutomatic={resetToAutomaticAction}
+        cashLeft={cashLeft}
       />
     </>
   );

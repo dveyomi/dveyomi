@@ -4,28 +4,31 @@ import { Badge, ListRow, Money } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import type { IsoDate } from "@/lib/calc";
+import { formatLocal } from "@/lib/cashCurrency";
 import type { ExpenseTxn } from "@/lib/data/expenses";
+import type { Locale } from "@/lib/locale";
 
 /** The edit form for an expense, coming back to `returnTo` afterwards. */
 export function editHref(id: string, returnTo: string): string {
   return `/expenses/${id}?returnTo=${encodeURIComponent(returnTo)}`;
 }
 
-/** "Groceries", or "Travel · from Holiday" when it was paid from a fund (§5.7). */
-export function expenseSubtitle(m: Messages, t: ExpenseTxn): string {
-  return t.fundName ? m.overview.fromFund(t.categoryName, t.fundName) : t.categoryName;
+/** "Groceries", "Travel · from Holiday" when it was paid from a fund (§5.7), and " · Cash ฿200.00" when paid with cash. */
+export function expenseSubtitle(m: Messages, t: Pick<ExpenseTxn, "categoryName" | "fundName" | "cash">, locale: Locale): string {
+  const base = t.fundName ? m.overview.fromFund(t.categoryName, t.fundName) : t.categoryName;
+  return t.cash ? `${base} · ${m.cash.rowLabel(formatLocal(t.cash.amount, t.cash.currency, locale))}` : base;
 }
 
 /** One expense as a row that opens its edit form; auto-added recurring ones carry an "unchecked" marker. */
 export function ExpenseRow({ txn, returnTo }: { txn: ExpenseTxn; returnTo: string }) {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   return (
     <ListRow
       href={editHref(txn.id, returnTo)}
       title={txn.name}
       subtitle={
         <>
-          <span>{expenseSubtitle(m, txn)}</span>
+          <span>{expenseSubtitle(m, txn, locale)}</span>
           {txn.unchecked ? (
             <>
               {" "}

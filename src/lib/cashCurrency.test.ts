@@ -32,3 +32,11 @@ describe("cash currencies", () => {
     expect(localToInputText(1250, "EUR")).toBe("12.50");
   });
 });
+
+describe("formatLocal: dollars", () => {
+  it("names dollars that aren't US dollars", () => {
+    expect(formatLocal(250000, "TWD", "en-GB")).toBe("NT$2,500");
+    expect(formatLocal(1000, "AUD", "en-GB")).toBe("A$10.00");
+    expect(formatLocal(1000, "USD", "en-GB")).toBe("$10.00");
+  });
+});

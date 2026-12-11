@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { Badge, BottomSheet, Button, ButtonLink, Card, EmptyState, IconButton, ListRow, Money, Notice } from "@/components/ui";
 import { summariseTrip, type IsoDate } from "@/lib/calc";
+import { formatLocal } from "@/lib/cashCurrency";
 import type { Trip, TripTxn } from "@/lib/data/trips";
 import { CategoryBreakdown } from "./Analytics";
 import { editHref, expenseSubtitle } from "./TransactionList";
@@ -21,6 +22,8 @@ type TripSummaryProps = {
   today: IsoDate;
   removeFromTrip: Change;
   resetToAutomatic: Change;
+  /** Cash still held in the currencies of the trip's cash expenses. */
+  cashLeft?: { currency: string; leftLocal: number }[];
 };
 
 /**
@@ -29,7 +32,7 @@ type TripSummaryProps = {
  * with its trip options. Figures come from calc's summariseTrip and include
  * fund-paid expenses. A trip is a label: nothing here changes a budget.
  */
-export function TripSummary({ trip, txns, removed, categories, today, removeFromTrip, resetToAutomatic }: TripSummaryProps) {
+export function TripSummary({ trip, txns, removed, categories, today, removeFromTrip, resetToAutomatic, cashLeft = [] }: TripSummaryProps) {
   const router = useRouter();
   const ids = { total: useId(), days: useId(), list: useId(), removed: useId() };
   const [open, setOpen] = useState<TripTxn | null>(null);
@@ -38,8 +41,11 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
   const summary = summariseTrip(txns, { start: trip.startDate, end: trip.endDate });
   const names = new Map(categories.map((c) => [c.id, c.name]));
   const returnTo = `/expenses/trips/${trip.id}`;
-  const { m, fmt } = useI18n();
+  const { m, fmt, locale } = useI18n();
   const t_ = m.trips;
+  const cashTotal = txns.reduce((sum, t) => sum + (t.paidWith === "cash" ? t.amountPence : 0), 0);
+  const cardTotal = txns.reduce((sum, t) => sum + t.amountPence, 0) - cashTotal;
+  const leftover = cashLeft.filter((p) => p.leftLocal > 0);
   const inDates = (t: TripTxn) => t.date >= trip.startDate && t.date <= trip.endDate;
 
   function run(change: Change, txnId: string) {
@@ -66,6 +72,14 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
           </h2>
           <div role="region" aria-labelledby={ids.total}>
             <CategoryBreakdown summary={summary} names={names} caption={t_.spentOnTrip} />
+            {cashTotal > 0 || leftover.length > 0 ? (
+              <div className="mt-3 flex flex-col gap-1 text-body text-muted">
+                {cashTotal > 0 ? <p>{m.cash.tripSplit(fmt.money(cardTotal), fmt.money(cashTotal))}</p> : null}
+                {leftover.length > 0 ? (
+                  <p>{m.cash.tripCashLeft(leftover.map((p) => formatLocal(p.leftLocal, p.currency, locale)).join(", "))}</p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </Card>
 
@@ -102,7 +116,7 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
                               </>
                             ) : null}
                             <span>
-                              {fmt.shortDate(t.date)} · {expenseSubtitle(m, t)}
+                              {fmt.shortDate(t.date)} · {expenseSubtitle(m, t, locale)}
                             </span>
                           </>
                         }
@@ -151,7 +165,7 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
                     <ListRow
                       href={editHref(t.id, returnTo)}
                       title={t.name}
-                      subtitle={`${fmt.shortDate(t.date)} · ${expenseSubtitle(m, t)}`}
+                      subtitle={`${fmt.shortDate(t.date)} · ${expenseSubtitle(m, t, locale)}`}
                       trailing={<Money pence={t.amountPence} />}
                     />
                   </div>

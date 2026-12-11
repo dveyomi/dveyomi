@@ -50,13 +50,20 @@ export function parseLocal(text: string, code: string): number | null {
   return Number.isSafeInteger(hundredths) && hundredths > 0 ? hundredths : null;
 }
 
-/** Hundredths of `code` written for people: "¥1,500", "฿200.00". */
+/** "narrowSymbol", except where that is a bare "$" for a currency that isn't the US dollar (TWD → "NT$", AUD → "A$"). */
+function display(code: string, locale: Locale): "narrowSymbol" | "symbol" {
+  if (code === "USD") return "narrowSymbol";
+  const narrow = new Intl.NumberFormat(locale, { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(0);
+  return narrow.find((p) => p.type === "currency")?.value === "$" ? "symbol" : "narrowSymbol";
+}
+
+/** Hundredths of `code` written for people: "¥1,500", "฿200.00", "NT$2,500". */
 export function formatLocal(hundredths: number, code: string, locale: Locale): string {
   const decimals = currencyDecimals(code);
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: code,
-    currencyDisplay: "narrowSymbol",
+    currencyDisplay: display(code, locale),
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(decimals === 0 ? Math.round(hundredths / 100) : hundredths / 100);
@@ -70,6 +77,6 @@ export function localToInputText(hundredths: number, code: string): string {
 
 /** The short symbol people know for `code` in `locale`: "฿", "¥", "€". */
 export function symbolOf(code: string, locale: Locale): string {
-  const parts = new Intl.NumberFormat(locale, { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(0);
+  const parts = new Intl.NumberFormat(locale, { style: "currency", currency: code, currencyDisplay: display(code, locale) }).formatToParts(0);
   return parts.find((p) => p.type === "currency")?.value ?? code;
 }
