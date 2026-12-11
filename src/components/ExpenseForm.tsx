@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import {
   AmountInput,
   Button,
+  ButtonLink,
   ConfirmDialog,
   IconButton,
   Notice,
@@ -14,7 +15,9 @@ import {
   Select,
   TextField,
 } from "@/components/ui";
-import { tripOn, type Frequency, type IsoDate } from "@/lib/calc";
+import { allocateCash, rateText, tripOn, type CashSource, type Frequency, type IsoDate } from "@/lib/calc";
+import { formatLocal, parseLocal } from "@/lib/cashCurrency";
+import { CURRENCIES } from "@/lib/locale";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import {
@@ -53,6 +56,8 @@ type ExpenseFormProps = {
   unchecked?: boolean;
   /** Clears "unchecked" (given with `unchecked`). */
   markChecked?: () => Promise<{ error?: string }>;
+  /** The cash that can pay for it, by currency, oldest first (editing: with this expense's own cash added back). */
+  cashSources?: Record<string, CashSource[]>;
 };
 
 /** The Category select's value for "New category". Category ids are UUIDs, so it can't clash. */
@@ -85,6 +90,7 @@ export function ExpenseForm({
   recurring = false,
   unchecked = false,
   markChecked,
+  cashSources = {},
 }: ExpenseFormProps) {
   const router = useRouter();
   const editing = remove !== undefined;
@@ -126,18 +132,28 @@ export function ExpenseForm({
     if (error?.field === "newCategory") setError(null);
   }
 
+  // Paid with: a recurring payment is always card. Cash currencies are listed newest pot first.
+  const paidCash = !recurring && values.paidWith === "cash";
+  const cashCurrencies = Object.keys(cashSources)
+    .filter((code) => cashSources[code].some((s) => s.leftLocal > 0) || code === values.cashCurrency)
+    .sort((a, b) => latest(cashSources[b]).localeCompare(latest(cashSources[a])));
+  const cashCode = values.cashCurrency && cashCurrencies.includes(values.cashCurrency) ? values.cashCurrency : (cashCurrencies[0] ?? null);
+  const cashLocal = cashCode ? parseLocal(values.cashText ?? "", cashCode) : null;
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     const raw = {
       name: values.name,
-      amountPence: fmt.parse(values.amountText) ?? Number.NaN,
+      ...(paidCash
+        ? { paidWith: "cash", cash: cashCode ? { currency: cashCode, amount: cashLocal ?? Number.NaN } : null }
+        : { amountPence: fmt.parse(values.amountText) ?? Number.NaN, ...(initial.paidWith === "cash" ? { paidWith: "card" } : {}) }),
       date: values.date,
       category: newCategory ?? (values.categoryId ? { id: values.categoryId } : null),
-      fundId: values.fundId,
+      fundId: paidCash ? null : values.fundId,
       accountLabel: values.accountLabel,
       notes: values.notes,
-      ...(repeat && !editing ? { repeat } : {}),
+      ...(repeat && !editing && !paidCash ? { repeat } : {}),
       ...(trips.length > 0 ? { trip: values.trip ?? "auto" } : {}),
     };
     const checked = validateExpense(raw, today, i18n);
@@ -217,14 +233,65 @@ export function ExpenseForm({
         </div>
       ) : null}
 
-      <AmountInput
-        label={f.amount}
-        size="lg"
-        value={values.amountText}
-        onChange={(amountText) => update({ amountText }, "amount")}
-        error={fieldError("amount")}
-        autoFocus={!editing}
-      />
+      {paidCash ? (
+        cashCode ? (
+          <div className="flex flex-col gap-3">
+            <AmountInput
+              key={`cash-${cashCode}`}
+              label={f.amount}
+              size="lg"
+              code={cashCode}
+              value={values.cashText ?? ""}
+              onChange={(cashText) => update({ cashText }, "amount")}
+              error={fieldError("amount")}
+            />
+            <CashPreview sources={cashSources[cashCode] ?? []} code={cashCode} local={cashLocal} />
+          </div>
+        ) : (
+          <div className="flex flex-col items-start gap-3 rounded-md bg-card-raised p-4">
+            <p className="text-body text-text">{m.cash.noCash}</p>
+            {fieldError("amount") ? (
+              <p role="alert" className="text-body text-danger-fg">
+                {fieldError("amount")}
+              </p>
+            ) : null}
+            <ButtonLink href="/expenses/cash/new" variant="secondary" icon="plus">
+              {m.cash.takeOut}
+            </ButtonLink>
+          </div>
+        )
+      ) : (
+        <AmountInput
+          label={f.amount}
+          size="lg"
+          value={values.amountText}
+          onChange={(amountText) => update({ amountText }, "amount")}
+          error={fieldError("amount")}
+          autoFocus={!editing}
+        />
+      )}
+
+      {recurring ? null : (
+        <div className="grid gap-4 md:grid-cols-2 md:items-end">
+          <RadioSegments
+            label={m.cash.paidWith}
+            options={[
+              { value: "card" as const, label: m.cash.card },
+              { value: "cash" as const, label: m.cash.cashChoice },
+            ]}
+            value={values.paidWith ?? "card"}
+            onChange={(paidWith) => update({ paidWith }, "amount")}
+          />
+          {paidCash && cashCurrencies.length > 0 ? (
+            <Select
+              label={m.cash.currency}
+              value={cashCode ?? ""}
+              onChange={(e) => update({ cashCurrency: e.target.value }, "amount")}
+              options={cashCurrencies.map((code) => ({ value: code, label: code }))}
+            />
+          ) : null}
+        </div>
+      )}
 
       <div className="flex flex-col gap-4">
         <TextField
@@ -287,7 +354,7 @@ export function ExpenseForm({
           </fieldset>
         ) : null}
 
-        {funds.length > 0 ? (
+        {funds.length > 0 && !paidCash ? (
           <Select
             label={f.paidFromFund}
             value={values.fundId ?? ""}
@@ -313,7 +380,7 @@ export function ExpenseForm({
           />
         ) : null}
 
-        {editing ? null : <RepeatFields value={repeat} onChange={setRepeat} />}
+        {editing || paidCash ? null : <RepeatFields value={repeat} onChange={setRepeat} />}
 
         <TextField
           label={f.account}
@@ -372,5 +439,50 @@ export function ExpenseForm({
         />
       ) : null}
     </form>
+  );
+}
+
+/** The newest date among a currency's sources, for ordering pots. */
+const latest = (sources: CashSource[]) => sources.reduce((d, s) => (s.date > d ? s.date : d), "");
+
+/**
+ * What a cash amount costs at home, from the oldest cash first, at each
+ * withdrawal's own rate. Before saving, so the server's figure is the one kept.
+ */
+function CashPreview({ sources, code, local }: { sources: CashSource[]; code: string; local: number | null }) {
+  const { m, fmt, locale, currency: home } = useI18n();
+  const c = m.cash;
+  if (local === null) return null;
+  const result = allocateCash(sources, local);
+  const money = (n: number) => formatLocal(n, code, locale);
+  if ("short" in result) {
+    const left = sources.reduce((sum, s) => sum + s.leftLocal, 0);
+    return (
+      <p className="text-body text-danger-fg" aria-live="polite">
+        {c.short(money(left))}
+      </p>
+    );
+  }
+  // Cash in the home currency costs what it says.
+  if (code === home) return null;
+  const rateOf = (id: string) => {
+    const s = sources.find((x) => x.id === id);
+    return s ? c.rate(`${CURRENCIES[home].symbol}1`, rateText(s.localAmount, s.homeAmount), code) : "";
+  };
+  if (result.parts.length === 1)
+    return (
+      <p className="text-body text-muted" aria-live="polite">
+        {c.preview(fmt.money(result.home), rateOf(result.parts[0].withdrawalId))}
+      </p>
+    );
+  return (
+    <div className="text-body text-muted" aria-live="polite">
+      <ul>
+        {result.parts.map((p) => (
+          <li key={p.withdrawalId}>{c.previewPart(money(p.local), rateOf(p.withdrawalId))}</li>
+        ))}
+      </ul>
+      <p>{c.previewTotal(fmt.money(result.home))}</p>
+    </div>
   );
 }

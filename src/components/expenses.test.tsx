@@ -38,6 +38,8 @@ function txn(
     fundId: null,
     fundName: null,
     unchecked: false,
+    paidWith: "card",
+    cash: null,
     ...extra,
   };
 }
@@ -362,6 +364,25 @@ describe("Analytics", () => {
     renderOverview(standard, { initialView: "analytics" });
     fireEvent.change(screen.getByRole("searchbox", { name: "Search expenses" }), { target: { value: "zzz" } });
     expect(screen.getByText("No expenses match")).toBeInTheDocument();
+  });
+});
+
+describe("Paid with", () => {
+  const lunch = txn("c1", "Lunch", 440, "2026-11-03", "food", { paidWith: "cash", cash: { currency: "THB", amount: 20000 } });
+
+  it("a cash expense's row says Cash and the local amount", () => {
+    renderOverview([lunch, ...standard], { initialView: "analytics" });
+    expect(screen.getByRole("link", { name: /Lunch/ })).toHaveTextContent("Cash ฿200.00");
+  });
+
+  it("the transactions can be narrowed to card or cash", () => {
+    renderOverview([lunch, ...standard], { initialView: "analytics" });
+    const filter = screen.getByLabelText("Paid with");
+    fireEvent.change(filter, { target: { value: "cash" } });
+    const list = screen.getByRole("link", { name: /Lunch/ }).closest("ul")!;
+    expect(within(list).getAllByRole("link")).toHaveLength(1);
+    fireEvent.change(filter, { target: { value: "card" } });
+    expect(screen.queryByRole("link", { name: /Lunch/ })).not.toBeInTheDocument();
   });
 });
 

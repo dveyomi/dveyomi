@@ -1,4 +1,5 @@
 import type { Frequency, IsoDate } from "@/lib/calc";
+import { isCashCurrency } from "@/lib/cashCurrency";
 import { checkCategoryName, isId, type Kind } from "./budgetEdit";
 import { DEFAULT_I18N, type I18n } from "@/i18n/format";
 import { amountRequiredError, isAmount, isRecord } from "./common";
@@ -31,7 +32,13 @@ export type ExpenseInput = {
   amountScope?: AmountScope;
   /** The Trip row: "auto" (by date), "none" (not in a trip) or a trip's id. Left out when the form has no Trip row. */
   trip?: string;
+  /** How it was paid; left out is card. */
+  paidWith?: PaidWith;
+  /** Paid with cash: the local amount (hundredths) and its currency; `amountPence` is then worked out by the server. */
+  cash?: { currency: string; amount: number };
 };
+
+export type PaidWith = "card" | "cash";
 
 export type AmountScope = "this" | "this_and_future";
 
@@ -50,7 +57,8 @@ export type ExpenseField =
   | "accountLabel"
   | "notes"
   | "repeat"
-  | "trip";
+  | "trip"
+  | "paidWith";
 
 export type ExpenseValidation = { ok: true; input: ExpenseInput } | { ok: false; error: string; field?: ExpenseField };
 
@@ -99,7 +107,16 @@ export function validateExpense(raw: unknown, today: IsoDate, i18n: I18n = DEFAU
   const fail = (error: string, field?: ExpenseField): ExpenseValidation => ({ ok: false, error, ...(field ? { field } : {}) });
   if (!isRecord(raw)) return fail(i18n.m.expenseChecks.missing);
 
-  if (!isAmount(raw.amountPence, 1, i18n.currency)) return fail(amountRequiredError(i18n), "amount");
+  if (raw.paidWith !== undefined && raw.paidWith !== null && raw.paidWith !== "card" && raw.paidWith !== "cash")
+    return fail(i18n.m.cash.checks.paidWith, "paidWith");
+  const paidCash = raw.paidWith === "cash";
+  let cash: ExpenseInput["cash"];
+  if (paidCash) {
+    const c = raw.cash;
+    if (!isRecord(c) || !isCashCurrency(c.currency) || !Number.isSafeInteger(c.amount) || (c.amount as number) < 1 || (c.amount as number) > 10_000_000_000)
+      return fail(i18n.m.cash.checks.cashAmount, "amount");
+    cash = { currency: c.currency, amount: c.amount as number };
+  } else if (!isAmount(raw.amountPence, 1, i18n.currency)) return fail(amountRequiredError(i18n), "amount");
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
   if (!name) return fail(i18n.m.expenseChecks.name, "name");
   if (name.length > MAX_EXPENSE_NAME_LENGTH) return fail(i18n.m.expenseChecks.nameLength(MAX_EXPENSE_NAME_LENGTH), "name");
@@ -125,12 +142,14 @@ export function validateExpense(raw: unknown, today: IsoDate, i18n: I18n = DEFAU
   const range = expenseDateRange(today);
   if (raw.date < range.min || raw.date > range.max) return fail(i18n.m.expenseChecks.dateRange, "date");
   if (raw.fundId !== null && raw.fundId !== undefined && !isId(raw.fundId)) return fail(i18n.m.expenseChecks.fund, "fund");
+  if (paidCash && raw.fundId) return fail(i18n.m.cash.checks.cashFund, "fund");
 
   const accountLabel = optionalText(raw.accountLabel, MAX_ACCOUNT_LABEL_LENGTH);
   if (!accountLabel.ok) return fail(i18n.m.expenseChecks.accountLength(MAX_ACCOUNT_LABEL_LENGTH), "accountLabel");
   const notes = optionalText(raw.notes, MAX_NOTES_LENGTH);
   if (!notes.ok) return fail(i18n.m.expenseChecks.notesLength(MAX_NOTES_LENGTH), "notes");
   if (raw.repeat !== undefined && raw.repeat !== null && !isFrequency(raw.repeat)) return fail(i18n.m.expenseChecks.repeat, "repeat");
+  if (paidCash && raw.repeat) return fail(i18n.m.cash.checks.cashRepeat, "repeat");
   const trip = raw.trip;
   if (trip !== undefined && trip !== null && trip !== "auto" && trip !== "none" && !isId(trip)) return fail(i18n.m.expenseChecks.trip, "trip");
 
@@ -138,7 +157,8 @@ export function validateExpense(raw: unknown, today: IsoDate, i18n: I18n = DEFAU
     ok: true,
     input: {
       name,
-      amountPence: raw.amountPence,
+      // Cash: the server prices it from the withdrawals; this placeholder is never stored.
+      amountPence: cash ? 1 : (raw.amountPence as number),
       date: raw.date,
       category,
       fundId: (raw.fundId as string | null | undefined) ?? null,
@@ -147,6 +167,7 @@ export function validateExpense(raw: unknown, today: IsoDate, i18n: I18n = DEFAU
       ...(isFrequency(raw.repeat) ? { repeat: raw.repeat } : {}),
       ...(raw.amountScope === "this" || raw.amountScope === "this_and_future" ? { amountScope: raw.amountScope } : {}),
       ...(typeof trip === "string" ? { trip } : {}),
+      ...(cash ? { paidWith: "cash" as const, cash } : raw.paidWith === "card" ? { paidWith: "card" as const } : {}),
     },
   };
 }
@@ -162,6 +183,11 @@ export type ExpenseFormValues = {
   notes: string;
   /** The Trip row: "auto", "none" or a trip's id. Left out means automatic. */
   trip?: string;
+  /** Left out is card. */
+  paidWith?: PaidWith;
+  /** Paid with cash: its currency and the local amount as typed. */
+  cashCurrency?: string;
+  cashText?: string;
 };
 
 /**

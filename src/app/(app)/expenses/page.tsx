@@ -19,6 +19,9 @@ export default async function Page({ searchParams }: PageProps<"/expenses">) {
           <ButtonLink href="/expenses/trips" variant="secondary" icon="plane" iconOnlyOnPhone>
             {m.trips.title}
           </ButtonLink>
+          <ButtonLink href="/expenses/cash" variant="secondary" icon="wallet" iconOnlyOnPhone>
+            {m.cash.link}
+          </ButtonLink>
           <ButtonLink href="/expenses/recurring" variant="secondary" icon="repeat" iconOnlyOnPhone>
             {m.overview.recurringLink}
           </ButtonLink>

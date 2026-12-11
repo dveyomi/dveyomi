@@ -345,3 +345,8 @@ export function guessMapping(rows: string[][]): GuessedMapping {
   const name = named.name ?? firstWhere([date, amount], (v) => v.some((x) => !parseAmount(x).ok));
   return { hasHeader, date, amount, name, dateFormat: guessDateFormat(date === null ? [] : column(date)) };
 }
+
+/** An ATM or cash-machine line: cash taken out, not spent, so it belongs under Cash (spec 2026-12-11). */
+export function looksLikeCashWithdrawal(name: string): boolean {
+  return /\b(atm|cash withdrawal|cash machine)\b/i.test(name);
+}

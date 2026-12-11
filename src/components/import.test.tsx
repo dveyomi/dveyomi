@@ -186,6 +186,23 @@ describe("ImportWizard", () => {
   });
 });
 
+describe("ImportWizard: cash withdrawals", () => {
+  it("an ATM row starts unticked, pointing to Cash", async () => {
+    actions.findDuplicatesAction.mockResolvedValue({ duplicates: [] });
+    render(<ImportWizard categories={categories} today="2026-11-21" />);
+    await upload(csv(["Date,Description,Amount", "05/11/2026,ATM WITHDRAWAL BANGKOK,-110.00", "06/11/2026,PRET A MANGER,-4.99"].join("\r\n")));
+    await screen.findByRole("heading", { name: "Match the columns" });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: GROCERIES } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    });
+    await screen.findByRole("heading", { name: "Check and import" });
+    expect(screen.getByRole("checkbox", { name: /ATM WITHDRAWAL BANGKOK/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /PRET A MANGER/ })).toBeChecked();
+    expect(screen.getByText("Looks like a cash withdrawal: add it under Cash with what you got.")).toBeInTheDocument();
+  });
+});
+
 describe("RecentImports", () => {
   const imports = [{ id: "b1", filename: "november.csv", importedOn: "2026-11-21", rowCount: 42 }];
 

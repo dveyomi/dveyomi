@@ -3,6 +3,7 @@
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
+import { NotEnoughCashError } from "@/lib/data/cash";
 import { redirect } from "next/navigation";
 import { NameTakenError } from "@/lib/data/budgetEdit";
 import { NotRecurringError, RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
@@ -64,6 +65,7 @@ export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promis
   } catch (e) {
     if (e instanceof NameTakenError) return { error: localizeError(e, await getServerI18n()), field: "newCategory" };
     if (e instanceof DuplicateOccurrenceError) return { error: localizeError(e, await getServerI18n()), field: "date" };
+    if (e instanceof NotEnoughCashError) return { error: localizeError(e, await getServerI18n()), field: "amount" };
     const known = await knownError(e);
     if (known) return { error: known };
     console.error("saveExpense failed", e);
