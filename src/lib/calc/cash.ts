@@ -23,8 +23,8 @@ export type CashPart = { withdrawalId: string; local: number; home: number };
 
 /** `round(take × home ÷ local)`, half up, exact for any size (as SQL's numeric round). */
 function priceOf(take: number, home: number, local: number): number {
-  const num = 2n * BigInt(take) * BigInt(home) + BigInt(local);
-  return Number(num / (2n * BigInt(local)));
+  const num = BigInt(2) * BigInt(take) * BigInt(home) + BigInt(local);
+  return Number(num / (BigInt(2) * BigInt(local)));
 }
 
 /**
@@ -53,6 +53,6 @@ export function allocateCash(sources: CashSource[], local: number): { parts: Cas
 
 /** The rate as local units per one home unit, to 2 decimals: 5,000 THB for £110 is "45.45". */
 export function rateText(local: number, home: number): string {
-  const hundredths = Number((BigInt(local) * 200n + BigInt(home)) / (2n * BigInt(home)));
+  const hundredths = Number((BigInt(local) * BigInt(200) + BigInt(home)) / (BigInt(2) * BigInt(home)));
   return `${Math.floor(hundredths / 100)}.${String(hundredths % 100).padStart(2, "0")}`;
 }
