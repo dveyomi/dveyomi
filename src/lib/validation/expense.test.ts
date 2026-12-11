@@ -97,3 +97,30 @@ describe("validateExpense: repeat", () => {
     expect(validateExpense({ ...valid, repeat: "daily" }, TODAY)).toEqual({ ok: false, error: "Choose how often it repeats.", field: "repeat" });
   });
 });
+
+describe("validateExpense: paid with cash", () => {
+  const cash = { ...valid, amountPence: undefined, paidWith: "cash", cash: { currency: "THB", amount: 20000 } };
+
+  it("takes the local amount and currency; the pounds are worked out by the server", () => {
+    const checked = validateExpense(cash, TODAY);
+    expect(checked).toMatchObject({ ok: true, input: { paidWith: "cash", cash: { currency: "THB", amount: 20000 } } });
+  });
+
+  it("card is the default, and a card expense carries no cash", () => {
+    expect(validateExpense({ ...valid, cash: { currency: "THB", amount: 1 } }, TODAY)).toMatchObject({ ok: true });
+    const checked = validateExpense({ ...valid, paidWith: "card", cash: { currency: "THB", amount: 1 } }, TODAY);
+    expect(checked.ok && checked.input.cash).toBeUndefined();
+    expect(checked.ok && checked.input.paidWith).toBe("card");
+  });
+
+  it.each([
+    [{ ...cash, cash: { currency: "THB", amount: 0 } }, "amount"],
+    [{ ...cash, cash: { currency: "thb", amount: 100 } }, "amount"],
+    [{ ...cash, cash: null }, "amount"],
+    [{ ...cash, fundId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }, "fund"],
+    [{ ...cash, repeat: "monthly" }, "repeat"],
+    [{ ...valid, paidWith: "cheque" }, "paidWith"],
+  ])("refuses %j on %s", (raw, field) => {
+    expect(validateExpense(raw, TODAY)).toMatchObject({ ok: false, field });
+  });
+});

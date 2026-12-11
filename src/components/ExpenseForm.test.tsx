@@ -252,3 +252,79 @@ describe("ExpenseForm editing", () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ExpenseForm: paid with cash", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const full = { id: A, date: "2026-11-20", createdAt: "2026-11-20T08:00:00Z", localAmount: 500000, homeAmount: 11000, leftLocal: 500000, leftHome: 11000 };
+  const FUND = [{ id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Holiday" }];
+
+  function renderCash(cashSources: Record<string, (typeof full)[]>) {
+    return render(
+      <ExpenseForm
+        categories={categories}
+        funds={FUND}
+        today={TODAY}
+        initial={newExpenseValues({ category: RENT }, categories, TODAY)}
+        returnTo="/budget"
+        save={save}
+        cashSources={cashSources}
+      />,
+    );
+  }
+  const payCash = () => fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+
+  it("prices cash from the withdrawal's rate, hides fund and repeat, and sends the local amount", async () => {
+    renderCash({ THB: [full] });
+    expect(screen.getByRole("radio", { name: "Card" })).toHaveAttribute("aria-checked", "true");
+    payCash();
+    expect(screen.getByLabelText("Currency")).toHaveValue("THB");
+    expect(screen.queryByLabelText("Paid from fund")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Repeat/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Repeat")).not.toBeInTheDocument();
+    fill({ amount: "200", name: "Lunch" });
+    expect(screen.getByText("≈ £4.40 at £1 = 45.45 THB")).toBeInTheDocument();
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ paidWith: "cash", cash: { currency: "THB", amount: 20000 }, fundId: null }));
+    expect(save.mock.calls[0][0]).not.toHaveProperty("repeat");
+  });
+
+  it("a spend crossing two withdrawals shows each part at its own rate", () => {
+    renderCash({ THB: [{ ...full, leftLocal: 10000, leftHome: 220 }, { ...full, id: B, date: "2026-11-21", homeAmount: 10700, leftHome: 10700 }] });
+    payCash();
+    fill({ amount: "300" });
+    expect(screen.getByText("฿100.00 at £1 = 45.45 THB")).toBeInTheDocument();
+    expect(screen.getByText("฿200.00 at £1 = 46.73 THB")).toBeInTheDocument();
+    expect(screen.getByText("≈ £6.48 in all")).toBeInTheDocument();
+  });
+
+  it("says how much cash there is when the amount is more", () => {
+    renderCash({ THB: [full] });
+    payCash();
+    fill({ amount: "6,000" });
+    expect(screen.getByText("You have ฿5,000.00 in cash.")).toBeInTheDocument();
+  });
+
+  it("with no cash, points to Take out cash", () => {
+    renderCash({});
+    payCash();
+    expect(screen.getByText("No cash to spend yet.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Take out cash" })).toHaveAttribute("href", "/expenses/cash/new");
+  });
+
+  it("shows the server's 'not enough cash' on the amount", async () => {
+    save.mockResolvedValueOnce({ error: "You have ฿100.00 in cash.", field: "amount" });
+    renderCash({ THB: [full] });
+    payCash();
+    fill({ amount: "200", name: "Lunch" });
+    await submit();
+    expect(amount()).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("a recurring payment has no Paid with choice", () => {
+    render(
+      <ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/" save={save} remove={remove} recurring cashSources={{ THB: [full] }} />,
+    );
+    expect(screen.queryByRole("radiogroup", { name: "Paid with" })).not.toBeInTheDocument();
+  });
+});

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { ExpenseForm } from "@/components/ExpenseForm";
+import { loadCashSources } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
 import { safeNext } from "@/lib/safeNext";
@@ -14,7 +15,11 @@ type Params = { category?: string | string[]; date?: string | string[]; returnTo
 export async function NewExpenseContent({ searchParams }: { searchParams: Promise<Params> }) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
-  const [{ categories, funds }, trips] = await Promise.all([loadExpenseOptions(supabase), listTrips(supabase)]);
+  const [{ categories, funds }, trips, cashSources] = await Promise.all([
+    loadExpenseOptions(supabase),
+    listTrips(supabase),
+    loadCashSources(supabase, null),
+  ]);
   const returnTo = safeNext(typeof params.returnTo === "string" ? params.returnTo : null, "/expenses");
 
   return (
@@ -25,6 +30,7 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
       today={today}
       initial={newExpenseValues(params, categories, today)}
       returnTo={returnTo}
+      cashSources={cashSources}
       save={saveExpenseAction.bind(null, { returnTo })}
     />
   );
