@@ -12,6 +12,9 @@ export type ExpenseTxn = Txn & {
   fundName: string | null;
   /** Auto-added by a recurring payment and not yet confirmed (§5.8). */
   unchecked: boolean;
+  paidWith: "card" | "cash";
+  /** Paid with cash: the local amount and its currency. */
+  cash: { currency: string; amount: number } | null;
 };
 
 export type ExpensesView = {
@@ -44,7 +47,7 @@ export async function loadExpensesView(
   const data = await allRows((count) =>
     supabase
       .from("transactions")
-      .select("id, name, amount_pence, date, category_id, fund_id, unchecked, categories(name, kind), funds(name)", count)
+      .select("id, name, amount_pence, date, category_id, fund_id, unchecked, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)", count)
       .gte("date", window.previous.start)
       .lte("date", window.current.end)
       .order("date", { ascending: false })
@@ -65,6 +68,8 @@ export async function loadExpensesView(
       fundId: t.fund_id,
       fundName: t.funds?.name ?? null,
       unchecked: t.unchecked,
+      paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
+      cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     })),
     categories: categoriesRes.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
   };

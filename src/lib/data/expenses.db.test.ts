@@ -64,6 +64,8 @@ describe("loadExpensesView", () => {
       fundId,
       fundName: "Holiday",
       unchecked: false,
+      paidWith: "card",
+      cash: null,
     });
     const spotify = view.transactions.find((t) => t.name === "Spotify")!;
     expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, unchecked: true });

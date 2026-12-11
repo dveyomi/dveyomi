@@ -21,7 +21,7 @@ const KYOTO = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Kyoto", place
 function txn(id: string, name: string, amountPence: number, date: string, extra: Partial<TripTxn> = {}): TripTxn {
   return {
     id, name, amountPence, date, categoryId: "food", categoryName: "Food", categoryKind: "need",
-    fundId: null, fundName: null, unchecked: false, tripOverride: false, ...extra,
+    fundId: null, fundName: null, unchecked: false, paidWith: "card", cash: null, tripOverride: false, ...extra,
   };
 }
 

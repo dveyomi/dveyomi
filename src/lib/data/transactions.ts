@@ -2,6 +2,7 @@ import type { IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
 import { NameTakenError } from "./budgetEdit";
+import { NotEnoughCashError } from "./cash";
 import { laterPaymentAmounts, RecurringChangedError } from "./recurring";
 import type { TripChoice } from "./trips";
 import type { Db } from "./types";
@@ -22,6 +23,11 @@ export type ExpenseRecord = {
   unchecked: boolean;
   /** Its trip: automatic (by date), not in a trip, or added to a trip by hand. */
   trip: TripChoice;
+  paidWith: "card" | "cash";
+  /** Paid with cash: the local amount and currency. */
+  cash: { currency: string; amount: number } | null;
+  /** The withdrawals its cash came from, each part at that withdrawal's rate. */
+  cashParts: { local: number; home: number; withdrawalLocal: number; withdrawalHome: number }[];
 };
 
 /** What the expense form offers: the user's categories and funds, by name. */
@@ -108,7 +114,9 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
   if (!isId(id)) return null;
   const { data, error } = await supabase
     .from("transactions")
-    .select("id, name, amount_pence, date, category_id, fund_id, account_label, notes, recurring_rule_id, unchecked, trip_override, trip_id")
+    .select(
+      "id, name, amount_pence, date, category_id, fund_id, account_label, notes, recurring_rule_id, unchecked, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -125,6 +133,21 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
     recurringRuleId: data.recurring_rule_id,
     unchecked: data.unchecked,
     trip: !data.trip_override ? "auto" : (data.trip_id ?? "none"),
+    paidWith: data.paid_with === "cash" ? "cash" : "card",
+    cash: data.paid_with === "cash" && data.cash_currency && data.cash_amount ? { currency: data.cash_currency, amount: data.cash_amount } : null,
+    cashParts: [...(data.cash_spends ?? [])]
+      .sort((a, b) => {
+        const x = a.cash_withdrawals;
+        const y = b.cash_withdrawals;
+        if (!x || !y) return 0;
+        return x.date !== y.date ? (x.date < y.date ? -1 : 1) : x.created_at < y.created_at ? -1 : 1;
+      })
+      .map((p) => ({
+        local: p.local_amount,
+        home: p.home_amount,
+        withdrawalLocal: p.cash_withdrawals?.local_amount ?? p.local_amount,
+        withdrawalHome: p.cash_withdrawals?.home_amount ?? p.home_amount,
+      })),
   };
 }
 
@@ -181,14 +204,15 @@ export async function deleteTransaction(supabase: Db, id: string): Promise<void>
  * a new expense is automatic and an edit keeps its trip.
  */
 export async function saveExpense(supabase: Db, id: string | null, input: ExpenseInput): Promise<string> {
-  const { category, repeat: asked, amountScope, ...rest } = input;
+  const { category, repeat: asked, amountScope, paidWith: _paidWith, cash: _cash, ...card } = input;
+  const rest = { ...card, paidWith: input.paidWith, cash: input.cash };
   const repeat = id === null ? asked : undefined;
   const thisAndFuture = id !== null && amountScope === "this_and_future";
-  if ("id" in category && !repeat && !thisAndFuture) {
-    const txn: TransactionInput = { ...rest, categoryId: category.id };
-    if (id === null) return createTransaction(supabase, txn);
-    await updateTransaction(supabase, id, txn);
-    return id;
+  const cash = rest.paidWith === "cash" ? rest.cash : undefined;
+  // Only a new card expense skips the RPC: an edit may switch card and cash,
+  // and cash is priced by the database.
+  if ("id" in category && !repeat && !thisAndFuture && id === null && !cash) {
+    return createTransaction(supabase, { ...card, categoryId: category.id });
   }
 
   const priceUpdates = thisAndFuture ? await laterPaymentAmounts(supabase, id, rest.date, rest.amountPence) : [];
@@ -206,7 +230,9 @@ export async function saveExpense(supabase: Db, id: string | null, input: Expens
     ...(repeat ? { p_repeat: repeat } : {}),
     ...(thisAndFuture ? { p_amount_scope: "this_and_future", p_price_updates: priceUpdates } : {}),
     ...(rest.trip ? { p_trip: rest.trip } : {}),
+    ...(cash ? { p_paid_with: "cash", p_cash_currency: cash.currency, p_cash_amount: cash.amount } : {}),
   });
+  if (error?.code === "PT411" && cash) throw new NotEnoughCashError(Number((error as { details?: string }).details ?? 0), cash.currency);
   if (isDuplicateOccurrence(error)) throw new DuplicateOccurrenceError();
   if (error?.code === "23505" && !("id" in category)) throw new NameTakenError(category.name);
   if (isForeignKeyViolation(error)) throw new MissingReferenceError();

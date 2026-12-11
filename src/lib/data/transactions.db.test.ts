@@ -99,6 +99,9 @@ describe("createTransaction", () => {
       recurringRuleId: null,
       unchecked: false,
       trip: "auto",
+      paidWith: "card",
+      cash: null,
+      cashParts: [],
     });
   });
 

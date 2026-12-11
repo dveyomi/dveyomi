@@ -1,4 +1,5 @@
 import { formatTripRange, type IsoDate } from "@/lib/calc";
+import { formatLocal } from "@/lib/cashCurrency";
 import type { I18n } from "./format";
 
 /** Details some errors keep so their message can be rebuilt in any language. */
@@ -8,6 +9,8 @@ type Details = {
   fundName?: string;
   overspendStart?: IsoDate;
   other?: { name: string; startDate: IsoDate; endDate: IsoDate } | null;
+  left?: number;
+  currency?: string;
 };
 
 /**
@@ -79,6 +82,14 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return d.other ? x.tripOverlap(d.other.name, formatTripRange(d.other.startDate, d.other.endDate, locale)) : x.tripOverlapAny;
     case "TripNotFoundError":
       return x.tripNotFound;
+    case "NotEnoughCashError":
+      return x.notEnoughCash(formatLocal(d.left ?? 0, d.currency ?? "GBP", locale));
+    case "WithdrawalUsedError":
+      return x.withdrawalUsed;
+    case "WithdrawalNotFoundError":
+      return x.withdrawalNotFound;
+    case "NoCashLeftError":
+      return x.noCashLeft;
     case "TripNotCurrentError":
       return x.tripNotCurrent;
     default:

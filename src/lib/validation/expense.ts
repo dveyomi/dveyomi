@@ -31,7 +31,13 @@ export type ExpenseInput = {
   amountScope?: AmountScope;
   /** The Trip row: "auto" (by date), "none" (not in a trip) or a trip's id. Left out when the form has no Trip row. */
   trip?: string;
+  /** How it was paid; left out is card. */
+  paidWith?: PaidWith;
+  /** Paid with cash: the local amount (hundredths) and its currency; `amountPence` is then worked out by the server. */
+  cash?: { currency: string; amount: number };
 };
+
+export type PaidWith = "card" | "cash";
 
 export type AmountScope = "this" | "this_and_future";
 

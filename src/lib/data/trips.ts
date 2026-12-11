@@ -151,7 +151,8 @@ export async function deleteTrip(supabase: Db, id: string): Promise<void> {
   if (data.length === 0) throw new TripNotFoundError();
 }
 
-const TXN_COLUMNS = "id, name, amount_pence, date, category_id, fund_id, unchecked, trip_override, categories(name, kind), funds(name)";
+const TXN_COLUMNS =
+  "id, name, amount_pence, date, category_id, fund_id, unchecked, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)";
 
 async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
   const data = await allRows((count) =>
@@ -173,6 +174,8 @@ async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
     fundId: t.fund_id,
     fundName: t.funds?.name ?? null,
     unchecked: t.unchecked,
+    paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
+    cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     tripOverride: t.trip_override,
   }));
 }

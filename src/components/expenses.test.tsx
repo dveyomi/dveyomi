@@ -38,6 +38,8 @@ function txn(
     fundId: null,
     fundName: null,
     unchecked: false,
+    paidWith: "card",
+    cash: null,
     ...extra,
   };
 }
