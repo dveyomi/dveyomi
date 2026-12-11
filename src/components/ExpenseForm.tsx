@@ -250,6 +250,11 @@ export function ExpenseForm({
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-md bg-card-raised p-4">
             <p className="text-body text-text">{m.cash.noCash}</p>
+            {fieldError("amount") ? (
+              <p role="alert" className="text-body text-danger-fg">
+                {fieldError("amount")}
+              </p>
+            ) : null}
             <ButtonLink href="/expenses/cash/new" variant="secondary" icon="plus">
               {m.cash.takeOut}
             </ButtonLink>

@@ -312,6 +312,15 @@ describe("ExpenseForm: paid with cash", () => {
     expect(screen.getByRole("link", { name: "Take out cash" })).toHaveAttribute("href", "/expenses/cash/new");
   });
 
+  it("with no cash, saving says why instead of failing silently", async () => {
+    renderCash({});
+    payCash();
+    fill({ name: "Lunch" });
+    await submit();
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter how much cash you paid, more than 0.");
+  });
+
   it("shows the server's 'not enough cash' on the amount", async () => {
     save.mockResolvedValueOnce({ error: "You have ฿100.00 in cash.", field: "amount" });
     renderCash({ THB: [full] });
