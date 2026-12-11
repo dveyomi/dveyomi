@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   duplicateWindow,
+  looksLikeCashWithdrawal,
   findDuplicates,
   guessColumns,
   guessDateFormat,
@@ -381,5 +382,14 @@ describe("guessMapping", () => {
 
   it("leaves columns unset when nothing fits", () => {
     expect(guessMapping([])).toEqual({ hasHeader: false, date: null, amount: null, name: null, dateFormat: "DD/MM/YYYY" });
+  });
+});
+
+describe("looksLikeCashWithdrawal", () => {
+  it.each(["ATM WITHDRAWAL BANGKOK", "Cash withdrawal 7-Eleven", "LINK CASH MACHINE", "atm"])("%s is cash", (name) => {
+    expect(looksLikeCashWithdrawal(name)).toBe(true);
+  });
+  it.each(["TESCO STORES 2041", "BATMAN COMICS", "Cashback reward"])("%s is not", (name) => {
+    expect(looksLikeCashWithdrawal(name)).toBe(false);
   });
 });

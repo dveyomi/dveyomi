@@ -27,6 +27,7 @@ import {
   guessMapping,
   ImportFileError,
   importLimitError,
+  looksLikeCashWithdrawal,
   mapRows,
   type DateFormat,
   type ImportRow,
@@ -186,7 +187,8 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
       }
       const duplicates = new Map(result.duplicates.map((d) => [d.index, d.label] as const));
       setPreview({ rows: mapped.ok, errors: mapped.errors, skipped: mapped.skipped, duplicates });
-      setTicked(new Set(mapped.ok.map((_, i) => i).filter((i) => !duplicates.has(i))));
+      // Duplicates and cash withdrawals (taken out, not spent) start unticked.
+      setTicked(new Set(mapped.ok.map((_, i) => i).filter((i) => !duplicates.has(i) && !looksLikeCashWithdrawal(mapped.ok[i].name))));
       setRowCategory(new Map());
       setImportError(null);
       setStep("preview");
@@ -447,7 +449,11 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
                     <Checkbox checked={ticked.has(i)} onChange={(on) => toggleRow(i, on)}>
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="min-w-0 break-words text-body text-text">{r.name}</span>
-                        {duplicate ? <Badge tone="warning">{duplicate}</Badge> : null}
+                        {duplicate ? (
+                          <Badge tone="warning">{duplicate}</Badge>
+                        ) : looksLikeCashWithdrawal(r.name) ? (
+                          <Badge tone="neutral">{m.cash.looksLikeCash}</Badge>
+                        ) : null}
                       </span>
                       <span className="text-caption text-muted">
                         {w.rowLine(fmt.dayMonthYear(r.date), r.row)}
