@@ -1,6 +1,7 @@
 import type { CashSource, IsoDate } from "@/lib/calc";
 import { isId } from "@/lib/validation/budgetEdit";
 import { allRows } from "./paging";
+import { MissingReferenceError } from "./transactions";
 import type { Db } from "./types";
 
 /**
@@ -178,8 +179,8 @@ export async function loadCashSources(supabase: Db, editing: string | null): Pro
   const out: Record<string, CashSource[]> = {};
   for (const w of toWithdrawals(withdrawals, spends, editing)) {
     if (w.leftLocal <= 0) continue;
-    const { currency, note: _note, used: _used, ...source } = w;
-    (out[currency] ??= []).push(source);
+    const { id, date, createdAt, localAmount, homeAmount, leftLocal, leftHome } = w;
+    (out[w.currency] ??= []).push({ id, date, createdAt, localAmount, homeAmount, leftLocal, leftHome });
   }
   return out;
 }
@@ -243,6 +244,7 @@ export async function closeCash(supabase: Db, input: CloseCashInput): Promise<vo
     p_name: input.name,
   });
   if (error?.code === "PT412") throw new NoCashLeftError();
-  if (error?.code === "23503") throw new WithdrawalNotFoundError();
+  // The category is gone (a foreign key refused it).
+  if (error?.code === "23503") throw new MissingReferenceError();
   if (error) throw error;
 }

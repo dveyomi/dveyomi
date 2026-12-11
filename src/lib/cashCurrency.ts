@@ -67,3 +67,9 @@ export function localToInputText(hundredths: number, code: string): string {
   if (currencyDecimals(code) === 0) return String(Math.round(hundredths / 100));
   return `${Math.floor(hundredths / 100)}.${String(hundredths % 100).padStart(2, "0")}`;
 }
+
+/** The short symbol people know for `code` in `locale`: "฿", "¥", "€". */
+export function symbolOf(code: string, locale: Locale): string {
+  const parts = new Intl.NumberFormat(locale, { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(0);
+  return parts.find((p) => p.type === "currency")?.value ?? code;
+}

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
+import { currencyDecimals, localToInputText, parseLocal, symbolOf } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
 import { amountRequiredError } from "@/lib/validation/common";
 import { borderFor, describedBy, FieldShell } from "./field";
@@ -32,6 +33,9 @@ type AmountInputProps = {
   autoFocus?: boolean;
   /** "lg": the figure at display size, for a screen built around this one amount (e.g. Add expense). */
   size?: "md" | "lg";
+  /** A cash currency other than the home one (e.g. "THB"): its symbol, decimals and parsing. Amounts stay hundredths. */
+  code?: string;
+  disabled?: boolean;
 };
 
 const sizes = {
@@ -56,17 +60,28 @@ export function AmountInput({
   allowZero = false,
   autoFocus,
   size = "md",
+  code,
+  disabled,
 }: AmountInputProps) {
   const i18n = useI18n();
   const { fmt, currency } = i18n;
-  const parse = allowZero ? fmt.parseOptional : fmt.parse;
+  const local = code && code !== currency ? code : null;
+  const parse = local ? (t: string) => parseLocal(t, local) : allowZero ? fmt.parseOptional : fmt.parse;
+  const wholeUnits = local ? currencyDecimals(local) === 0 : currency !== "GBP";
   const id = useId();
-  const [ownText, setOwnText] = useState(() => initialText(fmt, defaultPence));
+  const [ownText, setOwnText] = useState(() =>
+    local ? (defaultPence === undefined ? "" : localToInputText(defaultPence, local)) : initialText(fmt, defaultPence),
+  );
   const text = value ?? ownText;
   const [touched, setTouched] = useState(false);
   const pence = parse(text);
   const localError =
-    touched && text.trim() !== "" && pence === null ? (allowZero ? i18n.m.validation.amountOptional[currency] : amountRequiredError(i18n)) : null;
+    touched && text.trim() !== "" && pence === null ? local
+        ? i18n.m.cash.amountError
+        : allowZero
+          ? i18n.m.validation.amountOptional[currency]
+          : amountRequiredError(i18n)
+      : null;
   const shown = error ?? localError;
 
   return (
@@ -75,13 +90,14 @@ export function AmountInput({
         className={`flex ${sizes[size].box} items-center gap-1 rounded-sm border bg-card-raised px-4 focus-within:outline-2 focus-within:outline-solid focus-within:outline-offset-2 focus-within:outline-accent-fg ${borderFor(shown)}`}
       >
         <span aria-hidden="true" className={`${sizes[size].text} font-semibold text-muted`}>
-          {CURRENCIES[currency].symbol}
+          {local ? symbolOf(local, i18n.locale) : CURRENCIES[currency].symbol}
         </span>
         <input
           id={id}
-          inputMode={currency === "GBP" ? "decimal" : "numeric"}
+          inputMode={wholeUnits ? "numeric" : "decimal"}
           autoComplete="off"
-          placeholder={currency === "GBP" ? "0.00" : "0"}
+          placeholder={wholeUnits ? "0" : "0.00"}
+          disabled={disabled}
           value={text}
           required={required}
           autoFocus={autoFocus}

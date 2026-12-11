@@ -204,11 +204,11 @@ export async function deleteTransaction(supabase: Db, id: string): Promise<void>
  * a new expense is automatic and an edit keeps its trip.
  */
 export async function saveExpense(supabase: Db, id: string | null, input: ExpenseInput): Promise<string> {
-  const { category, repeat: asked, amountScope, paidWith: _paidWith, cash: _cash, ...card } = input;
-  const rest = { ...card, paidWith: input.paidWith, cash: input.cash };
+  const { category, repeat: asked, amountScope, ...rest } = input;
+  const { paidWith, cash: cashInput, ...card } = rest;
   const repeat = id === null ? asked : undefined;
   const thisAndFuture = id !== null && amountScope === "this_and_future";
-  const cash = rest.paidWith === "cash" ? rest.cash : undefined;
+  const cash = paidWith === "cash" ? cashInput : undefined;
   // Only a new card expense skips the RPC: an edit may switch card and cash,
   // and cash is priced by the database.
   if ("id" in category && !repeat && !thisAndFuture && id === null && !cash) {
