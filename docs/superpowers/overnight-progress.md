@@ -5,9 +5,9 @@ Nothing is merged and the live database is untouched.
 
 | Step | Branch | Status |
 |---|---|---|
-| 1. New colours, one switch style, budget card with pace bar, gradient + | claude/friendly-pasteur-w17o5g-colours | done, PR open |
-| 2. Expenses screen | claude/friendly-pasteur-w17o5g-expenses | next |
-| 3. Categories | claude/friendly-pasteur-w17o5g-categories | to do |
+| 1. New colours, one switch style, budget card with pace bar, gradient + | claude/friendly-pasteur-w17o5g-colours | done, PR #5 |
+| 2. Expenses screen | claude/friendly-pasteur-w17o5g-expenses | done, PR #6 |
+| 3. Categories | claude/friendly-pasteur-w17o5g-categories | next |
 | 4. Add manually (Expense and Saving tabs; Income waits for the owner) | claude/friendly-pasteur-w17o5g-add | to do |
 | 5. Voice entries (off until ANTHROPIC_API_KEY is set in Vercel) | claude/friendly-pasteur-w17o5g-voice | to do |
 
@@ -16,3 +16,6 @@ Nothing is merged and the live database is untouched.
 - Step 1: the period dates sit inside the budget card next to the status badge.
 - Step 1: the old arc gauge is removed everywhere (component, tests, design gallery); PaceBar replaces it in the gallery.
 - Step 1: on wider screens the + button is solid periwinkle, because its "Add expense" text over the lilac end of the gradient would be hard to read.
+- Step 2: "This budget / Last budget" in the period sheet are relative to today's budget period.
+- Step 2: the full transactions list (search, filters) moved from the Analytics tab to a new All expenses page.
+- Step 2: a tapped day shows all its expenses up to 7; from 8 it shows 6 and "Show N more".
