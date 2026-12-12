@@ -9,7 +9,7 @@ Nothing is merged and the live database is untouched.
 | 2. Expenses screen | claude/friendly-pasteur-w17o5g-expenses | done, PR #6 |
 | 3. Categories | claude/friendly-pasteur-w17o5g-categories | done, PR #7 |
 | 4. Add manually (Expense and Saving tabs; Income waits for the owner) | claude/friendly-pasteur-w17o5g-add | done, PR #8 |
-| 5. Voice entries (off until ANTHROPIC_API_KEY is set in Vercel) | claude/friendly-pasteur-w17o5g-voice | next |
+| 5. Voice entries (off until ANTHROPIC_API_KEY is set in Vercel) | claude/friendly-pasteur-w17o5g-voice | done, PR #9 |
 
 ## Calls made on the owner's behalf
 
@@ -28,3 +28,6 @@ Nothing is merged and the live database is untouched.
 - Step 4: the four category chips are the first four by name (plus the chosen one); there is no usage history to rank by.
 - Step 4: the top ✓ save button is gone; Save and Add another sit at the bottom on every screen size.
 - Step 4: the + menu (Add by voice / Add manually) comes with step 5, since its voice option needs that step.
+- Step 5: voice uses claude-opus-5-5 at low effort with a strict JSON answer. Server-side refusal fallbacks are not switched on: a refusal shows "We couldn't read that just now".
+- Step 5: the review list shows amounts in the currency said; cash is priced in pounds when saved, from the withdrawal's rate.
+- Step 5: entries are saved one by one in order; if one fails, the ones before it stay saved and the message says which failed.
