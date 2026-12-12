@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { AddEntryTabs } from "@/components/AddEntryTabs";
 import { ExpenseForm } from "@/components/ExpenseForm";
+import { SavingEntry } from "@/components/SavingEntry";
 import { loadCashSources } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
@@ -23,17 +25,22 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
   const returnTo = safeNext(typeof params.returnTo === "string" ? params.returnTo : null, "/expenses");
 
   return (
-    <ExpenseForm
-      categories={categories}
-      funds={funds}
-      trips={trips}
-      today={today}
-      initial={newExpenseValues(params, categories, today)}
-      returnTo={returnTo}
-      cashSources={cashSources}
-      save={saveExpenseAction.bind(null, { returnTo })}
-      addAnother={addAnotherExpenseAction}
-      undo={removeExpenseAction}
+    <AddEntryTabs
+      expense={
+        <ExpenseForm
+          categories={categories}
+          funds={funds}
+          trips={trips}
+          today={today}
+          initial={newExpenseValues(params, categories, today)}
+          returnTo={returnTo}
+          cashSources={cashSources}
+          save={saveExpenseAction.bind(null, { returnTo })}
+          addAnother={addAnotherExpenseAction}
+          undo={removeExpenseAction}
+        />
+      }
+      saving={<SavingEntry funds={funds} today={today} returnTo={returnTo} />}
     />
   );
 }

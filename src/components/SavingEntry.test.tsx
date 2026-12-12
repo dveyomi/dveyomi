@@ -1,0 +1,65 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const actions = vi.hoisted(() => ({ addFundMovementAction: vi.fn() }));
+vi.mock("@/app/(app)/budget/fundActions", () => actions);
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+
+import { AddEntryTabs } from "./AddEntryTabs";
+import { SavingEntry } from "./SavingEntry";
+
+const funds = [
+  { id: "f1", name: "Taiwan" },
+  { id: "f2", name: "Emergency savings" },
+];
+
+beforeEach(() => {
+  actions.addFundMovementAction.mockReset().mockResolvedValue({});
+  push.mockReset();
+});
+
+describe("SavingEntry", () => {
+  it("sets money aside into the chosen fund, then goes back", async () => {
+    render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" />);
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Emergency savings" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
+    });
+    expect(actions.addFundMovementAction).toHaveBeenCalledWith("f2", { kind: "contribution", amountPence: 5000, date: "2026-12-12", note: "" });
+    expect(push).toHaveBeenCalledWith("/expenses");
+  });
+
+  it("asks for a fund and an amount, and shows the server's error", async () => {
+    actions.addFundMovementAction.mockResolvedValue({ error: "Enter an amount", field: "amount" });
+    render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
+    });
+    expect(screen.getByRole("radiogroup", { name: "Into which fund?" })).toHaveAttribute("aria-invalid", "true");
+    expect(actions.addFundMovementAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Taiwan" }));
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "5" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
+    });
+    expect(screen.getByLabelText("Amount")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("with no funds, links to make one", () => {
+    render(<SavingEntry funds={[]} today="2026-12-12" returnTo="/expenses" />);
+    expect(screen.getByRole("link", { name: "New fund" })).toHaveAttribute("href", "/budget?tab=saving");
+  });
+});
+
+describe("AddEntryTabs", () => {
+  it("starts on Expense and switches to Saving", () => {
+    render(<AddEntryTabs expense={<p>expense form</p>} saving={<p>saving form</p>} />);
+    expect(screen.getByRole("tab", { name: "Expense" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("expense form")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Saving" }));
+    expect(screen.getByText("saving form")).toBeInTheDocument();
+    expect(screen.queryByText("expense form")).toBeNull();
+  });
+});

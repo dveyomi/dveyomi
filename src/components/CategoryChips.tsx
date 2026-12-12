@@ -33,7 +33,8 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
   const errorId = useId();
   const group = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
-  const [focusChosen, setFocusChosen] = useState(false);
+  /** Set when a choice in More closes it, so focus lands on the chosen chip. */
+  const focusChosen = useRef(false);
   const categories = given.toSorted((a, b) => a.name.localeCompare(b.name));
   const first = categories.slice(0, SHOWN);
   const chosen = categories.find((c) => c.id === value);
@@ -42,10 +43,10 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
 
   // After choosing in More, focus lands on the chosen chip.
   useEffect(() => {
-    if (!focusChosen) return;
-    setFocusChosen(false);
+    if (!focusChosen.current || more) return;
+    focusChosen.current = false;
     group.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-  }, [focusChosen]);
+  }, [value, more]);
 
   function onKey(e: KeyboardEvent, index: number) {
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -57,9 +58,9 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
   }
 
   function pick(id: string) {
+    focusChosen.current = true;
     onChange(id);
     setMore(false);
-    setFocusChosen(true);
   }
 
   const chip = (selected: boolean) =>
