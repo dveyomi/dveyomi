@@ -1,5 +1,12 @@
-import { SERIES, iconNames, type IconName, type Series } from "@/components/ui";
+import { iconNames, type IconName } from "@/components/ui/Icon";
+import { SERIES, type Series } from "@/components/ui/series";
 import type { CategoryRow } from "@/lib/data/types";
+
+/** The icons offered for a category (the rest of the set is for the app's own controls). */
+export const CATEGORY_ICONS: IconName[] = [
+  "cart", "utensils", "bus", "plane", "home", "heart", "repeat", "phone", "bank", "savings",
+  "gift", "shield", "wallet", "globe", "idea", "calendar", "chart", "pie",
+];
 
 /** Words in a category's name → the icon it gets until one is picked. First match wins. */
 const HINTS: [RegExp, IconName][] = [
@@ -62,4 +69,10 @@ export function categorySeries(categories: { id: string; name: string; colour: s
     next += 1;
   }
   return out;
+}
+
+/** The first colour no category uses yet (the first one when all are taken). */
+export function freeColour(categories: { id: string; name: string; colour: string | null }[]): string {
+  const used = new Set(categorySeries(categories).values());
+  return String(SERIES.find((s) => !used.has(s)) ?? 1);
 }
