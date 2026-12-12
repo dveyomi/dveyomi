@@ -14,7 +14,7 @@ import {
   Donut,
   EmptyState,
   FileDrop,
-  Gauge,
+  PaceBar,
   Icon,
   IconButton,
   iconNames,
@@ -91,6 +91,12 @@ const radii = [
   ["--radius-sm", "rounded-sm"],
   ["--radius-md", "rounded-md"],
   ["--radius-pill", "rounded-pill"],
+] as const;
+
+const paces = [
+  { label: "Under pace", percent: 42, marker: 60, state: "normal" },
+  { label: "Ahead of pace", percent: 75, marker: 60, state: "normal" },
+  { label: "Over budget", percent: 100, marker: 60, state: "over" },
 ] as const;
 
 const bars: { label: string; percent: number; state: "normal" | "over" }[] = [
@@ -309,30 +315,16 @@ export function DesignGallery({ themeSwitch }: { themeSwitch: ReactNode }) {
         </Widths>
       </Section>
 
-      <Section title="Gauge and ProgressBar">
+      <Section title="PaceBar and ProgressBar">
         <Widths>
-          <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
-            <Card>
-              <Gauge percent={62} state="normal" label="Budget used">
-                <Label>Left to spend</Label>
-                <Money pence={2317345} size="fit" />
-                <StatusBadge status="on_track" />
-              </Gauge>
-            </Card>
-            <Card>
-              <Gauge percent={0} state="normal" label="Budget used">
-                <Label>Nothing spent</Label>
-                <Money pence={0} size="title" />
-              </Gauge>
-            </Card>
-            <Card>
-              <Gauge percent={30} state="over" label="Budget used">
-                <Label>Over budget</Label>
-                <Money pence={-12550} size="title" />
-                <StatusBadge status="out_of_budget" />
-              </Gauge>
-            </Card>
-          </div>
+          <Card className="flex flex-col gap-4">
+            {paces.map(({ label, percent, marker, state }) => (
+              <div key={label} className="flex flex-col gap-2">
+                <Label>{label}</Label>
+                <PaceBar percent={percent} markerPercent={marker} state={state} label={label} />
+              </div>
+            ))}
+          </Card>
           <Card className="flex flex-col gap-4">
             {bars.map(({ label, percent, state }) => (
               <div key={label} className="flex flex-col gap-2">

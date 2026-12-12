@@ -4,15 +4,12 @@ import { useI18n } from "@/i18n/client";
 import { AllocationCard } from "@/components/AllocationCard";
 import { BudgetTabs, type BudgetTab } from "@/components/BudgetTabs";
 import { categoryIcon } from "@/components/categoryIcon";
-import { SafeToSpendInfo } from "@/components/SafeToSpendInfo";
 import { SavedNotice, type SavedNoticeKind } from "@/components/SavedNotice";
 import { SavingTab } from "@/components/SavingTab";
 import { UnassignedNudge } from "@/components/UnassignedNudge";
-import { ButtonLink, Card, EmptyState, Gauge, Money, Notice, StatusBadge } from "@/components/ui";
+import { BudgetSummaryCard } from "@/components/BudgetSummaryCard";
+import { ButtonLink, Card, EmptyState, Notice } from "@/components/ui";
 import {
-  displaySafeToSpend,
-  leftToSpendPercent,
-  overBudgetPence,
   type BudgetSummary,
   type IsoDate,
   type Period,
@@ -63,8 +60,6 @@ export function BudgetOverview({ period, summary, categories, tab, saving, today
     );
   }
 
-  const over = overBudgetPence(summary);
-  const safe = displaySafeToSpend(summary);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-5">
       <section aria-label={b.thisPeriod} className="flex flex-col gap-4 lg:sticky lg:top-8 lg:col-span-2">
@@ -80,64 +75,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, today
           </Notice>
         ) : null}
         {review?.nudgePence ? <UnassignedNudge amountPence={review.nudgePence} /> : null}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <StatusBadge status={summary.status} />
-            <span className="text-body text-muted">
-              {fmt.periodRange(period.start, period.end)}
-            </span>
-          </div>
-          <ButtonLink href="/budget/edit" variant="secondary" icon="edit">
-            {b.setNewBudget}
-          </ButtonLink>
-        </div>
-
-        <Card className="flex flex-col gap-4">
-          <Gauge
-            percent={leftToSpendPercent(summary)}
-            state={over > 0 ? "over" : "normal"}
-            label={b.leftToSpend}
-            valueText={
-              over > 0
-                ? b.overBy(fmt.money(over))
-                : b.left(fmt.money(summary.leftToSpendPence))
-            }
-          >
-            {over > 0 ? (
-              <p className="flex flex-col items-center text-danger-fg">
-                <span className="text-caption">{b.overByLabel}</span>
-                <Money pence={over} size="fit" tone="neutral" />
-              </p>
-            ) : (
-              <>
-                <span className="text-caption text-muted">{b.leftToSpend}</span>
-                <Money pence={summary.leftToSpendPence} size="fit" />
-              </>
-            )}
-            <span className="text-caption text-muted">
-              {fmt.daysLeft(summary.daysLeft)}
-            </span>
-          </Gauge>
-
-          <dl className="grid grid-cols-2 gap-3">
-            <Card raised className="flex flex-col gap-1">
-              <dt className="text-caption text-muted">{b.safePerDay}</dt>
-              <dd className="flex items-center justify-between gap-2 text-title font-semibold text-text">
-                <Money pence={safe.perDayPence} />
-                <SafeToSpendInfo
-                  leftToSpendPence={summary.leftToSpendPence}
-                  needsLeftPence={summary.needsLeftPence}
-                  daysLeft={summary.daysLeft}
-                  safeToSpendPerDayPence={safe.perDayPence}
-                  belowZero={safe.belowZero}
-                />
-              </dd>
-            </Card>
-            <Card raised className="flex flex-col gap-1">
-              <dt className="text-caption text-muted">{b.nextBudget}</dt>
-              <dd className="text-body font-semibold text-text">{fmt.shortDate(period.nextStart)}</dd>
-            </Card>
-          </dl>
+        <BudgetSummaryCard summary={summary} period={period}>
           {review && (review.carried.length > 0 || review.adjustments.length > 0) ? (
             <div className="flex flex-col gap-1">
               {review.carried.map((c, i) => (
@@ -156,7 +94,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, today
               ))}
             </div>
           ) : null}
-        </Card>
+        </BudgetSummaryCard>
 
         {summary.overAllocatedPence > 0 ? (
           <Notice tone="danger">

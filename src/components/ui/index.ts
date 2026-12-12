@@ -12,7 +12,6 @@ export { Donut, SeriesSwatch } from "./Donut";
 export type { DonutSlice, Series } from "./Donut";
 export { EmptyState } from "./EmptyState";
 export { FileDrop } from "./FileDrop";
-export { Gauge } from "./Gauge";
 export { Icon, iconNames } from "./Icon";
 export type { IconName } from "./Icon";
 export { IconButton } from "./IconButton";

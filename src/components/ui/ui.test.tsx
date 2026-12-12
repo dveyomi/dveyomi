@@ -12,7 +12,6 @@ import {
   FileDrop,
   Donut,
   SeriesSwatch,
-  Gauge,
   IconButton,
   ListRow,
   Money,
@@ -56,25 +55,6 @@ describe("over state is announced", () => {
   it("ProgressBar over has aria-valuetext", () => {
     render(<ProgressBar percent={40} state="over" label="Groceries" />);
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Over budget");
-  });
-
-  it("Gauge holds its figure in a container inside the arc, for Money size fit", () => {
-    render(
-      <Gauge percent={40} state="normal" label="Left to spend">
-        <span>figure</span>
-      </Gauge>,
-    );
-    expect(screen.getByText("figure").parentElement).toHaveClass("@container");
-  });
-
-  it("Gauge over has aria-valuetext", () => {
-    render(<Gauge percent={40} state="over" label="Budget used" />);
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "Over budget");
-  });
-
-  it("Gauge announces its figure through valueText, since a meter's children are presentational", () => {
-    render(<Gauge percent={40} state="normal" label="Left to spend" valueText="£400.00 left" />);
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "£400.00 left");
   });
 });
 
