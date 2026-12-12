@@ -4,8 +4,10 @@ import { useI18n } from "@/i18n/client";
 import type { ReactNode } from "react";
 import { sharePercent, sumPence } from "@/lib/calc";
 
-/** Categorical series slots in fixed order (tokens --chart-1…5), plus the neutral "other". */
-export type Series = 1 | 2 | 3 | 4 | 5 | "other";
+/** Categorical series slots in fixed order (tokens --chart-1…8; a category keeps its own slot), plus the neutral "other". */
+export type Series = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | "other";
+/** The categorical slots, in order. */
+export const SERIES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 export type DonutSlice = {
   key: string;
@@ -22,6 +24,9 @@ const strokes: Record<Series, string> = {
   3: "stroke-chart-3",
   4: "stroke-chart-4",
   5: "stroke-chart-5",
+  6: "stroke-chart-6",
+  7: "stroke-chart-7",
+  8: "stroke-chart-8",
   other: "stroke-chart-other",
 };
 const fills: Record<Series, string> = {
@@ -30,6 +35,9 @@ const fills: Record<Series, string> = {
   3: "bg-chart-3",
   4: "bg-chart-4",
   5: "bg-chart-5",
+  6: "bg-chart-6",
+  7: "bg-chart-7",
+  8: "bg-chart-8",
   other: "bg-chart-other",
 };
 

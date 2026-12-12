@@ -79,6 +79,9 @@
   --chart-3: #2A7F86;
   --chart-4: #B0477A;
   --chart-5: #C98A12;
+  --chart-6: #3F8F4F;
+  --chart-7: #C4573A;
+  --chart-8: #5A6B85;
   --chart-other: #C9CBD6; /* everything folded into "Other": a deliberate neutral */
 
   /* Elevation */
@@ -118,6 +121,9 @@
   --chart-3: #5CC4C9;
   --chart-4: #E07AA8;
   --chart-5: #E0A63A;
+  --chart-6: #6CC487;
+  --chart-7: #F08A6C;
+  --chart-8: #9AA8C2;
   --chart-other: #45475A;
 
   /* Elevation */
@@ -161,6 +167,9 @@
     --chart-3: #5CC4C9;
     --chart-4: #E07AA8;
     --chart-5: #E0A63A;
+    --chart-6: #6CC487;
+    --chart-7: #F08A6C;
+    --chart-8: #9AA8C2;
     --chart-other: #45475A;
 
     /* Elevation */
