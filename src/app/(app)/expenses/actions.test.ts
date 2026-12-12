@@ -19,11 +19,18 @@ vi.mock("@/lib/data/transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/transactions")>()),
   saveExpense,
   deleteTransaction,
+  loadExpenseOptions: async () => ({ categories: [{ id: "11111111-1111-4111-8111-111111111111", name: "Eating out", kind: "want" }], funds: [] }),
+}));
+const claude = vi.hoisted(() => ({ voiceEnabled: vi.fn(), readEntriesWithClaude: vi.fn() }));
+vi.mock("@/lib/voice/claude", () => claude);
+vi.mock("@/lib/data/cash", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/cash")>()),
+  loadCashSources: async () => ({ TWD: [{ leftLocal: 500000 }] }),
 }));
 
 import { NameTakenError } from "@/lib/data/budgetEdit";
 import { DuplicateOccurrenceError, MissingReferenceError, TransactionNotFoundError } from "@/lib/data/transactions";
-import { addAnotherExpenseAction, deleteExpenseAction, removeExpenseAction, saveExpenseAction } from "./actions";
+import { addAnotherExpenseAction, deleteExpenseAction, readVoiceAction, removeExpenseAction, saveExpenseAction, saveVoiceEntriesAction } from "./actions";
 
 const GROCERIES = "11111111-1111-4111-8111-111111111111";
 const TXN = "22222222-2222-4222-8222-222222222222";
@@ -212,5 +219,60 @@ describe("addAnotherExpenseAction", () => {
   it("returns a check's error and saves nothing", async () => {
     expect(await addAnotherExpenseAction({ ...valid, amountPence: 0 })).toEqual({ error: expect.any(String), field: "amount" });
     expect(saveExpense).not.toHaveBeenCalled();
+  });
+});
+
+describe("voice entries", () => {
+
+  beforeEach(() => {
+    claude.voiceEnabled.mockReset().mockReturnValue(true);
+    claude.readEntriesWithClaude.mockReset();
+    saveExpense.mockReset().mockResolvedValue(TXN);
+    getUserId.mockReset().mockResolvedValue("user-1");
+    redirect.mockClear();
+  });
+
+  it("without an API key, says voice isn't set up and asks Claude nothing", async () => {
+    claude.voiceEnabled.mockReturnValue(false);
+    expect(await readVoiceAction("sweet potato 35")).toEqual({ error: expect.stringMatching(/isn't set up/) });
+    expect(claude.readEntriesWithClaude).not.toHaveBeenCalled();
+  });
+
+  it("reads what was said into checked entries", async () => {
+    claude.readEntriesWithClaude.mockResolvedValue({
+      entries: [{ name: "Sweet potato", amount: "35", currency: "TWD", categoryId: GROCERIES, date: "2026-11-21" }],
+    });
+    expect(await readVoiceAction("sweet potato 35 Taiwanese dollars")).toEqual({
+      entries: [{ name: "Sweet potato", paidWith: "cash", currency: "TWD", amount: 3500, categoryId: GROCERIES, date: "2026-11-21" }],
+    });
+    expect(claude.readEntriesWithClaude).toHaveBeenCalledWith("sweet potato 35 Taiwanese dollars", expect.objectContaining({ today: "2026-11-21", home: "GBP", cashCurrencies: ["TWD"] }));
+  });
+
+  it("an empty answer, a refusal or a failure each get a message", async () => {
+    expect(await readVoiceAction("  ")).toEqual({ error: expect.any(String) });
+    claude.readEntriesWithClaude.mockResolvedValue({ entries: [] });
+    expect(await readVoiceAction("hello")).toEqual({ error: expect.stringMatching(/couldn't find/) });
+    claude.readEntriesWithClaude.mockResolvedValue("refused");
+    expect(await readVoiceAction("hello")).toEqual({ error: expect.any(String) });
+    claude.readEntriesWithClaude.mockRejectedValue(new Error("network"));
+    expect(await readVoiceAction("hello")).toEqual({ error: expect.any(String) });
+  });
+
+  it("saves every reviewed entry, cash in its own currency, then opens Expenses", async () => {
+    const entries = [
+      { name: "Sweet potato", paidWith: "cash", currency: "TWD", amount: 3500, categoryId: GROCERIES, date: "2026-11-21" },
+      { name: "Coffee", paidWith: "card", currency: "GBP", amount: 350, categoryId: GROCERIES, date: "2026-11-21" },
+    ];
+    await expect(saveVoiceEntriesAction(entries)).rejects.toThrow("NEXT_REDIRECT:/expenses");
+    expect(saveExpense).toHaveBeenNthCalledWith(1, {}, null, expect.objectContaining({ name: "Sweet potato", paidWith: "cash", cash: { currency: "TWD", amount: 3500 } }));
+    expect(saveExpense).toHaveBeenNthCalledWith(2, {}, null, expect.objectContaining({ name: "Coffee", amountPence: 350 }));
+  });
+
+  it("stops at an entry that can't be saved and says which, keeping those before it", async () => {
+    const entries = [
+      { name: "Coffee", paidWith: "card", currency: "GBP", amount: 350, categoryId: GROCERIES, date: "2026-11-21" },
+      { name: "Bus", paidWith: "card", currency: "GBP", amount: 200, categoryId: null, date: "2026-11-21" },
+    ];
+    expect(await saveVoiceEntriesAction(entries)).toEqual({ error: expect.any(String), index: 1, saved: 1 });
   });
 });
