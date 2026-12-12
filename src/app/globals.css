@@ -11,9 +11,11 @@
   --color-bg: var(--bg);
   --color-card: var(--card);
   --color-card-raised: var(--card-raised);
+  --color-pill: var(--pill);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
   --color-accent-ink: var(--accent-ink);
   --color-accent-fg: var(--accent-fg);
   --color-danger: var(--danger);
@@ -57,6 +59,7 @@
   --shadow-*: initial;
   --shadow-sheet: var(--shadow-sheet);
   --shadow-float: var(--shadow-float);
+  --shadow-pill: var(--shadow-pill);
 }
 
 /* The phone nav floats a --space-4 gap above the bottom edge, clear of the home indicator. */
