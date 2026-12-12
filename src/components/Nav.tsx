@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { useI18n } from "@/i18n/client";
 
 const ADD_HREF = "/expenses/new";
+const VOICE_HREF = "/expenses/voice";
 
 const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconName }[] = [
   { href: "/expenses", key: "expenses", icon: "pie" },
@@ -19,7 +21,7 @@ const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconN
  * (/expenses/new, /expenses/<uuid>), the period-end review (/review) and the
  * CSV import (/settings/import). Other /expenses/* pages keep the nav.
  */
-const FOCUSED = /^\/(?:expenses\/(?:new|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|review|settings\/(?:import|feedback))$/i;
+const FOCUSED = /^\/(?:expenses\/(?:new|voice|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|review|settings\/(?:import|feedback))$/i;
 
 /** Whether `pathname` is a focused screen (no phone nav; TimezoneSync's prompt stays away too). */
 export function isFocusedRoute(pathname: string): boolean {
@@ -48,7 +50,7 @@ export function Nav() {
  */
 export function NavBar({ pathname }: { pathname: string | null }) {
   const { m } = useI18n();
-  const adding = pathname === ADD_HREF;
+  const adding = pathname === ADD_HREF || pathname === VOICE_HREF;
   const onForm = pathname !== null && isFocusedRoute(pathname);
 
   return (
@@ -78,17 +80,77 @@ export function NavBar({ pathname }: { pathname: string | null }) {
           );
         })}
       </ul>
-      <Link
-        href={ADD_HREF}
-        aria-current={adding ? "page" : undefined}
-        className={`flex size-16.5 shrink-0 items-center justify-center gap-2 self-center rounded-pill bg-linear-to-br from-accent to-accent-2 font-semibold text-accent-ink shadow-float transition-[filter] md:h-11 md:w-full md:bg-accent md:bg-none md:shadow-none ${focusRing} ${
-          adding ? "brightness-90" : "hover:brightness-110"
+      <AddMenu active={adding} />
+    </nav>
+  );
+}
+
+/**
+ * The + button (§5.7): pressing it swells it, releasing springs it back and
+ * pops up Add by voice (nearest the thumb) and Add manually, each bouncing in a
+ * moment after the other. Tapping + again, the dimmed screen or Escape closes it.
+ */
+function AddMenu({ active }: { active: boolean }) {
+  const { m } = useI18n();
+  const [open, setOpen] = useState(false);
+  const plus = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) plus.current?.focus();
+  };
+  const option = (primary: boolean) =>
+    `flex min-h-12 items-center gap-2 rounded-pill px-4 text-body font-semibold shadow-float motion-safe:animate-pop ${focusRing} ${
+      primary ? "bg-text text-bg" : "bg-card text-text"
+    }`;
+  return (
+    <div className="relative flex shrink-0 self-center md:w-full">
+      {open ? (
+        <>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => close(false)}
+            className="fixed inset-0 -z-10 cursor-default bg-text/40 motion-safe:animate-[fade_150ms_ease-out] md:hidden"
+          />
+          <div
+            id={menuId}
+            role="group"
+            aria-label={m.voice.menu}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") close(true);
+            }}
+            className="absolute right-0 bottom-full mb-3 flex flex-col items-end gap-2 md:top-full md:right-auto md:bottom-auto md:left-0 md:mt-2 md:mb-0 md:items-start"
+          >
+            <Link href={ADD_HREF} onClick={() => setOpen(false)} className={option(false)} style={{ animationDelay: "60ms" }}>
+              <Icon name="edit" />
+              {m.voice.manually}
+            </Link>
+            <Link href={VOICE_HREF} onClick={() => setOpen(false)} className={option(true)}>
+              <Icon name="mic" />
+              {m.voice.byVoice}
+            </Link>
+          </div>
+        </>
+      ) : null}
+      <button
+        ref={plus}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        data-active={active ? "" : undefined}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex size-16.5 shrink-0 items-center justify-center gap-2 rounded-pill bg-linear-to-br from-accent to-accent-2 font-semibold text-accent-ink shadow-float transition-[filter,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-110 md:h-11 md:w-full md:bg-accent md:bg-none md:shadow-none ${focusRing} ${
+          active || open ? "brightness-90" : "hover:brightness-110"
         }`}
       >
         {/* size-16.5 = the pill's height: min-h-14 tab + p-1 either side + border. */}
-        <Icon name="plus" size="lg" />
+        <span className={`transition-transform duration-300 ${open ? "rotate-45" : ""}`}>
+          <Icon name="plus" size="lg" />
+        </span>
         <span className="sr-only md:not-sr-only">{m.shell.addExpense}</span>
-      </Link>
-    </nav>
+      </button>
+    </div>
   );
 }

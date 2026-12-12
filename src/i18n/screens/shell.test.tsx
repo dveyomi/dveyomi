@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/i18n/client";
 
@@ -17,6 +17,8 @@ describe("the menu in Traditional Chinese", () => {
     expect(screen.getByRole("link", { name: "預算" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "支出" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "設定" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "新增支出" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "新增支出" }));
+    expect(screen.getByRole("link", { name: "用語音新增" })).toHaveAttribute("href", "/expenses/voice");
+    expect(screen.getByRole("link", { name: "手動新增" })).toHaveAttribute("href", "/expenses/new");
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Nav, NavBar } from "./Nav";
 
@@ -15,13 +15,9 @@ describe("Nav", () => {
   it("renders Expenses, Budget, Settings, then +, in DOM (and so focus) order", () => {
     render(<Nav />);
     const links = within(nav()).getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Expenses", "Budget", "Settings", "Add expense"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "/expenses",
-      "/budget",
-      "/settings",
-      "/expenses/new",
-    ]);
+    expect(links.map((a) => a.textContent)).toEqual(["Expenses", "Budget", "Settings"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/expenses", "/budget", "/settings"]);
+    expect(within(nav()).getByRole("button", { name: "Add expense" })).toBeInTheDocument();
   });
 
   it("uses no CSS order utilities, so visual order is DOM order", () => {
@@ -29,17 +25,33 @@ describe("Nav", () => {
     expect(nav().innerHTML).not.toMatch(/(?:^|[\s"])(?:md:)?-?order-/);
   });
 
-  it("has a + link to /expenses/new", () => {
+  it("the + opens Add by voice (nearest the thumb) and Add manually; tapping + again closes them", () => {
     render(<Nav />);
-    expect(within(nav()).getByRole("link", { name: "Add expense" })).toHaveAttribute(
-      "href",
-      "/expenses/new",
-    );
+    const plus = within(nav()).getByRole("button", { name: "Add expense" });
+    expect(plus).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(plus);
+    expect(plus).toHaveAttribute("aria-expanded", "true");
+    const menu = screen.getByRole("group", { name: "Add" });
+    expect(within(menu).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Add manually", "/expenses/new"],
+      ["Add by voice", "/expenses/voice"],
+    ]);
+    fireEvent.click(plus);
+    expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+  });
+
+  it("Escape closes the + menu and focus returns to +", () => {
+    render(<Nav />);
+    const plus = within(nav()).getByRole("button", { name: "Add expense" });
+    fireEvent.click(plus);
+    fireEvent.keyDown(screen.getByRole("link", { name: "Add manually" }), { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+    expect(plus).toHaveFocus();
   });
 
   it("the + button is the accent gradient with white text", () => {
     render(<Nav />);
-    expect(within(nav()).getByRole("link", { name: "Add expense" })).toHaveClass(
+    expect(within(nav()).getByRole("button", { name: "Add expense" })).toHaveClass(
       "bg-linear-to-br",
       "from-accent",
       "to-accent-2",
@@ -65,14 +77,14 @@ describe("Nav", () => {
   it("on /expenses/new marks the + link, not the Expenses tab", () => {
     pathname = "/expenses/new";
     render(<Nav />);
-    expect(within(nav()).getByRole("link", { name: "Add expense" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav()).getByRole("button", { name: "Add expense" })).toHaveAttribute("data-active");
     expect(within(nav()).getByRole("link", { name: "Expenses" })).not.toHaveAttribute("aria-current");
   });
 
   it("NavBar without a pathname (the prerender fallback) renders every link and marks none current", () => {
     render(<NavBar pathname={null} />);
     const links = within(nav()).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Expenses", "Budget", "Settings", "Add expense"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Expenses", "Budget", "Settings"]);
     for (const link of links) expect(link).not.toHaveAttribute("aria-current");
   });
 
