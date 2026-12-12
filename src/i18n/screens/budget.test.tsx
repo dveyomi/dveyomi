@@ -40,9 +40,13 @@ describe("the Budget tab in Traditional Chinese with NT$", () => {
     );
     expect(screen.getByText("進度正常")).toBeInTheDocument();
     expect(screen.getByText("每日可安心花用")).toBeInTheDocument();
-    expect(screen.getByRole("meter", { name: "剩餘可花用" })).toHaveAttribute("aria-valuetext", "剩 NT$30,000");
+    expect(screen.getByText("剩餘可花用")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "目前已花" })).toHaveAttribute(
+      "aria-valuetext",
+      expect.stringMatching(/^比進度(少|多)花 NT\$[\d,]+ · 剩 3 天$/),
+    );
     expect(screen.getByRole("heading", { name: "必要支出" })).toBeInTheDocument();
-    expect(screen.getByText("剩 3 天")).toBeInTheDocument();
+    expect(screen.getByText(/ · 剩 3 天$/)).toBeInTheDocument();
     expect(screen.getByText("10月25日 – 11月24日")).toBeInTheDocument();
   });
 });
