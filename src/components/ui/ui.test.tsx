@@ -17,6 +17,7 @@ import {
   ListRow,
   Money,
   Notice,
+  PaceBar,
   ProgressBar,
   TextField,
   iconNames,
@@ -771,5 +772,31 @@ describe("switches", () => {
       expect(off).toHaveClass("text-muted", "min-h-11");
       expect(off).not.toHaveClass("bg-pill");
     }
+  });
+});
+
+describe("PaceBar", () => {
+  it("is a progressbar with a gradient fill, a today marker and the grow animation", () => {
+    render(<PaceBar percent={42} markerPercent={60} state="normal" label="Spent so far" valueText="42% spent" />);
+    const bar = screen.getByRole("progressbar", { name: "Spent so far" });
+    expect(bar).toHaveAttribute("aria-valuenow", "42");
+    expect(bar).toHaveAttribute("aria-valuetext", "42% spent");
+    const fill = bar.querySelector("[data-fill]") as HTMLElement;
+    expect(fill).toHaveClass("bg-linear-to-r", "from-accent-fg", "to-accent-2", "animate-grow", "motion-reduce:animate-none");
+    expect(fill.style.width).toBe("42%");
+    expect((bar.querySelector("[data-marker]") as HTMLElement).style.left).toBe("60%");
+  });
+
+  it("over budget fills the whole bar in danger", () => {
+    render(<PaceBar percent={30} markerPercent={60} state="over" label="Spent so far" />);
+    const fill = screen.getByRole("progressbar").querySelector("[data-fill]") as HTMLElement;
+    expect(fill).toHaveClass("bg-danger-fg");
+    expect(fill).not.toHaveClass("from-accent-fg");
+    expect(fill.style.width).toBe("100%");
+  });
+
+  it("keeps the marker inside the bar", () => {
+    render(<PaceBar percent={10} markerPercent={140} state="normal" label="Spent so far" />);
+    expect((screen.getByRole("progressbar").querySelector("[data-marker]") as HTMLElement).style.left).toBe("100%");
   });
 });

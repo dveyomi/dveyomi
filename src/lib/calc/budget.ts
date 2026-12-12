@@ -134,3 +134,14 @@ export function summarise(
     status,
   };
 }
+
+/**
+ * How spending compares with spending evenly through the period. `elapsedShare` is the
+ * share of the period's days that have passed, counting today; `underPacePence` is what
+ * even spending would have used by now minus what has been spent (negative = ahead of pace).
+ */
+export function pace(summary: BudgetSummary, period: Period): { elapsedShare: number; underPacePence: number } {
+  const periodDays = daysLeft(period, period.start);
+  const elapsedShare = Math.min(1, Math.max(0, (periodDays - summary.daysLeft + 1) / periodDays));
+  return { elapsedShare, underPacePence: Math.round(summary.poolPence * elapsedShare) - summary.spentPence };
+}

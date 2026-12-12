@@ -19,6 +19,7 @@ export { IconButton } from "./IconButton";
 export { ListRow } from "./ListRow";
 export { Money } from "./Money";
 export { Notice } from "./Notice";
+export { PaceBar } from "./PaceBar";
 export { ProgressBar } from "./ProgressBar";
 export { Select } from "./Select";
 export type { SelectGroup, SelectOption } from "./Select";

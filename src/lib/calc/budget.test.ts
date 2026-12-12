@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarise, type PeriodBudget, type Txn } from "./budget";
+import { pace, summarise, type PeriodBudget, type Txn } from "./budget";
 import type { Period } from "./periods";
 
 const period: Period = { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" };
@@ -162,5 +162,28 @@ describe("summarise", () => {
       expect(s.safeToSpendPerDayPence).toBeLessThan(0);
       expect(s.status).toBe("out_of_budget");
     });
+  });
+});
+
+describe("pace", () => {
+  const p30: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
+  const s = (over: Partial<import("./budget").BudgetSummary>) =>
+    ({ poolPence: 428623, spentPence: 179203, daysLeft: 12, ...over }) as import("./budget").BudgetSummary;
+
+  it("compares spending with even spending so far, counting today as passed", () => {
+    expect(pace(s({}), p30)).toEqual({ elapsedShare: 19 / 30, underPacePence: 92258 });
+  });
+
+  it("is ahead of pace (negative) when spending runs faster than time", () => {
+    expect(pace(s({ spentPence: 321467 }), p30).underPacePence).toBe(271461 - 321467);
+  });
+
+  it("puts the first day at 1/30 and the last at the end", () => {
+    expect(pace(s({ daysLeft: 30 }), p30).elapsedShare).toBe(1 / 30);
+    expect(pace(s({ daysLeft: 1 }), p30).elapsedShare).toBe(1);
+  });
+
+  it("handles a £0 pool without dividing by zero", () => {
+    expect(pace(s({ poolPence: 0, spentPence: 0 }), p30)).toEqual({ elapsedShare: 19 / 30, underPacePence: 0 });
   });
 });
