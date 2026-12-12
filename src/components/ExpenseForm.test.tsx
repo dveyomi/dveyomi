@@ -34,6 +34,7 @@ function renderNew(params: { category?: string; date?: string } = {}, funds: { i
 }
 
 const amount = () => screen.getByLabelText("Amount");
+const categoryGroup = () => screen.getByRole("radiogroup", { name: "Category" });
 const submit = async () => {
   await act(async () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Save expense" })[0]);
@@ -42,7 +43,15 @@ const submit = async () => {
 function fill(values: { amount?: string; name?: string; category?: string }) {
   if (values.amount !== undefined) fireEvent.change(amount(), { target: { value: values.amount } });
   if (values.name !== undefined) fireEvent.change(screen.getByLabelText("Name"), { target: { value: values.name } });
-  if (values.category !== undefined) fireEvent.change(screen.getByLabelText("Category"), { target: { value: values.category } });
+  if (values.category !== undefined) chooseCategory(values.category);
+}
+/** Picks a category chip by id, through More when it isn't shown; "new" picks New category. */
+function chooseCategory(id: string) {
+  const name = id === "new" ? "New category…" : categories.find((c) => c.id === id)!.name;
+  const chip = within(categoryGroup()).queryByRole("radio", { name });
+  if (chip) return fireEvent.click(chip);
+  fireEvent.click(within(categoryGroup()).getByRole("button", { name: "More" }));
+  fireEvent.click(within(screen.getByRole("dialog", { name: "All categories" })).getByRole("radio", { name }));
 }
 
 beforeEach(() => {
@@ -78,26 +87,30 @@ describe("ExpenseForm", () => {
 
   it("?category=<id> preselects the category; an unknown one leaves it to choose", () => {
     const { unmount } = renderNew({ category: RENT });
-    expect(screen.getByLabelText("Category")).toHaveValue(RENT);
+    expect(within(categoryGroup()).getByRole("radio", { name: "Rent" })).toHaveAttribute("aria-checked", "true");
     unmount();
     renderNew({ category: "not-mine" });
-    expect(screen.getByLabelText("Category")).toHaveValue("");
+    expect(within(categoryGroup()).queryByRole("radio", { checked: true })).toBeNull();
   });
 
-  it("groups categories into Needs and Wants", () => {
-    renderNew();
-    const groups = screen.getByLabelText("Category").querySelectorAll("optgroup");
-    expect([...groups].map((g) => [g.label, g.textContent])).toEqual([
-      ["Needs", "GroceriesRent"],
-      ["Wants", "Gifts"],
-    ]);
+  it("shows categories as chips, and More lists them all in Needs and Wants with New category", () => {
+    const many = [...categories, ...["Pets", "Travel", "Zoo"].map((name, i) => ({ id: `5555555${i}-5555-4555-8555-555555555555`, name, kind: "want" as const }))];
+    render(<ExpenseForm categories={many} funds={[]} today={TODAY} initial={newExpenseValues({}, many, TODAY)} returnTo="/budget" save={save} />);
+    expect(within(categoryGroup()).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Gifts", "Groceries", "Pets", "Rent"]);
+    fireEvent.click(within(categoryGroup()).getByRole("button", { name: "More" }));
+    const sheet = screen.getByRole("dialog", { name: "All categories" });
+    expect(within(within(sheet).getByRole("radiogroup", { name: "Needs" })).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Groceries", "Rent"]);
+    expect(within(sheet).getByRole("radiogroup", { name: "Wants" })).toHaveTextContent("Zoo");
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Zoo" }));
+    expect(within(categoryGroup()).getByRole("radio", { name: "Zoo" })).toHaveAttribute("aria-checked", "true");
+    expect(within(categoryGroup()).getByRole("radio", { name: "Zoo" })).toHaveFocus();
   });
 
   it("asks for a category before saving", async () => {
     renderNew();
     fill({ amount: "5", name: "Tesco" });
     await submit();
-    expect(screen.getByLabelText("Category")).toHaveAttribute("aria-invalid", "true");
+    expect(categoryGroup()).toHaveAttribute("aria-invalid", "true");
     expect(save).not.toHaveBeenCalled();
   });
 

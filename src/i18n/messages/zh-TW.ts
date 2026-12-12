@@ -479,6 +479,8 @@ export const zhTW: Messages = {
     spent: (date: string, amount: string, count: number) => `${date}：已花 ${amount}，${count} 筆支出`,
   },
   expenseForm: {
+    more: "更多",
+    allCategories: "所有類別",
     kinds: { need: "必要支出", want: "想要支出" },
     fundHint: "用存在基金裡的錢支付，不會計入你的預算。",
     tripHint: "「自動」會依日期歸到對應的旅程。旅程只是標籤，你的預算不變。",

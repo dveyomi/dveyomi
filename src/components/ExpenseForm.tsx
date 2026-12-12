@@ -31,6 +31,7 @@ import {
   type ExpenseFormValues,
 } from "@/lib/validation/expense";
 import { EditRecurringPrompt, type AmountScope } from "./EditRecurringPrompt";
+import { CategoryChips } from "./CategoryChips";
 import { RepeatFields } from "./RepeatFields";
 
 /** What saving or deleting returns when it fails; on success it navigates away instead. */
@@ -194,7 +195,6 @@ export function ExpenseForm({
     });
   }
 
-  const byKind = (kind: Kind) => categories.filter((c) => c.kind === kind).map((c) => ({ value: c.id, label: c.name }));
   const title = editing ? f.editTitle : f.addTitle;
   const dateRange = expenseDateRange(today);
 
@@ -304,31 +304,25 @@ export function ExpenseForm({
           placeholder={f.namePlaceholder}
         />
 
-        <div className="grid gap-4 md:grid-cols-2 md:items-start">
-          <Select
-            label={f.category}
-            value={newCategory ? NEW_CATEGORY : (values.categoryId ?? "")}
-            onChange={(e) => chooseCategory(e.target.value)}
-            placeholder={f.chooseCategory}
-            groups={[
-              { label: f.needs, options: byKind("need") },
-              { label: f.wants, options: byKind("want") },
-            ]}
-            options={[{ value: NEW_CATEGORY, label: f.newCategory }]}
-            error={fieldError("category")}
-          />
-          <TextField
-            label={f.date}
-            type="date"
-            value={values.date}
-            onChange={(e) => update({ date: e.target.value }, "date")}
-            hint={isIsoDate(values.date) ? fmt.relativeDay(values.date, today) : undefined}
-            error={fieldError("date")}
-            min={dateRange.min}
-            max={dateRange.max}
-            required
-          />
-        </div>
+        <CategoryChips
+          categories={categories}
+          value={newCategory ? NEW_CATEGORY : values.categoryId}
+          onChange={chooseCategory}
+          newValue={NEW_CATEGORY}
+          error={fieldError("category")}
+        />
+
+        <TextField
+          label={f.date}
+          type="date"
+          value={values.date}
+          onChange={(e) => update({ date: e.target.value }, "date")}
+          hint={isIsoDate(values.date) ? fmt.relativeDay(values.date, today) : undefined}
+          error={fieldError("date")}
+          min={dateRange.min}
+          max={dateRange.max}
+          required
+        />
 
         {newCategory ? (
           <fieldset className="flex flex-col gap-4 rounded-md border border-border p-4">

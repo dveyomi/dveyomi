@@ -491,6 +491,8 @@ export const enGB = {
     spent: (date: string, amount: string, count: number) => `${date}: ${amount} spent, ${count} ${count === 1 ? "expense" : "expenses"}`,
   },
   expenseForm: {
+    more: "More",
+    allCategories: "All categories",
     kinds: { need: "Need", want: "Want" },
     fundHint: "Pay with money you saved in a fund. It won't count toward your budget.",
     tripHint: "Automatic puts it in the trip its date falls in. A trip is a label: your budget stays the same.",
