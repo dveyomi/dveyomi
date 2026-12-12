@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { NotEnoughCashError } from "@/lib/data/cash";
 import { redirect } from "next/navigation";
 import { NameTakenError } from "@/lib/data/budgetEdit";
+import { loadBudgetView } from "@/lib/data/budget";
+import type { IsoDate } from "@/lib/calc";
 import { NotRecurringError, RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
 import {
   deleteTransaction,
@@ -56,12 +58,21 @@ export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promis
   if (target.id !== undefined && !isId(target.id)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
   const id = target.id as string | undefined;
 
+  const saved = await saveChecked(id ?? null, raw);
+  if ("error" in saved) return saved;
+  revalidatePath("/", "layout");
+  redirect(safeNext(target.returnTo, DEFAULT_RETURN));
+}
+
+/** Validates and saves an expense (Repeat only when adding). Returns its id, or an error for the form. */
+async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActionResult | { id: string }> {
   const checked = validateExpense(raw, await getToday(), await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
 
   const { repeat, ...edit } = checked.input;
+  let savedId: string;
   try {
-    await saveExpense(await createClient(), id ?? null, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
+    savedId = await saveExpense(await createClient(), id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
   } catch (e) {
     if (e instanceof NameTakenError) return { error: localizeError(e, await getServerI18n()), field: "newCategory" };
     if (e instanceof DuplicateOccurrenceError) return { error: localizeError(e, await getServerI18n()), field: "date" };
@@ -71,8 +82,25 @@ export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promis
     console.error("saveExpense failed", e);
     return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.saveExpense) };
   }
+  return { id: savedId };
+}
+
+export type AddAnotherResult = ExpenseActionResult | { saved: { id: string; safePerDayPence: number | null; until: IsoDate | null } };
+
+/**
+ * "Add another" (§5.7): saves a new expense like saveExpenseAction but stays
+ * on the form, and says what is now safe to spend each day and until when
+ * (null figures when there is no budget yet).
+ */
+export async function addAnotherExpenseAction(raw: unknown): Promise<AddAnotherResult> {
+  if (!(await getUserId())) redirect("/login");
+  const saved = await saveChecked(null, raw);
+  if ("error" in saved) return saved;
   revalidatePath("/", "layout");
-  redirect(safeNext(target.returnTo, DEFAULT_RETURN));
+  const { period, summary } = await loadBudgetView(await createClient(), await getToday());
+  return {
+    saved: { id: saved.id, safePerDayPence: summary ? summary.safeToSpendPerDayPence : null, until: summary ? period.end : null },
+  };
 }
 
 /** Deletes the expense being edited, then returns to `returnTo` (as for saving). */

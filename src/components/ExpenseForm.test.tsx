@@ -248,7 +248,7 @@ describe("ExpenseForm editing", () => {
       fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     });
     expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
-    expect(screen.getAllByRole("button", { name: "Save expense" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Save expense" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Saving…" })).toBeNull();
   });
 
@@ -348,5 +348,65 @@ describe("ExpenseForm: paid with cash", () => {
       <ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/" save={save} remove={remove} recurring cashSources={{ THB: [full] }} />,
     );
     expect(screen.queryByRole("radiogroup", { name: "Paid with" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Add another", () => {
+  const addAnother = vi.fn();
+  const undo = vi.fn();
+  beforeEach(() => {
+    addAnother.mockReset().mockResolvedValue({ saved: { id: "t9", safePerDayPence: 4120, until: "2026-12-23" } });
+    undo.mockReset().mockResolvedValue({});
+  });
+  const renderAdd = () =>
+    render(
+      <ExpenseForm
+        categories={categories}
+        funds={[]}
+        today={TODAY}
+        initial={newExpenseValues({ category: GROCERIES }, categories, TODAY)}
+        returnTo="/budget"
+        save={save}
+        addAnother={addAnother}
+        undo={undo}
+      />,
+    );
+
+  it("saves, clears the amount and name, keeps the category and date, and says what you can spend a day", async () => {
+    renderAdd();
+    fill({ amount: "4.50", name: "Coffee" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }));
+    });
+    expect(addAnother).toHaveBeenCalledWith(expect.objectContaining({ name: "Coffee", amountPence: 450, category: { id: GROCERIES } }));
+    expect(save).not.toHaveBeenCalled();
+    const toast = screen.getByRole("status");
+    expect(toast).toHaveTextContent("Saved · Groceries £4.50");
+    expect(toast).toHaveTextContent("You can spend £41.20 a day until 23 Dec");
+    expect(amount()).toHaveValue("");
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+    expect(within(categoryGroup()).getByRole("radio", { name: "Groceries" })).toHaveAttribute("aria-checked", "true");
+    expect(amount()).toHaveFocus();
+  });
+
+  it("Undo removes the one just saved", async () => {
+    renderAdd();
+    fill({ amount: "4.50", name: "Coffee" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    });
+    expect(undo).toHaveBeenCalledWith("t9");
+    expect(screen.getByRole("status")).toHaveTextContent("Coffee removed");
+  });
+
+  it("isn't offered when editing", () => {
+    render(
+      <ExpenseForm categories={categories} funds={[]} today={TODAY} returnTo="/budget" save={save} remove={remove}
+        initial={{ name: "Tesco", amountText: "5", date: TODAY, categoryId: RENT, fundId: null, accountLabel: "", notes: "" }} />,
+    );
+    expect(screen.queryByRole("button", { name: "Add another" })).toBeNull();
   });
 });

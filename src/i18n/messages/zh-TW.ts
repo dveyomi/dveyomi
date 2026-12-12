@@ -479,6 +479,11 @@ export const zhTW: Messages = {
     spent: (date: string, amount: string, count: number) => `${date}：已花 ${amount}，${count} 筆支出`,
   },
   expenseForm: {
+    addAnother: "再記一筆",
+    savedLine: (what: string, amount: string) => `已儲存 · ${what} ${amount}`,
+    spendUntil: (amount: string, date: string) => `到 ${date} 前每天可花 ${amount}`,
+    undo: "復原",
+    removed: (name: string) => `已移除 ${name}`,
     more: "更多",
     allCategories: "所有類別",
     kinds: { need: "必要支出", want: "想要支出" },

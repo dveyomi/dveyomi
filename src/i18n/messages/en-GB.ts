@@ -491,6 +491,11 @@ export const enGB = {
     spent: (date: string, amount: string, count: number) => `${date}: ${amount} spent, ${count} ${count === 1 ? "expense" : "expenses"}`,
   },
   expenseForm: {
+    addAnother: "Add another",
+    savedLine: (what: string, amount: string) => `Saved · ${what} ${amount}`,
+    spendUntil: (amount: string, date: string) => `You can spend ${amount} a day until ${date}`,
+    undo: "Undo",
+    removed: (name: string) => `${name} removed`,
     more: "More",
     allCategories: "All categories",
     kinds: { need: "Need", want: "Want" },

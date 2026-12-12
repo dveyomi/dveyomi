@@ -14,6 +14,7 @@ import {
   RadioSegments,
   Select,
   TextField,
+  Toast,
 } from "@/components/ui";
 import { allocateCash, rateText, tripOn, type CashSource, type Frequency, type IsoDate } from "@/lib/calc";
 import { formatLocal, parseLocal } from "@/lib/cashCurrency";
@@ -30,6 +31,7 @@ import {
   type ExpenseField,
   type ExpenseFormValues,
 } from "@/lib/validation/expense";
+import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
 import { EditRecurringPrompt, type AmountScope } from "./EditRecurringPrompt";
 import { CategoryChips } from "./CategoryChips";
 import { RepeatFields } from "./RepeatFields";
@@ -59,6 +61,10 @@ type ExpenseFormProps = {
   markChecked?: () => Promise<{ error?: string }>;
   /** The cash that can pay for it, by currency, oldest first (editing: with this expense's own cash added back). */
   cashSources?: Record<string, CashSource[]>;
+  /** New expenses only: save and stay, for "Add another". */
+  addAnother?: (input: unknown) => Promise<AddAnotherResult>;
+  /** Removes an expense just saved with Add another (its Undo). */
+  undo?: (id: string) => Promise<{ error?: string }>;
 };
 
 /** The Category select's value for "New category". Category ids are UUIDs, so it can't clash. */
@@ -92,6 +98,8 @@ export function ExpenseForm({
   unchecked = false,
   markChecked,
   cashSources = {},
+  addAnother,
+  undo,
 }: ExpenseFormProps) {
   const router = useRouter();
   const editing = remove !== undefined;
@@ -110,6 +118,9 @@ export function ExpenseForm({
   const [deleting, startDeleting] = useTransition();
   const busy = saving || deleting || checking;
   const formRef = useRef<HTMLFormElement>(null);
+  /** Set by the Add another button, so the submit it starts saves and stays. */
+  const anotherRef = useRef(false);
+  const [toast, setToast] = useState<{ id: string; name: string; title: string; detail: string | null; undone?: boolean } | null>(null);
 
   // Move focus to the field a failed save points at.
   useEffect(() => {
@@ -161,6 +172,10 @@ export function ExpenseForm({
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
     setError(null);
     if (recurring && checked.input.amountPence !== fmt.parse(initial.amountText)) return setAskingScope(raw);
+    if (anotherRef.current && addAnother) {
+      anotherRef.current = false;
+      return sendAnother(raw, checked.input.amountPence);
+    }
     send(raw);
   }
 
@@ -168,6 +183,37 @@ export function ExpenseForm({
     startSaving(async () => {
       const result = await save(raw);
       if (result) setError({ message: result.error, field: result.field });
+    });
+  }
+
+  function sendAnother(raw: Record<string, unknown>, amountPence: number) {
+    if (!addAnother) return;
+    const categoryName = newCategory?.name.trim() || categories.find((c) => c.id === values.categoryId)?.name || values.name.trim();
+    const name = values.name.trim();
+    startSaving(async () => {
+      const result = await addAnother(raw);
+      if ("error" in result) return setError({ message: result.error, field: result.field });
+      const { id, safePerDayPence, until } = result.saved;
+      setToast({
+        id,
+        name,
+        title: f.savedLine(categoryName, fmt.money(amountPence)),
+        detail: safePerDayPence !== null && until ? f.spendUntil(fmt.money(safePerDayPence), fmt.dayMonth(until)) : null,
+      });
+      // Ready for the next one: same category, date and way of paying.
+      setValues((v) => ({ ...v, name: "", amountText: "", cashText: "", notes: "", accountLabel: "" }));
+      setRepeat(null);
+      formRef.current?.querySelector<HTMLInputElement>('input[inputmode]')?.focus();
+    });
+  }
+
+  function undoLast() {
+    const last = toast;
+    if (!last || !undo) return;
+    startSaving(async () => {
+      const result = await undo(last.id);
+      if (result.error) return setError({ message: result.error });
+      setToast({ ...last, title: f.removed(last.name), detail: null, undone: true });
     });
   }
 
@@ -211,9 +257,7 @@ export function ExpenseForm({
         <h1 id="expense-form-title" className="text-body font-semibold text-text md:text-title">
           {title}
         </h1>
-        <div className="md:invisible">
-          <IconButton icon="check" label={f.save} type="submit" variant="primary" disabled={busy} />
-        </div>
+        <span aria-hidden="true" className="size-11" />
       </div>
 
       {error && !error.field ? (
@@ -412,15 +456,37 @@ export function ExpenseForm({
             </Button>
           </div>
         ) : null}
-        <div className="hidden gap-3 md:ml-auto md:flex">
-          <Button variant="secondary" onClick={() => router.push(returnTo)}>
-            {f.cancel}
-          </Button>
-          <Button variant="primary" type="submit" disabled={busy}>
-            {saving ? m.common.saving : f.save}
-          </Button>
+        <div className="flex gap-3 md:ml-auto">
+          {addAnother && !editing ? (
+            <div className="flex-1 md:flex-none">
+              <Button variant="secondary" type="submit" fullWidth disabled={busy} onClick={() => (anotherRef.current = true)}>
+                {f.addAnother}
+              </Button>
+            </div>
+          ) : (
+            <div className="hidden md:block">
+              <Button variant="secondary" onClick={() => router.push(returnTo)}>
+                {f.cancel}
+              </Button>
+            </div>
+          )}
+          <div className="flex-1 md:flex-none">
+            <Button variant="primary" type="submit" fullWidth disabled={busy} onClick={() => (anotherRef.current = false)}>
+              {saving ? m.common.saving : f.save}
+            </Button>
+          </div>
         </div>
       </div>
+
+      {toast ? (
+        <div className="sticky bottom-4 z-10">
+          <Toast
+            title={toast.title}
+            detail={toast.detail}
+            action={undo && !toast.undone ? { label: f.undo, onClick: undoLast } : null}
+          />
+        </div>
+      ) : null}
 
       <EditRecurringPrompt
         open={askingScope !== null}

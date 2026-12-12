@@ -7,7 +7,7 @@ import { safeNext } from "@/lib/safeNext";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { newExpenseValues } from "@/lib/validation/expense";
-import { saveExpenseAction } from "../actions";
+import { addAnotherExpenseAction, removeExpenseAction, saveExpenseAction } from "../actions";
 
 type Params = { category?: string | string[]; date?: string | string[]; returnTo?: string | string[] };
 
@@ -32,6 +32,8 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
       returnTo={returnTo}
       cashSources={cashSources}
       save={saveExpenseAction.bind(null, { returnTo })}
+      addAnother={addAnotherExpenseAction}
+      undo={removeExpenseAction}
     />
   );
 }
