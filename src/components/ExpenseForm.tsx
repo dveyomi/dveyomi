@@ -324,6 +324,24 @@ export function ExpenseForm({
           required
         />
 
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <TextField
+              label={f.notes}
+              value={values.notes}
+              onChange={(e) => update({ notes: e.target.value }, "notes")}
+              error={fieldError("notes")}
+              maxLength={MAX_NOTES_LENGTH}
+              autoComplete="off"
+            />
+          </div>
+          {editing || paidCash ? null : (
+            <div className={fieldError("notes") ? "mb-6" : ""}>
+              <RepeatFields value={repeat} onChange={setRepeat} />
+            </div>
+          )}
+        </div>
+
         {newCategory ? (
           <fieldset className="flex flex-col gap-4 rounded-md border border-border p-4">
             <legend className="px-1 text-caption font-medium text-muted">{f.newCategory.replace("…", "")}</legend>
@@ -374,7 +392,6 @@ export function ExpenseForm({
           />
         ) : null}
 
-        {editing || paidCash ? null : <RepeatFields value={repeat} onChange={setRepeat} />}
 
         <TextField
           label={f.account}
@@ -384,14 +401,6 @@ export function ExpenseForm({
           maxLength={MAX_ACCOUNT_LABEL_LENGTH}
           autoComplete="off"
           placeholder={f.accountPlaceholder}
-        />
-        <TextField
-          label={f.notes}
-          value={values.notes}
-          onChange={(e) => update({ notes: e.target.value }, "notes")}
-          error={fieldError("notes")}
-          maxLength={MAX_NOTES_LENGTH}
-          autoComplete="off"
         />
       </div>
 

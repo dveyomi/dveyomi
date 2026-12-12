@@ -293,7 +293,7 @@ describe("ExpenseForm: paid with cash", () => {
     payCash();
     expect(screen.getByLabelText("Currency")).toHaveValue("THB");
     expect(screen.queryByLabelText("Paid from fund")).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /Repeat/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Repeat/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Repeat")).not.toBeInTheDocument();
     fill({ amount: "200", name: "Lunch" });
     expect(screen.getByText("≈ £4.40 at £1 = 45.45 THB")).toBeInTheDocument();
