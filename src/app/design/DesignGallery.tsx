@@ -15,6 +15,7 @@ import {
   EmptyState,
   FileDrop,
   PaceBar,
+  PeriodPicker,
   Icon,
   IconButton,
   iconNames,
@@ -473,6 +474,23 @@ export function DesignGallery({ themeSwitch }: { themeSwitch: ReactNode }) {
               { value: "week", label: "Week" },
               { value: "month", label: "Month" },
               { value: "year", label: "Year" },
+            ]}
+          />
+          <Label>PeriodPicker: step back or forward, or tap the title to choose a range</Label>
+          <PeriodPicker
+            title="24 Nov – 23 Dec"
+            sheetTitle="Show spending for"
+            prev={{ href: "/design", label: "Previous period" }}
+            next={{ href: "/design", label: "Next period" }}
+            options={[
+              {
+                group: "Budget periods",
+                items: [
+                  { label: "This budget", href: "/design#this", current: true },
+                  { label: "Last budget", href: "/design#last", current: false },
+                ],
+              },
+              { group: "Calendar months", items: [{ label: "December 2026", href: "/design#dec", current: false }] },
             ]}
           />
           <Label>RadioSegments: pick one setting (radiogroup), on bg and inside a Card</Label>

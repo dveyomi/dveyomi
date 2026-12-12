@@ -16,6 +16,8 @@ type CalendarProps = {
   /** How many expenses each day has, for the spoken label. */
   dayCounts: Map<IsoDate, number>;
   onSelect: (day: IsoDate) => void;
+  /** The day whose expenses show under the calendar, if any. */
+  selected?: IsoDate | null;
 };
 
 function dayLabel(m: Messages, fmt: Format, day: IsoDate, total: number | undefined, count: number): string {
@@ -26,9 +28,10 @@ function dayLabel(m: Messages, fmt: Format, day: IsoDate, total: number | undefi
 /**
  * The spending calendar (§5.6, Amount mode): a Monday-first grid of rounded
  * day tiles, each with its date and that day's total (blank with none), a
- * ring on today. Tapping a day opens its sheet.
+ * ring on today. Tapping a day shows its expenses under the calendar; it stays
+ * pressed until tapped again.
  */
-export function Calendar({ period, today, dayTotals, dayCounts, onSelect }: CalendarProps) {
+export function Calendar({ period, today, dayTotals, dayCounts, onSelect, selected = null }: CalendarProps) {
   const { fmt, m } = useI18n();
   const weeks = calendarWeeks(period);
   return (
@@ -49,24 +52,26 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect }: Cale
             const count = dayCounts.get(day) ?? 0;
             const isToday = day === today;
             const future = day > today;
+            const isSelected = day === selected;
             return (
               <button
                 key={day}
                 type="button"
                 aria-label={dayLabel(m, fmt, day, total, count)}
                 aria-current={isToday ? "date" : undefined}
+                aria-pressed={isSelected}
                 onClick={() => onSelect(day)}
                 className={`flex min-h-14 min-w-0 flex-col items-center justify-start gap-0.5 rounded-md px-0 py-1.5 transition-colors md:min-h-20 md:items-start md:px-2.5 md:py-2 ${focusRing} ${
-                  total ? "bg-accent/20 hover:bg-accent/30" : "bg-bg hover:bg-card-raised"
+                  isSelected ? "bg-accent" : total ? "bg-accent/20 hover:bg-accent/30" : "bg-bg hover:bg-card-raised"
                 } ${isToday ? "ring-2 ring-accent-fg ring-inset" : ""}`}
               >
                 <span
-                  className={`text-caption font-semibold ${isToday ? "text-accent-fg" : future ? "text-muted" : "text-text"}`}
+                  className={`text-caption font-semibold ${isSelected ? "text-accent-ink" : isToday ? "text-accent-fg" : future ? "text-muted" : "text-text"}`}
                 >
                   {Number(day.slice(8))}
                 </span>
                 {total ? (
-                  <span className="max-w-full truncate text-caption tracking-tight tabular-nums text-text md:tracking-normal">
+                  <span className={`max-w-full truncate text-caption tracking-tight tabular-nums md:tracking-normal ${isSelected ? "text-accent-ink" : "text-text"}`}>
                     <span data-amount="phone" className="md:hidden">
                       {fmt.moneyShort(total)}
                     </span>

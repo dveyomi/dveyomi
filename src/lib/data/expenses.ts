@@ -1,4 +1,4 @@
-import { expenseWindow, type ExpenseRange, type ExpenseWindow, type IsoDate, type Txn, type YearMonth } from "@/lib/calc";
+import { expenseWindow, periodContaining, type ExpenseRange, type ExpenseWindow, type IsoDate, type Txn, type YearMonth } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { allRows } from "./paging";
 import type { Db } from "./types";
@@ -20,6 +20,8 @@ export type ExpenseTxn = Txn & {
 export type ExpensesView = {
   range: ExpenseRange;
   window: ExpenseWindow;
+  /** The month the budget period containing today starts in, for "This budget" / "Last budget". */
+  currentPeriodMonth: YearMonth;
   /** Expenses from the previous window's start to the current window's end, newest first. */
   transactions: ExpenseTxn[];
   /** The user's categories by name, for the filter. */
@@ -57,6 +59,7 @@ export async function loadExpensesView(
   return {
     range,
     window,
+    currentPeriodMonth: periodContaining(today, profile.data.budget_start_day).start.slice(0, 7),
     transactions: data.map((t) => ({
       id: t.id,
       name: t.name,

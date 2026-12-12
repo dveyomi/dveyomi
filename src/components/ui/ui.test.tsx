@@ -17,6 +17,7 @@ import {
   Money,
   Notice,
   PaceBar,
+  PeriodPicker,
   ProgressBar,
   TextField,
   iconNames,
@@ -778,5 +779,46 @@ describe("PaceBar", () => {
   it("keeps the marker inside the bar", () => {
     render(<PaceBar percent={10} markerPercent={140} state="normal" label="Spent so far" />);
     expect((screen.getByRole("progressbar").querySelector("[data-marker]") as HTMLElement).style.left).toBe("100%");
+  });
+});
+
+describe("PeriodPicker", () => {
+  const options = [
+    {
+      group: "Budget periods",
+      items: [
+        { label: "This budget", detail: "24 Nov – 23 Dec", href: "/expenses?range=period", current: true },
+        { label: "Last budget", href: "/expenses?range=period&month=2026-10", current: false },
+      ],
+    },
+    { group: "Calendar months", items: [{ label: "December 2026", href: "/expenses", current: false }] },
+  ];
+  const picker = () =>
+    render(
+      <PeriodPicker
+        title="24 Nov – 23 Dec"
+        sheetTitle="Show spending for"
+        prev={{ href: "/p", label: "Previous period" }}
+        next={{ href: "/n", label: "Next period" }}
+        options={options}
+      />,
+    );
+
+  it("shows the period on a button between previous and next links", () => {
+    picker();
+    expect(screen.getByRole("button", { name: "24 Nov – 23 Dec" })).toHaveAttribute("aria-haspopup", "dialog");
+    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/p");
+    expect(screen.getByRole("link", { name: "Next period" })).toHaveAttribute("href", "/n");
+  });
+
+  it("opens a sheet of grouped choices, the current one marked", () => {
+    picker();
+    fireEvent.click(screen.getByRole("button", { name: "24 Nov – 23 Dec" }));
+    const sheet = screen.getByRole("dialog", { name: "Show spending for" });
+    const budgets = within(sheet).getByRole("list", { name: "Budget periods" });
+    expect(within(budgets).getByRole("link", { name: /This budget/ })).toHaveAttribute("aria-current", "true");
+    expect(within(budgets).getByRole("link", { name: /Last budget/ })).toHaveAttribute("href", "/expenses?range=period&month=2026-10");
+    expect(within(budgets).getByRole("link", { name: /Last budget/ })).not.toHaveAttribute("aria-current");
+    expect(within(sheet).getByRole("list", { name: "Calendar months" })).toHaveTextContent("December 2026");
   });
 });
