@@ -293,6 +293,12 @@ describe("Analytics", () => {
     expect(window.location.search).toBe("?month=2026-11&view=analytics");
   });
 
+  it("each category keeps its own colour in the chart's list, whatever its rank", () => {
+    renderOverview(standard, { initialView: "analytics", over: { categories: categories.map((c) => (c.id === "travel" ? { ...c, colour: "7" } : c)) } });
+    const row = within(screen.getByRole("list", { name: "Categories" })).getByText("Travel").closest("li")!;
+    expect(row.querySelector("[aria-hidden='true']")).toHaveClass("bg-chart-7");
+  });
+
   it("lists categories largest first with amount and share", () => {
     renderOverview(standard, { initialView: "analytics" });
     const list = screen.getByRole("list", { name: "Categories" });

@@ -15,6 +15,7 @@ import type { ExpensesView } from "@/lib/data/expenses";
 import type { Trip } from "@/lib/data/trips";
 import { CategoryBreakdown, ComparisonCard } from "./Analytics";
 import { Calendar } from "./Calendar";
+import { categorySeries } from "./categoryIcon";
 import { DayExpenses } from "./DayExpenses";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { LatestList } from "./TransactionList";
@@ -90,6 +91,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
   const dayCounts = new Map<IsoDate, number>();
   for (const t of inWindow) dayCounts.set(t.date, (dayCounts.get(t.date) ?? 0) + 1);
   const names = new Map(categories.map((c) => [c.id, c.name]));
+  const colours = categorySeries(categories.map((c) => ({ ...c, colour: c.colour ?? null })));
 
   const isPeriod = range === "period";
   const unit = isPeriod ? "period" : "month";
@@ -108,7 +110,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
   const breakdown = (
     <Card as="section" className="flex flex-col gap-4">
       <h2 className="text-caption font-semibold text-muted">{o.breakdown}</h2>
-      <CategoryBreakdown summary={summary} names={names} caption={spentCaption} />
+      <CategoryBreakdown summary={summary} names={names} caption={spentCaption} colours={colours} />
     </Card>
   );
   const comparisonCard = (

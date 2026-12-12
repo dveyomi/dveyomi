@@ -17,10 +17,12 @@ type CategoryBreakdownProps = {
   names: Map<string, string>;
   /** Under the total in the ring, e.g. "Spent in November". */
   caption: string;
+  /** Each category's own colour; one missing falls back to its rank here. */
+  colours?: Map<string, Series>;
 };
 
-/** Donut and category list (§5.6): each category's spend and share, largest first. Colour follows rank in this window. */
-export function CategoryBreakdown({ summary, names, caption }: CategoryBreakdownProps) {
+/** Donut and category list (§5.6): each category's spend and share, largest first. Each category keeps its own colour. */
+export function CategoryBreakdown({ summary, names, caption, colours }: CategoryBreakdownProps) {
   const { m } = useI18n();
   const o = m.overview;
   const nameOf = (id: string) => names.get(id) ?? o.unknown;
@@ -30,7 +32,7 @@ export function CategoryBreakdown({ summary, names, caption }: CategoryBreakdown
     label: s.categoryId === null ? o.other : nameOf(s.categoryId),
     pence: s.pence,
     percent: s.percent,
-    series: s.categoryId === null ? ("other" as const) : ((i + 1) as Series),
+    series: s.categoryId === null ? ("other" as const) : (colours?.get(s.categoryId) ?? ((i + 1) as Series)),
   }));
 
   return (

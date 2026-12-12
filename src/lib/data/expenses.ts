@@ -25,7 +25,7 @@ export type ExpensesView = {
   /** Expenses from the previous window's start to the current window's end, newest first. */
   transactions: ExpenseTxn[];
   /** The user's categories by name, for the filter. */
-  categories: { id: string; name: string; kind: Kind }[];
+  categories: { id: string; name: string; kind: Kind; colour?: string | null }[];
 };
 
 /**
@@ -40,7 +40,7 @@ export async function loadExpensesView(
 ): Promise<ExpensesView> {
   const [profile, categoriesRes] = await Promise.all([
     supabase.from("profiles").select("budget_start_day").single(),
-    supabase.from("categories").select("id, name, kind").order("name"),
+    supabase.from("categories").select("id, name, kind, colour").order("name"),
   ]);
   if (profile.error) throw profile.error;
   if (categoriesRes.error) throw categoriesRes.error;
@@ -74,6 +74,6 @@ export async function loadExpensesView(
       paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
       cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     })),
-    categories: categoriesRes.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
+    categories: categoriesRes.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind, colour: c.colour })),
   };
 }
