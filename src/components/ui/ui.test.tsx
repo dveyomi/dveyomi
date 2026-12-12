@@ -445,10 +445,10 @@ describe("RadioSegments", () => {
     expect(light).toHaveFocus();
   });
 
-  it("marks the checked option with an accent-fg edge, not the fill alone", () => {
+  it("marks the checked option with the raised pill", () => {
     render(<Controlled />);
-    expect(screen.getByRole("radio", { name: "Light" })).toHaveClass("border-accent-fg");
-    expect(screen.getByRole("radio", { name: "Dark" })).not.toHaveClass("border-accent-fg");
+    expect(screen.getByRole("radio", { name: "Light" })).toHaveClass("bg-pill");
+    expect(screen.getByRole("radio", { name: "Dark" })).not.toHaveClass("bg-pill");
   });
 
   it("every option is at least 44px tall", () => {
@@ -746,5 +746,30 @@ describe("TextField multiline", () => {
 describe("feedback icons", () => {
   it("has bug and idea", () => {
     expect(iconNames).toEqual(expect.arrayContaining(["bug", "idea"]));
+  });
+});
+
+describe("switches", () => {
+  it("SegmentedTabs and RadioSegments share one look: selected is bg-pill with shadow-pill on a bg-card-raised track", () => {
+    const opts = [
+      { value: "a", label: "Alpha" },
+      { value: "b", label: "Beta" },
+    ];
+    render(
+      <>
+        <SegmentedTabs label="Tabs" value="a" onChange={() => {}} options={opts} />
+        <RadioSegments label="Radios" value="a" onChange={() => {}} options={opts} />
+      </>,
+    );
+    for (const group of [screen.getByRole("tablist"), screen.getByRole("radiogroup")]) {
+      expect(group).toHaveClass("bg-card-raised", "rounded-pill");
+    }
+    const tabs = screen.getAllByRole("tab");
+    const radios = screen.getAllByRole("radio");
+    for (const [on, off] of [tabs, radios]) {
+      expect(on).toHaveClass("bg-pill", "shadow-pill", "text-text", "min-h-11");
+      expect(off).toHaveClass("text-muted", "min-h-11");
+      expect(off).not.toHaveClass("bg-pill");
+    }
   });
 });
