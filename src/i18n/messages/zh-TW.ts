@@ -189,6 +189,7 @@ export const zhTW: Messages = {
     missing: "你的預算有資料缺漏。請回到前面逐步檢查。",
   },
   budget: {
+    addCategory: "新增類別",
     title: "預算",
     editTitle: "編輯預算",
     categoryTitle: "類別",
@@ -233,6 +234,8 @@ export const zhTW: Messages = {
     addToFund: "存入基金",
   },
   category: {
+    edit: "編輯",
+    moreFor: (name: string) => `${name}的更多動作`,
     back: "預算",
     kind: { need: "必要支出", want: "想要支出" },
     budget: "預算",
@@ -254,9 +257,7 @@ export const zhTW: Messages = {
     fundPaidNote: "從儲蓄基金支付的支出會列在這裡，但不計入這個預算。",
     moreActions: "更多動作",
     editBudget: "編輯預算",
-    rename: "重新命名",
     deleteCategory: "刪除類別",
-    renameTitle: "重新命名類別",
     deleteTitle: (name: string) => `要刪除「${name}」嗎？`,
     deleteBody: "其他地方都沒有用到它，所以不會影響其他資料。刪除後無法復原。",
     deleting: "刪除中…",

@@ -4,7 +4,7 @@ import type { BudgetSummary, CategoryFigure, Period } from "@/lib/calc";
 import type { SavingView } from "@/lib/data/funds";
 import type { CategoryRow } from "@/lib/data/types";
 const actions = vi.hoisted(() => ({
-  renameCategoryAction: vi.fn(),
+  saveCategoryAction: vi.fn(),
   deleteCategoryAction: vi.fn(),
   removeFromBudgetAction: vi.fn(),
 }));
@@ -81,6 +81,16 @@ describe("BudgetOverview", () => {
     expect(screen.getByRole("progressbar", { name: "Spent so far" })).toHaveAttribute("aria-valuenow", "0");
     expect(screen.getByText("On Track")).toBeInTheDocument();
     expect(byText("£1,500.00 left of £1,500.00")).toBeInTheDocument();
+  });
+
+  it("each category row has its own ⋯ with Edit and Delete, and an Add category button", () => {
+    render(<BudgetOverview period={period} summary={summary()} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
+    expect(screen.getByRole("link", { name: "Add category" })).toHaveAttribute("href", "/budget/categories/new");
+    const name = categories[0].name;
+    fireEvent.click(screen.getByRole("button", { name: `More actions for ${name}` }));
+    const menu = screen.getByRole("dialog", { name });
+    expect(within(menu).getByRole("link", { name: "Edit" })).toHaveAttribute("href", `/budget/${categories[0].id}/edit`);
+    expect(within(menu).getByRole("link", { name: "Delete category" })).toHaveAttribute("href", `/budget/${categories[0].id}?delete=1`);
   });
 
   it("shows the period dates, the next budget date and a Set new budget link", () => {
@@ -336,35 +346,18 @@ describe("CategoryDetail", () => {
     expect(screen.getByRole("link", { name: /log expense/i })).toHaveAttribute("href", "/expenses/new?category=travel&returnTo=/budget/travel");
   });
 
-  it("offers Edit budget in the ⋯ menu", () => {
+  it("the ⋯ menu offers Edit and Delete category", () => {
     render(<CategoryDetail inUse={null} period={period} category={travel} figure={travelFigure} daysLeft={4} transactions={txns} />);
     fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
     const menu = screen.getByRole("dialog", { name: "Travel" });
-    expect(within(menu).getByRole("link", { name: "Edit budget" })).toHaveAttribute("href", "/budget/edit?category=travel");
+    expect(within(menu).getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/budget/travel/edit");
+    expect(within(menu).getByRole("button", { name: "Delete category" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("button", { name: "Rename" })).toBeNull();
   });
 
-  it("offers Rename in the ⋯ menu: a sheet with the name, saved through the server", async () => {
-    actions.renameCategoryAction.mockResolvedValue(undefined);
-    render(<CategoryDetail inUse={null} period={period} category={travel} figure={travelFigure} daysLeft={4} transactions={txns} />);
-    fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Travel" })).getByRole("button", { name: "Rename" }));
-    const sheet = screen.getByRole("dialog", { name: "Rename category" });
-    const field = within(sheet).getByLabelText("Name");
-    expect(field).toHaveValue("Travel");
-    expect(field).toHaveAttribute("maxLength", "50");
-    fireEvent.change(field, { target: { value: "Trains" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(actions.renameCategoryAction).toHaveBeenCalledWith("travel", "Trains"));
-  });
-
-  it("shows the server's rename error in the sheet", async () => {
-    actions.renameCategoryAction.mockResolvedValue({ error: "You already have a category called Rent." });
-    render(<CategoryDetail inUse={null} period={period} category={travel} figure={travelFigure} daysLeft={4} transactions={txns} />);
-    fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rent" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("You already have a category called Rent.")).toBeInTheDocument();
+  it("opened from the list's Delete, it starts on the delete question", () => {
+    render(<CategoryDetail inUse={null} period={period} category={travel} figure={travelFigure} daysLeft={4} transactions={[]} startDelete />);
+    expect(screen.getByRole("alertdialog", { name: "Delete Travel?" })).toBeInTheDocument();
   });
 
   it("Delete asks first, then deletes a category that was never used", async () => {

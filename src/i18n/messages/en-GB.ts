@@ -201,6 +201,7 @@ export const enGB = {
     missing: "Something was missing from your budget. Go back and check each step.",
   },
   budget: {
+    addCategory: "Add category",
     title: "Budget",
     editTitle: "Edit budget",
     categoryTitle: "Category",
@@ -245,6 +246,8 @@ export const enGB = {
     addToFund: "Add to a fund",
   },
   category: {
+    edit: "Edit",
+    moreFor: (name: string) => `More actions for ${name}`,
     back: "Budget",
     kind: { need: "Need", want: "Want" },
     budget: "Budget",
@@ -266,9 +269,7 @@ export const enGB = {
     fundPaidNote: "Expenses paid from a savings fund are listed here but don't count toward this budget.",
     moreActions: "More actions",
     editBudget: "Edit budget",
-    rename: "Rename",
     deleteCategory: "Delete category",
-    renameTitle: "Rename category",
     deleteTitle: (name: string) => `Delete ${name}?`,
     deleteBody: "It isn't used anywhere else, so nothing else changes. This can't be undone.",
     deleting: "Deleting…",

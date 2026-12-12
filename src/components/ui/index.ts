@@ -8,7 +8,7 @@ export { Card } from "./Card";
 export { Checkbox } from "./Checkbox";
 export { Chip } from "./Chip";
 export { ConfirmDialog } from "./ConfirmDialog";
-export { Donut, SERIES, SeriesSwatch } from "./Donut";
+export { Donut, SERIES, SeriesSwatch, seriesFill, seriesTint } from "./Donut";
 export type { DonutSlice, Series } from "./Donut";
 export { EmptyState } from "./EmptyState";
 export { FileDrop } from "./FileDrop";

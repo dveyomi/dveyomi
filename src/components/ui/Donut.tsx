@@ -119,6 +119,28 @@ export function Donut({ label, slices, children }: DonutProps) {
   );
 }
 
+const tints: Record<Series, string> = {
+  1: "bg-chart-1/15",
+  2: "bg-chart-2/15",
+  3: "bg-chart-3/15",
+  4: "bg-chart-4/15",
+  5: "bg-chart-5/15",
+  6: "bg-chart-6/15",
+  7: "bg-chart-7/15",
+  8: "bg-chart-8/15",
+  other: "bg-chart-other/30",
+};
+
+/** A pale wash of a series, behind a category's icon. */
+export function seriesTint(series: Series): string {
+  return tints[series];
+}
+
+/** The background class for a series, for fills such as a bar or a tinted icon circle. */
+export function seriesFill(series: Series): string {
+  return fills[series];
+}
+
 /** The colour key for one slice, beside its name in a legend or list row. */
 export function SeriesSwatch({ series }: { series: Series }) {
   return <span aria-hidden="true" className={`inline-block size-3 shrink-0 rounded-pill ${fills[series]}`} />;

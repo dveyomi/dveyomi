@@ -202,6 +202,24 @@ export async function renameCategory(supabase: Db, categoryId: string, rawName: 
   if (data.length === 0) throw new Error("Category not found.");
 }
 
+/** A category's own settings, already checked: name trimmed (1–50), kind, icon and colour ("1"…"8") or null. */
+export type CategoryInput = { name: string; kind: "need" | "want"; icon: string | null; colour: string | null };
+
+/**
+ * Creates a category (id null) or updates one, and returns its id. Throws
+ * NameTakenError when another category has the name, ignoring case.
+ */
+export async function saveCategory(supabase: Db, categoryId: string | null, input: CategoryInput): Promise<string> {
+  const query = categoryId
+    ? supabase.from("categories").update(input).eq("id", categoryId).select("id")
+    : supabase.from("categories").insert(input).select("id");
+  const { data, error } = await query;
+  if (isUniqueViolation(error)) throw new NameTakenError(input.name);
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error("Category not found.");
+  return data[0].id;
+}
+
 /** Why a category can't be deleted: it has expenses, a recurring payment, or an allocation in a past budget. */
 export type CategoryUse = "expenses" | "recurring" | "history";
 

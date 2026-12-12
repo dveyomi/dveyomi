@@ -3,30 +3,36 @@
 import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { deleteCategoryAction, removeFromBudgetAction, renameCategoryAction } from "@/app/(app)/budget/actions";
-import { BottomSheet, Button, ButtonLink, ConfirmDialog, IconButton, TextField } from "@/components/ui";
+import { deleteCategoryAction, removeFromBudgetAction } from "@/app/(app)/budget/actions";
+import { BottomSheet, Button, ButtonLink, ConfirmDialog, IconButton } from "@/components/ui";
 import type { CategoryUse } from "@/lib/data/budgetEdit";
-import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 
 type CategoryMenuProps = {
   categoryId: string;
   name: string;
-  /** Why it can't be deleted, or null when it can. A category in use can only be removed from the budget. */
-  inUse: CategoryUse | null;
+  /**
+   * Why it can't be deleted, or null when it can. A category in use can only be removed from the budget.
+   * Left out on the budget list, where it isn't known: Delete then opens the category's screen to ask there.
+   */
+  inUse?: CategoryUse | null;
   /** Whether it has an allocation this period (so "Remove from budget" means something). */
-  inBudget: boolean;
+  inBudget?: boolean;
+  /** Open straight on the delete question (the list's Delete lands here with ?delete=1). */
+  startDelete?: boolean;
+  /** The ⋯ button's accessible name; defaults to "More actions". */
+  label?: string;
 };
 
 
-type Open = "menu" | "rename" | "delete" | null;
+type Open = "menu" | "delete" | null;
 
-/** The ⋯ menu on a category's detail screen: edit budget, rename, delete (or remove from budget). */
-export function CategoryMenu({ categoryId, name, inUse, inBudget }: CategoryMenuProps) {
+/** The ⋯ menu on a category (its screen, or its row on the budget list): Edit, and Delete (or remove from budget). */
+export function CategoryMenu({ categoryId, name, inUse, inBudget = false, startDelete = false, label }: CategoryMenuProps) {
   const { m } = useI18n();
   const c = m.category;
   const reasons: Record<CategoryUse, string> = c.reasons;
   const router = useRouter();
-  const [open, setOpen] = useState<Open>(null);
+  const [open, setOpen] = useState<Open>(startDelete && inUse !== undefined ? "delete" : null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startPending] = useTransition();
   const close = () => {
@@ -45,31 +51,25 @@ export function CategoryMenu({ categoryId, name, inUse, inBudget }: CategoryMenu
 
   return (
     <>
-      <IconButton icon="more" label={c.moreActions} onClick={() => setOpen("menu")} />
+      <IconButton icon="more" label={label ?? c.moreActions} onClick={() => setOpen("menu")} />
       <BottomSheet open={open === "menu"} onClose={close} title={name}>
         <div className="flex flex-col gap-3">
-          <ButtonLink href={`/budget/edit?category=${categoryId}`} variant="secondary" icon="edit" fullWidth>
-            {c.editBudget}
+          <ButtonLink href={`/budget/${categoryId}/edit`} variant="secondary" icon="edit" fullWidth>
+            {c.edit}
           </ButtonLink>
-          <Button variant="secondary" fullWidth onClick={() => setOpen("rename")}>
-            {c.rename}
-          </Button>
-          <Button variant="secondary" fullWidth onClick={() => setOpen("delete")}>
-            {c.deleteCategory}
-          </Button>
+          {inUse === undefined ? (
+            <ButtonLink href={`/budget/${categoryId}?delete=1`} variant="secondary" icon="trash" fullWidth>
+              {c.deleteCategory}
+            </ButtonLink>
+          ) : (
+            <Button variant="secondary" fullWidth onClick={() => setOpen("delete")}>
+              {c.deleteCategory}
+            </Button>
+          )}
         </div>
       </BottomSheet>
 
-      <BottomSheet open={open === "rename"} onClose={close} title={c.renameTitle}>
-        <RenameForm
-          name={name}
-          error={error}
-          pending={pending}
-          onSave={(next) => run(() => renameCategoryAction(categoryId, next))}
-        />
-      </BottomSheet>
-
-      {inUse === null ? (
+      {inUse === undefined ? null : inUse === null ? (
         <ConfirmDialog
           open={open === "delete"}
           title={c.deleteTitle(name)}
@@ -107,39 +107,3 @@ export function CategoryMenu({ categoryId, name, inUse, inBudget }: CategoryMenu
   );
 }
 
-function RenameForm({
-  name,
-  error,
-  pending,
-  onSave,
-}: {
-  name: string;
-  error: string | null;
-  pending: boolean;
-  onSave: (name: string) => void;
-}) {
-  const { m } = useI18n();
-  const [value, setValue] = useState(name);
-  return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSave(value);
-      }}
-    >
-      <TextField
-        label={m.category.name}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        maxLength={MAX_NAME_LENGTH}
-        autoComplete="off"
-        required
-        error={error}
-      />
-      <Button type="submit" variant="primary" fullWidth disabled={pending}>
-        {pending ? m.common.saving : m.common.save}
-      </Button>
-    </form>
-  );
-}
