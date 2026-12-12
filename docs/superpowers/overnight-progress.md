@@ -7,8 +7,8 @@ Nothing is merged and the live database is untouched.
 |---|---|---|
 | 1. New colours, one switch style, budget card with pace bar, gradient + | claude/friendly-pasteur-w17o5g-colours | done, PR #5 |
 | 2. Expenses screen | claude/friendly-pasteur-w17o5g-expenses | done, PR #6 |
-| 3. Categories | claude/friendly-pasteur-w17o5g-categories | next |
-| 4. Add manually (Expense and Saving tabs; Income waits for the owner) | claude/friendly-pasteur-w17o5g-add | to do |
+| 3. Categories | claude/friendly-pasteur-w17o5g-categories | done, PR #7 |
+| 4. Add manually (Expense and Saving tabs; Income waits for the owner) | claude/friendly-pasteur-w17o5g-add | next |
 | 5. Voice entries (off until ANTHROPIC_API_KEY is set in Vercel) | claude/friendly-pasteur-w17o5g-voice | to do |
 
 ## Calls made on the owner's behalf
@@ -19,3 +19,7 @@ Nothing is merged and the live database is untouched.
 - Step 2: "This budget / Last budget" in the period sheet are relative to today's budget period.
 - Step 2: the full transactions list (search, filters) moved from the Analytics tab to a new All expenses page.
 - Step 2: a tapped day shows all its expenses up to 7; from 8 it shows 6 and "Show N more".
+- Step 3: existing categories get colours by name order until someone saves one, so no database update is needed.
+- Step 3: Delete on the budget list opens the category's own screen on the delete question (that screen knows whether it is in use).
+- Step 3: a new category's budget amount is set on the existing Edit budget screen, which opens straight after creating it.
+- Step 3: icon names in the icon picker are read out in English to screen readers.
