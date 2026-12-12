@@ -13,6 +13,7 @@ vi.mock("@/app/(app)/budget/fundActions", () => ({ confirmSavingsAction: vi.fn()
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 import { BudgetOverview } from "./BudgetOverview";
+import { BudgetSummaryCard } from "./BudgetSummaryCard";
 import { CategoryDetail } from "./CategoryDetail";
 
 const period: Period = { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" };
@@ -70,14 +71,14 @@ describe("BudgetOverview", () => {
     expect(screen.getByRole("link", { name: /set up your budget/i })).toHaveAttribute("href", "/onboarding");
     expect(container.textContent).not.toMatch(/£0/);
     expect(container.textContent).not.toMatch(/On Track/i);
-    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   it("with no expenses shows the full pool as Left to spend and On Track", () => {
     render(<BudgetOverview period={period} summary={summary()} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
-    const gauge = screen.getByRole("meter", { name: /left to spend/i });
-    expect(within(gauge).getByText("£2,500.00")).toBeInTheDocument();
-    expect(gauge).toHaveAttribute("aria-valuenow", "100");
+    const card = screen.getByRole("region", { name: "This period" });
+    expect(within(card).getByText("£2,500.00")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Spent so far" })).toHaveAttribute("aria-valuenow", "0");
     expect(screen.getByText("On Track")).toBeInTheDocument();
     expect(byText("£1,500.00 left of £1,500.00")).toBeInTheDocument();
   });
@@ -120,11 +121,10 @@ describe("BudgetOverview", () => {
       categories: [],
     });
     render(<BudgetOverview period={period} summary={ref} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
-    const gauge = screen.getByRole("meter", { name: /left to spend/i });
-    expect(within(gauge).getByText("£4,301.78")).toBeInTheDocument();
-    expect(within(gauge).getByText("5 days left")).toBeInTheDocument();
-    // The gauge card: safe to spend per day sits under the arc.
     const card = screen.getByRole("region", { name: "This period" });
+    expect(within(card).getByText("£4,301.78")).toBeInTheDocument();
+    expect(within(card).getByText(/5 days left$/)).toBeInTheDocument();
+    // The summary card: safe to spend per day sits under the pace bar.
     expect(byText("Safe to spend per day£860.36")).toBeInTheDocument();
     expect(within(card).getByText("£860.36")).toBeInTheDocument();
   });
@@ -186,9 +186,8 @@ describe("BudgetOverview", () => {
     });
     const { container } = render(<BudgetOverview period={period} summary={s} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
     expect(byText("Over budget by £50.00")).toBeInTheDocument();
-    expect(screen.getByRole("meter", { name: /left to spend/i })).toHaveAttribute(
-      "aria-valuetext",
-      "Over budget by £50.00",
+    expect(screen.getByRole("progressbar", { name: "Spent so far" }).querySelector("[data-fill]")).toHaveClass(
+      "bg-danger-fg",
     );
     const notice = byText("Your allocations are £4,000.00 more than your spending money.");
     expect(notice.closest("[data-tone='danger']")).not.toBeNull();
@@ -426,5 +425,36 @@ describe("CategoryDetail", () => {
   it("shows one day left in the singular", () => {
     render(<CategoryDetail inUse={null} period={period} category={travel} figure={travelFigure} daysLeft={1} transactions={[]} />);
     expect(screen.getByText("1 day left")).toBeInTheDocument();
+  });
+});
+
+describe("BudgetSummaryCard", () => {
+  it("holds the badge, Set new budget, left to spend, the pace bar and line, safe per day and next budget", () => {
+    render(<BudgetSummaryCard summary={summary({ spentPence: 50000, leftToSpendPence: 200000 })} period={period} />);
+    expect(screen.getByText("On Track")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set new budget" })).toHaveAttribute("href", "/budget/edit");
+    expect(screen.getByText("Left to spend")).toBeInTheDocument();
+    expect(screen.getByText("£2,000.00")).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", { name: "Spent so far" });
+    expect(bar).toHaveAttribute("aria-valuenow", "20");
+    // 21 of 30 days passed: even spending would have used £1,750.00 of £2,500.00.
+    expect(screen.getByText("£1,250.00 under pace · 10 days left")).toBeInTheDocument();
+    expect(byText("Safe to spend per day£100.00")).toBeInTheDocument();
+    expect(byText("Next budgetTue 1 Dec")).toBeInTheDocument();
+  });
+
+  it("says ahead of pace when spending runs faster than the days", () => {
+    render(<BudgetSummaryCard summary={summary({ spentPence: 200000, leftToSpendPence: 50000, status: "spending_fast" })} period={period} />);
+    expect(screen.getByText("£250.00 ahead of pace · 10 days left")).toBeInTheDocument();
+  });
+
+  it("over budget shows the overspend, fills the bar in danger and drops the pace line", () => {
+    render(<BudgetSummaryCard summary={summary({ spentPence: 270000, leftToSpendPence: -20000, status: "out_of_budget" })} period={period} />);
+    expect(screen.getByText(/Over budget by/)).toBeInTheDocument();
+    expect(screen.getByText("£200.00")).toBeInTheDocument();
+    expect(screen.queryByText(/pace/)).not.toBeInTheDocument();
+    expect(screen.getByText("10 days left")).toBeInTheDocument();
+    const fill = screen.getByRole("progressbar").querySelector("[data-fill]") as HTMLElement;
+    expect(fill).toHaveClass("bg-danger-fg");
   });
 });

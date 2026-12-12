@@ -2,6 +2,7 @@
 
 import { useRef, type KeyboardEvent } from "react";
 import { focusRing } from "./focus";
+import { switchOption, switchTrack } from "./switchStyles";
 
 export type Segment<T extends string> = { value: T; label: string };
 
@@ -31,7 +32,7 @@ export function SegmentedTabs<T extends string>({
   }
 
   return (
-    <div role="tablist" aria-label={label} className="flex w-full gap-1 rounded-pill bg-card p-1">
+    <div role="tablist" aria-label={label} className={switchTrack}>
       {options.map((o, i) => {
         const selected = o.value === value;
         return (
@@ -46,7 +47,7 @@ export function SegmentedTabs<T extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`min-h-11 flex-1 rounded-pill px-3 text-caption font-semibold transition-colors ${focusRing} ${selected ? "bg-card-raised text-text" : "text-muted hover:text-text"}`}
+            className={`${switchOption(selected)} ${focusRing}`}
           >
             {o.label}
           </button>

@@ -81,8 +81,8 @@ export function NavBar({ pathname }: { pathname: string | null }) {
       <Link
         href={ADD_HREF}
         aria-current={adding ? "page" : undefined}
-        className={`flex size-16.5 shrink-0 items-center justify-center gap-2 self-center rounded-pill border border-border font-semibold text-accent-fg shadow-float transition-colors md:h-11 md:w-full md:border-0 md:bg-accent md:text-accent-ink md:shadow-none md:hover:bg-accent/90 ${focusRing} ${
-          adding ? "bg-bg" : "bg-card-raised hover:bg-card"
+        className={`flex size-16.5 shrink-0 items-center justify-center gap-2 self-center rounded-pill bg-linear-to-br from-accent to-accent-2 font-semibold text-accent-ink shadow-float transition-[filter] md:h-11 md:w-full md:bg-accent md:bg-none md:shadow-none ${focusRing} ${
+          adding ? "brightness-90" : "hover:brightness-110"
         }`}
       >
         {/* size-16.5 = the pill's height: min-h-14 tab + p-1 either side + border. */}

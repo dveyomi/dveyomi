@@ -37,6 +37,16 @@ describe("Nav", () => {
     );
   });
 
+  it("the + button is the accent gradient with white text", () => {
+    render(<Nav />);
+    expect(within(nav()).getByRole("link", { name: "Add expense" })).toHaveClass(
+      "bg-linear-to-br",
+      "from-accent",
+      "to-accent-2",
+      "text-accent-ink",
+    );
+  });
+
   it("marks only the current tab with aria-current", () => {
     pathname = "/settings";
     render(<Nav />);

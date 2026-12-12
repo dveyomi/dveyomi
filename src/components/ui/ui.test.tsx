@@ -12,11 +12,11 @@ import {
   FileDrop,
   Donut,
   SeriesSwatch,
-  Gauge,
   IconButton,
   ListRow,
   Money,
   Notice,
+  PaceBar,
   ProgressBar,
   TextField,
   iconNames,
@@ -55,25 +55,6 @@ describe("over state is announced", () => {
   it("ProgressBar over has aria-valuetext", () => {
     render(<ProgressBar percent={40} state="over" label="Groceries" />);
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Over budget");
-  });
-
-  it("Gauge holds its figure in a container inside the arc, for Money size fit", () => {
-    render(
-      <Gauge percent={40} state="normal" label="Left to spend">
-        <span>figure</span>
-      </Gauge>,
-    );
-    expect(screen.getByText("figure").parentElement).toHaveClass("@container");
-  });
-
-  it("Gauge over has aria-valuetext", () => {
-    render(<Gauge percent={40} state="over" label="Budget used" />);
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "Over budget");
-  });
-
-  it("Gauge announces its figure through valueText, since a meter's children are presentational", () => {
-    render(<Gauge percent={40} state="normal" label="Left to spend" valueText="£400.00 left" />);
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "£400.00 left");
   });
 });
 
@@ -445,10 +426,10 @@ describe("RadioSegments", () => {
     expect(light).toHaveFocus();
   });
 
-  it("marks the checked option with an accent-fg edge, not the fill alone", () => {
+  it("marks the checked option with the raised pill", () => {
     render(<Controlled />);
-    expect(screen.getByRole("radio", { name: "Light" })).toHaveClass("border-accent-fg");
-    expect(screen.getByRole("radio", { name: "Dark" })).not.toHaveClass("border-accent-fg");
+    expect(screen.getByRole("radio", { name: "Light" })).toHaveClass("bg-pill");
+    expect(screen.getByRole("radio", { name: "Dark" })).not.toHaveClass("bg-pill");
   });
 
   it("every option is at least 44px tall", () => {
@@ -746,5 +727,56 @@ describe("TextField multiline", () => {
 describe("feedback icons", () => {
   it("has bug and idea", () => {
     expect(iconNames).toEqual(expect.arrayContaining(["bug", "idea"]));
+  });
+});
+
+describe("switches", () => {
+  it("SegmentedTabs and RadioSegments share one look: selected is bg-pill with shadow-pill on a bg-card-raised track", () => {
+    const opts = [
+      { value: "a", label: "Alpha" },
+      { value: "b", label: "Beta" },
+    ];
+    render(
+      <>
+        <SegmentedTabs label="Tabs" value="a" onChange={() => {}} options={opts} />
+        <RadioSegments label="Radios" value="a" onChange={() => {}} options={opts} />
+      </>,
+    );
+    for (const group of [screen.getByRole("tablist"), screen.getByRole("radiogroup")]) {
+      expect(group).toHaveClass("bg-card-raised", "rounded-pill");
+    }
+    const tabs = screen.getAllByRole("tab");
+    const radios = screen.getAllByRole("radio");
+    for (const [on, off] of [tabs, radios]) {
+      expect(on).toHaveClass("bg-pill", "shadow-pill", "text-text", "min-h-11");
+      expect(off).toHaveClass("text-muted", "min-h-11");
+      expect(off).not.toHaveClass("bg-pill");
+    }
+  });
+});
+
+describe("PaceBar", () => {
+  it("is a progressbar with a gradient fill, a today marker and the grow animation", () => {
+    render(<PaceBar percent={42} markerPercent={60} state="normal" label="Spent so far" valueText="42% spent" />);
+    const bar = screen.getByRole("progressbar", { name: "Spent so far" });
+    expect(bar).toHaveAttribute("aria-valuenow", "42");
+    expect(bar).toHaveAttribute("aria-valuetext", "42% spent");
+    const fill = bar.querySelector("[data-fill]") as HTMLElement;
+    expect(fill).toHaveClass("bg-linear-to-r", "from-accent-fg", "to-accent-2", "animate-grow", "motion-reduce:animate-none");
+    expect(fill.style.width).toBe("42%");
+    expect((bar.querySelector("[data-marker]") as HTMLElement).style.left).toBe("60%");
+  });
+
+  it("over budget fills the whole bar in danger", () => {
+    render(<PaceBar percent={30} markerPercent={60} state="over" label="Spent so far" />);
+    const fill = screen.getByRole("progressbar").querySelector("[data-fill]") as HTMLElement;
+    expect(fill).toHaveClass("bg-danger-fg");
+    expect(fill).not.toHaveClass("from-accent-fg");
+    expect(fill.style.width).toBe("100%");
+  });
+
+  it("keeps the marker inside the bar", () => {
+    render(<PaceBar percent={10} markerPercent={140} state="normal" label="Spent so far" />);
+    expect((screen.getByRole("progressbar").querySelector("[data-marker]") as HTMLElement).style.left).toBe("100%");
   });
 });

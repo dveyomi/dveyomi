@@ -170,18 +170,19 @@ describe("themes", () => {
 
   it("keeps the approved dark palette", () => {
     expect(Object.fromEntries(themes.dark)).toMatchObject({
-      "--bg": "#0B0B0C",
-      "--card": "#17181A",
-      "--card-raised": "#1F2023",
-      "--text": "#F5F5F4",
-      "--muted": "#8A8D93",
-      "--accent": "#C6F432",
-      "--accent-ink": "#0B0B0C",
-      "--danger": "#FF5A5F",
+      "--bg": "#121318",
+      "--card": "#1C1D24",
+      "--card-raised": "#24252E",
+      "--text": "#ECECF2",
+      "--muted": "#9A9CAB",
+      "--accent": "#4A5BD9",
+      "--accent-fg": "#8E9BFF",
+      "--accent-ink": "#FFFFFF",
+      "--danger": "#C8233A",
       "--warning": "#FFB020",
-      "--positive": "#4ADE80",
-      "--border": "#2A2B2E",
-      "--border-strong": "#6B6E74",
+      "--positive": "#34C29A",
+      "--border": "#2A2B36",
+      "--border-strong": "#6E7182",
     });
   });
 });

@@ -9,7 +9,7 @@ const sizes = {
   title: "text-title font-semibold",
   body: "text-body",
   caption: "text-caption",
-  /** Display size, made smaller for longer amounts so it fits the nearest `@container` (a Gauge's centre). */
+  /** Display size, made smaller for longer amounts so it fits the nearest `@container` (e.g. a chart's centre). */
   fit: "font-semibold tracking-tight leading-(--leading-display)",
 } as const;
 

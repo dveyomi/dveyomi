@@ -2,6 +2,7 @@
 
 import { useRef, type KeyboardEvent } from "react";
 import { focusRing } from "./focus";
+import { switchOption, switchTrack } from "./switchStyles";
 import type { Segment } from "./SegmentedTabs";
 
 type RadioSegmentsProps<T extends string> = {
@@ -17,8 +18,7 @@ const STEP: Partial<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, Arr
 /**
  * Pick one of a few settings, shown as a segmented pill: a radiogroup with one
  * tab stop where the arrow keys (and Home / End) move and select. Works on bg and inside a Card.
- * For switching between views use SegmentedTabs. The checked option is a lime
- * fill with an --accent-fg edge: lime alone is under 3:1 against the light track.
+ * For switching between views use SegmentedTabs; both share switchStyles.
  */
 export function RadioSegments<T extends string>({ label, options, value, onChange }: RadioSegmentsProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -37,7 +37,7 @@ export function RadioSegments<T extends string>({ label, options, value, onChang
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex w-full gap-1 rounded-pill border border-border bg-bg p-1"
+      className={switchTrack}
     >
       {options.map((o, i) => {
         const checked = o.value === value;
@@ -53,7 +53,7 @@ export function RadioSegments<T extends string>({ label, options, value, onChang
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`min-h-11 flex-1 rounded-pill border px-2 text-caption font-semibold transition-colors ${focusRing} ${checked ? "border-accent-fg bg-accent text-accent-ink" : "border-transparent text-muted hover:text-text"}`}
+            className={`${switchOption(checked)} ${focusRing}`}
           >
             {o.label}
           </button>
