@@ -7,6 +7,11 @@ import { NotEnoughCashError } from "@/lib/data/cash";
 import { redirect } from "next/navigation";
 import { NameTakenError } from "@/lib/data/budgetEdit";
 import { loadBudgetView } from "@/lib/data/budget";
+import { loadCashSources } from "@/lib/data/cash";
+import { loadExpenseOptions } from "@/lib/data/transactions";
+import { normaliseEntries, type VoiceEntry } from "@/lib/voice/entries";
+import { readEntriesWithClaude, voiceEnabled } from "@/lib/voice/claude";
+import { voiceFailure } from "@/lib/voice/errors";
 import type { IsoDate } from "@/lib/calc";
 import { NotRecurringError, RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
 import {
@@ -140,4 +145,65 @@ export async function removeExpenseAction(id: unknown): Promise<{ error?: string
   }
   revalidatePath("/", "layout");
   return {};
+}
+
+/** The longest text read in one go, to keep a request small. */
+const MAX_VOICE_TEXT = 2000;
+
+/**
+ * "Add by voice" (§5.7): Claude reads what was said or typed into expenses for
+ * the review list. Nothing is saved here. Off until ANTHROPIC_API_KEY is set.
+ */
+export async function readVoiceAction(text: unknown): Promise<{ error: string } | { entries: VoiceEntry[] }> {
+  if (!(await getUserId())) redirect("/login");
+  const i18n = await getServerI18n();
+  const v = i18n.m.voice;
+  if (!voiceEnabled()) return { error: v.notSetUp };
+  if (typeof text !== "string" || !text.trim()) return { error: v.empty };
+  const supabase = await createClient();
+  const [today, { categories }, cash] = await Promise.all([getToday(), loadExpenseOptions(supabase), loadCashSources(supabase, null)]);
+  const ctx = {
+    today,
+    home: i18n.currency,
+    categories,
+    cashCurrencies: Object.keys(cash).filter((code) => cash[code].some((s) => s.leftLocal > 0)),
+  };
+  try {
+    const answer = await readEntriesWithClaude(text.trim().slice(0, MAX_VOICE_TEXT), ctx);
+    if (answer === "refused") return { error: v.failed };
+    const entries = normaliseEntries(answer, ctx);
+    return entries.length > 0 ? { entries } : { error: v.nothingFound };
+  } catch (e) {
+    console.error("readEntriesWithClaude failed", e);
+    const why = voiceFailure(e);
+    return { error: why === "noCredit" ? v.noCredit : why === "badKey" ? v.badKey : v.failed };
+  }
+}
+
+/**
+ * Saves the reviewed voice entries in order, each checked like the Add form,
+ * then opens Expenses. Stops at the first that can't be saved and says which,
+ * and how many before it were saved.
+ */
+export async function saveVoiceEntriesAction(
+  entries: unknown,
+): Promise<{ error: string; index: number; saved: number } | { error: string }> {
+  if (!(await getUserId())) redirect("/login");
+  if (!Array.isArray(entries) || entries.length === 0) return { error: (await getServerI18n()).m.voice.empty };
+  for (const [index, e] of entries.entries()) {
+    const r = isRecord(e) ? e : {};
+    const raw = {
+      name: r.name,
+      date: r.date,
+      category: typeof r.categoryId === "string" ? { id: r.categoryId } : null,
+      fundId: null,
+      accountLabel: "",
+      notes: "",
+      ...(r.paidWith === "cash" ? { paidWith: "cash", cash: { currency: r.currency, amount: r.amount } } : { amountPence: r.amount }),
+    };
+    const result = await saveChecked(null, raw);
+    if ("error" in result) return { error: result.error, index, saved: index };
+  }
+  revalidatePath("/", "layout");
+  redirect("/expenses");
 }

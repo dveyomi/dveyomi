@@ -1,0 +1,90 @@
+import type { IsoDate } from "@/lib/calc";
+import { isCashCurrency, parseLocal } from "@/lib/cashCurrency";
+import { expenseDateRange, isIsoDate } from "@/lib/validation/expense";
+
+/** One spoken purchase, ready for the review list: cash in a local currency, or card in the home currency. */
+export type VoiceEntry = {
+  name: string;
+  paidWith: "card" | "cash";
+  /** The currency said: the home one for card, a local one for cash. */
+  currency: string;
+  /** Hundredths of `currency` (pence for the home currency). */
+  amount: number;
+  /** One of the user's categories, or null when nothing fitted. */
+  categoryId: string | null;
+  date: IsoDate;
+};
+
+export type VoiceContext = {
+  today: IsoDate;
+  /** The user's home currency code, e.g. GBP. */
+  home: string;
+  categories: { id: string; name: string; kind: "need" | "want" }[];
+  /** Currencies the user holds cash in, newest first. */
+  cashCurrencies: string[];
+};
+
+/** What Claude returns: a strict JSON schema, every field required. */
+export const VOICE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["entries"],
+  properties: {
+    entries: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "amount", "currency", "categoryId", "date"],
+        properties: {
+          name: { type: "string", description: "What was bought, short, as the person would name it, with mishearings fixed." },
+          amount: { type: "string", description: "The final amount as plain digits with an optional decimal point, e.g. 35 or 3.50." },
+          currency: { type: "string", description: "ISO 4217 code." },
+          categoryId: { type: ["string", "null"], description: "The id of the best-fitting category, or null." },
+          date: { type: "string", description: "YYYY-MM-DD." },
+        },
+      },
+    },
+  },
+} as const;
+
+/** The instructions and the person's words, for turning speech into expenses. */
+export function buildVoicePrompt(text: string, ctx: VoiceContext): { system: string; user: string } {
+  const categories = ctx.categories.map((c) => `- "${c.id}": ${c.name} (${c.kind})`).join("\n");
+  const cash = ctx.cashCurrencies.length > 0 ? ctx.cashCurrencies.join(", ") : "none";
+  const system = `You turn what someone said or typed about their spending into a list of expenses for a budgeting app.
+
+Today is ${ctx.today}. Their home currency is ${ctx.home}. They hold cash in: ${cash}.
+
+Rules:
+- One entry per purchase. Keep the order they said them in.
+- If they correct themselves ("600, which was 60"), keep only the corrected amount.
+- A currency said once applies to the amounts after it until another is said. With none said, use ${ctx.home}.
+- Fix obvious mishearings of food or item names (e.g. "squares" at a night market is likely "squid").
+- Dates: today unless they say otherwise ("yesterday", a weekday, a date). Never a future date.
+- Pick the category whose name fits best from this list, by id. Use null only if none fits at all.
+${categories}
+- Leave out anything that isn't a purchase with an amount.`;
+  return { system, user: text };
+}
+
+/** Checks Claude's answer and keeps only entries the app can save; anything malformed is dropped. */
+export function normaliseEntries(raw: unknown, ctx: VoiceContext): VoiceEntry[] {
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { entries?: unknown }).entries)) return [];
+  const ids = new Set(ctx.categories.map((c) => c.id));
+  const { min } = expenseDateRange(ctx.today);
+  const out: VoiceEntry[] = [];
+  for (const e of (raw as { entries: unknown[] }).entries) {
+    if (!e || typeof e !== "object") continue;
+    const r = e as Record<string, unknown>;
+    const name = typeof r.name === "string" ? r.name.trim().slice(0, 80) : "";
+    const currency = typeof r.currency === "string" ? r.currency.trim().toUpperCase() : ctx.home;
+    if (!name || (currency !== ctx.home && !isCashCurrency(currency))) continue;
+    const amount = typeof r.amount === "string" ? parseLocal(r.amount.trim(), currency) : null;
+    if (amount === null || amount <= 0) continue;
+    const date = typeof r.date === "string" && isIsoDate(r.date) && r.date <= ctx.today && r.date >= min ? r.date : ctx.today;
+    const categoryId = typeof r.categoryId === "string" && ids.has(r.categoryId) ? r.categoryId : null;
+    out.push({ name, paidWith: currency === ctx.home ? "card" : "cash", currency, amount, categoryId, date });
+  }
+  return out;
+}
