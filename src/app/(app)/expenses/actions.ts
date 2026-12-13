@@ -11,6 +11,7 @@ import { loadCashSources } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
 import { normaliseEntries, type VoiceEntry } from "@/lib/voice/entries";
 import { readEntriesWithClaude, voiceEnabled } from "@/lib/voice/claude";
+import { voiceFailure } from "@/lib/voice/errors";
 import type { IsoDate } from "@/lib/calc";
 import { NotRecurringError, RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
 import {
@@ -174,7 +175,8 @@ export async function readVoiceAction(text: unknown): Promise<{ error: string } 
     return entries.length > 0 ? { entries } : { error: v.nothingFound };
   } catch (e) {
     console.error("readEntriesWithClaude failed", e);
-    return { error: v.failed };
+    const why = voiceFailure(e);
+    return { error: why === "noCredit" ? v.noCredit : why === "badKey" ? v.badKey : v.failed };
   }
 }
 

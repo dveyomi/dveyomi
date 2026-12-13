@@ -742,6 +742,8 @@ export const zhTW: Messages = {
     empty: "請先說出或輸入你花了什麼。",
     nothingFound: "找不到有金額的消費。試著說出買了什麼和多少錢。",
     failed: "現在無法讀取，請檢查網路後再試一次。",
+    noCredit: "語音功能已設定，但 Anthropic 帳戶沒有餘額。請到 Anthropic Console 的 Billing 儲值。",
+    badKey: "語音功能已設定，但 Anthropic 金鑰無法使用。請檢查 Vercel 裡的 ANTHROPIC_API_KEY。",
     label: "你花了什麼",
     placeholder: "地瓜 35 台幣、芭樂汁 60、公車 15…",
     hint: "點鍵盤上的麥克風說話，或直接輸入。",

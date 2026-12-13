@@ -258,6 +258,15 @@ describe("voice entries", () => {
     expect(await readVoiceAction("hello")).toEqual({ error: expect.any(String) });
   });
 
+  it("says plainly when the Anthropic account has no credit, or the key isn't valid", async () => {
+    claude.readEntriesWithClaude.mockRejectedValue(
+      Object.assign(new Error("400 Your credit balance is too low to access the Anthropic API."), { status: 400 }),
+    );
+    expect(await readVoiceAction("coffee 3.50")).toEqual({ error: expect.stringMatching(/no credit/) });
+    claude.readEntriesWithClaude.mockRejectedValue(Object.assign(new Error("401 invalid x-api-key"), { status: 401 }));
+    expect(await readVoiceAction("coffee 3.50")).toEqual({ error: expect.stringMatching(/key isn't working/) });
+  });
+
   it("saves every reviewed entry, cash in its own currency, then opens Expenses", async () => {
     const entries = [
       { name: "Sweet potato", paidWith: "cash", currency: "TWD", amount: 3500, categoryId: GROCERIES, date: "2026-11-21" },
