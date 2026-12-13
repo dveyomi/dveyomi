@@ -8,6 +8,7 @@ The source of truth for how screens look is the design canvas:
 https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 
 ## 1. Match the design, then prove it
+- Design notes on the canvas are never built. On a board, a dashed yellow box labelled "DESIGN NOTE · NOT PART OF THE SCREEN" (marked `data-design-note` in the board's HTML) explains the screen; it is not UI. The same goes for the canvas's row titles, board titles and sticky notes. Build only what sits outside those notes, and when comparing a screenshot with a board, ignore them.
 
 - Build from the board, not from memory. Before calling a screen done, run
   the app, screenshot it at phone width, and compare it **side by side** with
@@ -58,6 +59,9 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   The scale stops at about 3× the average: a taller bar gets a break mark and its amount.
   Refunds net into their day (no bars below zero). Costs paid before the trip are not in the chart.
   The chart carries a text summary for screen readers.
+
+- An empty state inside a card is centred on one axis: icon (48px tint circle), a short title, one sentence, one button that hugs its label, all centred. Never an icon on the left with text beside it and a button left-aligned underneath: the three pieces line up on different edges and read as unbalanced. The card keeps its normal left-aligned heading above.
+- Dividers go only between rows. The last row in a list or card has no divider under it, and a list with one row has none at all. Shared list components drop the last row's divider themselves; never add one by hand.
 
 ## 3b. Forms
 
@@ -170,6 +174,7 @@ The Add expense form is the standard for every form (audit:
   With one item, that item already is the total.
 
 ## 10. Words
+- Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.
 
 - Plain words people already see in the app. No terms the screen doesn't
   explain ("Needs left", formulas).
