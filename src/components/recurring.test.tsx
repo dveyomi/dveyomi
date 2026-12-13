@@ -63,24 +63,27 @@ describe("EditRecurringPrompt", () => {
 });
 
 describe("RepeatFields", () => {
-  it("is off by default; switching it on shows the five frequencies, monthly first chosen", () => {
+  it("is a small Repeat button reading Never; its sheet offers Never and the five frequencies", () => {
     const onChange = vi.fn();
     const { rerender } = render(<RepeatFields value={null} onChange={onChange} />);
-    expect(screen.getByRole("switch", { name: "Repeat" })).toHaveAttribute("aria-checked", "false");
-    expect(screen.queryByLabelText("How often")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: "Repeat" }));
-    expect(onChange).toHaveBeenLastCalledWith("monthly");
-    rerender(<RepeatFields value="monthly" onChange={onChange} />);
-    const select = screen.getByLabelText("How often");
-    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual([
+    expect(screen.getByRole("button", { name: "Repeat: Never" })).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Repeat: Never" }));
+    const sheet = screen.getByRole("dialog", { name: "Repeat" });
+    expect(within(sheet).getAllByRole("radio").map((o) => o.textContent)).toEqual([
+      "Never",
       "Weekly",
       "Every 2 weeks",
       "Monthly",
       "Every 3 months",
       "Yearly",
     ]);
-    fireEvent.change(select, { target: { value: "weekly" } });
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Weekly" }));
     expect(onChange).toHaveBeenLastCalledWith("weekly");
+    rerender(<RepeatFields value="weekly" onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "Repeat: Weekly" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Repeat: Weekly" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Repeat" })).getByRole("radio", { name: "Never" }));
+    expect(onChange).toHaveBeenLastCalledWith(null);
   });
 });
 
@@ -101,7 +104,8 @@ describe("ExpenseForm and recurring payments", () => {
     );
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "11.99" } });
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Spotify" } });
-    fireEvent.click(screen.getByRole("switch", { name: "Repeat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Repeat: Never" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Repeat" })).getByRole("radio", { name: "Monthly" }));
     await submit();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: "Spotify", amountPence: 1199, repeat: "monthly" }));
   });
@@ -118,7 +122,7 @@ describe("ExpenseForm and recurring payments", () => {
 
   it("has no Repeat toggle when editing", () => {
     renderRecurring();
-    expect(screen.queryByRole("switch", { name: "Repeat" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Repeat/ })).not.toBeInTheDocument();
   });
 
   it("asks which payments a changed amount applies to, then saves with that choice", async () => {

@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21" }));
 const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath }));
+const { loadBudgetView } = vi.hoisted(() => ({ loadBudgetView: vi.fn() }));
+vi.mock("@/lib/data/budget", () => ({ loadBudgetView }));
 vi.mock("@/lib/data/transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/transactions")>()),
   saveExpense,
@@ -21,7 +23,7 @@ vi.mock("@/lib/data/transactions", async (importOriginal) => ({
 
 import { NameTakenError } from "@/lib/data/budgetEdit";
 import { DuplicateOccurrenceError, MissingReferenceError, TransactionNotFoundError } from "@/lib/data/transactions";
-import { deleteExpenseAction, removeExpenseAction, saveExpenseAction } from "./actions";
+import { addAnotherExpenseAction, deleteExpenseAction, removeExpenseAction, saveExpenseAction } from "./actions";
 
 const GROCERIES = "11111111-1111-4111-8111-111111111111";
 const TXN = "22222222-2222-4222-8222-222222222222";
@@ -182,5 +184,33 @@ describe("removeExpenseAction (delete in place, from the day sheet)", () => {
     getUserId.mockResolvedValue(null);
     await expect(removeExpenseAction(TXN)).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(deleteTransaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("addAnotherExpenseAction", () => {
+  beforeEach(() => {
+    saveExpense.mockReset().mockResolvedValue(TXN);
+    getUserId.mockReset().mockResolvedValue("user-1");
+    loadBudgetView.mockReset().mockResolvedValue({
+      period: { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" },
+      summary: { safeToSpendPerDayPence: 4120 },
+      categories: [],
+    });
+  });
+
+  it("saves without leaving the form and says what you can now spend a day, and until when", async () => {
+    expect(await addAnotherExpenseAction(valid)).toEqual({ saved: { id: TXN, safePerDayPence: 4120, until: "2026-12-23" } });
+    expect(saveExpense).toHaveBeenCalledWith({}, null, checked);
+    expect(redirect).not.toHaveBeenCalledWith(expect.stringMatching(/^\/expenses/));
+  });
+
+  it("with no budget yet, it still saves and leaves out the daily figure", async () => {
+    loadBudgetView.mockResolvedValue({ period: { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" }, summary: null, categories: [] });
+    expect(await addAnotherExpenseAction(valid)).toEqual({ saved: { id: TXN, safePerDayPence: null, until: null } });
+  });
+
+  it("returns a check's error and saves nothing", async () => {
+    expect(await addAnotherExpenseAction({ ...valid, amountPence: 0 })).toEqual({ error: expect.any(String), field: "amount" });
+    expect(saveExpense).not.toHaveBeenCalled();
   });
 });

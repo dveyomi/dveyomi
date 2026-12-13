@@ -34,6 +34,7 @@ function renderNew(params: { category?: string; date?: string } = {}, funds: { i
 }
 
 const amount = () => screen.getByLabelText("Amount");
+const categoryGroup = () => screen.getByRole("radiogroup", { name: "Category" });
 const submit = async () => {
   await act(async () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Save expense" })[0]);
@@ -42,7 +43,15 @@ const submit = async () => {
 function fill(values: { amount?: string; name?: string; category?: string }) {
   if (values.amount !== undefined) fireEvent.change(amount(), { target: { value: values.amount } });
   if (values.name !== undefined) fireEvent.change(screen.getByLabelText("Name"), { target: { value: values.name } });
-  if (values.category !== undefined) fireEvent.change(screen.getByLabelText("Category"), { target: { value: values.category } });
+  if (values.category !== undefined) chooseCategory(values.category);
+}
+/** Picks a category chip by id, through More when it isn't shown; "new" picks New category. */
+function chooseCategory(id: string) {
+  const name = id === "new" ? "New category…" : categories.find((c) => c.id === id)!.name;
+  const chip = within(categoryGroup()).queryByRole("radio", { name });
+  if (chip) return fireEvent.click(chip);
+  fireEvent.click(within(categoryGroup()).getByRole("button", { name: "More" }));
+  fireEvent.click(within(screen.getByRole("dialog", { name: "All categories" })).getByRole("radio", { name }));
 }
 
 beforeEach(() => {
@@ -78,26 +87,30 @@ describe("ExpenseForm", () => {
 
   it("?category=<id> preselects the category; an unknown one leaves it to choose", () => {
     const { unmount } = renderNew({ category: RENT });
-    expect(screen.getByLabelText("Category")).toHaveValue(RENT);
+    expect(within(categoryGroup()).getByRole("radio", { name: "Rent" })).toHaveAttribute("aria-checked", "true");
     unmount();
     renderNew({ category: "not-mine" });
-    expect(screen.getByLabelText("Category")).toHaveValue("");
+    expect(within(categoryGroup()).queryByRole("radio", { checked: true })).toBeNull();
   });
 
-  it("groups categories into Needs and Wants", () => {
-    renderNew();
-    const groups = screen.getByLabelText("Category").querySelectorAll("optgroup");
-    expect([...groups].map((g) => [g.label, g.textContent])).toEqual([
-      ["Needs", "GroceriesRent"],
-      ["Wants", "Gifts"],
-    ]);
+  it("shows categories as chips, and More lists them all in Needs and Wants with New category", () => {
+    const many = [...categories, ...["Pets", "Travel", "Zoo"].map((name, i) => ({ id: `5555555${i}-5555-4555-8555-555555555555`, name, kind: "want" as const }))];
+    render(<ExpenseForm categories={many} funds={[]} today={TODAY} initial={newExpenseValues({}, many, TODAY)} returnTo="/budget" save={save} />);
+    expect(within(categoryGroup()).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Gifts", "Groceries", "Pets", "Rent"]);
+    fireEvent.click(within(categoryGroup()).getByRole("button", { name: "More" }));
+    const sheet = screen.getByRole("dialog", { name: "All categories" });
+    expect(within(within(sheet).getByRole("radiogroup", { name: "Needs" })).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Groceries", "Rent"]);
+    expect(within(sheet).getByRole("radiogroup", { name: "Wants" })).toHaveTextContent("Zoo");
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Zoo" }));
+    expect(within(categoryGroup()).getByRole("radio", { name: "Zoo" })).toHaveAttribute("aria-checked", "true");
+    expect(within(categoryGroup()).getByRole("radio", { name: "Zoo" })).toHaveFocus();
   });
 
   it("asks for a category before saving", async () => {
     renderNew();
     fill({ amount: "5", name: "Tesco" });
     await submit();
-    expect(screen.getByLabelText("Category")).toHaveAttribute("aria-invalid", "true");
+    expect(categoryGroup()).toHaveAttribute("aria-invalid", "true");
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -235,7 +248,7 @@ describe("ExpenseForm editing", () => {
       fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     });
     expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
-    expect(screen.getAllByRole("button", { name: "Save expense" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Save expense" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Saving…" })).toBeNull();
   });
 
@@ -280,7 +293,7 @@ describe("ExpenseForm: paid with cash", () => {
     payCash();
     expect(screen.getByLabelText("Currency")).toHaveValue("THB");
     expect(screen.queryByLabelText("Paid from fund")).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /Repeat/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Repeat/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Repeat")).not.toBeInTheDocument();
     fill({ amount: "200", name: "Lunch" });
     expect(screen.getByText("≈ £4.40 at £1 = 45.45 THB")).toBeInTheDocument();
@@ -335,5 +348,65 @@ describe("ExpenseForm: paid with cash", () => {
       <ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/" save={save} remove={remove} recurring cashSources={{ THB: [full] }} />,
     );
     expect(screen.queryByRole("radiogroup", { name: "Paid with" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Add another", () => {
+  const addAnother = vi.fn();
+  const undo = vi.fn();
+  beforeEach(() => {
+    addAnother.mockReset().mockResolvedValue({ saved: { id: "t9", safePerDayPence: 4120, until: "2026-12-23" } });
+    undo.mockReset().mockResolvedValue({});
+  });
+  const renderAdd = () =>
+    render(
+      <ExpenseForm
+        categories={categories}
+        funds={[]}
+        today={TODAY}
+        initial={newExpenseValues({ category: GROCERIES }, categories, TODAY)}
+        returnTo="/budget"
+        save={save}
+        addAnother={addAnother}
+        undo={undo}
+      />,
+    );
+
+  it("saves, clears the amount and name, keeps the category and date, and says what you can spend a day", async () => {
+    renderAdd();
+    fill({ amount: "4.50", name: "Coffee" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }));
+    });
+    expect(addAnother).toHaveBeenCalledWith(expect.objectContaining({ name: "Coffee", amountPence: 450, category: { id: GROCERIES } }));
+    expect(save).not.toHaveBeenCalled();
+    const toast = screen.getByRole("status");
+    expect(toast).toHaveTextContent("Saved · Groceries £4.50");
+    expect(toast).toHaveTextContent("You can spend £41.20 a day until 23 Dec");
+    expect(amount()).toHaveValue("");
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+    expect(within(categoryGroup()).getByRole("radio", { name: "Groceries" })).toHaveAttribute("aria-checked", "true");
+    expect(amount()).toHaveFocus();
+  });
+
+  it("Undo removes the one just saved", async () => {
+    renderAdd();
+    fill({ amount: "4.50", name: "Coffee" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    });
+    expect(undo).toHaveBeenCalledWith("t9");
+    expect(screen.getByRole("status")).toHaveTextContent("Coffee removed");
+  });
+
+  it("isn't offered when editing", () => {
+    render(
+      <ExpenseForm categories={categories} funds={[]} today={TODAY} returnTo="/budget" save={save} remove={remove}
+        initial={{ name: "Tesco", amountText: "5", date: TODAY, categoryId: RENT, fundId: null, accountLabel: "", notes: "" }} />,
+    );
+    expect(screen.queryByRole("button", { name: "Add another" })).toBeNull();
   });
 });

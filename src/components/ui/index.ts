@@ -19,6 +19,7 @@ export { ListRow } from "./ListRow";
 export { Money } from "./Money";
 export { Notice } from "./Notice";
 export { PaceBar } from "./PaceBar";
+export { Toast } from "./Toast";
 export { PeriodPicker, type PeriodChoice, type PeriodChoiceGroup } from "./PeriodPicker";
 export { ProgressBar } from "./ProgressBar";
 export { Select } from "./Select";

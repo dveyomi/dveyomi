@@ -8,8 +8,8 @@ Nothing is merged and the live database is untouched.
 | 1. New colours, one switch style, budget card with pace bar, gradient + | claude/friendly-pasteur-w17o5g-colours | done, PR #5 |
 | 2. Expenses screen | claude/friendly-pasteur-w17o5g-expenses | done, PR #6 |
 | 3. Categories | claude/friendly-pasteur-w17o5g-categories | done, PR #7 |
-| 4. Add manually (Expense and Saving tabs; Income waits for the owner) | claude/friendly-pasteur-w17o5g-add | next |
-| 5. Voice entries (off until ANTHROPIC_API_KEY is set in Vercel) | claude/friendly-pasteur-w17o5g-voice | to do |
+| 4. Add manually (Expense and Saving tabs; Income waits for the owner) | claude/friendly-pasteur-w17o5g-add | done, PR #8 |
+| 5. Voice entries (off until ANTHROPIC_API_KEY is set in Vercel) | claude/friendly-pasteur-w17o5g-voice | next |
 
 ## Calls made on the owner's behalf
 
@@ -23,3 +23,8 @@ Nothing is merged and the live database is untouched.
 - Step 3: Delete on the budget list opens the category's own screen on the delete question (that screen knows whether it is in use).
 - Step 3: a new category's budget amount is set on the existing Edit budget screen, which opens straight after creating it.
 - Step 3: icon names in the icon picker are read out in English to screen readers.
+- Step 4: the Income tab is left out until the owner says what it should do.
+- Step 4: the Saving tab uses the existing "add money to a fund" action, so it never changes the budget.
+- Step 4: the four category chips are the first four by name (plus the chosen one); there is no usage history to rank by.
+- Step 4: the top ✓ save button is gone; Save and Add another sit at the bottom on every screen size.
+- Step 4: the + menu (Add by voice / Add manually) comes with step 5, since its voice option needs that step.
