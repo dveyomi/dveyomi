@@ -317,3 +317,20 @@ describe("focus rings", () => {
     expect(lines).toEqual([]);
   });
 });
+
+describe("type sizes for phone and desktop", () => {
+  const px = (block: string, name: string) => Number(new RegExp(`--text-${name}:\\s*(\\d+)px`).exec(block)?.[1]);
+  const phone = tokensCss.slice(tokensCss.indexOf(":root {"), tokensCss.indexOf("}", tokensCss.indexOf(":root {")));
+  const wideStart = tokensCss.indexOf("@media (min-width: 768px)");
+  const wide = wideStart === -1 ? "" : tokensCss.slice(wideStart, tokensCss.indexOf("}\n}", wideStart));
+
+  it("headings and big amounts are larger from 768px wide, under the same names", () => {
+    for (const name of ["title", "heading", "total", "display", "hero", "hero-cents", "stat"]) {
+      expect(px(wide, name), `--text-${name} on desktop`).toBeGreaterThan(px(phone, name));
+    }
+  });
+
+  it("body, row and small text stay the same size, so phones and desktops read alike", () => {
+    for (const name of ["body", "row", "label", "caption", "micro", "nano"]) expect(Number.isNaN(px(wide, name)), `--text-${name}`).toBe(true);
+  });
+});

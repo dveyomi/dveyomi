@@ -78,6 +78,15 @@ The Add expense form is the standard for every form (audit:
 - Fill colours (`accent`, `danger`, `warning`, `positive`) are never used for
   text, icons or outlines; use the `-fg` / `-ink` tokens. **(tested)**
 
+- Type sizes have a phone and a desktop value under the same name (`title`,
+  `heading`, `stat`, `total`, `display`, `hero`, `hero-cents` step up from
+  768px). Don't add `md:text-…` bumps for these; body and small text stay the
+  same everywhere. **(tested)**
+- An amount that must fit a space (the ring's centre) uses `Money size="fit"`
+  (or `fitTitle`) inside an `@container`; without one it measures the whole
+  screen and never shrinks. The layout check tries £123,456.78 in English and
+  Chinese. **(tested)**
+
 ## 5. Contrast
 
 - Text is at least 4.5:1 on its background in **both** themes. **(tested

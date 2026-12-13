@@ -13,6 +13,8 @@ const sizes = {
   caption: "text-caption",
   /** Display size, made smaller for longer amounts so it fits the nearest `@container` (e.g. a chart's centre). */
   fit: "font-semibold tracking-tight leading-(--leading-display)",
+  /** Title size, or less, fitted the same way (a focused slice in the ring's centre). */
+  fitTitle: "font-bold tracking-tight leading-tight",
 } as const;
 
 type MoneyProps = {
@@ -23,8 +25,8 @@ type MoneyProps = {
 };
 
 /** Display size, or less: the container's width shared between the characters, at 0.55em each (a little over a tabular digit). */
-const fitTo = (text: string): CSSProperties => ({
-  fontSize: `min(var(--text-display), calc(100cqi / ${(text.length * 0.55).toFixed(2)}))`,
+const fitTo = (text: string, cap = "--text-display"): CSSProperties => ({
+  fontSize: `min(var(${cap}), calc(100cqi / ${(text.length * 0.55).toFixed(2)}))`,
 });
 
 export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {
@@ -49,7 +51,7 @@ export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {
   return (
     <span
       className={`tabular-nums whitespace-nowrap ${sizes[size]} ${danger ? "text-danger-fg" : ""}`}
-      style={size === "fit" ? fitTo(text) : undefined}
+      style={size === "fit" ? fitTo(text) : size === "fitTitle" ? fitTo(text, "--text-title") : undefined}
     >
       {text}
     </span>

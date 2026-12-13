@@ -195,3 +195,43 @@ test("the ring's centre text stays inside the hole, also with a category in focu
   expect(await centreOutsideHole(page)).toEqual([]);
   expect(await overflowing(page)).toEqual([]);
 });
+
+test("a long total (£123,456.78) still fits the ring's hole, in English and Chinese", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const { data: cats } = await client.from("categories").select("id,name");
+  const housing = cats!.find((c) => c.name === "Housing")!.id;
+  const big = await client.from("transactions").insert({ name: "Deposit", category_id: housing, amount_pence: 12_345_678 - 8_700, date: iso(0) }).select("id").single();
+  if (big.error) throw big.error;
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      await page.goto("/expenses?view=analytics");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+      expect(await centreOutsideHole(page), `total, ${locale}`).toEqual([]);
+      if (process.env.E2E_SHOTS) await page.locator("figure").first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
+      await page.getByRole("list", { name: /Categories|類別/ }).getByRole("button").first().click();
+      expect(await centreOutsideHole(page), `focused, ${locale}`).toEqual([]);
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+    await client.from("transactions").delete().eq("id", big.data.id);
+  }
+});
+
+test("desktop screenshots, for comparing type sizes (only with E2E_SHOTS)", async ({ page, baseURL }) => {
+  test.skip(!process.env.E2E_SHOTS, "set E2E_SHOTS=<folder> to save them");
+  await signIn(page, baseURL!);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of ["/budget", "/expenses?view=analytics", "/expenses/new"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    expect(await overflowing(page), path).toEqual([]);
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/desktop-${path.replace(/[^a-z0-9]+/gi, "-")}.png` });
+  }
+});

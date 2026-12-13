@@ -60,6 +60,20 @@
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */
 }
 
+/* Wider screens (768px and up): headings and big amounts one step larger,
+   under the same names. Body, rows and small text stay the same. */
+@media (min-width: 768px) {
+  :root {
+    --text-title: 24px;
+    --text-heading: 18px;
+    --text-stat: 20px;
+    --text-total: 40px;
+    --text-display: 48px;
+    --text-hero: 56px;
+    --text-hero-cents: 32px;
+  }
+}
+
 /* Light (default) */
 :root {
   color-scheme: light;
