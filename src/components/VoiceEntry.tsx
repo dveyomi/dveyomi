@@ -3,9 +3,11 @@
 import { useI18n } from "@/i18n/client";
 import { useState, useTransition } from "react";
 import { readVoiceAction, saveVoiceEntriesAction } from "@/app/(app)/expenses/actions";
-import { BottomSheet, Button, Checkbox, Notice, ScreenHeader, Select, TextField } from "@/components/ui";
+import { BottomSheet, Button, Checkbox, DateRow, Notice, ScreenHeader, Select, TextField } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
-import { formatLocal } from "@/lib/cashCurrency";
+import type { IsoDate } from "@/lib/calc";
+import { expenseDateRange, isIsoDate } from "@/lib/validation/expense";
+import { formatLocal, symbolOf } from "@/lib/cashCurrency";
 import type { VoiceEntry as Entry } from "@/lib/voice/entries";
 
 type VoiceEntryProps = {
@@ -14,6 +16,7 @@ type VoiceEntryProps = {
   cashCurrencies: string[];
   /** False until ANTHROPIC_API_KEY is set on the server. */
   enabled: boolean;
+  today: IsoDate;
 };
 
 type Row = Entry & { key: number; included: boolean };
@@ -23,7 +26,7 @@ type Row = Entry & { key: number; included: boolean };
  * the listening), Claude turns them into expenses, and you check the list
  * before saving them all at once. Local-currency amounts are cash.
  */
-export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryProps) {
+export function VoiceEntry({ categories, cashCurrencies, enabled, today }: VoiceEntryProps) {
   const i18n = useI18n();
   const { m, fmt } = i18n;
   const v = m.voice;
@@ -75,7 +78,12 @@ export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryPr
   const categoryName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? v.chooseCategory;
   const editingRow = rows?.find((r) => r.key === editing) ?? null;
   const ways = [...new Set(included.map((r) => (r.paidWith === "cash" ? v.cash : v.card)))];
-  const subtitle = [v.today, ...ways].join(" · ");
+  const dates = [...new Set((rows ?? []).map((r) => r.date))];
+  const oneDate = dates.length === 1 ? dates[0] : null;
+  const datesShown = oneDate ? fmt.dateLabel(oneDate, today) : v.datesCount(dates.length);
+  const subtitle = [datesShown, ...ways].join(" · ");
+  const range = { min: expenseDateRange(today).min, max: today };
+  const setAllDates = (date: string) => isIsoDate(date) && setRows((rs) => (rs ?? []).map((r) => ({ ...r, date })));
 
   const alert = error ? (
     <div role="alert">
@@ -96,16 +104,12 @@ export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryPr
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={v.placeholder}
-          hint={v.hint}
+          hint={`${v.hint} ${v.assumptions(
+            cashCurrencies.length > 0 ? cashCurrencies.map((c) => symbolOf(c, i18n.locale)).join(", ") : null,
+            symbolOf(fmt.currency, i18n.locale),
+          )}`}
           autoFocus
         />
-        <ul className="flex flex-wrap gap-2">
-          {[v.assumeToday, ...(cashCurrencies.length > 0 ? [v.assumeCash(cashCurrencies.join(", "))] : []), v.assumeHome(fmt.currency)].map((a) => (
-            <li key={a} className="rounded-pill bg-card-raised px-3 py-1.5 text-caption text-text">
-              {a}
-            </li>
-          ))}
-        </ul>
         <Button variant="primary" size="lg" fullWidth disabled={!enabled || reading || !text.trim()} onClick={read}>
           {reading ? v.reading : v.read}
         </Button>
@@ -129,6 +133,7 @@ export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryPr
         <span className="text-caption text-muted">{v.totalLabel}</span>
         <span className="text-title font-bold tabular-nums text-text">{[...totals.values()].map(money).join(" + ") || fmt.money(0)}</span>
       </div>
+      <DateRow label={v.dateForAll} shown={datesShown} value={oneDate ?? ""} onChange={setAllDates} {...range} />
       <ul aria-label={v.check} className="flex flex-col rounded-lg bg-card px-3">
         {rows.map((r, i) => {
           const noCash = r.paidWith === "cash" && !cashCurrencies.includes(r.currency);
@@ -147,7 +152,9 @@ export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryPr
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-row font-semibold text-text">{r.name}</span>
                   <span className={`truncate text-caption ${noCash ? "text-danger-fg" : "text-muted"}`}>
-                    {noCash ? v.noCashFor(r.currency) : `${categoryName(r.categoryId)} · ${r.paidWith === "cash" ? v.cash : v.card}`}
+                    {noCash
+                      ? v.noCashFor(r.currency)
+                      : [categoryName(r.categoryId), r.paidWith === "cash" ? v.cash : v.card, ...(oneDate ? [] : [fmt.dateLabel(r.date, today)])].join(" · ")}
                   </span>
                 </span>
                 <span className="shrink-0 text-row font-bold tabular-nums text-text">{money(r)}</span>
@@ -178,6 +185,13 @@ export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryPr
                 { label: m.expenseForm.wants, options: byKind("want") },
               ]}
               options={[]}
+            />
+            <DateRow
+              label={v.date}
+              shown={fmt.dateLabel(editingRow.date, today)}
+              value={editingRow.date}
+              onChange={(date) => isIsoDate(date) && update(editingRow.key, { date })}
+              {...range}
             />
           </div>
         ) : null}

@@ -48,20 +48,25 @@ export const VOICE_SCHEMA = {
   },
 } as const;
 
+/** "Saturday 12 December 2026", so Claude can work out "yesterday" or "on Friday". */
+function longDate(d: IsoDate): string {
+  return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(",", "");
+}
+
 /** The instructions and the person's words, for turning speech into expenses. */
 export function buildVoicePrompt(text: string, ctx: VoiceContext): { system: string; user: string } {
   const categories = ctx.categories.map((c) => `- "${c.id}": ${c.name} (${c.kind})`).join("\n");
   const cash = ctx.cashCurrencies.length > 0 ? ctx.cashCurrencies.join(", ") : "none";
   const system = `You turn what someone said or typed about their spending into a list of expenses for a budgeting app.
 
-Today is ${ctx.today}. Their home currency is ${ctx.home}. They hold cash in: ${cash}.
+Today is ${longDate(ctx.today)} (${ctx.today}). Their home currency is ${ctx.home}. They hold cash in: ${cash}.
 
 Rules:
 - One entry per purchase. Keep the order they said them in.
 - If they correct themselves ("600, which was 60"), keep only the corrected amount.
 - A currency said once applies to the amounts after it until another is said. With none said, use ${ctx.home}.
 - Fix obvious mishearings of food or item names (e.g. "squares" at a night market is likely "squid").
-- Dates: today unless they say otherwise ("yesterday", a weekday, a date). Never a future date.
+- Dates: today unless they say otherwise ("yesterday", "on Friday", "12 Dec"), worked out from today's date above. A day said once, including at the top before a list (e.g. "Yesterday:" then the purchases), applies to every purchase after it until another day is said. Never a future date.
 - Pick the category whose name fits best from this list, by id. Use null only if none fits at all.
 ${categories}
 - Leave out anything that isn't a purchase with an amount.`;

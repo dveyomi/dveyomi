@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { focusRing } from "./focus";
 
 const FOCUSABLE =
@@ -30,6 +31,7 @@ type BottomSheetProps = {
  * centred dialog above. Escape and the backdrop close it; focus moves in on open,
  * is kept inside while open, and returns to where it was on close. When sheets
  * stack (a ConfirmDialog over a sheet), Escape and Tab apply only to the top one.
+ * It renders into <body>, so a parent's styles (no-wrap, overflow, stacking) never reach it.
  */
 export function BottomSheet({ open, onClose, title, children, role = "dialog", dismiss = role === "alertdialog" ? "none" : "done" }: BottomSheetProps) {
   const { m } = useI18n();
@@ -102,7 +104,7 @@ export function BottomSheet({ open, onClose, title, children, role = "dialog", d
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
       <div aria-hidden="true" className="absolute inset-0 bg-scrim" onClick={onClose} />
       <div
@@ -130,6 +132,7 @@ export function BottomSheet({ open, onClose, title, children, role = "dialog", d
         </div>
         <div data-sheet-body className="overflow-y-auto overscroll-contain px-4 pt-1 pb-7 md:px-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

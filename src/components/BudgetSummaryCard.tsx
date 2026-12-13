@@ -92,7 +92,7 @@ export function BudgetSummaryCard({ summary, period, children }: BudgetSummaryCa
               leftToSpendPence={summary.leftToSpendPence}
               needsLeftPence={summary.needsLeftPence}
               daysLeft={summary.daysLeft}
-              belowZero={safe.perDayPence <= 0}
+              perDayPence={Math.max(0, safe.perDayPence)}
             />
           </dt>
           <dd className={`text-stat font-semibold ${safe.perDayPence <= 0 ? "text-danger-fg" : "text-text"}`}>

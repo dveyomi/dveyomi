@@ -1,11 +1,10 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { confirmOccurrenceAction } from "@/app/(app)/expenses/recurring/actions";
-import { Icon, IconButton, Notice } from "@/components/ui";
+import { Icon, IconButton, ListRow, Notice } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { totalsByDay, type IsoDate } from "@/lib/calc";
 import type { ExpenseTxn } from "@/lib/data/expenses";
@@ -116,16 +115,24 @@ export function DayExpenses({ day, txns: allTxns, returnTo, onShowRecent, footer
           ) : null}
         </>
       )}
-      <Link
-        href={addHref}
-        className={`mx-2 flex min-h-13 items-center gap-3 border-t border-border text-label font-semibold text-accent-fg ${focusRing}`}
-      >
-        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-pill border-2 border-dashed border-border-field">
-          <Icon name="plus" size="sm" />
-        </span>
-        <span aria-hidden="true">{o.addOn(shortName)}</span>
-        <span className="sr-only">{o.addOn(dayName)}</span>
-      </Link>
+      <div className="mx-2 border-t border-border [&>*]:-mx-2">
+        <ListRow
+          href={addHref}
+          chevron={false}
+          tone="accent"
+          lead={
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-pill border-2 border-dashed border-border-field text-accent-fg">
+              <Icon name="plus" size="sm" />
+            </span>
+          }
+          title={
+            <>
+              <span aria-hidden="true">{o.addOn(shortName)}</span>
+              <span className="sr-only">{o.addOn(dayName)}</span>
+            </>
+          }
+        />
+      </div>
       {footer}
     </section>
   );

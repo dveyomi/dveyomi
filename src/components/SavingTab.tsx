@@ -94,7 +94,7 @@ export function SavingTab({ view, today }: SavingTabProps) {
               />
             </Card>
           ) : (
-            <ul className="grid gap-3 2xl:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
               {view.funds.map((f) => (
                 <li key={f.id}>
                   <FundCard

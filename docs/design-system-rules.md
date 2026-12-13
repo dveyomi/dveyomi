@@ -18,6 +18,11 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.
+- Run the layout check before calling any screen done:
+  `E2E_BASE_URL=http://localhost:3100 npx playwright test e2e/layout.spec.ts`
+  (or `npm run test:e2e`). It fails if any text leaves its card, sheet or pill,
+  or goes past the screen edge, at phone width with long names. Add every new
+  screen and sheet to it. Unit tests can't see layout; this is what catches it.
 
 ## 2. Reuse before you build
 
@@ -64,6 +69,16 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 
 ## 6. Touch and layout
 
+- Every `grid` sets its phone-size columns (`grid-cols-1` or explicit), or one
+  long name widens the whole screen past the edge. **(tested)**
+- Never put explanatory text inside a `whitespace-nowrap` label; explanations
+  go in a sheet (which renders at the top of the page) or a block of their own.
+- All list rows are the same height: build rows with `ListRow`, including
+  "add" rows (`tone="accent"`), never a hand-made row.
+- Icons come only from `Icon.tsx`. Small marks like the ⋯ dots are solid
+  shapes, not hairline strokes, and icon buttons use the main text colour.
+  **(tested for ⋯)**
+
 - Every tap target is at least 44×44px. A smaller visible control gets an
   invisible hit area (`relative after:absolute after:-inset-y-1 …`).
   **(tested for switches)**
@@ -74,20 +89,30 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 
 ## 7. Sheets and dialogs
 
+- `BottomSheet` renders into `<body>`, so no parent's styles (no-wrap,
+  overflow, stacking) reach it. **(tested)**
+- Anything longer than one sentence opens in a sheet, not a floating note.
 - A screen never has two buttons with the same name.
 - `BottomSheet`'s header button: `dismiss="done"` when choices apply at once,
   `"cancel"` when the sheet has its own save button, `"none"` when the body
   already has Cancel/Done or it is a confirmation (`role="alertdialog"`
   defaults to none).
 
-## 8. Lists
+## 8. Dates
+
+- Show picked dates with `fmt.dateLabel` ("Today, 13 Dec", "Yesterday, 12 Dec",
+  "Fri 11 Dec"). Never hand-build date text.
+- Every date the app fills in for you (voice entries, defaults) can be changed
+  before saving, one at a time and all together.
+
+## 9. Lists
 
 - Preview lists show at most 5 (Recent) or 6 (a day) items, then one
   "Show N more" that expands in place, one level only.
 - An add row in a list sits at the end of that list.
 - Deleting an expense happens in its edit screen, not from list rows.
 
-## 9. Words
+## 10. Words
 
 - Plain words people already see in the app. No terms the screen doesn't
   explain ("Needs left", formulas).
@@ -96,7 +121,7 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - Every string exists in `en-GB.ts` and `zh-TW.ts`. **(type check)** zh-TW uses
   Taiwan wording (設定, 資訊, 登入).
 
-## 10. Next.js
+## 11. Next.js
 
 - In this Next.js version, anything that reads data, `params` or
   `searchParams` sits inside `<Suspense>`, or the page fails with

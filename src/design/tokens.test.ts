@@ -241,6 +241,20 @@ describe("no styling outside the design system", () => {
     );
   });
 
+  // A grid with no phone-size columns sizes its one column to its widest content,
+  // so one long expense name once pushed the Expenses screen 43px past the edge.
+  it("every grid sets its phone-size columns (grid-cols-1 or explicit), so long text can't widen the page", () => {
+    const found = scanned
+      .filter((f) => f.endsWith(".tsx"))
+      .flatMap((f) =>
+        [...read(f).matchAll(/["`]([^"`]*)["`]/g)]
+          .map((m) => m[1].split(/\s+/))
+          .filter((t) => t.includes("grid") && !t.some((c) => c.startsWith("grid-cols-") || c.startsWith("grid-rows-")))
+          .map((t) => `${f}: ${t.join(" ")}`),
+      );
+    expect(found).toEqual([]);
+  });
+
   it("has no rgb/hsl/oklch colour functions", () => {
     expect(offences(/\b(?:rgba?|hsla?|oklch|oklab)\(/)).toEqual([]);
   });

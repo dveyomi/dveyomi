@@ -249,10 +249,6 @@ export function ExpenseForm({
 
   const title = editing ? f.editTitle : f.addTitle;
   /** "Today, 12 Dec", "Tomorrow, 13 Dec", or "Thu 10 Dec". */
-  const dateShown = (d: IsoDate) => {
-    const rel = fmt.relativeDay(d, today);
-    return rel === m.dates.today || rel === m.dates.tomorrow ? `${rel}, ${fmt.dayMonth(d)}` : fmt.shortDate(d);
-  };
   const dateRange = expenseDateRange(today);
 
   return (
@@ -356,7 +352,7 @@ export function ExpenseForm({
 
         <DateRow
           label={f.date}
-          shown={isIsoDate(values.date) ? dateShown(values.date) : ""}
+          shown={isIsoDate(values.date) ? fmt.dateLabel(values.date, today) : ""}
           value={values.date}
           onChange={(date) => update({ date }, "date")}
           error={fieldError("date")}

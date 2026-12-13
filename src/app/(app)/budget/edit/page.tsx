@@ -14,7 +14,7 @@ export default function Page({ searchParams }: PageProps<"/budget/edit">) {
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:mx-0 md:max-w-none md:p-8">
       <Suspense
         fallback={
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             <div className="flex flex-col gap-4 lg:col-span-3">
               <Skeleton shape="card" />
               <Skeleton shape="segments" />

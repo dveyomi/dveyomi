@@ -64,7 +64,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, today
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
       <section aria-label={b.thisPeriod} className="flex flex-col gap-4 lg:sticky lg:top-8 lg:col-span-2">
         <SavedNotice notice={notice} />
         {review?.pending ? (

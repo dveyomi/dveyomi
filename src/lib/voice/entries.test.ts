@@ -17,6 +17,12 @@ describe("buildVoicePrompt", () => {
     expect(user).toContain("sweet potato 35");
   });
 
+  it("names today's weekday and says a day said once covers every purchase after it", () => {
+    const { system } = buildVoicePrompt("Yesterday: coffee 3.50, lunch 12", ctx);
+    expect(system).toContain("Saturday 12 December 2026");
+    expect(system).toMatch(/said once.*applies to every purchase after it/);
+  });
+
   it("asks for an object with an entries list, every field required", () => {
     expect(VOICE_SCHEMA.type).toBe("object");
     expect(VOICE_SCHEMA.properties.entries.items.required).toEqual(["name", "amount", "currency", "categoryId", "date"]);

@@ -19,9 +19,11 @@ type ListRowProps = {
   download?: boolean;
   /** Makes the row a button (ignored when href is set). */
   onClick?: () => void;
-  /** "danger" colours the title for a destructive action, such as deleting an account. */
-  tone?: "neutral" | "danger";
+  /** "danger" colours the title for a destructive action, such as deleting an account; "accent" for an add row. */
+  tone?: "neutral" | "danger" | "accent";
 };
+
+const titleTone = { neutral: "text-text", danger: "text-danger-fg", accent: "font-semibold text-accent-fg" } as const;
 
 export function ListRow({ title, subtitle, icon, lead, chevron = true, trailing, href, download = false, onClick, tone = "neutral" }: ListRowProps) {
   const interactive = Boolean(href || onClick);
@@ -33,7 +35,7 @@ export function ListRow({ title, subtitle, icon, lead, chevron = true, trailing,
         </span>
       ) : null)}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={`truncate text-body ${tone === "danger" ? "text-danger-fg" : "text-text"}`}>{title}</span>
+        <span className={`truncate text-body ${titleTone[tone]}`}>{title}</span>
         {subtitle ? <span className="truncate text-caption text-muted">{subtitle}</span> : null}
       </span>
       {trailing ? <span className="shrink-0 text-right text-body text-text">{trailing}</span> : null}
@@ -44,7 +46,7 @@ export function ListRow({ title, subtitle, icon, lead, chevron = true, trailing,
       ) : null}
     </>
   );
-  const row = `flex w-full items-center gap-3 rounded-sm px-2 py-3 text-left ${interactive ? `transition-colors hover:bg-card-raised ${focusRing}` : ""}`;
+  const row = `flex min-h-17 w-full items-center gap-3 rounded-sm px-2 py-3 text-left ${interactive ? `transition-colors hover:bg-card-raised ${focusRing}` : ""}`;
 
   if (href && download) {
     return (

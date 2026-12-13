@@ -62,7 +62,7 @@ export function PopoverMenu({ label, title, items }: PopoverMenuProps) {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(!open)}
-        className={`flex size-11 items-center justify-center rounded-field text-muted ${open ? "bg-card-raised" : ""} ${focusRing}`}
+        className={`flex size-11 items-center justify-center rounded-field text-text ${open ? "bg-card-raised" : ""} ${focusRing}`}
       >
         <Icon name="more" />
       </button>
