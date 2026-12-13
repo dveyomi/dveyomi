@@ -48,7 +48,7 @@ export async function ReviewContent() {
         back={r.budget}
         subtitle={review.laterCount > 0 ? r.thenMore(review.laterCount) : undefined}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <div className="lg:col-start-1 lg:row-start-1">
           <LeftoverBreakdown
             monthLabel={review.monthLabel}

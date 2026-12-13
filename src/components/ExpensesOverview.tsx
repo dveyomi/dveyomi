@@ -139,7 +139,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
         <SegmentedTabs label={o.view} options={viewOptions} value={view} onChange={changeView} />
       </div>
 
-      <div role="tabpanel" aria-label={o.views[view]} className="grid items-start gap-4 lg:grid-cols-3 lg:gap-6">
+      <div role="tabpanel" aria-label={o.views[view]} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className={`${view === "calendar" ? "flex" : "hidden lg:flex"} flex-col gap-4 lg:col-span-2`}>
           <section className="flex flex-col gap-2.5 rounded-lg bg-card px-2 pt-3.5 pb-3 md:px-5">
             {view === "calendar" ? picker : null}

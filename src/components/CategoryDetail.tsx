@@ -44,7 +44,7 @@ export function CategoryDetail({ period, category, figure, daysLeft, transaction
         <CategoryMenu categoryId={category.id} name={category.name} inUse={inUse} inBudget={pct !== null} startDelete={startDelete} />
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
         <Card as="section" className="flex flex-col gap-5 lg:sticky lg:top-8 lg:col-span-2">
           <div className="flex items-center gap-3">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-card-raised text-text">

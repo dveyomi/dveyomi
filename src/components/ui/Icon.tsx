@@ -24,7 +24,7 @@ const paths = {
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
   alert: "M12 4l9 16H3zM12 10v4M12 17h.01",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
+  more: "",
   upload: "M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
   download: "M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
   bank: "M3 9.5L12 4l9 5.5M4 20h16M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7",
@@ -60,7 +60,12 @@ export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeo
       focusable="false"
       className={`shrink-0 ${sizes[size]}`}
     >
-      <path d={paths[name]} />
+      {name === "more" ? (
+        // Solid dots: a stroked point at this size is under 1.5px and hard to see.
+        [5, 12, 19].map((cx) => <circle key={cx} cx={cx} cy={12} r={1.75} fill="currentColor" stroke="none" />)
+      ) : (
+        <path d={paths[name]} />
+      )}
     </svg>
   );
 }

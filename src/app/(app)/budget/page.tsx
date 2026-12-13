@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: PageProps<"/budget">) {
 
 function BudgetSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="flex flex-col gap-4 lg:col-span-2">
         <Skeleton shape="card" />
         <Skeleton shape="card" />

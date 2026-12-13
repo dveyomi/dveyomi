@@ -41,7 +41,7 @@ function ExpensesSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <Skeleton shape="segments" />
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         <div className="flex flex-col gap-4 lg:col-span-2">
           <Skeleton shape="card" />
           <Skeleton shape="card" />

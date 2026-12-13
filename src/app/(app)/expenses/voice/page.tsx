@@ -8,6 +8,7 @@ import { loadCashSources } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { voiceEnabled } from "@/lib/voice/claude";
+import { getToday } from "@/lib/today";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getServerI18n();
@@ -28,7 +29,7 @@ export default function Page() {
 async function Voice() {
   if (!(await getUserId())) redirect("/login");
   const supabase = await createClient();
-  const [{ categories }, cash] = await Promise.all([loadExpenseOptions(supabase), loadCashSources(supabase, null)]);
+  const [{ categories }, cash, today] = await Promise.all([loadExpenseOptions(supabase), loadCashSources(supabase, null), getToday()]);
   const cashCurrencies = Object.keys(cash).filter((code) => cash[code].some((s) => s.leftLocal > 0));
-  return <VoiceEntry categories={categories} cashCurrencies={cashCurrencies} enabled={voiceEnabled()} />;
+  return <VoiceEntry categories={categories} cashCurrencies={cashCurrencies} enabled={voiceEnabled()} today={today} />;
 }

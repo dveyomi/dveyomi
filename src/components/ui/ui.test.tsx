@@ -12,6 +12,7 @@ import {
   FileDrop,
   Donut,
   SeriesSwatch,
+  Icon,
   IconButton,
   ListRow,
   Money,
@@ -328,6 +329,28 @@ describe("stacked dialogs", () => {
     expect(screen.getByRole("dialog", { name: "Edit transaction" })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("BottomSheet placement", () => {
+  it("renders at the top of the page, so a parent's styles (like no-wrap) never leak in", () => {
+    render(
+      <div data-testid="parent" className="whitespace-nowrap">
+        <BottomSheet open onClose={() => {}} title="About this">
+          <p>Long text</p>
+        </BottomSheet>
+      </div>,
+    );
+    expect(within(screen.getByTestId("parent")).queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("Icon", () => {
+  it("draws the ⋯ dots as solid circles big enough to see, not hairline points", () => {
+    const { container } = render(<Icon name="more" />);
+    expect(container.querySelectorAll("circle")).toHaveLength(3);
+    container.querySelectorAll("circle").forEach((c) => expect(Number(c.getAttribute("r"))).toBeGreaterThanOrEqual(1.5));
   });
 });
 

@@ -337,7 +337,7 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
             checked={hasHeader}
             onChange={setHasHeader}
           />
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {(
               [
                 ["date", w.dateColumn],

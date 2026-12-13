@@ -46,7 +46,7 @@ export function SavingEntry({ funds, today, returnTo }: SavingEntryProps) {
   }
 
   const chosen = funds.find((fund) => fund.id === fundId);
-  const dateShown = date === today ? `${m.dates.today}, ${fmt.dayMonth(date)}` : /^\d{4}-\d{2}-\d{2}$/.test(date) ? fmt.shortDate(date) : "";
+  const dateShown = /^\d{4}-\d{2}-\d{2}$/.test(date) ? fmt.dateLabel(date, today) : "";
 
   return (
     <form onSubmit={(e) => void submit(e)} noValidate className="flex min-h-[calc(100dvh-8rem)] flex-col gap-4 px-4 pt-5 pb-4 md:my-6 md:min-h-0 md:rounded-md md:bg-card md:p-8 md:shadow-float">

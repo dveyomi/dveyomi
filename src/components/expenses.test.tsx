@@ -204,6 +204,14 @@ describe("Day list", () => {
     expect(within(day).getByRole("link", { name: /Taxi/ })).toHaveAttribute("href", "/expenses/t2?returnTo=%2Fexpenses%3Fmonth%3D2026-11");
   });
 
+  it("the add row is laid out exactly like an expense row, so the spacing matches", () => {
+    renderOverview();
+    const day = openDay();
+    const add = within(day).getByRole("link", { name: "Add expense on Tuesday 3 November" });
+    const expense = within(day).getByRole("link", { name: /Taxi/ });
+    expect(add.className).toBe(expense.className);
+  });
+
   it("a day with 9 expenses shows 6 and Show 3 more, which shows the rest", () => {
     const busy = Array.from({ length: 9 }, (_, i) => txn(`b${i}`, `Stall ${i + 1}`, 100, "2026-11-05", "food"));
     renderOverview(busy);

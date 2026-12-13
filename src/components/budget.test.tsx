@@ -140,16 +140,21 @@ describe("BudgetOverview", () => {
     expect(within(card).getByText("£860.36")).toBeInTheDocument();
   });
 
-  it("explains safe to spend in a short note behind the info button, with this budget's figures", () => {
+  it("explains safe to spend in a sheet, working this budget's figures through step by step", () => {
     render(<BudgetOverview period={period} summary={summary()} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
     const info = screen.getByRole("button", { name: "What safe to spend means" });
     fireEvent.click(info);
-    expect(info).toHaveAttribute("aria-expanded", "true");
-    const note = screen.getByRole("note");
-    expect(note).toHaveTextContent("without touching the money set aside for your Needs");
-    expect(note).toHaveTextContent("£1,000.00 free ÷ 10 days left");
-    fireEvent.click(within(note).getByRole("button", { name: "Got it" }));
-    expect(screen.queryByRole("note")).toBeNull();
+    const sheet = screen.getByRole("dialog", { name: "Safe to spend per day" });
+    expect(sheet).toHaveTextContent("without touching the money set aside for your Needs");
+    const rows = within(sheet).getByRole("list", { name: "How it's worked out" });
+    expect(rows).toHaveTextContent("Total left£2,500.00");
+    expect(rows).toHaveTextContent("Needs left− £1,500.00");
+    expect(rows).toHaveTextContent("Free to spend£1,000.00");
+    expect(rows).toHaveTextContent("Days left, counting today÷ 10");
+    expect(rows).toHaveTextContent("Safe to spend per day£100.00");
+    expect(sheet).toHaveTextContent("Unspent Needs stay reserved");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(info).toHaveFocus();
   });
 
@@ -227,7 +232,7 @@ describe("BudgetOverview", () => {
     expect(byText("£50.00")).toBeInTheDocument();
     expect(screen.getByText("Out of budget")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "What safe to spend means" }));
-    expect(screen.getByRole("note")).toHaveTextContent("Nothing is free once your Needs are covered");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Your Needs left is more than your total left");
   });
 
   it("shows £0.00 a day even while money is left, when Needs left is more than it", () => {
@@ -240,7 +245,7 @@ describe("BudgetOverview", () => {
   it("doesn't explain £0.00 a day while safe to spend is positive", () => {
     render(<BudgetOverview period={period} summary={summary()} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
     fireEvent.click(screen.getByRole("button", { name: "What safe to spend means" }));
-    expect(screen.getByRole("note")).not.toHaveTextContent(/Nothing is free/);
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/Your Needs left is more/);
   });
 
   it("lists later changes to this period's money under the gauge", () => {

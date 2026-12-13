@@ -42,6 +42,8 @@ export type Format = {
   monthYear(m: YearMonth): string;
   /** "Today", "Tomorrow", else the weekday and date (with the year when not this year's). */
   relativeDay(d: IsoDate, today: IsoDate): string;
+  /** A date picked for an entry: "Today, 13 Dec", "Yesterday, 12 Dec", "Tomorrow, 14 Dec", else "Fri 11 Dec". */
+  dateLabel(d: IsoDate, today: IsoDate): string;
   daysLeft(n: number): string;
 };
 
@@ -73,6 +75,11 @@ export function makeFormat(locale: Locale, currency: CurrencyCode): Format {
       return d.slice(0, 4) === today.slice(0, 4) ? label : m.dates.withYear(label, d.slice(0, 4));
     },
     daysLeft: (n) => m.dates.daysLeft(n),
+    dateLabel: (d, today) => {
+      const diff = daysBetween(today, d);
+      const near = diff === 0 ? m.dates.today : diff === -1 ? m.dates.yesterday : diff === 1 ? m.dates.tomorrow : null;
+      return near ? m.dates.nearDay(near, formatDayMonth(d, locale)) : formatShortDate(d, locale);
+    },
   };
 }
 
