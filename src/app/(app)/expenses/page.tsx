@@ -1,7 +1,8 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ButtonLink, Skeleton } from "@/components/ui";
+import { ExpensesHeader } from "@/components/ExpensesHeader";
+import { Skeleton } from "@/components/ui";
 import { ExpensesContent } from "./ExpensesContent";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,27 +10,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.overview.title) };
 }
 
-export default async function Page({ searchParams }: PageProps<"/expenses">) {
-  const { m } = await getServerI18n();
+export default function Page({ searchParams }: PageProps<"/expenses">) {
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:mx-0 md:max-w-none md:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-title font-semibold text-text">{m.overview.title}</h1>
-        <div className="flex gap-2">
-          <ButtonLink href="/expenses/trips" variant="secondary" icon="plane" iconOnlyOnPhone>
-            {m.trips.title}
-          </ButtonLink>
-          <ButtonLink href="/expenses/cash" variant="secondary" icon="wallet" iconOnlyOnPhone>
-            {m.cash.link}
-          </ButtonLink>
-          <ButtonLink href="/expenses/recurring" variant="secondary" icon="repeat" iconOnlyOnPhone>
-            {m.overview.recurringLink}
-          </ButtonLink>
-          <ButtonLink href="/settings/import" variant="secondary" icon="upload" iconOnlyOnPhone>
-            {m.overview.importLink}
-          </ButtonLink>
-        </div>
-      </div>
+      <ExpensesHeader />
       <Suspense fallback={<ExpensesSkeleton />}>
         <ExpensesContent searchParams={searchParams} />
       </Suspense>

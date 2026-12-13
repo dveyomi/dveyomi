@@ -86,6 +86,13 @@ describe("ExpenseForm", () => {
     });
   });
 
+  it("?repeat=monthly opens with Repeat set to every month", () => {
+    render(
+      <ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/expenses" save={save} initialRepeat="monthly" />,
+    );
+    expect(screen.getByRole("button", { name: /^Repeat: Monthly/ })).toBeInTheDocument();
+  });
+
   it("?category=<id> preselects the category; an unknown one leaves it to choose", () => {
     const { unmount } = renderNew({ category: RENT });
     expect(within(categoryGroup()).getByRole("radio", { name: "Rent" })).toHaveAttribute("aria-checked", "true");

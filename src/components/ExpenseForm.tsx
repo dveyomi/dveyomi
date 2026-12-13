@@ -44,6 +44,8 @@ import { RepeatFields } from "./RepeatFields";
 type ActionResult = { error: string; field?: ExpenseField } | void;
 
 type ExpenseFormProps = {
+  /** A new expense that starts as a recurring payment (?repeat= from "Add a recurring payment"). */
+  initialRepeat?: Frequency | null;
   categories: { id: string; name: string; kind: Kind }[];
   /** The user's funds; with none, the "Paid from fund" row is left out. */
   funds: { id: string; name: string }[];
@@ -92,6 +94,7 @@ function autoTripLabel(m: Messages, trips: NonNullable<ExpenseFormProps["trips"]
  * which trip it belongs to (§5.12): automatic by date, a trip, or none.
  */
 export function ExpenseForm({
+  initialRepeat = null,
   categories,
   funds,
   trips = [],
@@ -117,7 +120,7 @@ export function ExpenseForm({
   const [newCategory, setNewCategory] = useState<{ name: string; kind: Kind } | null>(null);
   const [error, setError] = useState<{ message: string; field?: ExpenseField } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [repeat, setRepeat] = useState<Frequency | null>(null);
+  const [repeat, setRepeat] = useState<Frequency | null>(initialRepeat);
   /** A checked save waiting for "Just this payment" / "This and future payments". */
   const [askingScope, setAskingScope] = useState<Record<string, unknown> | null>(null);
   const [checking, startChecking] = useTransition();

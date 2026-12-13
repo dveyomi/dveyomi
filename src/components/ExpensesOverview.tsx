@@ -6,17 +6,23 @@ import Link from "next/link";
 import { ButtonLink, Card, EmptyState, Icon, Money, SegmentedTabs } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import {
+  daysBetween,
+  dueByDay,
+  leftToPay,
   summariseExpenses,
   type ExpenseRange,
   type IsoDate,
   type YearMonth,
 } from "@/lib/calc";
 import type { ExpensesView } from "@/lib/data/expenses";
+import type { UpcomingView } from "@/lib/data/recurring";
 import type { Trip } from "@/lib/data/trips";
 import { CategoryBreakdown, ComparisonCard } from "./Analytics";
 import { Calendar } from "./Calendar";
 import { categorySeries } from "./categoryIcon";
+import { ComingUp } from "./ComingUp";
 import { DayExpenses } from "./DayExpenses";
+import { DueDay } from "./DueDay";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { TransactionList } from "./TransactionList";
 import { CategoryLooksProvider } from "./CategoryLooks";
@@ -58,6 +64,8 @@ type ExpensesOverviewProps = {
   initialView: ExpensesTab;
   /** The user's trips, latest first: the desktop calendar view lists a few (phones use the header's Trips link). */
   trips?: Trip[];
+  /** What is due and paid around the budget containing today: shown while the window shown holds today. */
+  upcoming?: UpcomingView;
 };
 
 /**
@@ -66,7 +74,7 @@ type ExpensesOverviewProps = {
  * calendar: your recent expenses, or the tapped day's. Every total includes
  * fund-paid expenses and comes from calc's summariseExpenses.
  */
-export function ExpensesOverview({ data, today, initialView, trips = [] }: ExpensesOverviewProps) {
+export function ExpensesOverview({ data, today, initialView, trips = [], upcoming }: ExpensesOverviewProps) {
   const tripsHeadingId = useId();
   const recentHeadingId = useId();
   const { m, fmt } = useI18n();
@@ -99,6 +107,22 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
   const spentCaption = isPeriod ? o.spentThisPeriod : o.spentIn(fmt.month(win.month));
   const returnTo = expensesHref({ range, month: win.month, view });
   const inProgress = today >= current.start && today <= current.end;
+  // What is due shows only while the window shown holds today.
+  const dueNow = inProgress && upcoming ? upcoming.due : [];
+  const dueDays = upcoming && inProgress ? dueByDay([...upcoming.due, ...upcoming.next]) : undefined;
+  const uncheckedDays = new Set(inWindow.filter((t) => t.unchecked).map((t) => t.date));
+  const left = leftToPay(dueNow);
+  const budgetStart = upcoming?.period.start ?? (isPeriod ? current.start : null);
+  const firstDay = inProgress && budgetStart === today;
+  const budgetDays = upcoming ? daysBetween(upcoming.period.start, upcoming.period.end) + 1 : daysBetween(current.start, current.end) + 1;
+  const u = m.recurring.upcoming;
+  const underTotal =
+    left.count > 0 && left.lastDate
+      ? u.leftToPayBy(fmt.money(left.totalPence), fmt.dayMonth(left.lastDate))
+      : firstDay
+        ? o.dayOf(1, budgetDays)
+        : null;
+  const openDue = openDay && openDay > today ? dueNow.concat(upcoming?.next ?? []).filter((d) => d.date === openDay) : [];
 
   function changeView(next: ExpensesTab) {
     setView(next);
@@ -148,6 +172,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
               <span className="text-total font-bold tracking-tight">
                 <Money pence={summary.totalPence} />
               </span>
+              {underTotal ? <span className="text-caption text-muted">{underTotal}</span> : null}
             </div>
             <Calendar
               period={current}
@@ -155,10 +180,14 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
               dayTotals={summary.byDay}
               dayCounts={dayCounts}
               selected={openDay}
+              due={dueDays}
+              unchecked={uncheckedDays}
               onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
             />
           </section>
-          {openDay ? (
+          {openDay && openDue.length > 0 && !inWindow.some((t) => t.date === openDay) ? (
+            <DueDay key={openDay} day={openDay} items={openDue} onShowRecent={() => setOpenDay(null)} />
+          ) : openDay ? (
             <DayExpenses
               key={openDay}
               day={openDay}
@@ -167,6 +196,19 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
               onShowRecent={() => setOpenDay(null)}
               footer={seeAll}
             />
+          ) : inWindow.length === 0 && firstDay ? (
+            <Card as="section">
+              <EmptyState
+                icon="calendar"
+                title={o.freshTitle}
+                body={o.freshBody}
+                action={
+                  <ButtonLink href={`/expenses/new?returnTo=${encodeURIComponent(returnTo)}`} variant="primary" icon="plus">
+                    {o.addAnExpense}
+                  </ButtonLink>
+                }
+              />
+            </Card>
           ) : inWindow.length === 0 ? (
             <Card as="section">
               <EmptyState icon="calendar" title={o.none[unit]} body={o.tapDay} />
@@ -180,6 +222,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
               {seeAll}
             </section>
           )}
+          {inProgress && upcoming ? <ComingUp items={dueNow} hasRules={upcoming.hasRules} /> : null}
         </div>
         <div className={`${view === "analytics" ? "flex" : "hidden lg:flex"} flex-col gap-4`}>
           {view === "analytics" ? <Card>{picker}</Card> : null}

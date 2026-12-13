@@ -9,11 +9,13 @@ import { safeNext } from "@/lib/safeNext";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { newExpenseValues } from "@/lib/validation/expense";
+import type { Frequency } from "@/lib/calc";
 import { addAnotherExpenseAction, removeExpenseAction, saveExpenseAction } from "../actions";
 
-type Params = { category?: string | string[]; date?: string | string[]; returnTo?: string | string[] };
+type Params = { category?: string | string[]; date?: string | string[]; returnTo?: string | string[]; repeat?: string | string[] };
+const FREQUENCIES: readonly Frequency[] = ["weekly", "fortnightly", "monthly", "quarterly", "annually"];
 
-/** Add expense: ?category= preselects a category, ?date= a tapped calendar day, ?returnTo= where to go after. */
+/** Add expense: ?category= preselects a category, ?date= a tapped calendar day, ?repeat= starts it recurring, ?returnTo= where to go after. */
 export async function NewExpenseContent({ searchParams }: { searchParams: Promise<Params> }) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
@@ -34,6 +36,7 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
           trips={trips}
           today={today}
           initial={newExpenseValues(params, categories, today)}
+          initialRepeat={FREQUENCIES.find((f) => f === params.repeat) ?? null}
           returnTo={returnTo}
           cashSources={cashSources}
           save={saveExpenseAction.bind(null, { returnTo })}
