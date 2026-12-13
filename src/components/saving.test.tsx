@@ -26,6 +26,9 @@ function fund(over: Partial<FundView> = {}): FundView {
     targetPence: 100000,
     targetDate: "2027-07-31",
     progressPercent: 23,
+    icon: null,
+    colour: null,
+    kind: "saving",
     history: [],
     ...over,
   };

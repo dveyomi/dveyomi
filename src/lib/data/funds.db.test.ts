@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import {
@@ -427,5 +428,23 @@ describe("funds and movements outside the prompt", () => {
     await expect(
       addFundMovement(u.client, theirs, { kind: "contribution", amountPence: 100, date: TODAY, note: null }),
     ).rejects.toBeInstanceOf(FundNotFoundError);
+  });
+});
+
+describe("fund looks (0017)", () => {
+  it("stores a fund's icon and colour, and turns away ones outside the set", async () => {
+    const u = await signIn();
+    const id = await createFund(u.client, { name: "Taiwan", targetPence: 200000, targetDate: "2027-06-01", icon: "plane", colour: "3" });
+    const { data } = await u.client.from("funds").select("icon, colour, kind").eq("id", id).single();
+    expect(data).toEqual({ icon: "plane", colour: "3", kind: "saving" });
+    const bad = await u.client.from("funds").update({ colour: "9" }).eq("id", id);
+    expect(bad.error).not.toBeNull();
+    const view = await loadSavingView(u.client, "2026-12-13");
+    expect(view.funds[0]).toMatchObject({ icon: "plane", colour: "3", kind: "saving" });
+  });
+
+  it("gave each existing fund a colour in name order", () => {
+    const sql = readFileSync("supabase/migrations/0017_fund_looks.sql", "utf8");
+    expect(sql).toMatch(/row_number\(\) over \(partition by user_id order by lower\(name\), id\)/);
   });
 });

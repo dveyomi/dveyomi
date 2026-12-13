@@ -29,6 +29,12 @@ export type FundView = {
   balancePence: number;
   targetPence: number | null;
   targetDate: IsoDate | null;
+  /** A Lucide icon name, or null to follow the name. */
+  icon: string | null;
+  /** A palette slot "1".."8", or null. */
+  colour: string | null;
+  /** A saving fund, or a trip's own money (step 5). */
+  kind: "saving" | "trip";
   /** Whole percent of the target saved; null without a target. */
   progressPercent: number | null;
   /** Newest first; fund-paid expenses are money out. */
@@ -136,7 +142,7 @@ function splitLines(split: unknown, fundIds: Set<string>): SplitLine[] {
  */
 export async function loadSavingView(supabase: Db, today: IsoDate): Promise<SavingView> {
   const [fundsRes, movementRows, txnRows, promptsRes] = await Promise.all([
-    supabase.from("funds").select("id, name, opening_pence, target_pence, target_date").order("name"),
+    supabase.from("funds").select("id, name, opening_pence, target_pence, target_date, icon, colour, kind").order("name"),
     allRows((count) => supabase.from("fund_movements").select("id, fund_id, date, kind, amount_pence, note", count).order("id")),
     allRows((count) =>
       supabase.from("transactions").select("id, name, amount_pence, date, category_id, fund_id", count).not("fund_id", "is", null).order("id"),
@@ -174,6 +180,9 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
       balancePence,
       targetPence: f.target_pence,
       targetDate: f.target_date,
+      icon: f.icon,
+      colour: f.colour,
+      kind: f.kind === "trip" ? "trip" : "saving",
       progressPercent: fundProgressPercent(balancePence, f.target_pence),
       history: fundHistory(movements, txns).map((e) => ({
         ...e,
@@ -250,6 +259,8 @@ const fundRow = (input: FundInput) => ({
   name: input.name,
   target_pence: input.targetPence,
   target_date: input.targetDate,
+  ...(input.icon !== undefined ? { icon: input.icon } : {}),
+  ...(input.colour !== undefined ? { colour: input.colour } : {}),
 });
 
 /** Creates a fund with nothing in it yet. Throws FundNameTakenError when the name is taken, ignoring case. */
