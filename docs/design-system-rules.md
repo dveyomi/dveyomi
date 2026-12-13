@@ -86,6 +86,11 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   **(tested for switches)**
 - Labels on floating pills and one-line messages use `whitespace-nowrap`, and
   the text is measured to fit at 390px wide.
+- Text that shrinks to fit (`Money size="fit"`) needs an `@container` around
+  it sized to the space it must fit, or it sizes to the whole screen. The
+  donut's centre is that container, inset inside the ring's hole. The layout
+  check seeds a five-figure month and fails if centre text crosses the ring.
+  **(tested)**
 - Number entry uses the phone's own keypad (`inputMode="decimal"`), never a
   built-in number pad.
 
@@ -113,6 +118,9 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   "Show N more" that expands in place, one level only.
 - An add row in a list sits at the end of that list.
 - Deleting an expense happens in its edit screen, not from list rows.
+- A row that stands for something with its own list or screen (a category, a
+  fund, a trip) is a link to it, with the ›. Analytics' category rows open
+  that category's expenses for the same month. **(tested)**
 
 ## 10. Words
 

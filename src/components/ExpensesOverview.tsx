@@ -38,16 +38,20 @@ export function expensesHref({
   month,
   view = "calendar",
   path = "/expenses",
+  category = null,
 }: {
   range: ExpenseRange;
   month: YearMonth | null;
   view?: ExpensesTab;
   path?: string;
+  /** The full list opens filtered to this category. */
+  category?: string | null;
 }) {
   const params = new URLSearchParams();
   if (range === "period") params.set("range", "period");
   if (month) params.set("month", month);
   if (view === "analytics") params.set("view", "analytics");
+  if (category) params.set("category", category);
   const query = params.toString();
   return query ? `${path}?${query}` : path;
 }
@@ -113,7 +117,15 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
   for (const t of inWindow) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
   const breakdown = (
     <section aria-label={o.breakdown}>
-      <CategoryBreakdown summary={summary} names={names} caption={spentCaption} colours={colours} kinds={kinds} counts={counts} />
+      <CategoryBreakdown
+        summary={summary}
+        names={names}
+        caption={spentCaption}
+        colours={colours}
+        kinds={kinds}
+        counts={counts}
+        hrefFor={(category) => expensesHref({ range, month: win.month, view, path: "/expenses/all", category })}
+      />
     </section>
   );
   const comparisonCard = (

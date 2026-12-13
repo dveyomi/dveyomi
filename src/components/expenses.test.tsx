@@ -313,6 +313,25 @@ describe("Analytics", () => {
     expect(within(chart).getByRole("row", { name: /Other/ })).toHaveTextContent("Other£4.50");
   });
 
+  it("tapping a category opens its expenses for the same month", () => {
+    renderOverview(standard, { initialView: "analytics" });
+    const list = screen.getByRole("list", { name: "Categories" });
+    expect(within(list).getByRole("link", { name: /Groceries/ })).toHaveAttribute(
+      "href",
+      "/expenses/all?month=2026-11&view=analytics&category=food",
+    );
+    expect(within(list).getAllByRole("link")).toHaveLength(3);
+  });
+
+  it("the folded Other row is not a link, since it holds several categories", () => {
+    const extra = Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, name: `Extra ${i}`, kind: "want" as const }));
+    const txns = extra.map((c, i) => ({ ...txn(`x${i}`, c.name, 900 - i * 10, "2026-11-02", "food"), categoryId: c.id, categoryName: c.name }));
+    renderOverview([...standard, ...txns], { initialView: "analytics", over: { categories: [...categories, ...extra] } });
+    const rows = within(screen.getByRole("list", { name: "Categories" })).getAllByRole("listitem");
+    expect(within(rows[8]).queryByRole("link")).toBeNull();
+    expect(within(rows[0]).getByRole("link")).toBeInTheDocument();
+  });
+
 });
 
 describe("All expenses", () => {
@@ -356,6 +375,20 @@ describe("All expenses", () => {
     fireEvent.click(screen.getByRole("button", { name: "Travel" }));
     const list = screen.getByRole("region", { name: "Transactions" });
     expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("Taxi")]);
+  });
+
+  it("opened from an Analytics category, starts filtered to it and goes back to Analytics", () => {
+    render(<AllExpenses data={view(standard)} today={TODAY} initialCategoryId="travel" from="analytics" />);
+    expect(screen.getByRole("button", { name: "Travel" })).toHaveAttribute("aria-pressed", "true");
+    const list = screen.getByRole("region", { name: "Transactions" });
+    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("Taxi")]);
+    expect(screen.getByRole("link", { name: "Back to Expenses" })).toHaveAttribute("href", "/expenses?month=2026-11&view=analytics");
+  });
+
+  it("ignores a category that isn't one of yours", () => {
+    render(<AllExpenses data={view(standard)} today={TODAY} initialCategoryId="nope" />);
+    const list = screen.getByRole("region", { name: "Transactions" });
+    expect(within(list).getAllByRole("link")).toHaveLength(3);
   });
 
   it("says so when nothing matches", () => {

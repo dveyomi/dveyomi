@@ -33,5 +33,6 @@ async function AllExpensesContent({ searchParams }: Pick<PageProps<"/expenses/al
   const range = params.range === "period" ? "period" : "month";
   const month = isYearMonth(params.month) ? params.month : null;
   const data = await loadExpensesView(supabase, today, { range, month });
-  return <AllExpenses data={data} today={today} />;
+  const category = typeof params.category === "string" ? params.category : null;
+  return <AllExpenses data={data} today={today} initialCategoryId={category} from={params.view === "analytics" ? "analytics" : "calendar"} />;
 }

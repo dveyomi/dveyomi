@@ -94,7 +94,17 @@ export function Donut({ label, slices, children }: DonutProps) {
             })
           : null}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-center">{children}</div>
+      {/*
+        The hole: the ring's inner edge is at 34 of 50, so the hole spans the middle
+        68%. Inset by a fifth (60% wide) leaves a gap to the ring, and @container lets
+        Money size="fit" shrink a long total to this width instead of the screen's.
+      */}
+      <div
+        data-donut-hole
+        className="@container absolute inset-1/5 flex flex-col items-center justify-center gap-0.5 text-center"
+      >
+        {children}
+      </div>
       <table className="sr-only">
         <caption>{label}</caption>
         <thead>

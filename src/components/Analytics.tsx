@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId } from "react";
-import { Card, Donut, EmptyState, Money, SeriesSwatch, type Series } from "@/components/ui";
+import { Card, Donut, EmptyState, ListRow, Money, SeriesSwatch, type Series } from "@/components/ui";
 import { foldCategories, type Comparison, type ExpensesSummary } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { CategoryAvatar, useCategoryLook } from "./CategoryLooks";
@@ -22,6 +22,8 @@ type CategoryBreakdownProps = {
   kinds?: Map<string, Kind>;
   /** How many expenses each category has, shown under its name. */
   counts?: Map<string, number>;
+  /** Where tapping a category goes (its expenses for the same window). Without it, rows are not tappable. */
+  hrefFor?: (categoryId: string) => string;
 };
 
 /**
@@ -29,7 +31,7 @@ type CategoryBreakdownProps = {
  * Needs vs Wants), then each category's icon, spend and share, largest first.
  * Each category keeps its own colour.
  */
-export function CategoryBreakdown({ summary, names, caption, colours, kinds, counts }: CategoryBreakdownProps) {
+export function CategoryBreakdown({ summary, names, caption, colours, kinds, counts, hrefFor }: CategoryBreakdownProps) {
   const { fmt, m } = useI18n();
   const o = m.overview;
   const nameOf = (id: string) => names.get(id) ?? o.unknown;
@@ -79,13 +81,14 @@ export function CategoryBreakdown({ summary, names, caption, colours, kinds, cou
       {slices.length === 0 ? (
         <p className="rounded-lg bg-card px-4 py-5 text-body text-muted">{o.noCategories}</p>
       ) : (
-        <ul aria-label={o.categories} className="rounded-lg bg-card px-4 py-1">
+        <ul aria-label={o.categories} className="rounded-lg bg-card px-2 py-1">
           {slices.map((s, i) => (
             <BreakdownRow
               key={s.key}
               first={i === 0}
               slice={s}
               detail={s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : null}
+              href={s.categoryId !== null && hrefFor ? hrefFor(s.categoryId) : undefined}
             />
           ))}
         </ul>
@@ -98,31 +101,39 @@ function BreakdownRow({
   slice,
   detail,
   first,
+  href,
 }: {
   slice: { categoryId: string | null; label: string; pence: number; percent: number; series: Series | "other" };
   detail: string | null;
   first: boolean;
+  /** Opens that category's expenses; "Other" (several categories) has none. */
+  href?: string;
 }) {
   const look = useCategoryLook(slice.categoryId ?? "");
   return (
-    <li className={`flex min-h-16 items-center gap-3 py-2.5 ${first ? "" : "border-t border-border"}`}>
-      {look ? (
-        <CategoryAvatar look={{ ...look, series: slice.series }} />
-      ) : (
-        <span className="flex size-10 shrink-0 items-center justify-center">
-          <SeriesSwatch series={slice.series} />
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-row font-medium text-text">{slice.label}</span>
-        {detail ? <span className="truncate text-caption text-muted">{detail}</span> : null}
-      </span>
-      <span className="flex flex-col items-end">
-        <span className="text-row font-semibold text-text">
-          <Money pence={slice.pence} />
-        </span>
-        <span className="text-caption text-muted">{slice.percent}%</span>
-      </span>
+    <li className={first ? "" : "border-t border-border"}>
+      <ListRow
+        href={href}
+        lead={
+          look ? (
+            <CategoryAvatar look={{ ...look, series: slice.series }} />
+          ) : (
+            <span className="flex size-10 shrink-0 items-center justify-center">
+              <SeriesSwatch series={slice.series} />
+            </span>
+          )
+        }
+        title={<span className="text-row font-medium">{slice.label}</span>}
+        subtitle={detail}
+        trailing={
+          <span className="flex flex-col items-end">
+            <span className="text-row font-semibold">
+              <Money pence={slice.pence} />
+            </span>
+            <span className="text-caption text-muted">{slice.percent}%</span>
+          </span>
+        }
+      />
     </li>
   );
 }

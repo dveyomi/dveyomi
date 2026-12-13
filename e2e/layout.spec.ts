@@ -45,6 +45,8 @@ async function seedBudget(u: SeededUser) {
     ["Waitrose", "Grocery", 3650, iso(0)],
     ["Dinner with friends at the night market", "Eating out & Socialising", 4200, iso(0)],
     ["TfL", "Transport", 850, now.getUTCDate() > 1 ? iso(-1) : iso(0)],
+    // A five-figure month, so the total in the middle of the analytics donut is long.
+    ["Rent and deposit for the new flat", "Housing", 1234567, iso(0)],
   ];
   const added = await client.from("transactions").insert(spent.map(([name, cat, amount_pence, date]) => ({ name, category_id: id(cat), amount_pence, date })));
   if (added.error) throw added.error;
@@ -150,4 +152,59 @@ test("nothing spills out of the + menu or a tapped day", async ({ page, baseURL 
   await page.getByRole("button", { name: "Add expense" }).click();
   await expect(page.getByRole("link", { name: "Add by voice" })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
+});
+
+/**
+ * Text drawn in the middle of a donut that crosses onto the ring. The layout check
+ * above can't see this: the text stays inside its card, it just covers the chart.
+ */
+async function textOnRing(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const hole of Array.from(document.querySelectorAll("[data-donut-hole]"))) {
+      const svg = hole.parentElement!.querySelector("svg")!.getBoundingClientRect();
+      const cx = svg.left + svg.width / 2;
+      const cy = svg.top + svg.height / 2;
+      // The ring's inner edge: radius 40 minus half of the 12-wide stroke, in a 100-wide box.
+      const inner = (34 / 100) * svg.width;
+      const walker = document.createTreeWalker(hole, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = (node.textContent ?? "").trim();
+        if (!text) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const r = range.getBoundingClientRect();
+        const corners = [
+          [r.left, r.top],
+          [r.right, r.top],
+          [r.left, r.bottom],
+          [r.right, r.bottom],
+        ];
+        if (corners.some(([x, y]) => Math.hypot(x - cx, y - cy) > inner)) found.push(`"${text}" crosses the ring`);
+      }
+    }
+    return found;
+  });
+}
+
+test("the donut's centre text stays inside the ring, with a five-figure total", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses?view=analytics");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("[data-donut-hole]")).toHaveCount(1);
+  await expect(page.locator("[data-donut-hole]")).toContainText("£12,");
+  expect(await textOnRing(page)).toEqual([]);
+});
+
+test("tapping a category in analytics opens its expenses, filtered", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses?view=analytics");
+  await page.getByRole("list", { name: "Categories" }).getByRole("link", { name: /Housing/ }).click();
+  await expect(page).toHaveURL(/\/expenses\/all\?.*category=/);
+  await expect(page.getByRole("button", { name: "Housing" })).toHaveAttribute("aria-pressed", "true");
+  const list = page.getByRole("region", { name: "Transactions" });
+  await expect(list.getByText("Rent and deposit for the new flat")).toBeVisible();
+  await expect(list.getByText("Waitrose")).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to Expenses" }).click();
+  await expect(page).toHaveURL(/view=analytics/);
 });
