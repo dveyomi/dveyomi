@@ -10,6 +10,7 @@ import {
   ButtonLink,
   ConfirmDialog,
   DateRow,
+  FormActions,
   IconButton,
   InputRow,
   Notice,
@@ -459,36 +460,15 @@ export function ExpenseForm({
         </RowGroup>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 pt-2 md:flex-row md:items-center md:border-t md:border-border md:pt-6">
-        {editing ? (
-          <div className="md:mr-auto">
-            <Button variant="danger" fullWidth onClick={() => setConfirmingDelete(true)} disabled={busy}>
-              {deleting ? f.deleting : f.deleteExpense}
-            </Button>
-          </div>
-        ) : null}
-        <div className="flex gap-3 md:ml-auto">
-          {addAnother && !editing ? (
-            <div className="flex-1 md:flex-none">
-              <Button variant="secondary" size="lg" type="submit" fullWidth disabled={busy} className="whitespace-nowrap" onClick={() => (anotherRef.current = true)}>
-                {f.addAnother}
-              </Button>
-            </div>
-          ) : (
-            <div className="hidden md:block">
-              <Button variant="secondary" onClick={() => router.push(returnTo)}>
-                {f.cancel}
-              </Button>
-            </div>
-          )}
-          <div className="flex-2 md:flex-none">
-            <Button variant="primary" size="lg" type="submit" fullWidth disabled={busy} onClick={() => (anotherRef.current = false)}>
-              {saving ? m.common.saving : inTabs ? f.saveShort : f.save}
-            </Button>
-          </div>
-        </div>
-      </div>
-
+      <FormActions
+        primary={{ label: saving ? m.common.saving : inTabs ? f.saveShort : f.save, disabled: busy, onClick: () => (anotherRef.current = false) }}
+        secondary={
+          addAnother && !editing
+            ? { label: f.addAnother, submit: true, disabled: busy, onClick: () => (anotherRef.current = true) }
+            : { label: f.cancel, onClick: () => router.push(returnTo), wideOnly: true }
+        }
+        remove={editing ? { label: deleting ? f.deleting : f.deleteExpense, onClick: () => setConfirmingDelete(true), disabled: busy } : undefined}
+      />
       {toast ? (
         <div className="sticky bottom-4 z-10">
           <Toast

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui";
 import { WithdrawalForm } from "@/components/WithdrawalForm";
 import { loadWithdrawal } from "@/lib/data/cash";
 import { createClient, getUserId } from "@/lib/supabase/server";
+import { getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
 import { WithdrawalPage } from "../WithdrawalPage";
 
@@ -18,12 +19,13 @@ async function EditWithdrawal({ params }: { params: Promise<{ id: string }> }) {
   if (!(await getUserId())) redirect("/login");
   const { id } = await params;
   if (!isId(id)) notFound();
-  const w = await loadWithdrawal(await createClient(), id);
+  const [w, today] = await Promise.all([createClient().then((c) => loadWithdrawal(c, id)), getToday()]);
   if (!w) notFound();
   return (
     <WithdrawalForm
       id={w.id}
       used={w.used}
+      today={today}
       initial={{ date: w.date, currency: w.currency, localAmount: w.localAmount, homeAmount: w.homeAmount, note: w.note ?? "" }}
     />
   );

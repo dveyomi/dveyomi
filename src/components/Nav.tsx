@@ -19,9 +19,9 @@ const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconN
 /**
  * Focused screens with their own close: the add/edit expense form
  * (/expenses/new, /expenses/<uuid>), new and edit category (/budget/categories/new,
- * /budget/<uuid>/edit), the period-end review (/review) and the CSV import (/settings/import). Other /expenses/* pages keep the nav.
+ * /budget/<uuid>/edit), new trip and take out / edit cash, the period-end review (/review) and the CSV import (/settings/import). Other /expenses/* pages keep the nav.
  */
-const FOCUSED = /^\/(?:expenses\/(?:new|voice|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|budget\/(?:categories\/new|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit)|review|settings\/(?:import|feedback))$/i;
+const FOCUSED = /^\/(?:expenses\/(?:new|voice|trips\/new|cash\/(?:new|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|budget\/(?:categories\/new|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit)|review|settings\/(?:import|feedback))$/i;
 
 /** Whether `pathname` is a focused screen (no phone nav; TimezoneSync's prompt stays away too). */
 export function isFocusedRoute(pathname: string): boolean {

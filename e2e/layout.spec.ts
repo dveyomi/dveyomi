@@ -121,6 +121,8 @@ const screens = [
   "/expenses/all",
   "/expenses/new",
   "/expenses/voice",
+  "/expenses/trips/new",
+  "/expenses/cash/new",
   "/settings",
 ];
 
@@ -131,6 +133,15 @@ for (const path of screens) {
     await page.waitForLoadState("networkidle");
     expect(new URL(page.url()).pathname, "the screen itself, not a redirect").toBe(path.split("?")[0]);
     expect(await overflowing(page)).toEqual([]);
+    // E2E_SHOTS=<folder>: also save light and dark screenshots, to compare with the design boards.
+    if (process.env.E2E_SHOTS) {
+      const name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png`, fullPage: true });
+      await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}-dark.png`, fullPage: true });
+    }
   });
 }
 

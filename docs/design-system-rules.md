@@ -34,7 +34,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   look via `switchStyles.ts`), `Chip`, `ChoiceChip`, `SearchField`,
   `RowGroup`/`SelectRow`/`InputRow`/`DateRow`, `ScreenHeader`, `BottomSheet`,
   `PopoverMenu`, `AmountInput` (`size="hero"`), `PaceBar`, `Toast`,
-  `PeriodPicker`, `TransactionList`.
+  `PeriodPicker`, `TransactionList`, `FormPage`, `FormActions`,
+  `DateRangeRow`.
 
 ## 3. One look per control
 
@@ -46,6 +47,27 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   (like Add category) use a text button.
 - **One entry per action in a menu.** Don't offer two items that open the
   same screen (the old "Edit name" and "Change budget").
+
+## 3b. Forms
+
+The Add expense form is the standard for every form (audit:
+`docs/superpowers/specs/2026-12-13-form-audit.md`).
+
+- A full-screen form uses `FormPage` (✕ on the left, title centred) and is
+  listed in `Nav.tsx`'s focused routes, so the bottom bar never covers Save.
+  **(tested)**
+- Its buttons are `FormActions`: a large, full-width Save at the bottom, a
+  second button beside it, Delete in red on the edit version. No form lays out
+  its own buttons.
+- The form's main amount is `AmountInput size="hero"`. Only lists of amounts
+  (budget lines) use the small size.
+- Dates are `DateRow`, or `DateRangeRow` for a start and an end. Never a
+  browser date box with a label above.
+- Name and note are `TextField hideLabel` with a placeholder, or an
+  `InputRow` inside a `RowGroup`. Other options are `SelectRow` rows in a
+  `RowGroup`. A dropdown with a label above (`Select`) is only for long lists
+  in settings.
+- One explanation line per form, in the tinted box.
 
 ## 4. Tokens only
 

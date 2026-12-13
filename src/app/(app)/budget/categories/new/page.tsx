@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CategoryForm } from "@/components/CategoryForm";
 import { freeColour } from "@/components/categoryIcon";
-import { ScreenHeader, Skeleton } from "@/components/ui";
+import { FormPage, Skeleton } from "@/components/ui";
 import { createClient, getUserId } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,12 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const { m } = await getServerI18n();
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col gap-4 px-4 py-4 md:min-h-0 md:p-8">
-      <ScreenHeader title={m.category.newTitle} closeHref="/budget" closeLabel={m.common.close} />
+    <FormPage title={m.category.newTitle} closeHref="/budget" closeLabel={m.common.close}>
       <Suspense fallback={<Skeleton shape="card" />}>
         <NewCategory />
       </Suspense>
-    </div>
+    </FormPage>
   );
 }
 

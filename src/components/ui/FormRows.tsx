@@ -51,15 +51,16 @@ type SelectRowProps = Hints & {
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
+  disabled?: boolean;
 };
 
 /** A row showing a label and the chosen option with ›; the phone's own picker opens on tap (a native select over it). */
-export function SelectRow({ label, icon, value, onChange, options, hint, error }: SelectRowProps) {
+export function SelectRow({ label, icon, value, onChange, options, hint, error, disabled }: SelectRowProps) {
   const id = useId();
   const chosen = options.find((o) => o.value === value)?.label ?? "";
   return (
     <div>
-      <div className={row}>
+      <div className={`${row} ${disabled ? "opacity-60" : ""}`}>
         <Shown label={label} icon={icon} value={chosen} />
         <select
           id={id}
@@ -67,6 +68,7 @@ export function SelectRow({ label, icon, value, onChange, options, hint, error }
           aria-invalid={error ? true : undefined}
           aria-describedby={describe(id, { hint, error })}
           value={value}
+          disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
           className="absolute inset-0 cursor-pointer opacity-0"
         >
@@ -98,7 +100,7 @@ export function InputRow({ label, hint, error, ...input }: InputRowProps) {
           {...input}
           aria-invalid={error ? true : undefined}
           aria-describedby={describe(id, { hint, error })}
-          className="min-w-0 flex-1 bg-transparent text-right font-medium text-text outline-none placeholder:font-medium placeholder:text-text"
+          className="min-w-0 flex-1 bg-transparent text-right font-medium text-text outline-none placeholder:font-medium placeholder:text-muted"
         />
       </div>
       <Below id={id} hint={hint} error={error} />
@@ -114,14 +116,15 @@ type DateRowProps = Hints & {
   onChange: (value: string) => void;
   min?: string;
   max?: string;
+  disabled?: boolean;
 };
 
 /** A card row with a calendar icon, "Date" and the date with ›; the phone's own date picker opens on tap. */
-export function DateRow({ label, shown, value, onChange, min, max, hint, error }: DateRowProps) {
+export function DateRow({ label, shown, value, onChange, min, max, hint, error, disabled }: DateRowProps) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <div className={`${row} rounded-md border bg-card ${error ? "border-danger-fg" : "border-border-field"}`}>
+      <div className={`${row} rounded-md border bg-card ${error ? "border-danger-fg" : "border-border-field"} ${disabled ? "opacity-60" : ""}`}>
         <Shown label={label} icon="calendar" value={shown} />
         <input
           id={id}
@@ -132,12 +135,75 @@ export function DateRow({ label, shown, value, onChange, min, max, hint, error }
           value={value}
           min={min}
           max={max}
+          disabled={disabled}
           required
           onChange={(e) => onChange(e.target.value)}
           className="absolute inset-0 cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:size-full"
         />
       </div>
       <Below id={id} hint={hint} error={error} />
+    </div>
+  );
+}
+
+type DateRangeRowProps = {
+  labels: { starts: string; ends: string };
+  start: string;
+  end: string;
+  /** What each row shows, e.g. "Sun 4 Apr". */
+  shownStart: string;
+  shownEnd: string;
+  /** A line under the card, e.g. "15 days". */
+  summary?: string;
+  onChange: (range: { start: string; end: string }) => void;
+  min?: string;
+  max?: string;
+  error?: { field: "start" | "end"; message: string } | null;
+};
+
+const dateInput =
+  "absolute inset-0 cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:size-full";
+
+/**
+ * A trip's dates as one card of two rows, Starts and Ends, each opening the
+ * phone's own date picker, with the length underneath ("15 days").
+ */
+export function DateRangeRow({ labels, start, end, shownStart, shownEnd, summary, onChange, min, max, error }: DateRangeRowProps) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  const one = (which: "start" | "end") => {
+    const bad = error?.field === which;
+    return (
+      <div className={row}>
+        <Shown label={which === "start" ? labels.starts : labels.ends} icon="calendar" value={which === "start" ? shownStart : shownEnd} />
+        <input
+          type="date"
+          aria-label={which === "start" ? labels.starts : labels.ends}
+          aria-invalid={bad ? true : undefined}
+          aria-describedby={bad ? errorId : undefined}
+          value={which === "start" ? start : end}
+          min={which === "start" ? min : start || min}
+          max={max}
+          required
+          onChange={(e) => onChange(which === "start" ? { start: e.target.value, end } : { start, end: e.target.value })}
+          className={dateInput}
+        />
+      </div>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <div className={`flex flex-col rounded-md border bg-card [&>*+*]:border-t [&>*+*]:border-border ${error ? "border-danger-fg" : "border-border-field"}`}>
+        {one("start")}
+        {one("end")}
+      </div>
+      {error ? (
+        <p id={errorId} role="alert" className="px-3.5 text-caption text-danger-fg">
+          {error.message}
+        </p>
+      ) : summary ? (
+        <p className="px-3.5 text-caption text-muted">{summary}</p>
+      ) : null}
     </div>
   );
 }

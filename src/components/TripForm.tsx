@@ -1,8 +1,10 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { Button, TextField } from "@/components/ui";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { DateRangeRow, FormActions, InputRow, Notice, RowGroup } from "@/components/ui";
+import { daysBetween } from "@/lib/calc";
+import { isIsoDate } from "@/lib/validation/expense";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { MAX_PLACE_LENGTH, validateTrip, type TripField } from "@/lib/validation/trip";
 
@@ -14,8 +16,8 @@ type TripFormProps = {
   /** Saves the typed values (the server checks them again); returns a problem, or navigates/refreshes on success. */
   save: (raw: TripFormValues) => Promise<Result>;
   submitLabel: string;
-  /** Extra buttons beside Save, e.g. Cancel. */
-  secondary?: ReactNode;
+  /** A button beside Save, e.g. Cancel: a link, or a click (closing a sheet). */
+  secondary?: { label: string; href?: string; onClick?: () => void };
   /** Called after a save that returned no problem (the edit sheet closes). */
   onSaved?: () => void;
 };
@@ -27,7 +29,7 @@ type TripFormProps = {
  */
 export function TripForm({ initial, save, submitLabel, secondary, onSaved }: TripFormProps) {
   const i18n = useI18n();
-  const { m } = i18n;
+  const { m, fmt } = i18n;
   const t_ = m.trips;
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<{ message: string; field?: TripField } | null>(null);
@@ -57,59 +59,51 @@ export function TripForm({ initial, save, submitLabel, secondary, onSaved }: Tri
     });
   }
 
+  const fieldName = error?.field;
+  const rangeError =
+    error && (fieldName === "startDate" || fieldName === "endDate") ? { field: fieldName === "startDate" ? ("start" as const) : ("end" as const), message: error.message } : null;
+  const shown = (d: string) => (isIsoDate(d) ? fmt.dayMonthYear(d) : "");
+  const length = isIsoDate(values.startDate) && isIsoDate(values.endDate) && values.endDate >= values.startDate ? t_.days(daysBetween(values.startDate, values.endDate) + 1) : undefined;
+
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4">
       {error && !error.field ? (
-        <p role="alert" className="text-body text-danger-fg">
-          {error.message}
-        </p>
+        <div role="alert">
+          <Notice tone="danger">{error.message}</Notice>
+        </div>
       ) : null}
-      <TextField
-        label={t_.name}
-        value={values.name}
-        onChange={(e) => update({ name: e.target.value }, "name")}
-        error={fieldError("name")}
-        maxLength={MAX_NAME_LENGTH}
-        autoComplete="off"
-        placeholder={t_.namePlaceholder}
-      />
-      <TextField
-        label={t_.place}
-        value={values.place}
-        onChange={(e) => update({ place: e.target.value }, "place")}
-        error={fieldError("place")}
-        maxLength={MAX_PLACE_LENGTH}
-        autoComplete="off"
-        placeholder={t_.placePlaceholder}
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TextField
-          label={t_.starts}
-          type="date"
-          value={values.startDate}
-          onChange={(e) => update({ startDate: e.target.value }, "startDate")}
-          error={fieldError("startDate")}
-          required
+      <RowGroup>
+        <InputRow
+          label={t_.name}
+          value={values.name}
+          onChange={(e) => update({ name: e.target.value }, "name")}
+          error={fieldError("name")}
+          maxLength={MAX_NAME_LENGTH}
+          autoComplete="off"
+          placeholder={t_.namePlaceholder}
         />
-        <TextField
-          label={t_.ends}
-          type="date"
-          value={values.endDate}
-          onChange={(e) => update({ endDate: e.target.value }, "endDate")}
-          min={values.startDate || undefined}
-          error={fieldError("endDate")}
-          required
+        <InputRow
+          label={t_.place}
+          value={values.place}
+          onChange={(e) => update({ place: e.target.value }, "place")}
+          error={fieldError("place")}
+          maxLength={MAX_PLACE_LENGTH}
+          autoComplete="off"
+          placeholder={t_.placePlaceholder}
         />
-      </div>
-      <p className="text-caption text-muted">
-        {t_.formNote}
-      </p>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        {secondary}
-        <Button variant="primary" type="submit" disabled={saving}>
-          {saving ? m.common.saving : submitLabel}
-        </Button>
-      </div>
+      </RowGroup>
+      <DateRangeRow
+        labels={{ starts: t_.starts, ends: t_.ends }}
+        start={values.startDate}
+        end={values.endDate}
+        shownStart={shown(values.startDate)}
+        shownEnd={shown(values.endDate)}
+        summary={length}
+        onChange={({ start, end }) => update({ startDate: start, endDate: end }, start !== values.startDate ? "startDate" : "endDate")}
+        error={rangeError}
+      />
+      <p className="rounded-md border border-accent-fg/20 bg-accent-tint px-3.5 py-3 text-label text-accent-tint-ink">{t_.formNote}</p>
+      <FormActions primary={{ label: submitLabel, busy: saving, busyLabel: m.common.saving }} secondary={secondary ? { ...secondary, wideOnly: !secondary.onClick } : undefined} />
     </form>
   );
 }
