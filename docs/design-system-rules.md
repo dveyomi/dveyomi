@@ -72,6 +72,8 @@ The Add expense form is the standard for every form (audit:
 
 - A full-screen form uses `FormPage` (✕ on the left, title centred) and is
   listed in `Nav.tsx`'s focused routes, so the bottom bar never covers Save.
+  **(tested: the layout check fails when anything covers a Save button; it caught
+  New fund and New debt)**
   **(tested)**
 - Its buttons are `FormActions`: a large, full-width Save at the bottom, a
   second button beside it, Delete in red on the edit version. No form lays out
@@ -154,6 +156,9 @@ The Add expense form is the standard for every form (audit:
   square box: a circle narrows towards the top and bottom. Keep the centre to a
   few short lines, truncate long names to one line, and check the focused state
   too. **(tested: the layout check measures every line against the hole)**
+  An amount sized to fit never fills the box's full width either: `Money size="fit"`
+  shares the width at 0.6em a character, so even a short total (£307.00) at its
+  largest keeps its corners inside the circle. **(tested: layout check, ring)**
 - A chart that a design shows as tappable is built tappable: tapping a slice or
   its row focuses that category (the slice thickens, the rest fade, the centre
   shows its name, amount and share); tapping again goes back. **(tested)**

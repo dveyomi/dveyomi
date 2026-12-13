@@ -24,9 +24,13 @@ type MoneyProps = {
   size?: keyof typeof sizes;
 };
 
-/** Display size, or less: the container's width shared between the characters, at 0.55em each (a little over a tabular digit). */
+/**
+ * Display size, or less: the container's width shared between the characters, at 0.6em each (a
+ * little over a tabular digit, 0.55em, so an amount never quite fills the box: in a ring's round
+ * hole, a full-width line's corners would poke past the edge).
+ */
 const fitTo = (text: string, cap = "--text-display"): CSSProperties => ({
-  fontSize: `min(var(${cap}), calc(100cqi / ${(text.length * 0.55).toFixed(2)}))`,
+  fontSize: `min(var(${cap}), calc(100cqi / ${(text.length * 0.6).toFixed(2)}))`,
 });
 
 export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {
