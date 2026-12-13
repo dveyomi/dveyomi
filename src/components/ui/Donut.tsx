@@ -4,8 +4,9 @@ import { useI18n } from "@/i18n/client";
 import type { ReactNode } from "react";
 import { sharePercent, sumPence } from "@/lib/calc";
 
-/** Categorical series slots in fixed order (tokens --chart-1…5), plus the neutral "other". */
-export type Series = 1 | 2 | 3 | 4 | 5 | "other";
+import type { Series } from "./series";
+
+export { SERIES, type Series } from "./series";
 
 export type DonutSlice = {
   key: string;
@@ -22,6 +23,9 @@ const strokes: Record<Series, string> = {
   3: "stroke-chart-3",
   4: "stroke-chart-4",
   5: "stroke-chart-5",
+  6: "stroke-chart-6",
+  7: "stroke-chart-7",
+  8: "stroke-chart-8",
   other: "stroke-chart-other",
 };
 const fills: Record<Series, string> = {
@@ -30,6 +34,9 @@ const fills: Record<Series, string> = {
   3: "bg-chart-3",
   4: "bg-chart-4",
   5: "bg-chart-5",
+  6: "bg-chart-6",
+  7: "bg-chart-7",
+  8: "bg-chart-8",
   other: "bg-chart-other",
 };
 
@@ -109,6 +116,28 @@ export function Donut({ label, slices, children }: DonutProps) {
       </table>
     </figure>
   );
+}
+
+const tints: Record<Series, string> = {
+  1: "bg-chart-1/15",
+  2: "bg-chart-2/15",
+  3: "bg-chart-3/15",
+  4: "bg-chart-4/15",
+  5: "bg-chart-5/15",
+  6: "bg-chart-6/15",
+  7: "bg-chart-7/15",
+  8: "bg-chart-8/15",
+  other: "bg-chart-other/30",
+};
+
+/** A pale wash of a series, behind a category's icon. */
+export function seriesTint(series: Series): string {
+  return tints[series];
+}
+
+/** The background class for a series, for fills such as a bar or a tinted icon circle. */
+export function seriesFill(series: Series): string {
+  return fills[series];
 }
 
 /** The colour key for one slice, beside its name in a legend or list row. */

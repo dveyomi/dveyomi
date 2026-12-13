@@ -7,11 +7,13 @@ type CardProps = {
   as?: "div" | "section" | "article";
   /** Layout only (spacing, grid placement). */
   className?: string;
+  /** The id of its heading: a section then reads as a named region. */
+  labelledBy?: string;
 };
 
-export function Card({ children, raised = false, as: Tag = "div", className = "" }: CardProps) {
+export function Card({ children, raised = false, as: Tag = "div", className = "", labelledBy }: CardProps) {
   return (
-    <Tag className={`rounded-md p-4 ${raised ? "bg-card-raised" : "bg-card"} ${className}`}>
+    <Tag aria-labelledby={labelledBy} className={`rounded-md p-4 ${raised ? "bg-card-raised" : "bg-card"} ${className}`}>
       {children}
     </Tag>
   );

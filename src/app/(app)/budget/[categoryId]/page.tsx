@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.budget.categoryTitle) };
 }
 
-export default function Page({ params }: PageProps<"/budget/[categoryId]">) {
+export default function Page({ params, searchParams }: PageProps<"/budget/[categoryId]">) {
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:mx-0 md:max-w-none md:p-8">
       <Suspense
@@ -25,7 +25,7 @@ export default function Page({ params }: PageProps<"/budget/[categoryId]">) {
           </div>
         }
       >
-        <CategoryContent params={params} />
+        <CategoryContent params={params} startDelete={searchParams.then((p) => p.delete === "1")} />
       </Suspense>
     </div>
   );

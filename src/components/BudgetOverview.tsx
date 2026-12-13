@@ -3,7 +3,8 @@
 import { useI18n } from "@/i18n/client";
 import { AllocationCard } from "@/components/AllocationCard";
 import { BudgetTabs, type BudgetTab } from "@/components/BudgetTabs";
-import { categoryIcon } from "@/components/categoryIcon";
+import { CategoryMenu } from "@/components/CategoryMenu";
+import { categoryIcon, categorySeries } from "@/components/categoryIcon";
 import { SavedNotice, type SavedNoticeKind } from "@/components/SavedNotice";
 import { SavingTab } from "@/components/SavingTab";
 import { UnassignedNudge } from "@/components/UnassignedNudge";
@@ -120,6 +121,8 @@ function SpendingPanel({ summary, categories }: { summary: BudgetSummary; catego
   const { m } = useI18n();
   if (summary.categories.length === 0) {
     return (
+      <div className="flex flex-col gap-3">
+      <AddCategory />
       <Card>
         <EmptyState
           icon="pie"
@@ -127,6 +130,7 @@ function SpendingPanel({ summary, categories }: { summary: BudgetSummary; catego
           body={m.budget.nothingAllocatedBody}
         />
       </Card>
+      </div>
     );
   }
   // Show figures in category-name order (categories arrive sorted by name).
@@ -135,9 +139,11 @@ function SpendingPanel({ summary, categories }: { summary: BudgetSummary; catego
     .filter((f) => order.has(f.categoryId))
     .toSorted((a, b) => order.get(a.categoryId)! - order.get(b.categoryId)!);
   const byId = new Map(categories.map((c) => [c.id, c]));
+  const colours = categorySeries(categories);
 
   return (
     <div className="flex flex-col gap-6">
+      <AddCategory />
       {groups.map(({ key, kind }) => {
         const figures = sorted.filter((f) => f.kind === kind);
         if (figures.length === 0) return null;
@@ -150,8 +156,11 @@ function SpendingPanel({ summary, categories }: { summary: BudgetSummary; catego
               {figures.map((f) => {
                 const c = byId.get(f.categoryId)!;
                 return (
-                  <li key={f.categoryId}>
-                    <AllocationCard figure={f} name={c.name} icon={categoryIcon(c)} />
+                  <li key={f.categoryId} className="relative">
+                    <AllocationCard figure={f} name={c.name} icon={categoryIcon(c)} series={colours.get(c.id)} />
+                    <div className="absolute top-3 right-2">
+                      <CategoryMenu categoryId={c.id} name={c.name} label={m.category.moreFor(c.name)} />
+                    </div>
                   </li>
                 );
               })}
@@ -159,6 +168,18 @@ function SpendingPanel({ summary, categories }: { summary: BudgetSummary; catego
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** "Add category", by the category list (a text button, so it isn't mistaken for the + that adds an expense). */
+function AddCategory() {
+  const { m } = useI18n();
+  return (
+    <div className="flex justify-end">
+      <ButtonLink href="/budget/categories/new" variant="ghost" icon="plus">
+        {m.budget.addCategory}
+      </ButtonLink>
     </div>
   );
 }

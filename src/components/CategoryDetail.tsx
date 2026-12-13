@@ -20,10 +20,12 @@ type CategoryDetailProps = {
   transactions: CategoryTxn[];
   /** Why it can't be deleted, or null when it can. */
   inUse: CategoryUse | null;
+  /** Arrived from the budget list's Delete: open on the delete question. */
+  startDelete?: boolean;
 };
 
 /** One category's budget and its expenses this period (§5.4). Figures are read, never worked out. */
-export function CategoryDetail({ period, category, figure, daysLeft, transactions, inUse }: CategoryDetailProps) {
+export function CategoryDetail({ period, category, figure, daysLeft, transactions, inUse, startDelete = false }: CategoryDetailProps) {
   const { m, fmt } = useI18n();
   const c = m.category;
   const pct = figure ? percentLeft(figure) : null;
@@ -39,7 +41,7 @@ export function CategoryDetail({ period, category, figure, daysLeft, transaction
         <span className="text-body text-muted">
           {fmt.periodRange(period.start, period.end)}
         </span>
-        <CategoryMenu categoryId={category.id} name={category.name} inUse={inUse} inBudget={pct !== null} />
+        <CategoryMenu categoryId={category.id} name={category.name} inUse={inUse} inBudget={pct !== null} startDelete={startDelete} />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-5">
