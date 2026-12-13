@@ -8,6 +8,7 @@ The source of truth for how screens look is the design canvas:
 https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 
 ## 1. Match the design, then prove it
+- Design notes on the canvas are never built. On a board, a dashed yellow box labelled "DESIGN NOTE · NOT PART OF THE SCREEN" (marked `data-design-note` in the board's HTML) explains the screen; it is not UI. The same goes for the canvas's row titles, board titles and sticky notes. Build only what sits outside those notes, and when comparing a screenshot with a board, ignore them.
 
 - Build from the board, not from memory. Before calling a screen done, run
   the app, screenshot it at phone width, and compare it **side by side** with
