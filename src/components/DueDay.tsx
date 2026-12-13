@@ -52,10 +52,10 @@ export function DueDay({ day, items, onShowRecent }: { day: IsoDate; items: DueI
         {items.map((item) => (
           <DueRow key={item.ruleId} item={item}>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="primary" disabled={busy} onClick={() => run(addEarlyAction, item)}>
+              <Button variant="primary" fullWidth disabled={busy} onClick={() => run(addEarlyAction, item)}>
                 {u.addItNow}
               </Button>
-              <Button variant="secondary" disabled={busy} onClick={() => run(skipDateAction, item)}>
+              <Button variant="secondary" fullWidth disabled={busy} onClick={() => run(skipDateAction, item)}>
                 {u.skipThisMonth}
               </Button>
             </div>
