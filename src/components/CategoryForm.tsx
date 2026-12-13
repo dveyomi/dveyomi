@@ -4,23 +4,11 @@ import { useI18n } from "@/i18n/client";
 import { useState, useTransition } from "react";
 import { saveCategoryAction } from "@/app/(app)/budget/actions";
 import Link from "next/link";
-import {
-  BottomSheet,
-  Button,
-  Icon,
-  iconNames,
-  RadioSegments,
-  SERIES,
-  seriesFill,
-  seriesInk,
-  seriesTint,
-  TextField,
-  type IconName,
-  type Series,
-} from "@/components/ui";
+import { Button, Icon, iconNames, RadioSegments, TextField, type IconName, type Series } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
-import { CATEGORY_ICONS, categoryIcon, parseColour, suggestIcon } from "./categoryIcon";
+import { categoryIcon, parseColour, suggestIcon } from "./categoryIcon";
+import { ColourSwatches, IconPreviewPicker } from "./LookPickers";
 
 type Kind = "need" | "want";
 type CategoryFormProps = {
@@ -44,7 +32,6 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null }: 
   const [kind, setKind] = useState<Kind>(category?.kind ?? "want");
   const [picked, setPicked] = useState<IconName | null>(iconNames.find((n) => n === category?.icon) ?? null);
   const [colour, setColour] = useState<Series>(parseColour(category?.colour) ?? parseColour(suggestedColour) ?? 1);
-  const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startPending] = useTransition();
   const icon: IconName | null = picked ?? suggestIcon(name) ?? (name.trim() ? categoryIcon({ icon: null, kind, name }) : null);
@@ -64,27 +51,16 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null }: 
         save();
       }}
     >
-      <div className="flex flex-col items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={() => setChoosing(true)}
-          aria-label={c.changeIcon}
-          className={`relative rounded-pill ${focusRing}`}
-        >
-          <span
-            key={icon ?? "none"}
-            data-testid="category-preview"
-            data-icon={icon ?? ""}
-            className={`flex size-18 items-center justify-center rounded-pill motion-safe:animate-pop ${seriesTint(colour)} ${seriesInk(colour)}`}
-          >
-            {icon ? <Icon name={icon} size="xl" /> : <span className="text-title font-semibold text-muted">?</span>}
-          </span>
-          <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-pill bg-card text-text shadow-pill">
-            <Icon name="edit" size="xs" />
-          </span>
-        </button>
-        <p className="text-caption text-muted">{c.iconHint}</p>
-      </div>
+      <IconPreviewPicker
+        icon={icon}
+        colour={colour}
+        onPick={setPicked}
+        hint={c.iconHint}
+        changeLabel={c.changeIcon}
+        chooseLabel={c.chooseIcon}
+        chooseHint={c.chooseIconHint}
+        testId="category-preview"
+      />
 
       <TextField
         label={c.name}
@@ -108,33 +84,7 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null }: 
         ]}
       />
 
-      <fieldset className="flex flex-col">
-        <legend className="mb-2 text-caption font-semibold text-muted">{c.colour}</legend>
-        <div className="-mx-2 flex justify-between">
-          {SERIES.map((s) => (
-            <label key={s} className={`relative flex size-11 cursor-pointer items-center justify-center rounded-pill ${focusRing}`}>
-              <input
-                type="radio"
-                name="colour"
-                className="peer sr-only"
-                checked={colour === s}
-                onChange={() => setColour(s)}
-                aria-label={c.colours[s]}
-              />
-              <span
-                aria-hidden="true"
-                className={`flex size-7 items-center justify-center rounded-pill text-card ring-offset-2 ring-offset-bg peer-checked:ring-2 peer-checked:ring-current peer-focus-visible:ring-2 peer-focus-visible:ring-accent-fg ${seriesFill(s)} ${seriesInk(s)}`}
-              >
-                {colour === s ? (
-                  <span className="text-card">
-                    <Icon name="check" size="xs" />
-                  </span>
-                ) : null}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <ColourSwatches value={colour} onChange={setColour} label={c.colour} />
 
       {category ? (
         <div className="flex flex-col gap-1.5">
@@ -165,29 +115,6 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null }: 
         </Button>
       </div>
 
-      <BottomSheet open={choosing} onClose={() => setChoosing(false)} title={c.chooseIcon}>
-        <p className="mb-3 text-caption text-muted">{c.chooseIconHint}</p>
-        <div role="radiogroup" aria-label={c.chooseIcon} className="grid grid-cols-6 gap-2">
-          {CATEGORY_ICONS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={icon === n}
-              aria-label={n}
-              onClick={() => {
-                setPicked(n);
-                setChoosing(false);
-              }}
-              className={`flex size-12 items-center justify-center justify-self-center rounded-pill ${focusRing} ${
-                icon === n ? `${seriesTint(colour)} ${seriesInk(colour)} ring-2 ring-current` : "bg-card-raised text-text"
-              }`}
-            >
-              <Icon name={n} />
-            </button>
-          ))}
-        </div>
-      </BottomSheet>
     </form>
   );
 }
