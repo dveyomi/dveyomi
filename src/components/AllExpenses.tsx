@@ -9,7 +9,7 @@ import { totalsByDay, type IsoDate } from "@/lib/calc";
 import type { ExpensesView } from "@/lib/data/expenses";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
-import { expensesHref, type ExpensesTab } from "./ExpensesOverview";
+import { expensesHref } from "./ExpensesOverview";
 import { TransactionList } from "./TransactionList";
 
 type PaidWith = "card" | "cash";
@@ -18,19 +18,7 @@ type PaidWith = "card" | "cash";
  * Every expense in a month or budget period (§5.6), grouped by day: search by
  * name, and filter by one category and by card or cash.
  */
-export function AllExpenses({
-  data,
-  today,
-  initialCategoryId = null,
-  from = "calendar",
-}: {
-  data: ExpensesView;
-  today: IsoDate;
-  /** Opens filtered to this category (tapped in Analytics). */
-  initialCategoryId?: string | null;
-  /** The Expenses tab the back arrow returns to. */
-  from?: ExpensesTab;
-}) {
+export function AllExpenses({ data, today }: { data: ExpensesView; today: IsoDate }) {
   const { m } = useI18n();
   const { range, window: win } = data;
   return (
@@ -38,7 +26,7 @@ export function AllExpenses({
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-1">
           <Link
-            href={expensesHref({ range, month: win.month, view: from })}
+            href={expensesHref({ range, month: win.month })}
             aria-label={m.overview.backToExpenses}
             className={`-ml-2.5 flex size-11 items-center justify-center rounded-pill text-text ${focusRing}`}
           >
@@ -52,38 +40,22 @@ export function AllExpenses({
           <ExpensesPeriodPicker
             data={data}
             today={today}
-            hrefFor={(r, mo) => expensesHref({ range: r, month: mo, view: from, path: "/expenses/all" })}
+            hrefFor={(r, mo) => expensesHref({ range: r, month: mo, path: "/expenses/all" })}
           />
         </div>
         {/* Keyed by the window, so a new month starts with no search or filter. */}
-        <Filtered
-          key={`${range}-${win.month}`}
-          data={data}
-          today={today}
-          from={from}
-          initialCategoryId={data.categories.some((c) => c.id === initialCategoryId) ? initialCategoryId : null}
-        />
+        <Filtered key={`${range}-${win.month}`} data={data} today={today} />
       </div>
     </CategoryLooksProvider>
   );
 }
 
-function Filtered({
-  data,
-  today,
-  from,
-  initialCategoryId,
-}: {
-  data: ExpensesView;
-  today: IsoDate;
-  from: ExpensesTab;
-  initialCategoryId: string | null;
-}) {
+function Filtered({ data, today }: { data: ExpensesView; today: IsoDate }) {
   const { fmt, m } = useI18n();
   const o = m.overview;
   const { range, window: win, categories } = data;
   const [query, setQuery] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(initialCategoryId);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [paidWith, setPaidWith] = useState<PaidWith | null>(null);
   const inWindow = data.transactions.filter((t) => t.date >= win.current.start && t.date <= win.current.end);
   const needle = query.trim().toLowerCase();
@@ -93,8 +65,7 @@ function Filtered({
       (!categoryId || t.categoryId === categoryId) &&
       (!paidWith || t.paidWith === paidWith),
   );
-  // After editing an expense, come back to this list as it was filtered.
-  const here = expensesHref({ range, month: win.month, view: from, path: "/expenses/all", category: categoryId });
+  const here = expensesHref({ range, month: win.month, path: "/expenses/all" });
   const total = shown.reduce((sum, t) => sum + t.amountPence, 0);
   const byName = categories.toSorted((a, b) => a.name.localeCompare(b.name));
 

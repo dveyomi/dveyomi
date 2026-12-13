@@ -125,8 +125,8 @@ describe("Money", () => {
   it("size fit shrinks with its text length, so a long amount still fits its container", () => {
     render(<Money pence={2317345} size="fit" />);
     const el = screen.getByText("£23,173.45");
-    // 10 characters at 0.55em each share the container's width, capped at display size.
-    expect(el.getAttribute("style")).toContain("min(var(--text-display), calc(100cqi / 5.50))");
+    // 10 characters at 0.55em each share the container's width, capped at the surrounding size and at display size.
+    expect(el.getAttribute("style")).toContain("min(1em, var(--text-display), calc(100cqi / 5.50))");
   });
 });
 

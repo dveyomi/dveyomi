@@ -118,9 +118,11 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   "Show N more" that expands in place, one level only.
 - An add row in a list sits at the end of that list.
 - Deleting an expense happens in its edit screen, not from list rows.
-- A row that stands for something with its own list or screen (a category, a
-  fund, a trip) is a link to it, with the ›. Analytics' category rows open
-  that category's expenses for the same month. **(tested)**
+- Before building or changing what a tap does, find the board for it on the
+  design canvas and copy that. Analytics is a real example: board 10f says
+  tapping a category row or slice **focuses it in place** (slice thicker,
+  others faded, the ring's centre shows that category, tap again to clear).
+  It was once wrongly built as a link to All expenses. **(tested)**
 
 ## 10. Words
 

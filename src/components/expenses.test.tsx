@@ -313,23 +313,43 @@ describe("Analytics", () => {
     expect(within(chart).getByRole("row", { name: /Other/ })).toHaveTextContent("Other£4.50");
   });
 
-  it("tapping a category opens its expenses for the same month", () => {
-    renderOverview(standard, { initialView: "analytics" });
+  it("tapping a row focuses that category: centre shows it, its slice thickens, the rest fade (board 10f)", () => {
+    const { container } = renderOverview(standard, { initialView: "analytics" });
     const list = screen.getByRole("list", { name: "Categories" });
-    expect(within(list).getByRole("link", { name: /Groceries/ })).toHaveAttribute(
-      "href",
-      "/expenses/all?month=2026-11&view=analytics&category=food",
-    );
-    expect(within(list).getAllByRole("link")).toHaveLength(3);
+    const music = within(list).getByRole("button", { name: /Music/ });
+    expect(music).toHaveAttribute("aria-pressed", "false");
+    expect(within(list).queryAllByRole("link")).toHaveLength(0);
+    const url = window.location.href;
+
+    fireEvent.click(music);
+    expect(music).toHaveAttribute("aria-pressed", "true");
+    const hole = container.querySelector("[data-donut-hole]")!;
+    expect(hole).toHaveTextContent("Music£11.9941% of spending");
+    expect(container.querySelector('[data-slice="music"]')).toHaveAttribute("data-selected", "true");
+    expect(container.querySelector('[data-slice="food"]')).toHaveClass("opacity-25");
+    expect(music.closest("li")).not.toHaveClass("opacity-45");
+    expect(within(list).getByRole("button", { name: /Groceries/ }).closest("li")).toHaveClass("opacity-45");
+    expect(window.location.href, "stays on Analytics").toBe(url);
   });
 
-  it("the folded Other row is not a link, since it holds several categories", () => {
-    const extra = Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, name: `Extra ${i}`, kind: "want" as const }));
-    const txns = extra.map((c, i) => ({ ...txn(`x${i}`, c.name, 900 - i * 10, "2026-11-02", "food"), categoryId: c.id, categoryName: c.name }));
-    renderOverview([...standard, ...txns], { initialView: "analytics", over: { categories: [...categories, ...extra] } });
-    const rows = within(screen.getByRole("list", { name: "Categories" })).getAllByRole("listitem");
-    expect(within(rows[8]).queryByRole("link")).toBeNull();
-    expect(within(rows[0]).getByRole("link")).toBeInTheDocument();
+  it("tapping the focused row again shows the total", () => {
+    const { container } = renderOverview(standard, { initialView: "analytics" });
+    const music = within(screen.getByRole("list", { name: "Categories" })).getByRole("button", { name: /Music/ });
+    fireEvent.click(music);
+    fireEvent.click(music);
+    expect(music).toHaveAttribute("aria-pressed", "false");
+    expect(container.querySelector("[data-donut-hole]")).toHaveTextContent("Spent in November£29.493 categories");
+    expect(container.querySelector(".opacity-25")).toBeNull();
+  });
+
+  it("tapping a slice focuses its category, and another slice moves the focus", () => {
+    const { container } = renderOverview(standard, { initialView: "analytics" });
+    fireEvent.click(container.querySelector('[data-slice="travel"]')!);
+    const list = screen.getByRole("list", { name: "Categories" });
+    expect(within(list).getByRole("button", { name: /Travel/ })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(container.querySelector('[data-slice="food"]')!);
+    expect(within(list).getByRole("button", { name: /Travel/ })).toHaveAttribute("aria-pressed", "false");
+    expect(container.querySelector("[data-donut-hole]")).toHaveTextContent(/^Groceries£12\.50/);
   });
 
 });
@@ -375,20 +395,6 @@ describe("All expenses", () => {
     fireEvent.click(screen.getByRole("button", { name: "Travel" }));
     const list = screen.getByRole("region", { name: "Transactions" });
     expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("Taxi")]);
-  });
-
-  it("opened from an Analytics category, starts filtered to it and goes back to Analytics", () => {
-    render(<AllExpenses data={view(standard)} today={TODAY} initialCategoryId="travel" from="analytics" />);
-    expect(screen.getByRole("button", { name: "Travel" })).toHaveAttribute("aria-pressed", "true");
-    const list = screen.getByRole("region", { name: "Transactions" });
-    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("Taxi")]);
-    expect(screen.getByRole("link", { name: "Back to Expenses" })).toHaveAttribute("href", "/expenses?month=2026-11&view=analytics");
-  });
-
-  it("ignores a category that isn't one of yours", () => {
-    render(<AllExpenses data={view(standard)} today={TODAY} initialCategoryId="nope" />);
-    const list = screen.getByRole("region", { name: "Transactions" });
-    expect(within(list).getAllByRole("link")).toHaveLength(3);
   });
 
   it("says so when nothing matches", () => {

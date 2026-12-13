@@ -19,13 +19,15 @@ type ListRowProps = {
   download?: boolean;
   /** Makes the row a button (ignored when href is set). */
   onClick?: () => void;
+  /** With onClick: the row is a toggle, and this is whether it is on (aria-pressed). */
+  pressed?: boolean;
   /** "danger" colours the title for a destructive action, such as deleting an account; "accent" for an add row. */
   tone?: "neutral" | "danger" | "accent";
 };
 
 const titleTone = { neutral: "text-text", danger: "text-danger-fg", accent: "font-semibold text-accent-fg" } as const;
 
-export function ListRow({ title, subtitle, icon, lead, chevron = true, trailing, href, download = false, onClick, tone = "neutral" }: ListRowProps) {
+export function ListRow({ title, subtitle, icon, lead, chevron = true, trailing, href, download = false, onClick, pressed, tone = "neutral" }: ListRowProps) {
   const interactive = Boolean(href || onClick);
   const content = (
     <>
@@ -64,7 +66,7 @@ export function ListRow({ title, subtitle, icon, lead, chevron = true, trailing,
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={row}>
+      <button type="button" onClick={onClick} aria-pressed={pressed} className={row}>
         {content}
       </button>
     );

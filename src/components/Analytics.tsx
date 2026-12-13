@@ -1,8 +1,8 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { useId } from "react";
-import { Card, Donut, EmptyState, ListRow, Money, SeriesSwatch, type Series } from "@/components/ui";
+import { useId, useState } from "react";
+import { Card, Donut, EmptyState, Icon, ListRow, Money, SeriesSwatch, seriesInk, seriesTint, type Series } from "@/components/ui";
 import { foldCategories, type Comparison, type ExpensesSummary } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { CategoryAvatar, useCategoryLook } from "./CategoryLooks";
@@ -22,16 +22,19 @@ type CategoryBreakdownProps = {
   kinds?: Map<string, Kind>;
   /** How many expenses each category has, shown under its name. */
   counts?: Map<string, number>;
-  /** Where tapping a category goes (its expenses for the same window). Without it, rows are not tappable. */
-  hrefFor?: (categoryId: string) => string;
 };
 
 /**
  * Donut and category list (§5.6), as two cards: the ring with the total (and
  * Needs vs Wants), then each category's icon, spend and share, largest first.
  * Each category keeps its own colour.
+ *
+ * Tapping a row or a slice focuses that category (design board 10f): its slice
+ * draws thicker, the other slices and rows fade, and the middle of the ring
+ * shows its icon, name, amount and share. Tapping it again shows the total.
+ * Key this by the window so a new month starts unfocused.
  */
-export function CategoryBreakdown({ summary, names, caption, colours, kinds, counts, hrefFor }: CategoryBreakdownProps) {
+export function CategoryBreakdown({ summary, names, caption, colours, kinds, counts }: CategoryBreakdownProps) {
   const { fmt, m } = useI18n();
   const o = m.overview;
   const nameOf = (id: string) => names.get(id) ?? o.unknown;
@@ -47,16 +50,32 @@ export function CategoryBreakdown({ summary, names, caption, colours, kinds, cou
   const needs = kinds ? summary.categories.filter((c) => kinds.get(c.categoryId) === "need").reduce((n, c) => n + c.pence, 0) : 0;
   const wants = summary.totalPence - needs;
   const needsShare = summary.totalPence === 0 ? 0 : Math.round((needs / summary.totalPence) * 100);
+  const [picked, setPicked] = useState<string | null>(null);
+  const focus = slices.find((s) => s.key === picked) ?? null;
+  const toggle = (key: string) => setPicked((now) => (now === key ? null : key));
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-4 rounded-lg bg-card px-4 py-5">
-        <Donut label={o.byCategory} slices={slices}>
-          <span className="text-caption text-muted">{caption}</span>
-          <span className="text-total font-bold tracking-tight">
-            <Money pence={summary.totalPence} size="fit" />
-          </span>
-          <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span>
+        <Donut label={o.byCategory} slices={slices} selected={focus?.key ?? null} onSelect={toggle}>
+          {focus ? (
+            <>
+              <FocusMark slice={focus} />
+              <span className="max-w-full truncate text-caption text-muted">{focus.label}</span>
+              <span className="text-focus font-bold tracking-tight">
+                <Money pence={focus.pence} size="fit" />
+              </span>
+              <span className="text-caption text-muted">{o.shareOfSpending(focus.percent)}</span>
+            </>
+          ) : (
+            <>
+              <span className="text-caption text-muted">{caption}</span>
+              <span className="text-total font-bold tracking-tight">
+                <Money pence={summary.totalPence} size="fit" />
+              </span>
+              <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span>
+            </>
+          )}
         </Donut>
         {kinds && summary.totalPence > 0 ? (
           <div className="flex flex-col gap-1.5">
@@ -88,7 +107,9 @@ export function CategoryBreakdown({ summary, names, caption, colours, kinds, cou
               first={i === 0}
               slice={s}
               detail={s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : null}
-              href={s.categoryId !== null && hrefFor ? hrefFor(s.categoryId) : undefined}
+              pressed={focus?.key === s.key}
+              faded={focus !== null && focus.key !== s.key}
+              onPick={() => toggle(s.key)}
             />
           ))}
         </ul>
@@ -101,19 +122,26 @@ function BreakdownRow({
   slice,
   detail,
   first,
-  href,
+  pressed,
+  faded,
+  onPick,
 }: {
   slice: { categoryId: string | null; label: string; pence: number; percent: number; series: Series | "other" };
   detail: string | null;
   first: boolean;
-  /** Opens that category's expenses; "Other" (several categories) has none. */
-  href?: string;
+  /** This row's category is focused. */
+  pressed: boolean;
+  /** Another category is focused. */
+  faded: boolean;
+  onPick: () => void;
 }) {
   const look = useCategoryLook(slice.categoryId ?? "");
   return (
-    <li className={first ? "" : "border-t border-border"}>
+    <li className={`transition-opacity ${first ? "" : "border-t border-border"} ${faded ? "opacity-45" : ""}`}>
       <ListRow
-        href={href}
+        onClick={onPick}
+        pressed={pressed}
+        chevron={false}
         lead={
           look ? (
             <CategoryAvatar look={{ ...look, series: slice.series }} />
@@ -135,6 +163,21 @@ function BreakdownRow({
         }
       />
     </li>
+  );
+}
+
+/** The focused category's icon on its tint, above its name in the ring; "Other" gets its swatch. */
+function FocusMark({ slice }: { slice: { categoryId: string | null; series: Series | "other" } }) {
+  const look = useCategoryLook(slice.categoryId ?? "");
+  // Smaller than the list's 40px avatar (board 10f: 36px), so four lines fit inside the round hole.
+  return look ? (
+    <span aria-hidden="true" className={`mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-pill ${seriesTint(slice.series)} ${seriesInk(slice.series)}`}>
+      <Icon name={look.icon} size="sm" />
+    </span>
+  ) : (
+    <span aria-hidden="true" className="mb-0.5 flex size-8 items-center justify-center">
+      <SeriesSwatch series={slice.series} />
+    </span>
   );
 }
 

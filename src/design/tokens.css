@@ -30,6 +30,7 @@
   --text-heading: 17px; /* section headings: Categories, Recent */
   --text-stat: 18px; /* small figures: safe to spend, next budget */
   --text-total: 36px; /* spent this month, on the calendar */
+  --text-focus: 28px; /* a focused category's amount, in the middle of the donut */
   --text-amount: 56px; /* the amount being typed, on Add expense */
   --text-hero: 44px; /* left to spend */
   --text-hero-cents: 26px; /* the pence after it */

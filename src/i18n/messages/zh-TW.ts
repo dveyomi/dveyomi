@@ -705,6 +705,7 @@ export const zhTW: Messages = {
     search: "搜尋支出",
     filters: "篩選",
     allChip: "全部",
+    shareOfSpending: (pct: number) => `佔支出 ${pct}%`,
     categoryCount: (n: number) => `${n} 個類別`,
     needsWants: (needs: string, needsPct: number, wants: string, wantsPct: number) => `必要 ${needs}，${needsPct}%。想要 ${wants}，${wantsPct}%。`,
     searchPlaceholder: "名稱…",

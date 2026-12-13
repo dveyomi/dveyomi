@@ -173,7 +173,10 @@ async function textOnRing(page: Page): Promise<string[]> {
         if (!text) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        const r = range.getBoundingClientRect();
+        // Text cut short with … is only drawn inside its own box.
+        const t = range.getBoundingClientRect();
+        const box = node.parentElement!.getBoundingClientRect();
+        const r = { left: Math.max(t.left, box.left), right: Math.min(t.right, box.right), top: t.top, bottom: t.bottom };
         const corners = [
           [r.left, r.top],
           [r.right, r.top],
@@ -196,15 +199,20 @@ test("the donut's centre text stays inside the ring, with a five-figure total", 
   expect(await textOnRing(page)).toEqual([]);
 });
 
-test("tapping a category in analytics opens its expenses, filtered", async ({ page, baseURL }) => {
+test("tapping a category in analytics focuses it in place, and its centre text stays inside the ring", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses?view=analytics");
-  await page.getByRole("list", { name: "Categories" }).getByRole("link", { name: /Housing/ }).click();
-  await expect(page).toHaveURL(/\/expenses\/all\?.*category=/);
-  await expect(page.getByRole("button", { name: "Housing" })).toHaveAttribute("aria-pressed", "true");
-  const list = page.getByRole("region", { name: "Transactions" });
-  await expect(list.getByText("Rent and deposit for the new flat")).toBeVisible();
-  await expect(list.getByText("Waitrose")).toHaveCount(0);
-  await page.getByRole("link", { name: "Back to Expenses" }).click();
-  await expect(page).toHaveURL(/view=analytics/);
+  const row = page.getByRole("list", { name: "Categories" }).getByRole("button", { name: /Eating out & Socialising/ });
+  await row.click();
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/expenses\?view=analytics$/);
+  const hole = page.locator("[data-donut-hole]");
+  await expect(hole).toContainText("Eating out & Socialising");
+  await expect(hole).toContainText("% of spending");
+  // The longest name and the five-figure category both stay inside the hole.
+  expect(await textOnRing(page)).toEqual([]);
+  expect(await overflowing(page)).toEqual([]);
+  await page.getByRole("list", { name: "Categories" }).getByRole("button", { name: /Housing/ }).click();
+  await expect(hole).toContainText("£12,");
+  expect(await textOnRing(page)).toEqual([]);
 });

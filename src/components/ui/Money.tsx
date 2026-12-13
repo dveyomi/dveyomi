@@ -11,7 +11,7 @@ const sizes = {
   title: "text-title font-semibold",
   body: "text-body",
   caption: "text-caption",
-  /** Display size, made smaller for longer amounts so it fits the nearest `@container` (e.g. a chart's centre). */
+  /** The surrounding font size (at most display), made smaller for longer amounts so it fits the nearest `@container` (e.g. a chart's centre). */
   fit: "font-semibold tracking-tight leading-(--leading-display)",
 } as const;
 
@@ -22,9 +22,12 @@ type MoneyProps = {
   size?: keyof typeof sizes;
 };
 
-/** Display size, or less: the container's width shared between the characters, at 0.55em each (a little over a tabular digit). */
+/**
+ * The surrounding size (capped at display), or less: the container's width shared
+ * between the characters, at 0.55em each (a little over a tabular digit).
+ */
 const fitTo = (text: string): CSSProperties => ({
-  fontSize: `min(var(--text-display), calc(100cqi / ${(text.length * 0.55).toFixed(2)}))`,
+  fontSize: `min(1em, var(--text-display), calc(100cqi / ${(text.length * 0.55).toFixed(2)}))`,
 });
 
 export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {

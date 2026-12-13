@@ -74,6 +74,8 @@
   --text-stat--line-height: var(--leading-title);
   --text-total: var(--text-total);
   --text-total--line-height: var(--leading-title);
+  --text-focus: var(--text-focus);
+  --text-focus--line-height: var(--leading-title);
   --text-amount: var(--text-amount);
   --text-amount--line-height: var(--leading-display);
   --text-hero: var(--text-hero);

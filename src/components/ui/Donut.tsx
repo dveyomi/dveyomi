@@ -42,6 +42,9 @@ const fills: Record<Series, string> = {
 
 /** Gap between touching slices, in hundredths of the ring (about 2px at the drawn size). */
 const GAP = 0.8;
+/** A focused slice: radius and width so it runs from the same inner edge (34) out to 49. */
+const FOCUS_R = 41.5;
+const FOCUS_W = 15;
 
 type DonutProps = {
   /** Names the chart and its table alternative, e.g. "Spending by category". */
@@ -50,6 +53,10 @@ type DonutProps = {
   slices: DonutSlice[];
   /** The headline in the hole, e.g. the total. */
   children?: ReactNode;
+  /** The focused slice's key: it draws thicker and the others fade. */
+  selected?: string | null;
+  /** Tapping a slice. Screens pair this with tappable legend rows, the way to reach it without a pointer. */
+  onSelect?: (key: string) => void;
 };
 
 /**
@@ -58,7 +65,7 @@ type DonutProps = {
  * table carries every slice's name, amount and share, and screens pair it
  * with a visible legend (SeriesSwatch rows) so colour is never the only cue.
  */
-export function Donut({ label, slices, children }: DonutProps) {
+export function Donut({ label, slices, children, selected = null, onSelect }: DonutProps) {
   const { fmt, m } = useI18n();
   const total = sumPence(slices.map((s) => s.pence));
   const gap = slices.length > 1 ? GAP : 0;
@@ -66,6 +73,7 @@ export function Donut({ label, slices, children }: DonutProps) {
 
   return (
     <figure className="relative mx-auto aspect-square w-full max-w-56">
+      {/* Pointer only; keyboard and screen-reader users focus a category from the screen's list. */}
       <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
         <circle cx={50} cy={50} r={40} fill="none" strokeWidth={12} className="stroke-card-raised" />
         {total > 0
@@ -74,19 +82,24 @@ export function Donut({ label, slices, children }: DonutProps) {
               const drawn = Math.max(share - gap, 0.3);
               const offset = -start;
               start += share;
+              const on = selected === s.key;
+              const faded = selected !== null && !on;
               return (
                 <circle
                   key={s.key}
                   data-slice={s.key}
+                  data-selected={on || undefined}
                   cx={50}
                   cy={50}
-                  r={40}
+                  // Focused: thicker outwards only, so the hole (inner edge 34) keeps its size.
+                  r={on ? FOCUS_R : 40}
                   fill="none"
-                  strokeWidth={12}
+                  strokeWidth={on ? FOCUS_W : 12}
                   pathLength={100}
                   strokeDasharray={`${drawn} ${100 - drawn}`}
                   strokeDashoffset={offset}
-                  className={strokes[s.series]}
+                  onClick={onSelect ? () => onSelect(s.key) : undefined}
+                  className={`${strokes[s.series]} transition-opacity ${faded ? "opacity-25" : ""} ${onSelect ? "cursor-pointer" : ""}`}
                 >
                   <title>{`${s.label}: ${fmt.money(s.pence)} (${s.percent}%)`}</title>
                 </circle>
