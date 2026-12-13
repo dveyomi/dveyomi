@@ -75,7 +75,9 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   go in a sheet (which renders at the top of the page) or a block of their own.
 - All list rows are the same height: build rows with `ListRow`, including
   "add" rows (`tone="accent"`), never a hand-made row.
-- Icons come only from `Icon.tsx`. Small marks like the ⋯ dots are solid
+- Icons come only from `Icon.tsx`, which draws them from Lucide (lucide.dev).
+  Need a new one? Add a name there; never import `lucide-react` anywhere else.
+  **(tested)** Names are stable: categories save their icon by name. Small marks like the ⋯ dots are solid
   shapes, not hairline strokes, and icon buttons use the main text colour.
   **(tested for ⋯)**
 
