@@ -96,44 +96,44 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
           {error}
         </p>
       ) : null}
-      <BottomSheet open={more} onClose={() => setMore(false)} title={f.allCategories}>
+      <BottomSheet open={more} onClose={() => setMore(false)} title={f.category}>
         <div className="flex flex-col gap-4">
           {(["need", "want"] as const).map((kind) => {
             const list = categories.filter((c) => c.kind === kind);
             if (list.length === 0) return null;
             return (
-              <div key={kind} role="radiogroup" aria-label={kind === "need" ? f.needs : f.wants} className="flex flex-col gap-1">
+              <div key={kind} className="flex flex-col gap-2">
                 <span aria-hidden="true" className="text-caption font-semibold text-muted">
                   {kind === "need" ? f.needs : f.wants}
                 </span>
-                {list.map((c) => (
-                  <SheetChoice key={c.id} label={c.name} checked={value === c.id} onPick={() => pick(c.id)} />
-                ))}
+                <div role="radiogroup" aria-label={kind === "need" ? f.needs : f.wants} className="flex flex-wrap gap-x-2 gap-y-2.5">
+                  {list.map((c) => (
+                    <ChoiceChip
+                      key={c.id}
+                      role="radio"
+                      label={c.name}
+                      icon={categoryIcon({ icon: null, kind: c.kind, name: c.name })}
+                      checked={value === c.id}
+                      onClick={() => pick(c.id)}
+                    />
+                  ))}
+                </div>
               </div>
             );
           })}
-          <SheetChoice label={f.newCategory} checked={value === newValue} onPick={() => pick(newValue)} />
+          <div className="border-t border-border pt-4">
+            <button
+              type="button"
+              onClick={() => pick(newValue)}
+              aria-pressed={value === newValue}
+              className={`flex h-11 items-center gap-1.5 rounded-pill border border-dashed border-accent-fg bg-accent-tint px-4 text-label font-semibold text-accent-tint-ink ${focusRing}`}
+            >
+              <Icon name="plus" size="sm" />
+              {f.newCategory.replace("…", "")}
+            </button>
+          </div>
         </div>
       </BottomSheet>
     </div>
-  );
-}
-
-function SheetChoice({ label, checked, onPick }: { label: string; checked: boolean; onPick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      onClick={onPick}
-      className={`flex min-h-12 items-center justify-between gap-3 rounded-md px-2 text-left text-body text-text hover:bg-card-raised ${focusRing}`}
-    >
-      {label}
-      {checked ? (
-        <span className="text-accent-fg">
-          <Icon name="check" />
-        </span>
-      ) : null}
-    </button>
   );
 }

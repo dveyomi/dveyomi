@@ -89,7 +89,7 @@ describe("Nav", () => {
     for (const link of links) expect(link).not.toHaveAttribute("aria-current");
   });
 
-  it.each(["/expenses/new", "/expenses/11111111-1111-4111-8111-111111111111", "/review", "/settings/import", "/settings/feedback"])(
+  it.each(["/expenses/new", "/expenses/11111111-1111-4111-8111-111111111111", "/review", "/settings/import", "/settings/feedback", "/budget/categories/new", "/budget/11111111-1111-4111-8111-111111111111/edit"])(
     "on a focused screen (%s) hides the phone pill and + (the form has its own close and save), keeping the desktop rail",
     (path) => {
       pathname = path;

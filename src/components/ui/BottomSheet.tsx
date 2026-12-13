@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { IconButton } from "./IconButton";
+import { focusRing } from "./focus";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -17,6 +17,12 @@ type BottomSheetProps = {
   children: ReactNode;
   /** Use "alertdialog" for confirmations that interrupt the user. */
   role?: "dialog" | "alertdialog";
+  /**
+   * The header button: "done" for sheets where a choice applies at once,
+   * "cancel" for sheets with their own save button, "none" for confirmations
+   * that carry their own buttons (the default for "alertdialog").
+   */
+  dismiss?: "done" | "cancel" | "none";
 };
 
 /**
@@ -25,7 +31,7 @@ type BottomSheetProps = {
  * is kept inside while open, and returns to where it was on close. When sheets
  * stack (a ConfirmDialog over a sheet), Escape and Tab apply only to the top one.
  */
-export function BottomSheet({ open, onClose, title, children, role = "dialog" }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, children, role = "dialog", dismiss = role === "alertdialog" ? "none" : "done" }: BottomSheetProps) {
   const { m } = useI18n();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -109,10 +115,18 @@ export function BottomSheet({ open, onClose, title, children, role = "dialog" }:
       >
         <div aria-hidden="true" className="mx-auto mt-2.5 h-1.25 w-10 rounded-pill bg-border-field md:hidden" />
         <div className="flex items-center justify-between gap-4 px-4 pt-2 pb-1 md:px-5 md:pt-5">
-          <h2 id={titleId} className="text-title font-semibold text-text">
+          <h2 id={titleId} className="text-heading font-bold text-text">
             {title}
           </h2>
-          <IconButton icon="close" label={m.common.close} onClick={onClose} />
+          {dismiss !== "none" && (
+            <button
+              type="button"
+              onClick={onClose}
+              className={`relative h-9 shrink-0 rounded-pill bg-card-raised px-4 text-label font-semibold text-text after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${focusRing}`}
+            >
+              {dismiss === "cancel" ? m.common.cancel : m.common.done}
+            </button>
+          )}
         </div>
         <div data-sheet-body className="overflow-y-auto overscroll-contain px-4 pt-1 pb-7 md:px-5">{children}</div>
       </div>

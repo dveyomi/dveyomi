@@ -51,7 +51,8 @@ function chooseCategory(id: string) {
   const chip = within(categoryGroup()).queryByRole("radio", { name });
   if (chip) return fireEvent.click(chip);
   fireEvent.click(within(categoryGroup()).getByRole("button", { name: "More" }));
-  fireEvent.click(within(screen.getByRole("dialog", { name: "All categories" })).getByRole("radio", { name }));
+  const sheet = screen.getByRole("dialog", { name: "Category" });
+  fireEvent.click(id === "new" ? within(sheet).getByRole("button", { name: "New category" }) : within(sheet).getByRole("radio", { name }));
 }
 
 beforeEach(() => {
@@ -98,7 +99,7 @@ describe("ExpenseForm", () => {
     render(<ExpenseForm categories={many} funds={[]} today={TODAY} initial={newExpenseValues({}, many, TODAY)} returnTo="/budget" save={save} />);
     expect(within(categoryGroup()).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Gifts", "Groceries", "Pets", "Rent"]);
     fireEvent.click(within(categoryGroup()).getByRole("button", { name: "More" }));
-    const sheet = screen.getByRole("dialog", { name: "All categories" });
+    const sheet = screen.getByRole("dialog", { name: "Category" });
     expect(within(within(sheet).getByRole("radiogroup", { name: "Needs" })).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Groceries", "Rent"]);
     expect(within(sheet).getByRole("radiogroup", { name: "Wants" })).toHaveTextContent("Zoo");
     fireEvent.click(within(sheet).getByRole("radio", { name: "Zoo" }));

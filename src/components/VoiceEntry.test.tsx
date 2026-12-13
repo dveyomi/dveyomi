@@ -20,20 +20,20 @@ beforeEach(() => {
 });
 
 async function readText(text = "sweet potato 35, hammer game 200") {
-  fireEvent.change(screen.getByLabelText("What did you spend?"), { target: { value: text } });
+  fireEvent.change(screen.getByLabelText("What you spent"), { target: { value: text } });
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Turn into expenses" }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my expenses" }));
   });
 }
 
 describe("VoiceEntry", () => {
   it("says what it will assume, and when voice isn't set up says so instead", () => {
     const { unmount } = render(<VoiceEntry {...props} />);
-    expect(screen.getByText("TWD amounts are cash")).toBeInTheDocument();
+    expect(screen.getByText("TWD means cash")).toBeInTheDocument();
     unmount();
     render(<VoiceEntry {...props} enabled={false} />);
     expect(screen.getByText(/Voice isn't set up yet/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Turn into expenses" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Read my expenses" })).toBeDisabled();
   });
 
   it("lists what it found, each ticked, with a total, and saves the ticked ones", async () => {
@@ -42,11 +42,15 @@ describe("VoiceEntry", () => {
     expect(actions.readVoiceAction).toHaveBeenCalledWith("sweet potato 35, hammer game 200");
     const list = screen.getByRole("list", { name: "Check the expenses" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.getByText("Total NT$235")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Check 2 expenses" })).toBeInTheDocument();
+    expect(screen.getByText("NT$235")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: /Include Hammer game/ }));
-    expect(screen.getByText("Total NT$35")).toBeInTheDocument();
-    fireEvent.change(within(list).getAllByLabelText("Name")[0], { target: { value: "Roast sweet potato" } });
-    fireEvent.change(within(list).getAllByLabelText("Category")[0], { target: { value: "groc" } });
+    expect(screen.getByText("NT$35", { selector: ".text-title" })).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole("button", { name: /Sweet potato/ }));
+    const sheet = screen.getByRole("dialog", { name: "Change this expense" });
+    fireEvent.change(within(sheet).getByLabelText("Name"), { target: { value: "Roast sweet potato" } });
+    fireEvent.change(within(sheet).getByLabelText("Category"), { target: { value: "groc" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save 1 expense" }));
     });

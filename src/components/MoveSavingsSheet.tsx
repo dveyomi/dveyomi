@@ -74,7 +74,7 @@ export function MoveSavingsSheet({ prompt, funds, onClose, onDone }: MoveSavings
 
   const note = prompt.prefillFrom === "none" ? null : sv.prefill[prompt.prefillFrom];
   return (
-    <BottomSheet open onClose={onClose} title={sv.moveYourSavings}>
+    <BottomSheet open onClose={onClose} title={sv.moveYourSavings} dismiss="cancel">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <p className="text-title font-semibold text-text">

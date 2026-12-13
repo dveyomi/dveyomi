@@ -56,7 +56,7 @@ export function LeftoverCashSheet({ pot, categories, open, onClose }: LeftoverCa
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={c.leftoverTitle(pot.currency)}>
+    <BottomSheet open={open} onClose={onClose} title={c.leftoverTitle(pot.currency)} dismiss="none">
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <p className="text-body text-muted">{c.leftoverBody(formatLocal(pot.leftLocal, pot.currency, locale), fmt.money(pot.leftHome))}</p>
         {error && (!error.field || error.field === "how") ? (

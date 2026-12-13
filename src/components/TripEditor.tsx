@@ -58,7 +58,7 @@ export function TripEditor({ trip }: { trip: Trip }) {
         </Button>
       </div>
 
-      <BottomSheet open={editing} onClose={() => setEditing(false)} title={t_.editTrip}>
+      <BottomSheet open={editing} onClose={() => setEditing(false)} title={t_.editTrip} dismiss="none">
         <TripForm
           key={`${trip.id}-${trip.startDate}-${trip.endDate}-${trip.name}`}
           initial={{ name: trip.name, place: trip.place ?? "", startDate: trip.startDate, endDate: trip.endDate }}

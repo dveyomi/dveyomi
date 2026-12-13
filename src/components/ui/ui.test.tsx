@@ -331,6 +331,29 @@ describe("stacked dialogs", () => {
   });
 });
 
+describe("BottomSheet close button", () => {
+  const sheet = (dismiss?: "done" | "cancel" | "none") =>
+    render(
+      <BottomSheet open onClose={() => {}} title="Rename" dismiss={dismiss}>
+        <button type="submit">Done</button>
+      </BottomSheet>,
+    );
+  it("says Done by default", () => {
+    sheet();
+    expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(2);
+  });
+  it("says Cancel when the sheet has its own save button", () => {
+    sheet("cancel");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(1);
+  });
+  it("shows no close button for confirmations", () => {
+    sheet("none");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(1);
+  });
+});
+
 describe("BottomSheet focus", () => {
   it("returns focus to the opener even when a child autofocuses", () => {
     function Opener() {

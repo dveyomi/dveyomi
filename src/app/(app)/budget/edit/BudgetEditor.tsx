@@ -317,7 +317,7 @@ function RenameSheet({
 }) {
   const { m } = useI18n();
   return (
-    <BottomSheet open={row !== null} onClose={onClose} title={m.editor.renameTitle}>
+    <BottomSheet open={row !== null} onClose={onClose} title={m.editor.renameTitle} dismiss="cancel">
       {row ? <RenameForm key={row.key} name={row.name} others={others} onDone={onDone} /> : null}
     </BottomSheet>
   );

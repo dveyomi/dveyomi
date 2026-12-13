@@ -39,9 +39,9 @@ describe("CategoryForm", () => {
     render(<CategoryForm category={{ id: "c1", name: "Travel", kind: "want", icon: "plane", colour: "2" }} suggestedColour="5" />);
     expect(screen.getByLabelText("Name")).toHaveValue("Travel");
     expect(screen.getByRole("radio", { name: "Violet" })).toBeChecked();
-    expect(screen.getByRole("link", { name: "Change budget" })).toHaveAttribute("href", "/budget/edit?category=c1");
+    expect(screen.getByRole("link", { name: /^Budget each period/ })).toHaveAttribute("href", "/budget/edit?category=c1");
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     });
     expect(actions.saveCategoryAction).toHaveBeenCalledWith("c1", { name: "Travel", kind: "want", icon: "plane", colour: "2" });
     expect(screen.getByText("You already have a category called Rent.")).toBeInTheDocument();

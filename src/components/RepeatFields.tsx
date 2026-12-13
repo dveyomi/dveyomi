@@ -43,7 +43,7 @@ export function RepeatFields({ value, onChange }: RepeatFieldsProps) {
         <span>{value ? current : r.label}</span>
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title={r.label}>
-        <p className="mb-3 text-body text-muted">{r.description}</p>
+        <p className="mb-2 text-caption text-muted">{r.description}</p>
         <div role="radiogroup" aria-label={r.howOften} className="flex flex-col">
           {choices.map((c) => (
             <button
@@ -55,7 +55,7 @@ export function RepeatFields({ value, onChange }: RepeatFieldsProps) {
                 onChange(c.value);
                 setOpen(false);
               }}
-              className={`flex min-h-12 items-center justify-between gap-3 rounded-md px-2 text-left text-body text-text hover:bg-card-raised ${focusRing}`}
+              className={`flex min-h-12 items-center justify-between gap-3 border-b border-border text-left text-row text-text last:border-b-0 ${value === c.value ? "font-semibold" : ""} ${focusRing}`}
             >
               {c.label}
               {value === c.value ? (

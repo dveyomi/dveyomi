@@ -75,7 +75,7 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
                   {Number(day.slice(8))}
                 </span>
                 {total ? (
-                  <span className={`max-w-full truncate text-nano font-medium tabular-nums md:text-caption ${isSelected ? "text-accent-2" : "text-text"}`}>
+                  <span className={`max-w-full truncate text-nano font-medium tabular-nums md:text-caption ${isSelected ? "text-accent-inverse" : "text-text"}`}>
                     <span data-amount="phone" className="md:hidden">
                       {total < 100_000 ? fmt.moneyWhole(total) : fmt.moneyShort(total)}
                     </span>

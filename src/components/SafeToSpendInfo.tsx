@@ -63,7 +63,7 @@ export function SafeToSpendInfo({ leftToSpendPence, needsLeftPence, daysLeft, be
             ref={gotIt}
             type="button"
             onClick={close}
-            className={`-mr-2 ml-auto flex h-11 items-center px-2 text-label font-semibold text-accent-2 ${focusRing}`}
+            className={`-mr-2 ml-auto flex h-11 items-center px-2 text-label font-semibold text-accent-inverse ${focusRing}`}
           >
             {b.gotIt}
           </button>

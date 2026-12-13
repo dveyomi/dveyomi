@@ -34,6 +34,7 @@ export { SegmentedTabs } from "./SegmentedTabs";
 export { Skeleton } from "./Skeleton";
 export type { Segment } from "./SegmentedTabs";
 export { StatusBadge } from "./StatusBadge";
+export { ScreenHeader } from "./ScreenHeader";
 export { SearchField } from "./SearchField";
 export { TextField } from "./TextField";
 export { Toggle } from "./Toggle";

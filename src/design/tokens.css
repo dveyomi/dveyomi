@@ -73,6 +73,7 @@
   --muted: #5D5F6B;
   --accent: #4A5BD9; /* fill: primary button, selected chip, + button */
   --accent-2: #8B7BEA; /* where the accent gradient ends: left-to-spend bar and + button only */
+  --accent-inverse: #A99BF5; /* accent text on an inverse (bg-text) surface: toast, info note */
   --accent-ink: #FFFFFF; /* text on accent (and on danger) */
   --accent-fg: #4A5BD9; /* periwinkle text, icons, strokes and focus rings on bg and card */
   --danger: #C8233A;
@@ -126,6 +127,7 @@
   --muted: #9A9CAB;
   --accent: #4A5BD9;
   --accent-2: #A693F5;
+  --accent-inverse: #5140C2;
   --accent-ink: #FFFFFF;
   --accent-fg: #8E9BFF;
   --danger: #C8233A;
@@ -182,6 +184,7 @@
     --muted: #9A9CAB;
     --accent: #4A5BD9;
     --accent-2: #A693F5;
+    --accent-inverse: #5140C2;
     --accent-ink: #FFFFFF;
     --accent-fg: #8E9BFF;
     --danger: #C8233A;

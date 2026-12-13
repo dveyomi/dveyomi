@@ -18,10 +18,10 @@ const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconN
 
 /**
  * Focused screens with their own close: the add/edit expense form
- * (/expenses/new, /expenses/<uuid>), the period-end review (/review) and the
- * CSV import (/settings/import). Other /expenses/* pages keep the nav.
+ * (/expenses/new, /expenses/<uuid>), new and edit category (/budget/categories/new,
+ * /budget/<uuid>/edit), the period-end review (/review) and the CSV import (/settings/import). Other /expenses/* pages keep the nav.
  */
-const FOCUSED = /^\/(?:expenses\/(?:new|voice|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|review|settings\/(?:import|feedback))$/i;
+const FOCUSED = /^\/(?:expenses\/(?:new|voice|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|budget\/(?:categories\/new|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit)|review|settings\/(?:import|feedback))$/i;
 
 /** Whether `pathname` is a focused screen (no phone nav; TimezoneSync's prompt stays away too). */
 export function isFocusedRoute(pathname: string): boolean {
@@ -100,7 +100,7 @@ function AddMenu({ active }: { active: boolean }) {
     if (refocus) plus.current?.focus();
   };
   const option = (primary: boolean) =>
-    `flex h-12 items-center gap-2.5 rounded-pill px-4.5 text-row font-semibold shadow-float motion-safe:animate-pop ${focusRing} ${
+    `flex h-12 items-center gap-2.5 rounded-pill px-4.5 text-row font-semibold whitespace-nowrap shadow-float motion-safe:animate-pop ${focusRing} ${
       primary ? "bg-text text-card" : "border border-border bg-card text-text"
     }`;
   return (
@@ -128,7 +128,7 @@ function AddMenu({ active }: { active: boolean }) {
               {m.voice.manually}
             </Link>
             <Link href={VOICE_HREF} onClick={() => setOpen(false)} className={option(true)}>
-              <span className="text-accent-2">
+              <span className="text-accent-inverse">
                 <Icon name="mic" />
               </span>
               {m.voice.byVoice}
@@ -148,9 +148,7 @@ function AddMenu({ active }: { active: boolean }) {
         }`}
       >
         {/* size-15 = the pill's height: min-h-13 tab + p-1 either side. */}
-        <span className={`transition-transform duration-300 ${open ? "rotate-45" : ""}`}>
-          <Icon name="plus" size="xl" />
-        </span>
+        <Icon name="plus" size="xl" />
         <span className="sr-only md:not-sr-only">{m.shell.addExpense}</span>
       </button>
     </div>

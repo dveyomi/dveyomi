@@ -181,7 +181,7 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
         ) : null}
       </div>
 
-      <BottomSheet open={open !== null} onClose={() => setOpen(null)} title={open?.name ?? t_.expenseFallback}>
+      <BottomSheet open={open !== null} onClose={() => setOpen(null)} title={open?.name ?? t_.expenseFallback} dismiss="cancel">
         {open ? (
           <div className="flex flex-col gap-4">
             <p className="text-body text-muted">

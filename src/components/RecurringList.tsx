@@ -182,7 +182,7 @@ export function RecurringList({ rules, period, today }: RecurringListProps) {
         </ul>
       </Card>
 
-      <BottomSheet open={open !== null} onClose={close} title={open?.name ?? ""}>
+      <BottomSheet open={open !== null} onClose={close} title={open?.name ?? ""} dismiss="cancel">
         {open ? (
           <div className="flex flex-col gap-5">
             {error ? (

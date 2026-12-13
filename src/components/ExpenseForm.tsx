@@ -399,6 +399,7 @@ export function ExpenseForm({
             />
             <RadioSegments
               label={f.needOrWant}
+              showLabel
               options={[{ value: "need" as const, label: f.kinds.need }, { value: "want" as const, label: f.kinds.want }]}
               value={newCategory.kind}
               onChange={(kind) => setNewCategory({ ...newCategory, kind })}
