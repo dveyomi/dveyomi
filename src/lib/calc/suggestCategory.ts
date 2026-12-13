@@ -1,0 +1,54 @@
+import { nameKey } from "./recurring";
+
+/** A kind of spending: shop names and words that mean it, and what a category for it tends to be called. */
+type Group = { words: string[]; category: RegExp };
+
+const GROUPS: Group[] = [
+  {
+    words: ["tesco", "sainsbury", "sainsburys", "sainsbury's", "lidl", "aldi", "waitrose", "asda", "morrisons", "co-op", "coop", "ocado", "iceland", "m&s food", "groceries", "全聯", "家樂福", "頂好", "美廉社", "買菜"],
+    category: /grocer|food shop|supermarket|食品|雜貨|超市|買菜/i,
+  },
+  {
+    words: ["uber", "tfl", "bus", "train", "tube", "trainline", "bolt", "taxi", "petrol", "parking", "oyster", "捷運", "高鐵", "台鐵", "公車", "計程車", "悠遊卡"],
+    category: /transport|travel|commut|交通/i,
+  },
+  {
+    words: ["nando's", "nandos", "pret", "costa", "starbucks", "coffee", "mcdonald's", "mcdonalds", "kfc", "deliveroo", "just eat", "uber eats", "restaurant", "lunch", "dinner", "brunch", "takeaway", "pub", "咖啡", "餐廳", "便當", "夜市", "早餐", "午餐", "晚餐"],
+    category: /eat|restaurant|dining|food out|takeaway|social|餐/i,
+  },
+  {
+    words: ["cinema", "netflix", "spotify", "disney", "game", "games", "concert", "電影", "演唱會"],
+    category: /fun|entertain|leisure|娛樂|休閒/i,
+  },
+  {
+    words: ["boots", "superdrug", "pharmacy", "gym", "dentist", "barber", "haircut", "藥局", "牙醫", "健身", "理髮"],
+    category: /health|gym|fitness|groom|personal care|健康|美容/i,
+  },
+];
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Latin words match whole words; Chinese anywhere in the name. */
+const matches = (key: string, word: string) =>
+  /[㐀-鿿]/.test(word) ? key.includes(word) : new RegExp(`(^|[^a-z0-9])${escape(word)}($|[^a-z0-9])`).test(key);
+
+/**
+ * The category to pre-pick for an expense name: the one last used for the same name, else
+ * the user's category whose name fits a known shop or word in it, else null. Never asks Claude.
+ */
+export function suggestCategory(
+  name: string,
+  lastByName: ReadonlyMap<string, string>,
+  categories: { id: string; name: string }[],
+): string | null {
+  const key = nameKey(name);
+  if (!key) return null;
+  const known = new Set(categories.map((c) => c.id));
+  const last = lastByName.get(key);
+  if (last && known.has(last)) return last;
+  for (const group of GROUPS) {
+    if (!group.words.some((w) => matches(key, w))) continue;
+    const hit = categories.find((c) => group.category.test(c.name));
+    if (hit) return hit.id;
+  }
+  return null;
+}
