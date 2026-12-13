@@ -333,6 +333,21 @@ describe("ExpenseForm Trip row", () => {
     );
   }
 
+  it("on a trip's dates, a new expense is paid from the trip's money unless changed", async () => {
+    const fund = { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Taiwan" };
+    const initial = newExpenseValues({ category: categories[0].id, date: "2026-12-03" }, categories, TODAY);
+    render(
+      <ExpenseForm categories={categories} funds={[fund]} trips={[{ ...TAIWAN, fundId: fund.id }]} today={TODAY} initial={initial} returnTo="/expenses" save={save} />,
+    );
+    expect(screen.getByLabelText("Paid from fund")).toHaveValue(fund.id);
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "8" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Taxi" } });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Save expense" })[0]);
+    });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ fundId: fund.id }));
+  });
+
   it("offers Automatic (naming the trip the date falls in), each trip and Not in a trip", () => {
     renderForm([TAIWAN, KYOTO]);
     const select = screen.getByLabelText("Trip");

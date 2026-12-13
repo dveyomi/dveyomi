@@ -371,6 +371,7 @@ export const enGB = {
   saving: {
     savedInFunds: "Saved in your funds",
     addFund: "Add fund",
+    tripsGroup: "Trips",
     savingTowards: "Saving towards",
     moreFor: (name: string) => `More for ${name}`,
     moveToAnother: "Move to another fund",
@@ -1055,6 +1056,8 @@ export const enGB = {
     biggestDay: (date: string, amount: string) => `Biggest day: ${date}, ${amount}`,
     biggestWeek: (date: string, amount: string) => `Biggest week: from ${date}, ${amount}`,
     biggestMonth: (month: string, amount: string) => `Biggest month: ${month}, ${amount}`,
+    leftLine: (amount: string) => `${amount} left`,
+    open: "Open",
     groupLabel: (group: string) => `${group} trips`,
     days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
     subtitle: (place: string, dates: string) => `${place} · ${dates}`,

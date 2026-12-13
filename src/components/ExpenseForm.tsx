@@ -56,7 +56,7 @@ type ExpenseFormProps = {
   /** Debts still being paid, for "Which debt?" (asked in a category that reads as debts, or when one is preset). */
   debts?: DebtOption[];
   /** The user's trips, latest first; with none, the "Trip" row is left out (and no trip choice is sent). */
-  trips?: { id: string; name: string; startDate: IsoDate; endDate: IsoDate }[];
+  trips?: { id: string; name: string; startDate: IsoDate; endDate: IsoDate; fundId?: string | null }[];
   today: IsoDate;
   initial: ExpenseFormValues;
   /** Where Close goes (and where saving returns to). */
@@ -181,6 +181,12 @@ export function ExpenseForm({
 
   // Paid with: a recurring payment is always card. Cash currencies are listed newest pot first.
   const paidCash = !recurring && values.paidWith === "cash";
+  // A new expense dated in a trip with its own money is paid from it, until Paid from is changed (step 5).
+  const [fundTouched, setFundTouched] = useState(editing || initial.fundId !== null);
+  const autoTrip = !values.trip || values.trip === "auto";
+  const datedTrip = autoTrip && isIsoDate(values.date) ? trips.find((t) => t.startDate <= values.date && values.date <= t.endDate) : undefined;
+  const tripFundId = datedTrip?.fundId && funds.some((fd) => fd.id === datedTrip.fundId) ? datedTrip.fundId : null;
+  const fundId = fundTouched || !tripFundId ? values.fundId : tripFundId;
   const cashCurrencies = Object.keys(cashSources)
     .filter((code) => cashSources[code].some((s) => s.leftLocal > 0) || code === values.cashCurrency)
     .sort((a, b) => latest(cashSources[b]).localeCompare(latest(cashSources[a])));
@@ -200,7 +206,7 @@ export function ExpenseForm({
         : { amountPence: fmt.parse(values.amountText) ?? Number.NaN, ...(initial.paidWith === "cash" ? { paidWith: "card" } : {}) }),
       date: values.date,
       category: newCategory ?? (values.categoryId ? { id: values.categoryId } : null),
-      fundId: paidCash ? null : values.fundId,
+      fundId: paidCash ? null : fundId,
       accountLabel: values.accountLabel,
       notes: values.notes,
       ...(repeat && !editing && !paidCash ? { repeat } : {}),
@@ -487,8 +493,11 @@ export function ExpenseForm({
           {funds.length > 0 && !paidCash ? (
             <SelectRow
               label={f.paidFromFund}
-              value={values.fundId ?? ""}
-              onChange={(fundId) => update({ fundId: fundId || null }, "fund")}
+              value={fundId ?? ""}
+              onChange={(picked) => {
+                setFundTouched(true);
+                update({ fundId: picked || null }, "fund");
+              }}
               options={[{ value: "", label: f.none }, ...funds.map((fund) => ({ value: fund.id, label: fund.name }))]}
               hint={f.fundHint}
               error={fieldError("fund")}

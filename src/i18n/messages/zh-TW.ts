@@ -358,6 +358,7 @@ export const zhTW: Messages = {
   saving: {
     savedInFunds: "基金裡的存款",
     addFund: "新增基金",
+    tripsGroup: "旅程",
     savingTowards: "存錢目標",
     moreFor: (name: string) => `${name} 的更多選項`,
     moveToAnother: "移到另一個基金",
@@ -1041,6 +1042,8 @@ export const zhTW: Messages = {
     biggestDay: (date: string, amount: string) => `花最多的一天：${date}，${amount}`,
     biggestWeek: (date: string, amount: string) => `花最多的一週：${date} 起，${amount}`,
     biggestMonth: (month: string, amount: string) => `花最多的一個月：${month}，${amount}`,
+    leftLine: (amount: string) => `剩 ${amount}`,
+    open: "打開",
     groupLabel: (group: string) => `${group}的旅程`,
     days: (n: number) => `${n} 天`,
     subtitle: (place: string, dates: string) => `${place} · ${dates}`,

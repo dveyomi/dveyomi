@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { loadSavingView } from "./funds";
-import { addTripCost, addTripStop, createTrip, deleteTrip, deleteTripCost, handleLeftover, loadTrip, loadTripPlan, updateTrip, updateTripCost } from "./trips";
+import { addTripCost, addTripStop, loadTripBanner, createTrip, deleteTrip, deleteTripCost, handleLeftover, loadTrip, loadTripPlan, updateTrip, updateTripCost } from "./trips";
 import type { Db } from "./types";
 
 const users: TestUser[] = [];
@@ -94,5 +94,15 @@ describe("planned trips (0019)", () => {
     expect(funds.find((f) => f.id === savings!.id)!.balancePence).toBe(5000);
     expect(funds.find((f) => f.id === trip.fundId)!.balancePence).toBe(0);
     expect((await loadTrip(db(u), id))!.leftoverHandledAt).not.toBeNull();
+  });
+
+  it("the banner while away: the day, and the spending money left and a day", async () => {
+    const u = await signIn();
+    expect(await loadTripBanner(db(u), "2027-04-10")).toBeNull();
+    await createTrip(db(u), { ...JAPAN, budgetPence: 200000, costs: [{ name: "Flights", plannedPence: 60000, paidPence: 50000, booked: true }] });
+    expect(await loadTripBanner(db(u), "2027-04-10")).toMatchObject({
+      trip: { name: "Japan", flag: "🇯🇵" }, dayIndex: 7, days: 15, spentPence: 0, leftPence: 150000, perDayPence: 16666,
+    });
+    expect(await loadTripBanner(db(u), "2027-04-19")).toBeNull();
   });
 });

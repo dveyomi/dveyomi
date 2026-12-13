@@ -1,4 +1,4 @@
-import { formatTripRange, type IsoDate } from "@/lib/calc";
+import { formatTripRange, tripPlan, daysBetween, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/trip";
 import { loadSavingView, moveBetweenFunds, withdrawFromFund } from "./funds";
@@ -378,4 +378,30 @@ export function setTripOverride(supabase: Db, txnId: string, tripId: string | nu
 /** "Reset to automatic": the expense's date decides its trip again. */
 export function resetTripOverride(supabase: Db, txnId: string): Promise<void> {
   return setOverride(supabase, txnId, { trip_override: false, trip_id: null });
+}
+
+/**
+ * The banner while away (boards T1b/T1c): the trip covering `today`, its day, what's spent and,
+ * with a budget, the spending money left and a day. Null when no trip covers today.
+ */
+export async function loadTripBanner(
+  supabase: Db,
+  today: IsoDate,
+): Promise<{ trip: Trip; dayIndex: number; days: number; spentPence: number; leftPence: number | null; perDayPence: number | null } | null> {
+  const trip = await tripCovering(supabase, today);
+  if (!trip) return null;
+  const [txns, plan] = await Promise.all([
+    tripTransactions(supabase, trip.id),
+    trip.budgetPence !== null ? loadTripPlan(supabase, trip.id) : Promise.resolve(null),
+  ]);
+  const spentPence = txns.reduce((sum, t) => sum + t.amountPence, 0);
+  const figures = plan ? tripPlan({ budgetPence: trip.budgetPence, costs: plan.costs, start: trip.startDate, end: trip.endDate }, spentPence, today) : null;
+  return {
+    trip,
+    dayIndex: daysBetween(trip.startDate, today) + 1,
+    days: daysBetween(trip.startDate, trip.endDate) + 1,
+    spentPence,
+    leftPence: figures?.leftPence ?? null,
+    perDayPence: figures?.perDayPence ?? null,
+  };
 }
