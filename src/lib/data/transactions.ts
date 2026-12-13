@@ -1,4 +1,4 @@
-import type { IsoDate } from "@/lib/calc";
+import { nameKey, periodContaining, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
 import { NameTakenError } from "./budgetEdit";
@@ -107,6 +107,34 @@ export async function loadExpenseOptions(supabase: Db): Promise<ExpenseOptions> 
     categories: categories.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
     funds: funds.data,
   };
+}
+
+/** What the Add form suggests categories from: each name's newest category, and this budget's count per category. */
+export type CategoryHints = { lastByName: Record<string, string>; usage: Record<string, number> };
+
+/** How far back names are remembered: the newest expenses only. */
+const HINT_HISTORY = 400;
+
+export async function loadCategoryHints(supabase: Db, today: IsoDate): Promise<CategoryHints> {
+  const [profile, recent] = await Promise.all([
+    supabase.from("profiles").select("budget_start_day").single(),
+    supabase
+      .from("transactions")
+      .select("name, category_id, date")
+      .order("date", { ascending: false })
+      .limit(HINT_HISTORY),
+  ]);
+  if (profile.error) throw profile.error;
+  if (recent.error) throw recent.error;
+  const period = periodContaining(today, profile.data.budget_start_day);
+  const lastByName: Record<string, string> = {};
+  const usage: Record<string, number> = {};
+  for (const t of recent.data) {
+    const key = nameKey(t.name);
+    if (key && !(key in lastByName)) lastByName[key] = t.category_id;
+    if (t.date >= period.start && t.date <= period.end) usage[t.category_id] = (usage[t.category_id] ?? 0) + 1;
+  }
+  return { lastByName, usage };
 }
 
 /** One of the user's expenses, or null for an unknown id or another user's (RLS hides it). */
