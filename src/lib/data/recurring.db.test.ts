@@ -15,6 +15,9 @@ import {
   loadDetections,
   loadRecurringView,
   loadUpcoming,
+  addEarly,
+  RuleNotFoundError,
+  skipDate,
   pauseRule,
   resumeRule,
   skipNext,
@@ -484,6 +487,30 @@ describe("loadUpcoming", () => {
     const u = await signIn();
     const view = await loadUpcoming(u.client, "2026-12-13");
     expect(view).toMatchObject({ due: [], next: [], paid: [], hasRules: false });
+  });
+});
+
+describe("addEarly and skipDate", () => {
+  it("adds the payment today at that date's price and stops it being due", async () => {
+    const { u, ruleId } = await withRule({ name: "Gym", frequency: "monthly", anchorDate: "2026-06-18", amountPence: 3500 });
+    await addEarly(u.client, ruleId, "2026-12-18", "2026-12-13");
+    const added = await rows(u, ruleId);
+    expect(added.map((r) => [r.date, r.amount_pence, r.unchecked])).toEqual([["2026-12-13", 3500, false]]);
+    const view = await loadUpcoming(u.client, "2026-12-13");
+    expect(view.due.map((d) => d.date)).not.toContain("2026-12-18");
+  });
+
+  it("skips one date once, however often it is asked", async () => {
+    const { u, ruleId } = await withRule({ name: "Gym", frequency: "monthly", anchorDate: "2026-06-18", amountPence: 3500 });
+    await skipDate(u.client, ruleId, "2026-12-18");
+    await skipDate(u.client, ruleId, "2026-12-18");
+    const { data } = await u.client.from("recurring_rules").select("skipped_dates").eq("id", ruleId).single();
+    expect(data?.skipped_dates).toEqual(["2026-12-18"]);
+  });
+
+  it("refuses a rule that is not yours", async () => {
+    const u = await signIn();
+    await expect(skipDate(u.client, "11111111-1111-4111-8111-111111111111", "2026-12-18")).rejects.toBeInstanceOf(RuleNotFoundError);
   });
 });
 

@@ -285,6 +285,39 @@ export async function skipNext(supabase: Db, id: string, timezone: string, now: 
   return date;
 }
 
+/** Skips one date of a rule (once, however often asked). */
+export async function skipDate(supabase: Db, id: string, date: IsoDate): Promise<void> {
+  const row = await loadRule(supabase, id);
+  if (row.skipped_dates.includes(date)) return;
+  await updateRule(supabase, id, { skipped_dates: [...row.skipped_dates, date] });
+}
+
+/**
+ * "Add it now": adds the payment due on `date` as an expense dated `today`, at
+ * `date`'s price, checked, then skips `date` so it isn't added again.
+ */
+export async function addEarly(supabase: Db, id: string, date: IsoDate, today: IsoDate): Promise<string> {
+  const row = await loadRule(supabase, id);
+  const { data, error } = await supabase
+    .from("transactions")
+    .insert({
+      user_id: row.user_id,
+      recurring_rule_id: row.id,
+      name: row.name,
+      category_id: row.category_id,
+      fund_id: row.fund_id,
+      date: today,
+      amount_pence: amountOn(toPrices(row), date),
+      unchecked: false,
+      source: "recurring",
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  await skipDate(supabase, id, date);
+  return data.id;
+}
+
 /** Stops a rule after `endDate` (inclusive). Payments already added stay. */
 export async function cancelRule(supabase: Db, id: string, endDate: IsoDate): Promise<void> {
   const row = await loadRule(supabase, id);

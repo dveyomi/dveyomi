@@ -9,6 +9,8 @@ const data = vi.hoisted(() => ({
   confirmOccurrence: vi.fn(),
   acceptDetection: vi.fn(),
   dismissDetection: vi.fn(),
+  skipDate: vi.fn(),
+  addEarly: vi.fn(),
 }));
 const { getUserId, redirect, revalidatePath } = vi.hoisted(() => ({
   getUserId: vi.fn(),
@@ -30,6 +32,8 @@ vi.mock("@/lib/data/recurring", async (importOriginal) => ({
 import { RuleNotFoundError } from "@/lib/data/recurring";
 import {
   acceptDetectionAction,
+  addEarlyAction,
+  skipDateAction,
   cancelAction,
   changeAmountAction,
   confirmOccurrenceAction,
@@ -108,5 +112,17 @@ describe("recurring actions", () => {
     expect(await resumeAction(RULE)).toEqual({ error: expect.stringContaining("couldn't") });
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+
+  it("add it now and skip this month take a rule and a date from today on", async () => {
+    expect(await addEarlyAction("x", "2026-12-18")).toEqual({ error: expect.any(String) });
+    expect(await skipDateAction(RULE, "not a date")).toEqual({ error: expect.any(String) });
+    expect(await addEarlyAction(RULE, "2026-11-20")).toEqual({ error: "That date has passed." });
+    expect(data.addEarly).not.toHaveBeenCalled();
+    expect(await addEarlyAction(RULE, "2026-12-18")).toEqual({});
+    expect(data.addEarly).toHaveBeenCalledWith(db, RULE, "2026-12-18", "2026-11-21");
+    expect(await skipDateAction(RULE, "2026-11-21")).toEqual({});
+    expect(data.skipDate).toHaveBeenCalledWith(db, RULE, "2026-11-21");
+    expect(revalidatePath).toHaveBeenCalled();
   });
 });

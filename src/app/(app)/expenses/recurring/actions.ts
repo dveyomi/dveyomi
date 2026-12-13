@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import type { IsoDate } from "@/lib/calc";
 import {
   acceptDetection,
+  addEarly,
   cancelRule,
   changePrice,
   confirmOccurrence,
@@ -15,6 +16,7 @@ import {
   RecurringChangedError,
   resumeRule,
   RuleNotFoundError,
+  skipDate,
   skipNext,
 } from "@/lib/data/recurring";
 import type { Db } from "@/lib/data/types";
@@ -80,6 +82,30 @@ export async function skipNextAction(id: unknown): Promise<RecurringActionResult
   if (!isId(id)) return await NOT_RECOGNISED();
   const zone = await getTimeZone();
   return run("skip", (db) => skipNext(db, id, zone, new Date()));
+}
+
+/** A rule id and a date from today on, or the words to show. */
+async function ruleAndDate(id: unknown, date: unknown): Promise<{ error: string } | null> {
+  if (!isId(id)) return await NOT_RECOGNISED();
+  if (!isIsoDate(date)) return await NOT_RECOGNISED();
+  if (date < (await getToday())) return { error: (await getServerI18n()).m.recurring.datePassed };
+  return null;
+}
+
+/** "Skip this month" on a day ahead: skips that one date. */
+export async function skipDateAction(id: unknown, date: unknown): Promise<RecurringActionResult> {
+  await signedIn();
+  const bad = await ruleAndDate(id, date);
+  if (bad) return bad;
+  return run("skipDate", (db) => skipDate(db, id as string, date as IsoDate));
+}
+
+/** "Add it now" on a day ahead: adds it today and skips that date. */
+export async function addEarlyAction(id: unknown, date: unknown): Promise<RecurringActionResult> {
+  await signedIn();
+  const bad = await ruleAndDate(id, date);
+  if (bad) return bad;
+  return run("addEarly", (db, today) => addEarly(db, id as string, date as IsoDate, today));
 }
 
 /** Cancel: it ends today; payments already added stay. */
