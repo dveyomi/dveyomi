@@ -26,6 +26,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   screen and sheet to it. Unit tests can't see layout; this is what catches it.
 
 ## 2. Reuse before you build
+- Add category and Add fund share `IconPreviewPicker` and `ColourSwatches`
+  (`src/components/LookPickers.tsx`); a new "add a thing with a look" form uses them too.
 
 - Look in `src/components/ui/` (exported from `index.ts`) before writing new
   markup. If two screens need the same thing, it becomes one component there.
@@ -115,6 +117,11 @@ The Add expense form is the standard for every form (audit:
 - Status (On track, Spending fast, Over budget) is never shown by colour
   alone: always an icon and a word too.
 - Each category has its own colour, so chart slices are never confused.
+- A category's or fund's colour is worked out once, with `categorySeries` over the
+  whole list, and that same colour is passed to every screen that shows it. Never
+  `parseColour(x.colour) ?? 1` on its own: an item with no saved colour then
+  shows one colour in the list and another on its own screen. (A new fund was
+  purple in the Saving list and blue on its screen.)
   Miscellaneous is the neutral grey.
 
 ## 6. Touch and layout

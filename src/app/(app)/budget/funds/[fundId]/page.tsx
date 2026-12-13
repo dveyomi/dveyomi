@@ -16,9 +16,11 @@ export default async function Page({ params }: PageProps<"/budget/funds/[fundId]
   const { fundId } = await params;
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:mx-0 md:max-w-2xl md:p-8">
-      <ButtonLink href="/budget?tab=saving" variant="ghost" icon="chevron-left">
-        {m.budget.title}
-      </ButtonLink>
+      <div className="flex">
+        <ButtonLink href="/budget?tab=saving" variant="ghost" icon="chevron-left">
+          {m.budget.title}
+        </ButtonLink>
+      </div>
       <Suspense fallback={<Skeleton shape="card" />}>
         <Fund fundId={fundId} />
       </Suspense>
