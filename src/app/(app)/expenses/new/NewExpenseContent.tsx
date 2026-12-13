@@ -3,7 +3,7 @@ import { AddEntryTabs } from "@/components/AddEntryTabs";
 import { ExpenseForm } from "@/components/ExpenseForm";
 import { SavingEntry } from "@/components/SavingEntry";
 import { loadCashSources } from "@/lib/data/cash";
-import { loadExpenseOptions } from "@/lib/data/transactions";
+import { loadCategoryHints, loadExpenseOptions } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
 import { safeNext } from "@/lib/safeNext";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -19,10 +19,11 @@ const FREQUENCIES: readonly Frequency[] = ["weekly", "fortnightly", "monthly", "
 export async function NewExpenseContent({ searchParams }: { searchParams: Promise<Params> }) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
-  const [{ categories, funds }, trips, cashSources] = await Promise.all([
+  const [{ categories, funds }, trips, cashSources, hints] = await Promise.all([
     loadExpenseOptions(supabase),
     listTrips(supabase),
     loadCashSources(supabase, null),
+    loadCategoryHints(supabase, today),
   ]);
   const returnTo = safeNext(typeof params.returnTo === "string" ? params.returnTo : null, "/expenses");
 
@@ -36,6 +37,7 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
           trips={trips}
           today={today}
           initial={newExpenseValues(params, categories, today)}
+          hints={hints}
           initialRepeat={FREQUENCIES.find((f) => f === params.repeat) ?? null}
           returnTo={returnTo}
           cashSources={cashSources}

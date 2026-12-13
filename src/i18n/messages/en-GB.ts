@@ -542,6 +542,7 @@ export const enGB = {
     name: "Name",
     saveShort: "Save",
     tapToType: "Tap to type an amount",
+    suggested: "Suggested",
     whatWasIt: "What was it? e.g. Tesco",
     notePlaceholder: "Note (optional)",
     accountShort: "Account",

@@ -86,6 +86,43 @@ describe("ExpenseForm", () => {
     });
   });
 
+  describe("suggested category", () => {
+    const hints = { lastByName: { "card for mum": GIFTS }, usage: { [RENT]: 5, [GIFTS]: 1 } };
+    const renderWithHints = () =>
+      render(<ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/expenses" save={save} hints={hints} />);
+    const name = () => screen.getByPlaceholderText("What was it? e.g. Tesco");
+    const chosen = () => within(categoryGroup()).getByRole("radio", { checked: true });
+
+    it("typing a known shop picks the matching category, marked Suggested", () => {
+      renderWithHints();
+      fireEvent.change(name(), { target: { value: "Tesco Metro" } });
+      expect(chosen()).toHaveAccessibleName(/Groceries/);
+      expect(screen.getByText("Suggested")).toBeInTheDocument();
+    });
+
+    it("a name used before picks its last category", () => {
+      renderWithHints();
+      fireEvent.change(name(), { target: { value: "Card for Mum" } });
+      expect(chosen()).toHaveAccessibleName(/Gifts/);
+    });
+
+    it("keeps a category you tapped, and clears its own suggestion when the name changes", () => {
+      renderWithHints();
+      fireEvent.change(name(), { target: { value: "Tesco" } });
+      fireEvent.change(name(), { target: { value: "Zzz" } });
+      expect(within(categoryGroup()).queryByRole("radio", { checked: true })).toBeNull();
+      fireEvent.click(within(categoryGroup()).getByRole("radio", { name: /Rent/ }));
+      fireEvent.change(name(), { target: { value: "Tesco" } });
+      expect(chosen()).toHaveAccessibleName(/Rent/);
+      expect(screen.queryByText("Suggested")).toBeNull();
+    });
+
+    it("orders the chips by how often you use them", () => {
+      renderWithHints();
+      expect(within(categoryGroup()).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Rent", "Gifts", "Groceries"]);
+    });
+  });
+
   it("?repeat=monthly opens with Repeat set to every month", () => {
     render(
       <ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/expenses" save={save} initialRepeat="monthly" />,
