@@ -195,6 +195,7 @@ export type Database = {
       };
       cash_withdrawals: {
         Row: {
+          trip_id: string | null;
           created_at: string;
           currency: string;
           date: string;
@@ -207,6 +208,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          trip_id?: string | null;
           created_at?: string;
           currency: string;
           date: string;
@@ -218,6 +220,7 @@ export type Database = {
           written_off?: number;
         };
         Update: {
+          trip_id?: string | null;
           created_at?: string;
           currency?: string;
           date?: string;
@@ -660,6 +663,74 @@ export type Database = {
           },
         ];
       };
+      trip_costs: {
+        Row: {
+          booked: boolean;
+          created_at: string;
+          icon: string | null;
+          id: string;
+          name: string;
+          paid_pence: number | null;
+          planned_pence: number;
+          trip_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          booked?: boolean;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          name: string;
+          paid_pence?: number | null;
+          planned_pence: number;
+          trip_id: string;
+          user_id?: string;
+        };
+        Update: {
+          booked?: boolean;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          name?: string;
+          paid_pence?: number | null;
+          planned_pence?: number;
+          trip_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      trip_stops: {
+        Row: {
+          end_date: string;
+          flag: string | null;
+          id: string;
+          place: string;
+          start_date: string;
+          trip_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          end_date: string;
+          flag?: string | null;
+          id?: string;
+          place: string;
+          start_date: string;
+          trip_id: string;
+          user_id?: string;
+        };
+        Update: {
+          end_date?: string;
+          flag?: string | null;
+          id?: string;
+          place?: string;
+          start_date?: string;
+          trip_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       transactions: {
         Row: {
           debt_id: string | null;
@@ -768,6 +839,10 @@ export type Database = {
       };
       trips: {
         Row: {
+          leftover_handled_at: string | null;
+          fund_id: string | null;
+          flag: string | null;
+          budget_pence: number | null;
           end_date: string;
           id: string;
           name: string;
@@ -777,6 +852,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          leftover_handled_at?: string | null;
+          fund_id?: string | null;
+          flag?: string | null;
+          budget_pence?: number | null;
           end_date: string;
           id?: string;
           name: string;
@@ -785,6 +864,10 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          leftover_handled_at?: string | null;
+          fund_id?: string | null;
+          flag?: string | null;
+          budget_pence?: number | null;
           end_date?: string;
           id?: string;
           name?: string;

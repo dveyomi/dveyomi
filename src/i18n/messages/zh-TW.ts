@@ -1150,6 +1150,9 @@ export const zhTW: Messages = {
     trip: "無法辨識這段旅程。",
   },
   tripChecks: {
+    budget: "請輸入旅行預算，或關閉「設定預算」。",
+    costName: "請為這筆費用命名，例如：機票。",
+    costAmount: "請輸入這筆費用的金額，0 或以上。",
     missing: "這段旅程有資料缺漏。請檢查後再試一次。",
     name: "請為旅程命名，例如：日本。",
     nameLength: (max: number) => `旅程名稱最多 ${max} 個字元。`,

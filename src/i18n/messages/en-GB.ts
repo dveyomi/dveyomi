@@ -1165,6 +1165,9 @@ export const enGB = {
     trip: "That trip wasn't recognised.",
   },
   tripChecks: {
+    budget: "Enter the trip's budget, or turn off Set a budget.",
+    costName: "Name this cost, like Flights.",
+    costAmount: "Enter what this cost is, £0 or more.",
     missing: "Something was missing from this trip. Check it and try again.",
     name: "Give the trip a name, e.g. Taiwan.",
     nameLength: (max: number) => `Trip names can be up to ${max} characters.`,

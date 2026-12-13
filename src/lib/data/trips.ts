@@ -1,6 +1,7 @@
 import { formatTripRange, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
-import type { TripInput } from "@/lib/validation/trip";
+import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/trip";
+import { loadSavingView, moveBetweenFunds, withdrawFromFund } from "./funds";
 import type { ExpenseTxn } from "./expenses";
 import { MissingReferenceError, TransactionNotFoundError } from "./transactions";
 import { allRows } from "./paging";
@@ -15,7 +16,26 @@ import type { Db } from "./types";
  * (0009_trips.sql), so an expense's date falls in at most one.
  */
 
-export type Trip = { id: string; name: string; place: string | null; startDate: IsoDate; endDate: IsoDate };
+export type Trip = {
+  id: string;
+  name: string;
+  place: string | null;
+  startDate: IsoDate;
+  endDate: IsoDate;
+  /** An emoji flag picked from the name (or by hand); null shows a plane. */
+  flag: string | null;
+  /** Everything the trip should cost, all in; null for a trip that is only tracked. */
+  budgetPence: number | null;
+  /** The trip's own money (a fund of kind "trip"), or null. */
+  fundId: string | null;
+  /** When "what's left after the trip" was answered, or null. */
+  leftoverHandledAt: string | null;
+};
+
+export type TripCostView = TripCostInput & { id: string };
+export type TripStopView = TripStopInput & { id: string };
+/** A trip's known costs (oldest first) and stops (in date order). */
+export type TripPlanRows = { costs: TripCostView[]; stops: TripStopView[] };
 
 /** An expense on the trip screen: as the Expenses tab lists it, plus whether it was added or removed by hand. */
 export type TripTxn = ExpenseTxn & { tripOverride: boolean };
@@ -51,15 +71,56 @@ export class TripNotCurrentError extends Error {
   }
 }
 
-const TRIP_COLUMNS = "id, name, place, start_date, end_date";
-type TripRow = { id: string; name: string; place: string | null; start_date: string; end_date: string };
-const toTrip = (r: TripRow): Trip => ({ id: r.id, name: r.name, place: r.place, startDate: r.start_date, endDate: r.end_date });
+const TRIP_COLUMNS = "id, name, place, start_date, end_date, flag, budget_pence, fund_id, leftover_handled_at";
+type TripRow = {
+  id: string;
+  name: string;
+  place: string | null;
+  start_date: string;
+  end_date: string;
+  flag: string | null;
+  budget_pence: number | null;
+  fund_id: string | null;
+  leftover_handled_at: string | null;
+};
+const toTrip = (r: TripRow): Trip => ({
+  id: r.id,
+  name: r.name,
+  place: r.place,
+  startDate: r.start_date,
+  endDate: r.end_date,
+  flag: r.flag,
+  budgetPence: r.budget_pence,
+  fundId: r.fund_id,
+  leftoverHandledAt: r.leftover_handled_at,
+});
 const columns = (input: TripInput) => ({
   name: input.name,
   place: input.place,
   start_date: input.startDate,
   end_date: input.endDate,
+  ...(input.flag !== undefined ? { flag: input.flag } : {}),
+  ...(input.budgetPence !== undefined ? { budget_pence: input.budgetPence } : {}),
 });
+
+/**
+ * Creates the trip's own money: a fund of kind "trip" named after it ("Japan", or "Japan trip"
+ * when a fund already has that name), with the budget as its target by the first day.
+ */
+async function createTripFund(supabase: Db, input: Pick<TripInput, "name" | "startDate"> & { budgetPence: number }): Promise<string> {
+  const { data: taken, error: takenError } = await supabase.from("funds").select("name");
+  if (takenError) throw takenError;
+  const used = new Set(taken.map((f) => f.name.toLowerCase()));
+  const base = input.name.slice(0, 44);
+  const name = [base, `${base} trip`, `${base} trip 2`, `${base} trip 3`].find((n) => !used.has(n.toLowerCase())) ?? `${base} ${Date.now() % 1000}`;
+  const { data, error } = await supabase
+    .from("funds")
+    .insert({ name, kind: "trip", target_pence: input.budgetPence, target_date: input.startDate })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
+}
 
 /** The user's trip that overlaps `input`'s dates (other than `exceptId`), to name it in TripOverlapError. */
 async function overlapError(supabase: Db, input: TripInput, exceptId: string | null): Promise<TripOverlapError> {
@@ -101,16 +162,106 @@ export async function createTrip(supabase: Db, input: TripInput): Promise<string
   const { data, error } = await supabase.from("trips").insert(columns(input)).select("id").single();
   if (error?.code === "23P01") throw await overlapError(supabase, input, null);
   if (error) throw error;
+  try {
+    if (input.budgetPence) {
+      const fundId = await createTripFund(supabase, { ...input, budgetPence: input.budgetPence });
+      const linked = await supabase.from("trips").update({ fund_id: fundId }).eq("id", data.id);
+      if (linked.error) throw linked.error;
+    }
+    for (const cost of input.costs ?? []) await addTripCost(supabase, data.id, cost);
+  } catch (e) {
+    // All or nothing: a half-made trip is taken away again (its money, if made, stays: it is empty).
+    await supabase.from("trips").delete().eq("id", data.id);
+    throw e;
+  }
   return data.id;
 }
 
 /** Replaces a trip's name, place and dates. Which expenses join follows the new dates. */
 export async function updateTrip(supabase: Db, id: string, input: TripInput): Promise<void> {
   if (!isId(id)) throw new TripNotFoundError();
-  const { data, error } = await supabase.from("trips").update(columns(input)).eq("id", id).select("id");
+  const { data, error } = await supabase.from("trips").update(columns(input)).eq("id", id).select("id, fund_id");
   if (error?.code === "23P01") throw await overlapError(supabase, input, id);
   if (error) throw error;
   if (data.length === 0) throw new TripNotFoundError();
+  // A budget added later gives the trip its money; taking the budget away keeps the money.
+  if (input.budgetPence && !data[0].fund_id) {
+    const fundId = await createTripFund(supabase, { ...input, budgetPence: input.budgetPence });
+    const linked = await supabase.from("trips").update({ fund_id: fundId }).eq("id", id);
+    if (linked.error) throw linked.error;
+  } else if (input.budgetPence && data[0].fund_id) {
+    const target = await supabase.from("funds").update({ target_pence: input.budgetPence, target_date: input.startDate }).eq("id", data[0].fund_id);
+    if (target.error) throw target.error;
+  }
+}
+
+/** A trip's known costs and stops. */
+export async function loadTripPlan(supabase: Db, tripId: string): Promise<TripPlanRows> {
+  const [costs, stops] = await Promise.all([
+    supabase.from("trip_costs").select("id, name, planned_pence, paid_pence, booked").eq("trip_id", tripId).order("created_at").order("id"),
+    supabase.from("trip_stops").select("id, place, flag, start_date, end_date").eq("trip_id", tripId).order("start_date").order("id"),
+  ]);
+  if (costs.error) throw costs.error;
+  if (stops.error) throw stops.error;
+  return {
+    costs: costs.data.map((c) => ({ id: c.id, name: c.name, plannedPence: c.planned_pence, paidPence: c.paid_pence, booked: c.booked })),
+    stops: stops.data.map((t) => ({ id: t.id, place: t.place, flag: t.flag, startDate: t.start_date, endDate: t.end_date })),
+  };
+}
+
+const costRow = (c: TripCostInput) => ({ name: c.name, planned_pence: c.plannedPence, paid_pence: c.booked ? c.paidPence : null, booked: c.booked });
+
+export async function addTripCost(supabase: Db, tripId: string, cost: TripCostInput): Promise<string> {
+  const { data, error } = await supabase.from("trip_costs").insert({ trip_id: tripId, ...costRow(cost) }).select("id").single();
+  if (error?.code === "23503") throw new TripNotFoundError();
+  if (error) throw error;
+  return data.id;
+}
+
+export async function updateTripCost(supabase: Db, costId: string, cost: TripCostInput): Promise<void> {
+  const { data, error } = await supabase.from("trip_costs").update(costRow(cost)).eq("id", costId).select("id");
+  if (error) throw error;
+  if (data.length === 0) throw new TripNotFoundError();
+}
+
+export async function deleteTripCost(supabase: Db, costId: string): Promise<void> {
+  const { error } = await supabase.from("trip_costs").delete().eq("id", costId);
+  if (error) throw error;
+}
+
+export async function addTripStop(supabase: Db, tripId: string, stop: TripStopInput): Promise<string> {
+  const { data, error } = await supabase
+    .from("trip_stops")
+    .insert({ trip_id: tripId, place: stop.place, flag: stop.flag, start_date: stop.startDate, end_date: stop.endDate })
+    .select("id")
+    .single();
+  if (error?.code === "23503") throw new TripNotFoundError();
+  if (error) throw error;
+  return data.id;
+}
+
+export async function deleteTripStop(supabase: Db, stopId: string): Promise<void> {
+  const { error } = await supabase.from("trip_stops").delete().eq("id", stopId);
+  if (error) throw error;
+}
+
+/**
+ * After the trip: what is left in its money goes to another fund (`to`), or back into this
+ * month's spending (`spending`). Answered once; the trip's money keeps its history.
+ */
+export async function handleLeftover(supabase: Db, tripId: string, where: { to: string } | { spending: true }, today: IsoDate): Promise<void> {
+  const trip = await requireTrip(supabase, tripId);
+  if (trip.fundId) {
+    const view = await loadSavingView(supabase, today);
+    const left = view.funds.find((f) => f.id === trip.fundId)?.balancePence ?? 0;
+    if (left > 0) {
+      const movement = { amountPence: left, date: today, note: null };
+      if ("to" in where) await moveBetweenFunds(supabase, trip.fundId, where.to, movement);
+      else await withdrawFromFund(supabase, today, trip.fundId, { ...movement, kind: "withdrawal" }, "spending");
+    }
+  }
+  const { error } = await supabase.from("trips").update({ leftover_handled_at: new Date().toISOString() }).eq("id", tripId);
+  if (error) throw error;
 }
 
 /**
