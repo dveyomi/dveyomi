@@ -24,3 +24,8 @@ export function payoffMonth(leftPence: number, monthlyPence: number | null, toda
   const month = (index % 12) + 1;
   return `${year}-${String(month).padStart(2, "0")}` as YearMonth;
 }
+
+/** A category name that reads as paying off debts ("Debts", "Loan", "Clearpay", 債務…). */
+export function looksLikeDebt(name: string): boolean {
+  return /debt|loan|credit|clearpay|klarna|repay|貸|債/i.test(name);
+}

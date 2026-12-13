@@ -7,6 +7,9 @@ import { BudgetTabs, type BudgetTab } from "@/components/BudgetTabs";
 import { CategoryMenu } from "@/components/CategoryMenu";
 import { categoryIcon, categorySeries } from "@/components/categoryIcon";
 import { SavedNotice, type SavedNoticeKind } from "@/components/SavedNotice";
+import { DebtsTab } from "./DebtsTab";
+import { looksLikeDebt } from "@/lib/calc";
+import type { DebtsView } from "@/lib/data/debts";
 import { SavingTab } from "@/components/SavingTab";
 import { UnassignedNudge } from "@/components/UnassignedNudge";
 import { BudgetSummaryCard } from "@/components/BudgetSummaryCard";
@@ -26,6 +29,8 @@ type BudgetOverviewProps = {
   summary: BudgetSummary | null;
   categories: CategoryRow[];
   tab: BudgetTab;
+  /** The Debts tab: debts still being paid and those paid off. */
+  debts?: DebtsView;
   /** The Saving tab's funds and waiting savings. */
   saving: SavingView;
   /** The user's today, for dating money added to a fund. */
@@ -45,7 +50,8 @@ const groups = [
 ] as const;
 
 /** The Budget tab (§5.4). Every figure is read from `summary`; nothing is worked out here. */
-export function BudgetOverview({ period, summary, categories, tab, saving, today, notice, review, upcoming }: BudgetOverviewProps) {
+export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, notice, review, upcoming }: BudgetOverviewProps) {
+  const debtCategoryId = categories.find((c) => looksLikeDebt(c.name))?.id ?? null;
   const { fmt, m } = useI18n();
   const b = m.budget;
   if (!summary) {
@@ -115,6 +121,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, today
           initial={tab}
           spending={<SpendingPanel summary={summary} categories={categories} />}
           saving={<SavingTab view={saving} today={today} />}
+          debts={<DebtsTab view={debts} debtCategoryId={debtCategoryId} />}
         />
       </div>
     </div>
