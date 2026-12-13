@@ -7,7 +7,7 @@ import { BottomSheet, Button, Checkbox, DateRow, Notice, ScreenHeader, Select, T
 import { focusRing } from "@/components/ui/focus";
 import type { IsoDate } from "@/lib/calc";
 import { expenseDateRange, isIsoDate } from "@/lib/validation/expense";
-import { formatLocal } from "@/lib/cashCurrency";
+import { formatLocal, symbolOf } from "@/lib/cashCurrency";
 import type { VoiceEntry as Entry } from "@/lib/voice/entries";
 
 type VoiceEntryProps = {
@@ -104,16 +104,12 @@ export function VoiceEntry({ categories, cashCurrencies, enabled, today }: Voice
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={v.placeholder}
-          hint={v.hint}
+          hint={`${v.hint} ${v.assumptions(
+            cashCurrencies.length > 0 ? cashCurrencies.map((c) => symbolOf(c, i18n.locale)).join(", ") : null,
+            symbolOf(fmt.currency, i18n.locale),
+          )}`}
           autoFocus
         />
-        <ul className="flex flex-wrap gap-2">
-          {[v.assumeToday, ...(cashCurrencies.length > 0 ? [v.assumeCash(cashCurrencies.join(", "))] : []), v.assumeHome(fmt.currency)].map((a) => (
-            <li key={a} className="rounded-pill bg-card-raised px-3 py-1.5 text-caption text-text">
-              {a}
-            </li>
-          ))}
-        </ul>
         <Button variant="primary" size="lg" fullWidth disabled={!enabled || reading || !text.trim()} onClick={read}>
           {reading ? v.reading : v.read}
         </Button>

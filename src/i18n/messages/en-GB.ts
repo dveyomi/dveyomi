@@ -763,9 +763,9 @@ export const enGB = {
     label: "What you spent",
     placeholder: "Sweet potato 35 Taiwan dollars, guava drink 60, bus 15…",
     hint: "Tap the mic on your keyboard and talk, or type.",
-    assumeToday: "Today, unless you say a day",
-    assumeCash: (codes: string) => `${codes} means cash`,
-    assumeHome: (code: string) => `${code} means card`,
+    /** What it assumes when you don't say: "NT$ amounts are cash and £ are card; dates are today…" */
+    assumptions: (cash: string | null, home: string) =>
+      `${cash ? `${cash} amounts are cash and ${home} are card` : `Amounts are card`}; dates are today unless you say another day.`,
     read: "Read my expenses",
     reading: "Reading…",
     check: "Check the expenses",

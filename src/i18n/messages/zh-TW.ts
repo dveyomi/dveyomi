@@ -750,9 +750,8 @@ export const zhTW: Messages = {
     label: "你花了什麼",
     placeholder: "地瓜 35 台幣、芭樂汁 60、公車 15…",
     hint: "點鍵盤上的麥克風說話，或直接輸入。",
-    assumeToday: "今天（除非你說了別天）",
-    assumeCash: (codes: string) => `${codes} 代表現金`,
-    assumeHome: (code: string) => `${code} 代表刷卡`,
+    assumptions: (cash: string | null, home: string) =>
+      `${cash ? `${cash} 金額算現金，${home} 算刷卡` : "金額算刷卡"}；沒說日期就算今天。`,
     read: "讀取我的支出",
     reading: "讀取中…",
     check: "確認支出",

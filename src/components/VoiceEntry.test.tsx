@@ -27,9 +27,13 @@ async function readText(text = "sweet potato 35, hammer game 200") {
 }
 
 describe("VoiceEntry", () => {
-  it("says what it will assume, and when voice isn't set up says so instead", () => {
+  it("says what it will assume in one plain line, with no chips that look tappable", () => {
     const { unmount } = render(<VoiceEntry {...props} />);
-    expect(screen.getByText("TWD means cash")).toBeInTheDocument();
+    expect(screen.getByLabelText("What you spent")).toHaveAccessibleDescription(
+      "Tap the mic on your keyboard and talk, or type. NT$ amounts are cash and £ are card; dates are today unless you say another day.",
+    );
+    expect(screen.queryByText("Today")).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
     unmount();
     render(<VoiceEntry {...props} enabled={false} />);
     expect(screen.getByText(/Voice isn't set up yet/)).toBeInTheDocument();
