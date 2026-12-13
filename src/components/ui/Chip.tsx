@@ -7,7 +7,7 @@ type ChipProps = {
   disabled?: boolean;
 };
 
-/** A compact toggleable filter or choice, e.g. a category in a picker. */
+/** A compact toggleable filter, e.g. a category above a list: white with an edge, dark when on. */
 export function Chip({ label, selected = false, onClick, disabled }: ChipProps) {
   return (
     <button
@@ -15,7 +15,7 @@ export function Chip({ label, selected = false, onClick, disabled }: ChipProps) 
       aria-pressed={selected}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-11 items-center rounded-pill border px-4 text-caption font-semibold transition-colors disabled:opacity-40 ${focusRing} ${selected ? "border-accent-fg bg-accent text-accent-ink" : "border-border-strong bg-card text-text hover:bg-card-raised"}`}
+      className={`inline-flex min-h-11 shrink-0 items-center rounded-pill border px-4 text-label font-semibold whitespace-nowrap transition-colors disabled:opacity-40 ${focusRing} ${selected ? "border-text bg-text text-card" : "border-border-field bg-card text-text hover:bg-card-raised"}`}
     >
       {label}
     </button>

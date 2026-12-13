@@ -3,7 +3,8 @@
 import { useI18n } from "@/i18n/client";
 import { useState, useTransition } from "react";
 import { readVoiceAction, saveVoiceEntriesAction } from "@/app/(app)/expenses/actions";
-import { Badge, Button, Card, Checkbox, Notice, Select, TextField } from "@/components/ui";
+import { BottomSheet, Button, Checkbox, Notice, ScreenHeader, Select, TextField } from "@/components/ui";
+import { focusRing } from "@/components/ui/focus";
 import { formatLocal } from "@/lib/cashCurrency";
 import type { VoiceEntry as Entry } from "@/lib/voice/entries";
 
@@ -31,6 +32,8 @@ export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryPr
   const [error, setError] = useState<string | null>(enabled ? null : v.notSetUp);
   const [reading, startReading] = useTransition();
   const [saving, startSaving] = useTransition();
+  /** The row being changed in the sheet. */
+  const [editing, setEditing] = useState<number | null>(null);
 
   function read() {
     startReading(async () => {
@@ -69,91 +72,116 @@ export function VoiceEntry({ categories, cashCurrencies, enabled }: VoiceEntryPr
   }
 
   const byKind = (kind: "need" | "want") => categories.filter((c) => c.kind === kind).map((c) => ({ value: c.id, label: c.name }));
+  const categoryName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? v.chooseCategory;
+  const editingRow = rows?.find((r) => r.key === editing) ?? null;
+  const ways = [...new Set(included.map((r) => (r.paidWith === "cash" ? v.cash : v.card)))];
+  const subtitle = [v.today, ...ways].join(" · ");
+
+  const alert = error ? (
+    <div role="alert">
+      <Notice tone={enabled ? "danger" : "warning"}>{error}</Notice>
+    </div>
+  ) : null;
+
+  if (rows === null)
+    return (
+      <div className="flex flex-col gap-4">
+        <ScreenHeader kind="back" title={v.title} closeHref="/expenses" closeLabel={m.common.back} />
+        <p className="text-body text-muted">{v.intro}</p>
+        {alert}
+        <TextField
+          label={v.label}
+          multiline
+          rows={5}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={v.placeholder}
+          hint={v.hint}
+          autoFocus
+        />
+        <ul className="flex flex-wrap gap-2">
+          {[v.assumeToday, ...(cashCurrencies.length > 0 ? [v.assumeCash(cashCurrencies.join(", "))] : []), v.assumeHome(fmt.currency)].map((a) => (
+            <li key={a} className="rounded-pill bg-card-raised px-3 py-1.5 text-caption text-text">
+              {a}
+            </li>
+          ))}
+        </ul>
+        <Button variant="primary" size="lg" fullWidth disabled={!enabled || reading || !text.trim()} onClick={read}>
+          {reading ? v.reading : v.read}
+        </Button>
+      </div>
+    );
 
   return (
-    <div className="flex flex-col gap-4">
-      {error ? (
-        <div role="alert">
-          <Notice tone={enabled ? "danger" : "warning"}>{error}</Notice>
-        </div>
-      ) : null}
+    <div className="flex flex-1 flex-col gap-3">
+      <ScreenHeader
+        kind="back"
+        title={v.checkTitle(rows.length)}
+        subtitle={subtitle}
+        closeLabel={v.startAgain}
+        onClose={() => {
+          setRows(null);
+          setError(null);
+        }}
+      />
+      {alert}
+      <div className="flex flex-col rounded-lg bg-card px-4 py-3">
+        <span className="text-caption text-muted">{v.totalLabel}</span>
+        <span className="text-title font-bold tabular-nums text-text">{[...totals.values()].map(money).join(" + ") || fmt.money(0)}</span>
+      </div>
+      <ul aria-label={v.check} className="flex flex-col rounded-lg bg-card px-3">
+        {rows.map((r, i) => {
+          const noCash = r.paidWith === "cash" && !cashCurrencies.includes(r.currency);
+          return (
+            <li key={r.key} className={`flex min-h-16 items-center gap-2 ${i > 0 ? "border-t border-border" : ""} ${r.included ? "" : "opacity-60"}`}>
+              <span className="shrink-0">
+                <Checkbox checked={r.included} onChange={(on) => update(r.key, { included: on })}>
+                  <span className="sr-only">{v.include(r.name)}</span>
+                </Checkbox>
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditing(r.key)}
+                className={`flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-sm py-2 text-left ${focusRing}`}
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-row font-semibold text-text">{r.name}</span>
+                  <span className={`truncate text-caption ${noCash ? "text-danger-fg" : "text-muted"}`}>
+                    {noCash ? v.noCashFor(r.currency) : `${categoryName(r.categoryId)} · ${r.paidWith === "cash" ? v.cash : v.card}`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-row font-bold tabular-nums text-text">{money(r)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-center text-caption text-muted">{v.tapToEdit}</p>
+      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-1 border-t border-border bg-bg px-4 pt-3 pb-4">
+        <Button variant="primary" size="lg" fullWidth disabled={saving || included.length === 0} onClick={save}>
+          {saving ? v.saving : v.save(included.length)}
+        </Button>
+        {text.trim() ? <p className="truncate text-center text-caption text-muted">{v.youSaid(text.trim())}</p> : null}
+      </div>
 
-      {rows === null ? (
-        <Card className="flex flex-col gap-4">
-          <TextField
-            label={v.label}
-            multiline
-            rows={5}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={v.placeholder}
-            hint={v.hint}
-            autoFocus
-          />
-          <ul className="flex flex-wrap gap-2">
-            {[v.assumeToday, ...(cashCurrencies.length > 0 ? [v.assumeCash(cashCurrencies.join(", "))] : []), v.assumeHome(fmt.currency)].map((a) => (
-              <li key={a} className="rounded-pill bg-card-raised px-3 py-1.5 text-caption text-text">
-                {a}
-              </li>
-            ))}
-          </ul>
-          <Button variant="primary" fullWidth disabled={!enabled || reading || !text.trim()} onClick={read}>
-            {reading ? v.reading : v.read}
-          </Button>
-        </Card>
-      ) : (
-        <>
-          <p className="text-caption font-semibold text-muted">{v.found(rows.length)}</p>
-          <ul aria-label={v.check} className="flex flex-col gap-3">
-            {rows.map((r) => (
-              <li key={r.key}>
-                <Card className={`flex flex-col gap-3 ${r.included ? "" : "opacity-60"}`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <Checkbox checked={r.included} onChange={(on) => update(r.key, { included: on })}>
-                      <span className="sr-only">{v.include(r.name)}</span>
-                      <span aria-hidden="true" className="text-title font-semibold text-text">
-                        {money(r)}
-                      </span>
-                    </Checkbox>
-                    <Badge tone={r.paidWith === "cash" ? "warning" : "neutral"}>{r.paidWith === "cash" ? v.cash : v.card}</Badge>
-                  </div>
-                  {r.paidWith === "cash" && !cashCurrencies.includes(r.currency) ? (
-                    <p className="text-caption text-danger-fg">{v.noCashFor(r.currency)}</p>
-                  ) : null}
-                  <TextField label={v.name} value={r.name} onChange={(e) => update(r.key, { name: e.target.value })} autoComplete="off" />
-                  <Select
-                    label={v.category}
-                    value={r.categoryId ?? ""}
-                    onChange={(e) => update(r.key, { categoryId: e.target.value || null })}
-                    placeholder={v.chooseCategory}
-                    groups={[
-                      { label: m.expenseForm.needs, options: byKind("need") },
-                      { label: m.expenseForm.wants, options: byKind("want") },
-                    ]}
-                    options={[]}
-                  />
-                </Card>
-              </li>
-            ))}
-          </ul>
-          <Card className="sticky bottom-4 flex flex-col gap-3 shadow-float">
-            <p className="text-body font-semibold text-text">{v.total([...totals.values()].map(money).join(" + ") || fmt.money(0))}</p>
-            <Button variant="primary" fullWidth disabled={saving || included.length === 0} onClick={save}>
-              {saving ? v.saving : v.save(included.length)}
-            </Button>
-            <Button
-              variant="ghost"
-              fullWidth
-              onClick={() => {
-                setRows(null);
-                setError(null);
-              }}
-            >
-              {v.startAgain}
-            </Button>
-          </Card>
-        </>
-      )}
+      <BottomSheet open={editingRow !== null} onClose={() => setEditing(null)} title={v.editTitle}>
+        {editingRow ? (
+          <div className="flex flex-col gap-4">
+            <TextField label={v.name} value={editingRow.name} onChange={(e) => update(editingRow.key, { name: e.target.value })} autoComplete="off" />
+            <Select
+              label={v.category}
+              value={editingRow.categoryId ?? ""}
+              onChange={(e) => update(editingRow.key, { categoryId: e.target.value || null })}
+              placeholder={v.chooseCategory}
+              groups={[
+                { label: m.expenseForm.needs, options: byKind("need") },
+                { label: m.expenseForm.wants, options: byKind("want") },
+              ]}
+              options={[]}
+            />
+          </div>
+        ) : null}
+      </BottomSheet>
     </div>
   );
 }

@@ -181,7 +181,7 @@ describe("themes", () => {
       "--danger": "#C8233A",
       "--warning": "#FFB020",
       "--positive": "#34C29A",
-      "--border": "#2A2B36",
+      "--border": "#262732",
       "--border-strong": "#6E7182",
     });
   });
@@ -211,6 +211,16 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
 
   it("--accent-ink (the danger button's text) is at least 4.5:1 on --danger", () => {
     expect(on("--accent-ink", "--danger")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Inverse surfaces (Toast, info notes, the selected calendar day) are bg-text.
+  // Accent text there must use --accent-inverse: --accent-2 once failed in dark (2.2:1).
+  it.each(["--card", "--accent-inverse"])("%s is at least 4.5:1 on the inverse surface (--text)", (fg) => {
+    expect(on(fg, "--text")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--accent-tint-ink (selected chips) is at least 4.5:1 on --accent-tint", () => {
+    expect(on("--accent-tint-ink", "--accent-tint")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("--border-strong (form control boundaries) is at least 3:1 on card and card-raised", () => {

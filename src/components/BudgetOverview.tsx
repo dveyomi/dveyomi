@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useI18n } from "@/i18n/client";
-import { AllocationCard } from "@/components/AllocationCard";
+import { AllocationRow } from "@/components/AllocationRow";
 import { BudgetTabs, type BudgetTab } from "@/components/BudgetTabs";
 import { CategoryMenu } from "@/components/CategoryMenu";
 import { categoryIcon, categorySeries } from "@/components/categoryIcon";
@@ -10,6 +11,7 @@ import { SavingTab } from "@/components/SavingTab";
 import { UnassignedNudge } from "@/components/UnassignedNudge";
 import { BudgetSummaryCard } from "@/components/BudgetSummaryCard";
 import { ButtonLink, Card, EmptyState, Notice } from "@/components/ui";
+import { focusRing } from "@/components/ui/focus";
 import {
   type BudgetSummary,
   type IsoDate,
@@ -118,11 +120,11 @@ export function BudgetOverview({ period, summary, categories, tab, saving, today
 }
 
 function SpendingPanel({ summary, categories }: { summary: BudgetSummary; categories: CategoryRow[] }) {
-  const { m } = useI18n();
+  const { fmt, m } = useI18n();
   if (summary.categories.length === 0) {
     return (
       <div className="flex flex-col gap-3">
-      <AddCategory />
+      <CategoriesHeading />
       <Card>
         <EmptyState
           icon="pie"
@@ -142,25 +144,28 @@ function SpendingPanel({ summary, categories }: { summary: BudgetSummary; catego
   const colours = categorySeries(categories);
 
   return (
-    <div className="flex flex-col gap-6">
-      <AddCategory />
+    <div className="flex flex-col gap-4">
+      <CategoriesHeading />
       {groups.map(({ key, kind }) => {
         const figures = sorted.filter((f) => f.kind === kind);
         if (figures.length === 0) return null;
+        const total = figures.reduce((sum, f) => sum + f.allocatedPence, 0);
         return (
-          <section key={key} aria-labelledby={`group-${kind ?? "none"}`} className="flex flex-col gap-3">
-            <h2 id={`group-${kind ?? "none"}`} className="text-caption font-semibold tracking-wide text-muted uppercase">
-              {m.budget.groups[key]}
-            </h2>
-            <ul className="grid gap-3 xl:grid-cols-2">
-              {figures.map((f) => {
+          <section key={key} aria-labelledby={`group-${kind ?? "none"}`} className="flex flex-col gap-2">
+            <h3
+              id={`group-${kind ?? "none"}`}
+              className="mx-1 flex justify-between text-micro font-semibold tracking-wide text-muted uppercase"
+            >
+              <span>{m.budget.groups[key]}</span>
+              <span className="tabular-nums">{fmt.moneyTrim(total)}</span>
+            </h3>
+            <ul className="rounded-md bg-card">
+              {figures.map((f, i) => {
                 const c = byId.get(f.categoryId)!;
                 return (
-                  <li key={f.categoryId} className="relative">
-                    <AllocationCard figure={f} name={c.name} icon={categoryIcon(c)} series={colours.get(c.id)} />
-                    <div className="absolute top-3 right-2">
-                      <CategoryMenu categoryId={c.id} name={c.name} label={m.category.moreFor(c.name)} />
-                    </div>
+                  <li key={f.categoryId} className={`flex items-center gap-3 pr-1 ${i > 0 ? "border-t border-border" : ""}`}>
+                    <AllocationRow figure={f} name={c.name} icon={categoryIcon(c)} series={colours.get(c.id)} />
+                    <CategoryMenu categoryId={c.id} name={c.name} label={m.category.moreFor(c.name)} />
                   </li>
                 );
               })}
@@ -168,18 +173,23 @@ function SpendingPanel({ summary, categories }: { summary: BudgetSummary; catego
           </section>
         );
       })}
+      <p className="mx-1 text-caption text-muted">{m.budget.listHint}</p>
     </div>
   );
 }
 
-/** "Add category", by the category list (a text button, so it isn't mistaken for the + that adds an expense). */
-function AddCategory() {
+/** "Categories" with "Add category" beside it (a text link, so it isn't mistaken for the + that adds an expense). */
+function CategoriesHeading() {
   const { m } = useI18n();
   return (
-    <div className="flex justify-end">
-      <ButtonLink href="/budget/categories/new" variant="ghost" icon="plus">
+    <div className="flex items-center justify-between">
+      <h2 className="text-heading font-semibold text-text">{m.budget.categoriesHeading}</h2>
+      <Link
+        href="/budget/categories/new"
+        className={`-mr-2.5 flex h-11 items-center rounded-pill px-2.5 text-row font-semibold text-accent-fg ${focusRing}`}
+      >
         {m.budget.addCategory}
-      </ButtonLink>
+      </Link>
     </div>
   );
 }

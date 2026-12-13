@@ -1,72 +1,129 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { useId, useState } from "react";
-import { Card, Donut, EmptyState, Money, Select, SeriesSwatch, TextField, type Series } from "@/components/ui";
-import { foldCategories, totalsByDay, type Comparison, type ExpensesSummary, type IsoDate } from "@/lib/calc";
-import type { ExpenseTxn } from "@/lib/data/expenses";
-import { TransactionList } from "./TransactionList";
+import { useId } from "react";
+import { Card, Donut, EmptyState, Money, SeriesSwatch, type Series } from "@/components/ui";
+import { foldCategories, type Comparison, type ExpensesSummary } from "@/lib/calc";
+import type { Kind } from "@/lib/validation/budgetEdit";
+import { CategoryAvatar, useCategoryLook } from "./CategoryLooks";
 
 /** The donut shows this many categories; the rest share one "Other" slice. */
-const SLICES = 5;
-
+const SLICES = 8;
 
 type CategoryBreakdownProps = {
   /** The Expenses tab's or a trip's figures. */
   summary: Pick<ExpensesSummary, "totalPence" | "categories">;
   names: Map<string, string>;
-  /** Under the total in the ring, e.g. "Spent in November". */
+  /** Above the total in the ring, e.g. "Spent in November". */
   caption: string;
   /** Each category's own colour; one missing falls back to its rank here. */
   colours?: Map<string, Series>;
+  /** Need or want per category: with it, a Needs vs Wants bar sits under the ring. */
+  kinds?: Map<string, Kind>;
+  /** How many expenses each category has, shown under its name. */
+  counts?: Map<string, number>;
 };
 
-/** Donut and category list (§5.6): each category's spend and share, largest first. Each category keeps its own colour. */
-export function CategoryBreakdown({ summary, names, caption, colours }: CategoryBreakdownProps) {
-  const { m } = useI18n();
+/**
+ * Donut and category list (§5.6), as two cards: the ring with the total (and
+ * Needs vs Wants), then each category's icon, spend and share, largest first.
+ * Each category keeps its own colour.
+ */
+export function CategoryBreakdown({ summary, names, caption, colours, kinds, counts }: CategoryBreakdownProps) {
+  const { fmt, m } = useI18n();
   const o = m.overview;
   const nameOf = (id: string) => names.get(id) ?? o.unknown;
   const folded = summary.categories.slice(SLICES).map((c) => nameOf(c.categoryId));
   const slices = foldCategories(summary.categories, SLICES, summary.totalPence).map((s, i) => ({
     key: s.categoryId ?? "other",
+    categoryId: s.categoryId,
     label: s.categoryId === null ? o.other : nameOf(s.categoryId),
     pence: s.pence,
     percent: s.percent,
     series: s.categoryId === null ? ("other" as const) : (colours?.get(s.categoryId) ?? ((i + 1) as Series)),
   }));
+  const needs = kinds ? summary.categories.filter((c) => kinds.get(c.categoryId) === "need").reduce((n, c) => n + c.pence, 0) : 0;
+  const wants = summary.totalPence - needs;
+  const needsShare = summary.totalPence === 0 ? 0 : Math.round((needs / summary.totalPence) * 100);
 
   return (
-    <div className="@container">
-      <div className="flex flex-col gap-5 @xl:flex-row @xl:items-center @xl:gap-8">
-        <div className="@xl:w-56 @xl:shrink-0">
-          <Donut label={o.byCategory} slices={slices}>
-            <Money pence={summary.totalPence} size="title" />
-            <span className="text-caption text-muted">{caption}</span>
-          </Donut>
-        </div>
-        {slices.length === 0 ? (
-          <p className="text-body text-muted @xl:flex-1">{o.noCategories}</p>
-        ) : (
-          <ul aria-label={o.categories} className="flex min-w-0 flex-1 flex-col divide-y divide-border">
-            {slices.map((s) => (
-              <li key={s.key} className="flex items-center gap-3 py-2.5">
-                <SeriesSwatch series={s.series} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body text-text">{s.label}</span>
-                  {s.series === "other" ? (
-                    <span className="truncate text-caption text-muted">{folded.join(", ")}</span>
-                  ) : null}
-                </span>
-                <span className="text-caption text-muted">{s.percent}%</span>
-                <span className="text-body text-text">
-                  <Money pence={s.pence} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4 rounded-lg bg-card px-4 py-5">
+        <Donut label={o.byCategory} slices={slices}>
+          <span className="text-caption text-muted">{caption}</span>
+          <span className="text-total font-bold tracking-tight">
+            <Money pence={summary.totalPence} size="fit" />
+          </span>
+          <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span>
+        </Donut>
+        {kinds && summary.totalPence > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex justify-between gap-3 text-caption text-muted">
+              <span>
+                <b className="font-semibold text-text">{m.expenseForm.needs}</b> {fmt.money(needs)} · {needsShare}%
+              </span>
+              <span>
+                <b className="font-semibold text-text">{m.expenseForm.wants}</b> {fmt.money(wants)} · {100 - needsShare}%
+              </span>
+            </div>
+            <div
+              role="img"
+              aria-label={o.needsWants(fmt.money(needs), needsShare, fmt.money(wants), 100 - needsShare)}
+              className="h-2 overflow-hidden rounded-pill bg-track"
+            >
+              <div className="h-full rounded-pill bg-text" style={{ width: `${needsShare}%` }} />
+            </div>
+          </div>
+        ) : null}
       </div>
+      {slices.length === 0 ? (
+        <p className="rounded-lg bg-card px-4 py-5 text-body text-muted">{o.noCategories}</p>
+      ) : (
+        <ul aria-label={o.categories} className="rounded-lg bg-card px-4 py-1">
+          {slices.map((s, i) => (
+            <BreakdownRow
+              key={s.key}
+              first={i === 0}
+              slice={s}
+              detail={s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : null}
+            />
+          ))}
+        </ul>
+      )}
     </div>
+  );
+}
+
+function BreakdownRow({
+  slice,
+  detail,
+  first,
+}: {
+  slice: { categoryId: string | null; label: string; pence: number; percent: number; series: Series | "other" };
+  detail: string | null;
+  first: boolean;
+}) {
+  const look = useCategoryLook(slice.categoryId ?? "");
+  return (
+    <li className={`flex min-h-16 items-center gap-3 py-2.5 ${first ? "" : "border-t border-border"}`}>
+      {look ? (
+        <CategoryAvatar look={{ ...look, series: slice.series }} />
+      ) : (
+        <span className="flex size-10 shrink-0 items-center justify-center">
+          <SeriesSwatch series={slice.series} />
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-row font-medium text-text">{slice.label}</span>
+        {detail ? <span className="truncate text-caption text-muted">{detail}</span> : null}
+      </span>
+      <span className="flex flex-col items-end">
+        <span className="text-row font-semibold text-text">
+          <Money pence={slice.pence} />
+        </span>
+        <span className="text-caption text-muted">{slice.percent}%</span>
+      </span>
+    </li>
   );
 }
 
@@ -131,76 +188,6 @@ export function ComparisonCard({ comparison, inProgress, unit, upcoming }: Compa
               {o.against(fmt.money(comparison.currentPence), fmt.money(comparison.previousPence), inProgress)}
             </p>
           </>
-        )}
-      </Card>
-    </section>
-  );
-}
-
-type TransactionsPanelProps = {
-  /** The window's expenses, newest first. */
-  txns: ExpenseTxn[];
-  categories: { id: string; name: string }[];
-  today: IsoDate;
-  returnTo: string;
-};
-
-/** The window's expenses grouped by date, with search (by name) and a category filter. */
-export function TransactionsPanel({ txns, categories, today, returnTo }: TransactionsPanelProps) {
-  const { m } = useI18n();
-  const o = m.overview;
-  const headingId = useId();
-  const [query, setQuery] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [paidWith, setPaidWith] = useState("");
-  const needle = query.trim().toLowerCase();
-  const shown = txns.filter(
-    (t) =>
-      (!needle || t.name.toLowerCase().includes(needle)) &&
-      (!categoryId || t.categoryId === categoryId) &&
-      (!paidWith || t.paidWith === paidWith),
-  );
-
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-title font-semibold text-text">
-        {o.transactions}
-      </h2>
-      <div className="grid gap-3 md:grid-cols-3">
-        <TextField
-          label={o.search}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={o.searchPlaceholder}
-          autoComplete="off"
-        />
-        <Select
-          label={o.category}
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          options={[{ value: "", label: o.allCategories }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
-        />
-        <Select
-          label={m.cash.paidWith}
-          value={paidWith}
-          onChange={(e) => setPaidWith(e.target.value)}
-          options={[
-            { value: "", label: m.cash.allPaid },
-            { value: "card", label: m.cash.card },
-            { value: "cash", label: m.cash.cashChoice },
-          ]}
-        />
-      </div>
-      <Card className="px-2 py-3">
-        {shown.length === 0 ? (
-          <EmptyState
-            icon="search"
-            title={txns.length === 0 ? o.noExpensesTitle : o.noMatchTitle}
-            body={txns.length === 0 ? o.noExpensesBody : o.noMatchBody}
-          />
-        ) : (
-          <TransactionList txns={shown} dayTotals={totalsByDay(shown)} today={today} returnTo={returnTo} />
         )}
       </Card>
     </section>

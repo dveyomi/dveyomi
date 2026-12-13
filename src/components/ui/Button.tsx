@@ -10,7 +10,7 @@ const variants = {
 
 const sizes = {
   md: "h-11 px-5 text-body",
-  lg: "h-14 px-6 text-body",
+  lg: "h-13 px-6 text-row",
 } as const;
 
 export type ButtonVariant = keyof typeof variants;

@@ -32,6 +32,8 @@ import {
 
 /** 44px minimum tap target: Tailwind h-11 / min-h-11 / size-11 (11 × --space-1 = 44px). */
 const TAP_44 = /(?:^|\s)(?:min-h-11|h-11|size-11|min-h-12|h-12|h-14)(?:\s|$)/;
+/** A switch option: a 36px pill whose tap area reaches over the 44px track's padding. */
+const SWITCH_TAP_44 = /(?:^|\s)after:-inset-y-1(?:\s|$)/;
 
 describe("ProgressBar", () => {
   it("renders full width with the danger fill when over, whatever the percent", () => {
@@ -60,11 +62,15 @@ describe("over state is announced", () => {
 });
 
 describe("tap targets", () => {
-  it("an unselected Chip has a strong border (3:1 non-text contrast, WCAG 1.4.11)", () => {
-    render(<Chip label="Wants" />);
-    const chip = screen.getByRole("button", { name: "Wants" });
-    expect(chip).toHaveClass("border-border-strong");
-    expect(chip).not.toHaveClass("border-border");
+  it("an unselected Chip is white with a field edge, and a selected one is dark", () => {
+    render(
+      <>
+        <Chip label="Wants" />
+        <Chip label="Needs" selected />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Wants" })).toHaveClass("bg-card", "border-border-field", "min-h-11");
+    expect(screen.getByRole("button", { name: "Needs" })).toHaveClass("bg-text", "text-card");
   });
 
   it("Chip is at least 44px tall", () => {
@@ -84,7 +90,7 @@ describe("tap targets", () => {
         ]}
       />,
     );
-    for (const tab of screen.getAllByRole("tab")) expect(tab.className).toMatch(TAP_44);
+    for (const tab of screen.getAllByRole("tab")) expect(tab.className).toMatch(SWITCH_TAP_44);
   });
 
   it("Toggle's whole row is the 44px target, toggles from its label and links the description", () => {
@@ -325,6 +331,29 @@ describe("stacked dialogs", () => {
   });
 });
 
+describe("BottomSheet close button", () => {
+  const sheet = (dismiss?: "done" | "cancel" | "none") =>
+    render(
+      <BottomSheet open onClose={() => {}} title="Rename" dismiss={dismiss}>
+        <button type="submit">Done</button>
+      </BottomSheet>,
+    );
+  it("says Done by default", () => {
+    sheet();
+    expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(2);
+  });
+  it("says Cancel when the sheet has its own save button", () => {
+    sheet("cancel");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(1);
+  });
+  it("shows no close button for confirmations", () => {
+    sheet("none");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Done" })).toHaveLength(1);
+  });
+});
+
 describe("BottomSheet focus", () => {
   it("returns focus to the opener even when a child autofocuses", () => {
     function Opener() {
@@ -354,9 +383,9 @@ describe("BottomSheet focus", () => {
 
 describe("StatusBadge", () => {
   it.each([
-    ["on_track", "On Track"],
-    ["spending_fast", "Spending Fast"],
-    ["out_of_budget", "Out of Budget"],
+    ["on_track", "On track"],
+    ["spending_fast", "Spending fast"],
+    ["out_of_budget", "Out of budget"],
   ] as const)("maps %s to %s", (status, label) => {
     render(<StatusBadge status={status} />);
     expect(screen.getByText(label)).toBeInTheDocument();
@@ -435,7 +464,7 @@ describe("RadioSegments", () => {
 
   it("every option is at least 44px tall", () => {
     render(<Controlled />);
-    for (const radio of screen.getAllByRole("radio")) expect(radio.className).toMatch(TAP_44);
+    for (const radio of screen.getAllByRole("radio")) expect(radio.className).toMatch(SWITCH_TAP_44);
   });
 });
 
@@ -749,8 +778,8 @@ describe("switches", () => {
     const tabs = screen.getAllByRole("tab");
     const radios = screen.getAllByRole("radio");
     for (const [on, off] of [tabs, radios]) {
-      expect(on).toHaveClass("bg-pill", "shadow-pill", "text-text", "min-h-11");
-      expect(off).toHaveClass("text-muted", "min-h-11");
+      expect(on).toHaveClass("bg-pill", "shadow-pill", "text-text", "after:-inset-y-1");
+      expect(off).toHaveClass("text-muted", "after:-inset-y-1");
       expect(off).not.toHaveClass("bg-pill");
     }
   });
@@ -763,7 +792,7 @@ describe("PaceBar", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "42");
     expect(bar).toHaveAttribute("aria-valuetext", "42% spent");
     const fill = bar.querySelector("[data-fill]") as HTMLElement;
-    expect(fill).toHaveClass("bg-linear-to-r", "from-accent-fg", "to-accent-2", "animate-grow", "motion-reduce:animate-none");
+    expect(fill).toHaveClass("bg-linear-to-r", "from-bar-from", "to-bar-to", "animate-grow", "motion-reduce:animate-none");
     expect(fill.style.width).toBe("42%");
     expect((bar.querySelector("[data-marker]") as HTMLElement).style.left).toBe("60%");
   });

@@ -7,6 +7,10 @@ type ListRowProps = {
   title: ReactNode;
   subtitle?: ReactNode;
   icon?: IconName;
+  /** A custom leading element instead of `icon`, e.g. a category's tinted icon. */
+  lead?: ReactNode;
+  /** The › at the end of an interactive row (default true). */
+  chevron?: boolean;
   /** Right-hand content, usually <Money /> or a <Badge />. */
   trailing?: ReactNode;
   /** Makes the row a link. */
@@ -19,21 +23,21 @@ type ListRowProps = {
   tone?: "neutral" | "danger";
 };
 
-export function ListRow({ title, subtitle, icon, trailing, href, download = false, onClick, tone = "neutral" }: ListRowProps) {
+export function ListRow({ title, subtitle, icon, lead, chevron = true, trailing, href, download = false, onClick, tone = "neutral" }: ListRowProps) {
   const interactive = Boolean(href || onClick);
   const content = (
     <>
-      {icon ? (
+      {lead ?? (icon ? (
         <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-card-raised text-text">
           <Icon name={icon} />
         </span>
-      ) : null}
-      <span className="flex min-w-0 flex-1 flex-col">
+      ) : null)}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={`truncate text-body ${tone === "danger" ? "text-danger-fg" : "text-text"}`}>{title}</span>
         {subtitle ? <span className="truncate text-caption text-muted">{subtitle}</span> : null}
       </span>
       {trailing ? <span className="shrink-0 text-right text-body text-text">{trailing}</span> : null}
-      {interactive ? (
+      {interactive && chevron ? (
         <span className="text-muted">
           <Icon name="chevron-right" size="sm" />
         </span>

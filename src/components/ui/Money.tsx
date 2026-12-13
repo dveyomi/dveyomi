@@ -6,6 +6,8 @@ import type { CSSProperties } from "react";
 const sizes = {
   inherit: "",
   display: "text-display font-semibold tracking-tight",
+  /** Left to spend: large pounds with smaller pence after them. */
+  hero: "text-hero font-bold tracking-tight",
   title: "text-title font-semibold",
   body: "text-body",
   caption: "text-caption",
@@ -29,6 +31,21 @@ export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {
   const { fmt } = useI18n();
   const danger = tone === "auto" && pence < 0;
   const text = fmt.money(pence);
+  if (size === "hero") {
+    const dot = text.search(/[.,]\d{2}$/);
+    return (
+      <span className={`tabular-nums whitespace-nowrap ${sizes.hero} ${danger ? "text-danger-fg" : ""}`}>
+        {dot > 0 ? (
+          <>
+            {text.slice(0, dot)}
+            <span className="text-hero-cents">{text.slice(dot)}</span>
+          </>
+        ) : (
+          text
+        )}
+      </span>
+    );
+  }
   return (
     <span
       className={`tabular-nums whitespace-nowrap ${sizes[size]} ${danger ? "text-danger-fg" : ""}`}

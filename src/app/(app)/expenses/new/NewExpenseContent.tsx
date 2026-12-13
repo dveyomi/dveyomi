@@ -26,6 +26,7 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
 
   return (
     <AddEntryTabs
+      returnTo={returnTo}
       expense={
         <ExpenseForm
           categories={categories}
@@ -38,6 +39,7 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
           save={saveExpenseAction.bind(null, { returnTo })}
           addAnother={addAnotherExpenseAction}
           undo={removeExpenseAction}
+          inTabs
         />
       }
       saving={<SavingEntry funds={funds} today={today} returnTo={returnTo} />}

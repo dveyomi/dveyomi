@@ -1,7 +1,8 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ButtonLink } from "@/components/ui";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui";
 import { VoiceEntry } from "@/components/VoiceEntry";
 import { loadCashSources } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
@@ -14,20 +15,20 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Add by voice: say or type several purchases, check them, save them all. */
-export default async function Page() {
-  if (!(await getUserId())) redirect("/login");
-  const [{ m }, supabase] = await Promise.all([getServerI18n(), createClient()]);
-  const [{ categories }, cash] = await Promise.all([loadExpenseOptions(supabase), loadCashSources(supabase, null)]);
-  const cashCurrencies = Object.keys(cash).filter((code) => cash[code].some((s) => s.leftLocal > 0));
+export default function Page() {
   return (
-    <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:max-w-xl md:p-8">
-      <div>
-        <ButtonLink href="/expenses" variant="ghost" icon="chevron-left">
-          {m.overview.title}
-        </ButtonLink>
-      </div>
-      <h1 className="text-title font-semibold text-text">{m.voice.title}</h1>
-      <VoiceEntry categories={categories} cashCurrencies={cashCurrencies} enabled={voiceEnabled()} />
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 py-4 md:min-h-0 md:max-w-xl md:p-8">
+      <Suspense fallback={<Skeleton shape="card" />}>
+        <Voice />
+      </Suspense>
     </div>
   );
+}
+
+async function Voice() {
+  if (!(await getUserId())) redirect("/login");
+  const supabase = await createClient();
+  const [{ categories }, cash] = await Promise.all([loadExpenseOptions(supabase), loadCashSources(supabase, null)]);
+  const cashCurrencies = Object.keys(cash).filter((code) => cash[code].some((s) => s.leftLocal > 0));
+  return <VoiceEntry categories={categories} cashCurrencies={cashCurrencies} enabled={voiceEnabled()} />;
 }

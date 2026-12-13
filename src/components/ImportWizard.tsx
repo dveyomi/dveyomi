@@ -501,6 +501,7 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
         open={editingRow !== null}
         onClose={() => setEditing(null)}
         title={editingRow ? w.categoryForTitle(editingRow.name) : w.category}
+        dismiss="none"
       >
         {editing !== null ? (
           <div className="flex flex-col gap-6">

@@ -97,7 +97,7 @@ export function FundMovementSheet({ fund, kind, today, onClose, onDone }: Moveme
   }
 
   return (
-    <BottomSheet open onClose={onClose} title={adding ? sv.addMoneyTo(fund.name) : sv.withdrawFrom(fund.name)}>
+    <BottomSheet open onClose={onClose} title={adding ? sv.addMoneyTo(fund.name) : sv.withdrawFrom(fund.name)} dismiss="cancel">
       <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
         <FormError problem={problem} />
         <AmountInput
@@ -191,7 +191,7 @@ export function FundMoveSheet({ fund, others, today, onClose, onDone }: MoveShee
   }
 
   return (
-    <BottomSheet open onClose={onClose} title={sv.moveFrom(fund.name)}>
+    <BottomSheet open onClose={onClose} title={sv.moveFrom(fund.name)} dismiss="cancel">
       <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
         <FormError problem={problem} />
         <p className="text-body text-muted">
@@ -287,7 +287,7 @@ export function FundEditSheet({ fund, onClose, onDone }: EditSheetProps) {
   }
 
   return (
-    <BottomSheet open onClose={onClose} title={fund ? sv.editFund : sv.newFund}>
+    <BottomSheet open onClose={onClose} title={fund ? sv.editFund : sv.newFund} dismiss="cancel">
       <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
         <FormError problem={problem} />
         <TextField

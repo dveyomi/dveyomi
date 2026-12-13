@@ -45,7 +45,7 @@ const paths = {
 export type IconName = keyof typeof paths;
 export const iconNames = Object.keys(paths) as IconName[];
 
-const sizes = { sm: "size-4", md: "size-5", lg: "size-6" } as const;
+const sizes = { xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7" } as const;
 
 export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeof sizes }) {
   return (

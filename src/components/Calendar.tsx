@@ -35,17 +35,17 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
   const { fmt, m } = useI18n();
   const weeks = calendarWeeks(period);
   return (
-    <div className="flex flex-col gap-1 md:gap-2">
-      <div aria-hidden="true" className="grid grid-cols-7 gap-0.5 md:gap-2">
+    <div className="flex flex-col gap-1 px-1 md:gap-2 md:px-0">
+      <div aria-hidden="true" className="grid grid-cols-7 gap-1 md:gap-2">
         {m.calendar.weekdaysShort.map((short, i) => (
-          <span key={m.calendar.weekdaysFull[i]} className="text-center text-caption font-semibold text-muted md:text-left md:px-2">
+          <span key={m.calendar.weekdaysFull[i]} className="pb-0.5 text-center text-micro font-medium text-muted md:text-left md:px-2">
             <span className="md:hidden">{short}</span>
             <span className="hidden md:inline">{m.calendar.weekdaysLong[i]}</span>
           </span>
         ))}
       </div>
       {weeks.map((week) => (
-        <div key={week.find(Boolean)} className="grid grid-cols-7 gap-0.5 md:gap-2">
+        <div key={week.find(Boolean)} className="grid grid-cols-7 gap-1 md:gap-2">
           {week.map((day, i) => {
             if (!day) return <span key={`blank-${i}`} aria-hidden="true" />;
             const total = dayTotals.get(day);
@@ -61,19 +61,23 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
                 aria-current={isToday ? "date" : undefined}
                 aria-pressed={isSelected}
                 onClick={() => onSelect(day)}
-                className={`flex min-h-14 min-w-0 flex-col items-center justify-start gap-0.5 rounded-md px-0 py-1.5 transition-colors md:min-h-20 md:items-start md:px-2.5 md:py-2 ${focusRing} ${
-                  isSelected ? "bg-accent" : total ? "bg-accent/20 hover:bg-accent/30" : "bg-bg hover:bg-card-raised"
-                } ${isToday ? "ring-2 ring-accent-fg ring-inset" : ""}`}
+                className={`flex h-12 min-w-0 flex-col items-center justify-start gap-px rounded-field px-0 pt-1.25 transition-colors md:h-20 md:items-start md:px-2.5 md:py-2 ${focusRing} ${
+                  isSelected
+                    ? "bg-text"
+                    : isToday
+                      ? "border-2 border-accent-fg bg-accent-tint"
+                      : "bg-bg hover:bg-card-raised"
+                }`}
               >
                 <span
-                  className={`text-caption font-semibold ${isSelected ? "text-accent-ink" : isToday ? "text-accent-fg" : future ? "text-muted" : "text-text"}`}
+                  className={`text-caption font-semibold ${isSelected ? "text-card" : isToday ? "text-accent-fg" : future ? "text-muted/60" : "text-text"}`}
                 >
                   {Number(day.slice(8))}
                 </span>
                 {total ? (
-                  <span className={`max-w-full truncate text-caption tracking-tight tabular-nums md:tracking-normal ${isSelected ? "text-accent-ink" : "text-text"}`}>
+                  <span className={`max-w-full truncate text-nano font-medium tabular-nums md:text-caption ${isSelected ? "text-accent-inverse" : "text-text"}`}>
                     <span data-amount="phone" className="md:hidden">
-                      {fmt.moneyShort(total)}
+                      {total < 100_000 ? fmt.moneyWhole(total) : fmt.moneyShort(total)}
                     </span>
                     <span className="hidden md:inline">{total < (fmt.currency === "GBP" ? 100_000 : 10_000_000) ? fmt.money(total) : fmt.moneyShort(total)}</span>
                   </span>

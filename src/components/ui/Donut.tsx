@@ -135,6 +135,23 @@ export function seriesTint(series: Series): string {
   return tints[series];
 }
 
+const inks: Record<Series, string> = {
+  1: "text-chart-1",
+  2: "text-chart-2",
+  3: "text-chart-3",
+  4: "text-chart-4",
+  5: "text-chart-5",
+  6: "text-chart-6",
+  7: "text-chart-7",
+  8: "text-chart-8",
+  other: "text-muted",
+};
+
+/** The text colour class for a series: a category's icon on its tint. */
+export function seriesInk(series: Series): string {
+  return inks[series];
+}
+
 /** The background class for a series, for fills such as a bar or a tinted icon circle. */
 export function seriesFill(series: Series): string {
   return fills[series];

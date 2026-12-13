@@ -55,7 +55,7 @@ describe("SavingEntry", () => {
 
 describe("AddEntryTabs", () => {
   it("starts on Expense and switches to Saving", () => {
-    render(<AddEntryTabs expense={<p>expense form</p>} saving={<p>saving form</p>} />);
+    render(<AddEntryTabs returnTo="/expenses" expense={<p>expense form</p>} saving={<p>saving form</p>} />);
     expect(screen.getByRole("tab", { name: "Expense" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("expense form")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Saving" }));

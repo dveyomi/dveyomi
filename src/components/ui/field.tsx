@@ -6,17 +6,20 @@ export function FieldShell({
   label,
   hint,
   error,
+  hideLabel = false,
   children,
 }: {
   id: string;
   label: string;
+  /** Read out but not shown, where the placeholder says it on screen. */
+  hideLabel?: boolean;
   hint?: string;
   error?: string | null;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-caption font-medium text-muted">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-caption font-semibold text-muted"}>
         {label}
       </label>
       {children}
@@ -38,6 +41,6 @@ export function describedBy(id: string, hint?: string, error?: string | null) {
 }
 
 export const controlBox =
-  "w-full rounded-sm border bg-card-raised px-4 text-body text-text placeholder:text-muted transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-fg outline-none disabled:opacity-40";
+  "w-full rounded-field border bg-card px-3.5 text-body text-text placeholder:text-muted transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-fg outline-none disabled:opacity-40";
 
-export const borderFor = (error?: string | null) => (error ? "border-danger-fg" : "border-border-strong");
+export const borderFor = (error?: string | null) => (error ? "border-danger-fg" : "border-border-field");

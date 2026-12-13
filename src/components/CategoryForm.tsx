@@ -3,16 +3,16 @@
 import { useI18n } from "@/i18n/client";
 import { useState, useTransition } from "react";
 import { saveCategoryAction } from "@/app/(app)/budget/actions";
+import Link from "next/link";
 import {
   BottomSheet,
   Button,
-  ButtonLink,
-  Card,
   Icon,
   iconNames,
   RadioSegments,
   SERIES,
   seriesFill,
+  seriesInk,
   seriesTint,
   TextField,
   type IconName,
@@ -28,14 +28,17 @@ type CategoryFormProps = {
   category: { id: string; name: string; kind: Kind; icon: string | null; colour: string | null } | null;
   /** A colour no other category uses yet, for a new one (or one with none saved). */
   suggestedColour: string;
+  /** Editing: its budget this period, shown on the Budget each period row (null with none). */
+  budgetPence?: number | null;
 };
 
 /**
- * New / Edit category (§5.4): the icon follows the name until one is picked,
- * Need or want, and a colour. A new category then opens Edit budget to give it an amount.
+ * New / Edit category (§5.4): a round icon that follows the name until one is
+ * picked (tap it to choose), the name, Need or want and a colour; editing adds
+ * a Budget each period row. A new category then opens Edit budget to give it an amount.
  */
-export function CategoryForm({ category, suggestedColour }: CategoryFormProps) {
-  const { m } = useI18n();
+export function CategoryForm({ category, suggestedColour, budgetPence = null }: CategoryFormProps) {
+  const { m, fmt } = useI18n();
   const c = m.category;
   const [name, setName] = useState(category?.name ?? "");
   const [kind, setKind] = useState<Kind>(category?.kind ?? "want");
@@ -55,25 +58,33 @@ export function CategoryForm({ category, suggestedColour }: CategoryFormProps) {
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-1 flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
-      <Card className="flex flex-col items-center gap-3">
-        <span
-          key={icon ?? "none"}
-          data-testid="category-preview"
-          data-icon={icon ?? ""}
-          className={`flex size-20 items-center justify-center rounded-pill text-text motion-safe:animate-pop ${seriesTint(colour)}`}
+      <div className="flex flex-col items-center gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => setChoosing(true)}
+          aria-label={c.changeIcon}
+          className={`relative rounded-pill ${focusRing}`}
         >
-          {icon ? <Icon name={icon} size="lg" /> : <span className="text-title font-semibold text-muted">?</span>}
-        </span>
-        <Button variant="ghost" onClick={() => setChoosing(true)}>
-          {c.changeIcon}
-        </Button>
-      </Card>
+          <span
+            key={icon ?? "none"}
+            data-testid="category-preview"
+            data-icon={icon ?? ""}
+            className={`flex size-18 items-center justify-center rounded-pill motion-safe:animate-pop ${seriesTint(colour)} ${seriesInk(colour)}`}
+          >
+            {icon ? <Icon name={icon} size="xl" /> : <span className="text-title font-semibold text-muted">?</span>}
+          </span>
+          <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-pill bg-card text-text shadow-pill">
+            <Icon name="edit" size="xs" />
+          </span>
+        </button>
+        <p className="text-caption text-muted">{c.iconHint}</p>
+      </div>
 
       <TextField
         label={c.name}
@@ -81,12 +92,14 @@ export function CategoryForm({ category, suggestedColour }: CategoryFormProps) {
         onChange={(e) => setName(e.target.value)}
         maxLength={MAX_NAME_LENGTH}
         autoComplete="off"
+        placeholder={c.namePlaceholder}
         required
         error={error}
       />
 
       <RadioSegments
         label={c.kindLabel}
+        showLabel
         value={kind}
         onChange={setKind}
         options={[
@@ -95,9 +108,9 @@ export function CategoryForm({ category, suggestedColour }: CategoryFormProps) {
         ]}
       />
 
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex flex-col">
         <legend className="mb-2 text-caption font-semibold text-muted">{c.colour}</legend>
-        <div className="flex flex-wrap gap-1">
+        <div className="-mx-2 flex justify-between">
           {SERIES.map((s) => (
             <label key={s} className={`relative flex size-11 cursor-pointer items-center justify-center rounded-pill ${focusRing}`}>
               <input
@@ -110,27 +123,51 @@ export function CategoryForm({ category, suggestedColour }: CategoryFormProps) {
               />
               <span
                 aria-hidden="true"
-                className={`size-8 rounded-pill ring-offset-2 ring-offset-bg peer-checked:ring-2 peer-checked:ring-text peer-focus-visible:ring-2 peer-focus-visible:ring-accent-fg ${seriesFill(s)}`}
-              />
+                className={`flex size-7 items-center justify-center rounded-pill text-card ring-offset-2 ring-offset-bg peer-checked:ring-2 peer-checked:ring-current peer-focus-visible:ring-2 peer-focus-visible:ring-accent-fg ${seriesFill(s)} ${seriesInk(s)}`}
+              >
+                {colour === s ? (
+                  <span className="text-card">
+                    <Icon name="check" size="xs" />
+                  </span>
+                ) : null}
+              </span>
             </label>
           ))}
         </div>
       </fieldset>
 
       {category ? (
-        <ButtonLink href={`/budget/edit?category=${category.id}`} variant="secondary" icon="edit" fullWidth>
-          {c.changeBudget}
-        </ButtonLink>
+        <div className="flex flex-col gap-1.5">
+          <Link
+            href={`/budget/edit?category=${category.id}`}
+            className={`flex min-h-12 items-center gap-3 rounded-md border border-border-field bg-card px-3.5 text-row ${focusRing}`}
+          >
+            <span className="flex items-center gap-2 text-muted">
+              <Icon name="gauge" size="sm" />
+              {c.budgetEach}
+            </span>
+            <span className="ml-auto flex items-center gap-1 font-semibold text-text">
+              {budgetPence === null ? c.none : fmt.moneyTrim(budgetPence)}
+              <span className="text-muted">
+                <Icon name="chevron-right" size="sm" />
+              </span>
+            </span>
+          </Link>
+          <p className="px-1 text-caption text-muted">{c.budgetEachHint}</p>
+        </div>
       ) : (
         <p className="text-caption text-muted">{c.budgetHint}</p>
       )}
 
-      <Button type="submit" variant="primary" fullWidth disabled={pending || !name.trim()}>
-        {pending ? m.common.saving : category ? m.common.save : c.createCategory}
-      </Button>
+      <div className="mt-auto pt-4">
+        <Button type="submit" variant="primary" size="lg" fullWidth disabled={pending || !name.trim()}>
+          {pending ? m.common.saving : category ? c.saveChanges : c.createCategory}
+        </Button>
+      </div>
 
       <BottomSheet open={choosing} onClose={() => setChoosing(false)} title={c.chooseIcon}>
-        <div role="radiogroup" aria-label={c.chooseIcon} className="grid grid-cols-5 gap-2">
+        <p className="mb-3 text-caption text-muted">{c.chooseIconHint}</p>
+        <div role="radiogroup" aria-label={c.chooseIcon} className="grid grid-cols-6 gap-2">
           {CATEGORY_ICONS.map((n) => (
             <button
               key={n}
@@ -142,8 +179,8 @@ export function CategoryForm({ category, suggestedColour }: CategoryFormProps) {
                 setPicked(n);
                 setChoosing(false);
               }}
-              className={`flex size-12 items-center justify-center justify-self-center rounded-pill text-text ${focusRing} ${
-                icon === n ? seriesTint(colour) + " ring-2 ring-text" : "bg-card-raised"
+              className={`flex size-12 items-center justify-center justify-self-center rounded-pill ${focusRing} ${
+                icon === n ? `${seriesTint(colour)} ${seriesInk(colour)} ring-2 ring-current` : "bg-card-raised text-text"
               }`}
             >
               <Icon name={n} />

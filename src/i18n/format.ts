@@ -24,6 +24,10 @@ export type Format = {
   locale: Locale;
   currency: CurrencyCode;
   money(pence: number): string;
+  /** Money without a trailing ".00", e.g. £200 and £139.50 (list rows). */
+  moneyTrim(pence: number): string;
+  /** Rounded to whole units, e.g. £48 (calendar tiles on a phone). */
+  moneyWhole(pence: number): string;
   moneyShort(pence: number): string;
   signedMoney(pence: number): string;
   parse(text: string): number | null;
@@ -47,6 +51,8 @@ export function makeFormat(locale: Locale, currency: CurrencyCode): Format {
     locale,
     currency,
     money: (p) => formatMoney(p, currency),
+    moneyTrim: (p) => formatMoney(p, currency).replace(/[.,]00$/, ""),
+    moneyWhole: (p) => formatMoney(Math.round(p / 100) * 100, currency).replace(/[.,]00$/, ""),
     moneyShort: (p) => formatMoneyShort(p, currency, locale),
     signedMoney: (p) => formatSignedMoney(p, currency),
     parse: (t) => parseAmount(t, currency),

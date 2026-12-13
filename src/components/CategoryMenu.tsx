@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteCategoryAction, removeFromBudgetAction } from "@/app/(app)/budget/actions";
-import { BottomSheet, Button, ButtonLink, ConfirmDialog, IconButton } from "@/components/ui";
+import { BottomSheet, Button, ConfirmDialog, PopoverMenu } from "@/components/ui";
 import type { CategoryUse } from "@/lib/data/budgetEdit";
 
 type CategoryMenuProps = {
@@ -24,7 +24,7 @@ type CategoryMenuProps = {
 };
 
 
-type Open = "menu" | "delete" | null;
+type Open = "delete" | null;
 
 /** The ⋯ menu on a category (its screen, or its row on the budget list): Edit, and Delete (or remove from budget). */
 export function CategoryMenu({ categoryId, name, inUse, inBudget = false, startDelete = false, label }: CategoryMenuProps) {
@@ -51,23 +51,16 @@ export function CategoryMenu({ categoryId, name, inUse, inBudget = false, startD
 
   return (
     <>
-      <IconButton icon="more" label={label ?? c.moreActions} onClick={() => setOpen("menu")} />
-      <BottomSheet open={open === "menu"} onClose={close} title={name}>
-        <div className="flex flex-col gap-3">
-          <ButtonLink href={`/budget/${categoryId}/edit`} variant="secondary" icon="edit" fullWidth>
-            {c.edit}
-          </ButtonLink>
-          {inUse === undefined ? (
-            <ButtonLink href={`/budget/${categoryId}?delete=1`} variant="secondary" icon="trash" fullWidth>
-              {c.deleteCategory}
-            </ButtonLink>
-          ) : (
-            <Button variant="secondary" fullWidth onClick={() => setOpen("delete")}>
-              {c.deleteCategory}
-            </Button>
-          )}
-        </div>
-      </BottomSheet>
+      <PopoverMenu
+        label={label ?? c.moreActions}
+        title={name}
+        items={[
+          { label: c.edit, icon: "edit", href: `/budget/${categoryId}/edit` },
+          inUse === undefined
+            ? { label: c.deleteCategory, icon: "trash", href: `/budget/${categoryId}?delete=1`, tone: "danger" }
+            : { label: c.deleteCategory, icon: "trash", onSelect: () => setOpen("delete"), tone: "danger" },
+        ]}
+      />
 
       {inUse === undefined ? null : inUse === null ? (
         <ConfirmDialog

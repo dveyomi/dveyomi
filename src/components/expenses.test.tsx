@@ -88,11 +88,11 @@ beforeEach(() => {
 });
 
 describe("Calendar", () => {
-  it("shows a day's total in its cell: 1250 + 500 reads £17.50", () => {
+  it("shows a day's total in its cell in whole pounds (1250 + 500 shows £18), and says the exact £17.50", () => {
     renderOverview();
     const cell = dayCell(/^Tuesday 3 November/);
     // The phone label itself (the desktop one sits beside it, hidden under 768px).
-    expect(cell.querySelector("[data-amount='phone']")).toHaveTextContent(/^£17\.50$/);
+    expect(cell.querySelector("[data-amount='phone']")).toHaveTextContent(/^£18$/);
     expect(cell).toHaveAccessibleName("Tuesday 3 November: £17.50 spent, 2 expenses");
   });
 
@@ -154,10 +154,11 @@ describe("Calendar", () => {
     expect(screen.getByText("No expenses this month")).toBeInTheDocument();
   });
 
-  it("lists the latest expenses under the calendar, newest first", () => {
+  it("lists the latest expenses under the calendar, newest first, under a heading per day", () => {
     renderOverview();
-    const latest = screen.getByRole("list", { name: "Latest expenses" });
-    expect(within(latest).getAllByRole("listitem").map((li) => within(li).getAllByRole("link")[0].textContent)).toEqual([
+    const recent = screen.getByRole("region", { name: "Recent" });
+    expect(within(recent).getByRole("group", { name: "Tue 10 Nov" })).toBeInTheDocument();
+    expect(within(recent).getAllByRole("listitem").map((li) => within(li).getAllByRole("link")[0].textContent)).toEqual([
       expect.stringContaining("Spotify"),
       expect.stringContaining("Tesco"),
       expect.stringContaining("Taxi"),
@@ -177,7 +178,8 @@ describe("Day list", () => {
     const day = openDay();
     expect(dayCell(/^Tuesday 3 November/)).toHaveAttribute("aria-pressed", "true");
     expect(within(day).getByText("Travel · from Holiday")).toBeInTheDocument();
-    expect(within(day).getByText("2 expenses · £17.50")).toBeInTheDocument();
+    expect(within(day).getByText("2 expenses")).toBeInTheDocument();
+    expect(within(day).getByText("£17.50")).toBeInTheDocument();
     fireEvent.click(dayCell(/^Tuesday 3 November/));
     expect(screen.getByRole("region", { name: "Recent" })).toBeInTheDocument();
   });
@@ -222,7 +224,7 @@ describe("Day list", () => {
   it("an empty day says so and offers to add one", () => {
     renderOverview();
     const day = openDay(/^Wednesday 4 November/);
-    expect(within(day).getByText("Nothing spent on Wednesday 4 November")).toBeInTheDocument();
+    expect(within(day).getByText("Nothing spent on Wed 4 Nov")).toBeInTheDocument();
     expect(within(day).getByRole("link", { name: "Add expense on Wednesday 4 November" })).toBeInTheDocument();
   });
 
@@ -231,43 +233,11 @@ describe("Day list", () => {
     expect(screen.getByRole("link", { name: "See all expenses" })).toHaveAttribute("href", "/expenses/all?range=period&month=2026-10");
   });
 
-  it("deletes after confirming, through the server action", async () => {
-    actions.removeExpenseAction.mockResolvedValue({});
+  it("a day's rows have no delete buttons: deleting happens in the edit form", () => {
     renderOverview();
     const day = openDay();
-    fireEvent.click(within(day).getByRole("button", { name: "Delete Taxi" }));
-    const confirm = screen.getByRole("alertdialog", { name: "Delete this expense?" });
-    await act(async () => {
-      fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
-    });
-    expect(actions.removeExpenseAction).toHaveBeenCalledWith("t2");
-    expect(router.refresh).toHaveBeenCalled();
-    expect(within(day).getByRole("status")).toHaveTextContent("Taxi deleted");
-    expect(within(day).getByRole("button", { name: "Delete Tesco" })).toHaveFocus();
-  });
-
-  it("shows the action's error and keeps the expense", async () => {
-    actions.removeExpenseAction.mockResolvedValue({ error: "This expense no longer exists." });
-    renderOverview();
-    const day = openDay();
-    fireEvent.click(within(day).getByRole("button", { name: "Delete Taxi" }));
-    await act(async () => {
-      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-    });
-    expect(within(day).getByRole("alert")).toHaveTextContent("This expense no longer exists.");
-    expect(within(day).getByRole("button", { name: "Delete Taxi" })).toBeInTheDocument();
-  });
-
-  it("after deleting a day's only expense, focus moves to its add row", async () => {
-    actions.removeExpenseAction.mockResolvedValue({});
-    renderOverview();
-    const day = openDay(/^Tuesday 10 November/);
-    fireEvent.click(within(day).getByRole("button", { name: "Delete Spotify" }));
-    await act(async () => {
-      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-    });
-    expect(within(day).getByText("Nothing spent on Tuesday 10 November")).toBeInTheDocument();
-    expect(within(day).getByRole("link", { name: "Add expense on Tuesday 10 November" })).toHaveFocus();
+    expect(within(day).queryByRole("button", { name: /^Delete/ })).toBeNull();
+    expect(within(day).getByRole("link", { name: /Taxi/ })).toHaveAttribute("href", expect.stringMatching(/^\/expenses\/t2/));
   });
 
   it('"Mark as checked" on an unchecked expense confirms it and refreshes', async () => {
@@ -296,40 +266,43 @@ describe("Analytics", () => {
   it("each category keeps its own colour in the chart's list, whatever its rank", () => {
     renderOverview(standard, { initialView: "analytics", over: { categories: categories.map((c) => (c.id === "travel" ? { ...c, colour: "7" } : c)) } });
     const row = within(screen.getByRole("list", { name: "Categories" })).getByText("Travel").closest("li")!;
-    expect(row.querySelector("[aria-hidden='true']")).toHaveClass("bg-chart-7");
+    expect(row.querySelector(".text-chart-7")).not.toBeNull();
   });
 
-  it("lists categories largest first with amount and share", () => {
+  it("lists categories largest first with their expense count, amount and share", () => {
     renderOverview(standard, { initialView: "analytics" });
     const list = screen.getByRole("list", { name: "Categories" });
     expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Groceries42%£12.50",
-      "Music41%£11.99",
-      "Travel17%£5.00",
+      "Groceries1 expense£12.5042%",
+      "Music1 expense£11.9941%",
+      "Travel1 expense£5.0017%",
     ]);
   });
 
-  it("folds the categories past the fifth into one Other row, matching the donut", () => {
+  it("folds the categories past the eighth into one Other row, matching the donut", () => {
     const many = ["food", "music", "travel"].map((c, i) => txn(`m${i}`, c, 9000 - i * 1000, "2026-11-02", c));
     const extra = [
       { id: "c4", name: "Gifts", kind: "want" as const },
       { id: "c5", name: "Bills", kind: "need" as const },
       { id: "c6", name: "Books", kind: "want" as const },
       { id: "c7", name: "Pets", kind: "want" as const },
+      { id: "c8", name: "Garden", kind: "want" as const },
+      { id: "c9", name: "Kids", kind: "need" as const },
+      { id: "c10", name: "Car", kind: "need" as const },
     ];
     const txns = [
       ...many,
-      ...extra.map((c, i) => ({ ...txn(`e${i}`, c.name, 500 - i * 100, "2026-11-02", "food"), categoryId: c.id, categoryName: c.name })),
+      ...extra.map((c, i) => ({ ...txn(`e${i}`, c.name, 500 - i * 50, "2026-11-02", "food"), categoryId: c.id, categoryName: c.name })),
     ];
     renderOverview(txns, { initialView: "analytics", over: { categories: [...categories, ...extra] } });
     const rows = within(screen.getByRole("list", { name: "Categories" })).getAllByRole("listitem");
-    expect(rows).toHaveLength(6);
-    const other = rows[5];
+    expect(rows).toHaveLength(9);
+    const other = rows[8];
     expect(other).toHaveTextContent(/^Other/);
-    expect(other).toHaveTextContent("Books, Pets");
-    expect(other).toHaveTextContent("£5.00");
+    expect(other).toHaveTextContent("Kids, Car");
+    expect(other).toHaveTextContent("£4.50");
     const chart = screen.getAllByRole("table", { name: "Spending by category" })[0];
-    expect(within(chart).getByRole("row", { name: /Other/ })).toHaveTextContent("Other£5.00");
+    expect(within(chart).getByRole("row", { name: /Other/ })).toHaveTextContent("Other£4.50");
   });
 
 });
@@ -358,8 +331,8 @@ describe("All expenses", () => {
 
   it("groups the transaction list by date, newest first, with the day total", () => {
     renderAll();
-    const groups = screen.getAllByRole("group");
-    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["Tuesday 10 November", "Tuesday 3 November"]);
+    const groups = within(screen.getByRole("region", { name: "Transactions" })).getAllByRole("group");
+    expect(groups.filter((g) => g.closest("section")).map((g) => g.getAttribute("aria-label"))).toEqual(["Tue 10 Nov", "Tue 3 Nov"]);
     expect(within(groups[1]).getByText("£17.50")).toBeInTheDocument();
   });
 
@@ -372,7 +345,7 @@ describe("All expenses", () => {
 
   it("the category filter narrows the list", () => {
     renderAll();
-    fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "travel" } });
+    fireEvent.click(screen.getByRole("button", { name: "Travel" }));
     const list = screen.getByRole("region", { name: "Transactions" });
     expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("Taxi")]);
   });
@@ -394,11 +367,10 @@ describe("Paid with", () => {
 
   it("the transactions can be narrowed to card or cash", () => {
     render(<AllExpenses data={view([lunch, ...standard])} today={TODAY} />);
-    const filter = screen.getByLabelText("Paid with");
-    fireEvent.change(filter, { target: { value: "cash" } });
-    const list = screen.getByRole("link", { name: /Lunch/ }).closest("ul")!;
+    fireEvent.click(screen.getByRole("button", { name: "Cash" }));
+    const list = screen.getByRole("region", { name: "Transactions" });
     expect(within(list).getAllByRole("link")).toHaveLength(1);
-    fireEvent.change(filter, { target: { value: "card" } });
+    fireEvent.click(screen.getByRole("button", { name: "Card" }));
     expect(screen.queryByRole("link", { name: /Lunch/ })).not.toBeInTheDocument();
   });
 });
