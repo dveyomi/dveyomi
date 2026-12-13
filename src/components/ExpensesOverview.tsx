@@ -18,7 +18,8 @@ import { Calendar } from "./Calendar";
 import { categorySeries } from "./categoryIcon";
 import { DayExpenses } from "./DayExpenses";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
-import { LatestList } from "./TransactionList";
+import { TransactionList } from "./TransactionList";
+import { CategoryLooksProvider } from "./CategoryLooks";
 import { TripList } from "./TripList";
 
 export type ExpensesTab = "calendar" | "analytics";
@@ -107,11 +108,13 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
 
   const picker = <ExpensesPeriodPicker data={data} today={today} hrefFor={(r, mo) => expensesHref({ range: r, month: mo, view })} />;
 
+  const kinds = new Map(categories.map((c) => [c.id, c.kind]));
+  const counts = new Map<string, number>();
+  for (const t of inWindow) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
   const breakdown = (
-    <Card as="section" className="flex flex-col gap-4">
-      <h2 className="text-caption font-semibold text-muted">{o.breakdown}</h2>
-      <CategoryBreakdown summary={summary} names={names} caption={spentCaption} colours={colours} />
-    </Card>
+    <section aria-label={o.breakdown}>
+      <CategoryBreakdown summary={summary} names={names} caption={spentCaption} colours={colours} kinds={kinds} counts={counts} />
+    </section>
   );
   const comparisonCard = (
     <ComparisonCard comparison={summary.comparison} inProgress={inProgress} unit={unit} upcoming={today < current.start} />
@@ -119,14 +122,18 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
   const seeAll = (
     <Link
       href={expensesHref({ range, month: win.month, path: "/expenses/all" })}
-      className={`flex min-h-12 items-center justify-between gap-3 rounded-md px-2 text-body font-semibold text-accent-fg hover:bg-card-raised ${focusRing}`}
+      className={`mx-2 mt-1 flex h-12 items-center justify-center gap-1 border-t border-border text-label font-semibold text-text ${focusRing}`}
     >
       {o.seeAllExpenses}
-      <Icon name="chevron-right" />
+      <Icon name="chevron-right" size="sm" />
     </Link>
   );
+  // Recent: the newest few, under a heading per day with that day's whole total.
+  const recent = inWindow.slice(0, LATEST);
+
 
   return (
+    <CategoryLooksProvider categories={categories}>
     <div className="flex flex-col gap-4">
       <div className="lg:hidden">
         <SegmentedTabs label={o.view} options={viewOptions} value={view} onChange={changeView} />
@@ -134,12 +141,14 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
 
       <div role="tabpanel" aria-label={o.views[view]} className="grid items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className={`${view === "calendar" ? "flex" : "hidden lg:flex"} flex-col gap-4 lg:col-span-2`}>
-          <Card as="section" className="flex flex-col gap-4 px-1 md:px-5">
-            <div className="flex flex-col gap-1 px-2 md:px-0">
-              <span className="text-caption font-semibold text-muted">{spentCaption}</span>
-              <Money pence={summary.totalPence} size="display" />
-            </div>
+          <section className="flex flex-col gap-2.5 rounded-lg bg-card px-2 pt-3.5 pb-3 md:px-5">
             {view === "calendar" ? picker : null}
+            <div className="flex flex-col items-center text-center">
+              <span className="text-caption text-muted">{spentCaption}</span>
+              <span className="text-total font-bold tracking-tight">
+                <Money pence={summary.totalPence} />
+              </span>
+            </div>
             <Calendar
               period={current}
               today={today}
@@ -148,7 +157,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
               selected={openDay}
               onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
             />
-          </Card>
+          </section>
           {openDay ? (
             <DayExpenses
               key={openDay}
@@ -163,13 +172,13 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
               <EmptyState icon="calendar" title={o.none[unit]} body={o.tapDay} />
             </Card>
           ) : (
-            <Card as="section" labelledBy={recentHeadingId} className="flex flex-col gap-2 px-2">
-              <h2 id={recentHeadingId} className="px-2 text-caption font-semibold text-muted">
+            <section aria-labelledby={recentHeadingId} className="flex flex-col rounded-lg bg-card px-2 pt-1.5 pb-2">
+              <h2 id={recentHeadingId} className="flex min-h-11 items-center px-2 text-body font-semibold">
                 {o.recent}
               </h2>
-              <LatestList txns={inWindow.slice(0, LATEST)} returnTo={returnTo} />
+              <TransactionList txns={recent} dayTotals={summary.byDay} today={today} returnTo={returnTo} />
               {seeAll}
-            </Card>
+            </section>
           )}
         </div>
         <div className={`${view === "analytics" ? "flex" : "hidden lg:flex"} flex-col gap-4`}>
@@ -194,5 +203,6 @@ export function ExpensesOverview({ data, today, initialView, trips = [] }: Expen
         </div>
       </div>
     </div>
+    </CategoryLooksProvider>
   );
 }

@@ -181,7 +181,7 @@ describe("themes", () => {
       "--danger": "#C8233A",
       "--warning": "#FFB020",
       "--positive": "#34C29A",
-      "--border": "#2A2B36",
+      "--border": "#262732",
       "--border-strong": "#6E7182",
     });
   });

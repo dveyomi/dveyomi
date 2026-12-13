@@ -31,8 +31,12 @@ type AmountInputProps = {
   allowZero?: boolean;
   /** Focus the field when it mounts, e.g. on a screen opened for this one amount. */
   autoFocus?: boolean;
-  /** "lg": the figure at display size, for a screen built around this one amount (e.g. Add expense). */
-  size?: "md" | "lg";
+  /**
+   * "lg": the figure at display size in a box. "hero": a large centred figure
+   * with no box and the hint under it, for a screen built around this one
+   * amount (Add expense); its label is read out, not shown.
+   */
+  size?: "md" | "lg" | "hero";
   /** A cash currency other than the home one (e.g. "THB"): its symbol, decimals and parsing. Amounts stay hundredths. */
   code?: string;
   disabled?: boolean;
@@ -41,6 +45,7 @@ type AmountInputProps = {
 const sizes = {
   md: { box: "h-16", text: "text-title" },
   lg: { box: "h-20", text: "text-display" },
+  hero: { box: "", text: "" },
 } as const;
 
 function initialText(fmt: Format, pence?: number) {
@@ -83,6 +88,51 @@ export function AmountInput({
           : amountRequiredError(i18n)
       : null;
   const shown = error ?? localError;
+
+  if (size === "hero") {
+    const symbol = local ? symbolOf(local, i18n.locale) : CURRENCIES[currency].symbol;
+    const empty = text.trim() === "";
+    return (
+      <div className="flex flex-col items-center gap-1 text-center">
+        <label htmlFor={id} className="sr-only">
+          {label}
+        </label>
+        <div className={`flex items-baseline justify-center text-amount font-bold tracking-tight tabular-nums ${empty ? "text-muted/60" : "text-text"}`}>
+          <span aria-hidden="true">{symbol}</span>
+          <input
+            id={id}
+            inputMode={wholeUnits ? "numeric" : "decimal"}
+            autoComplete="off"
+            placeholder="0"
+            disabled={disabled}
+            value={text}
+            required={required}
+            autoFocus={autoFocus}
+            aria-invalid={shown ? true : undefined}
+            aria-describedby={describedBy(id, hint, shown)}
+            onChange={(e) => {
+              if (value === undefined) setOwnText(e.target.value);
+              onChange?.(e.target.value);
+              onValueChange?.(parse(e.target.value));
+            }}
+            onBlur={() => setTouched(true)}
+            style={{ width: `${Math.max(1, text.length)}ch` }}
+            className="min-w-[1ch] max-w-[9ch] bg-transparent p-0 text-left outline-none caret-accent-fg placeholder:text-muted/60"
+          />
+        </div>
+        {shown ? (
+          <p id={`${id}-error`} role="alert" className="text-caption text-danger-fg">
+            {shown}
+          </p>
+        ) : hint ? (
+          <p id={`${id}-hint`} className="text-caption text-muted">
+            {hint}
+          </p>
+        ) : null}
+        {name ? <input type="hidden" name={name} value={pence ?? ""} /> : null}
+      </div>
+    );
+  }
 
   return (
     <FieldShell id={id} label={label} hint={hint} error={shown}>

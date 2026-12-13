@@ -61,7 +61,7 @@ export function NavBar({ pathname }: { pathname: string | null }) {
       <p translate="no" className="hidden px-3 text-body font-semibold text-text md:block">
         Personal Finance OS
       </p>
-      <ul className="flex flex-1 items-stretch rounded-pill border border-border bg-card-raised p-1 shadow-float md:flex-none md:flex-col md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+      <ul className="flex flex-1 items-stretch rounded-pill bg-card p-1 shadow-float md:flex-none md:flex-col md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
         {tabs.map((tab) => {
           const current = pathname !== null && !adding && isCurrent(pathname, tab.href);
           return (
@@ -69,11 +69,11 @@ export function NavBar({ pathname }: { pathname: string | null }) {
               <Link
                 href={tab.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-pill text-caption font-semibold transition-colors md:min-h-11 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-body ${focusRing} ${
-                  current ? "bg-bg text-accent-fg md:bg-card-raised" : "text-text hover:bg-card md:hover:bg-card-raised"
+                className={`flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-pill text-micro font-semibold transition-colors md:min-h-11 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-body ${focusRing} ${
+                  current ? "bg-accent-tint text-accent-tint-ink" : "text-muted hover:text-text md:hover:bg-card-raised"
                 }`}
               >
-                <Icon name={tab.icon} size="lg" />
+                <Icon name={tab.icon} />
                 <span>{m.shell.tabs[tab.key]}</span>
               </Link>
             </li>
@@ -100,8 +100,8 @@ function AddMenu({ active }: { active: boolean }) {
     if (refocus) plus.current?.focus();
   };
   const option = (primary: boolean) =>
-    `flex min-h-12 items-center gap-2 rounded-pill px-4 text-body font-semibold shadow-float motion-safe:animate-pop ${focusRing} ${
-      primary ? "bg-text text-bg" : "bg-card text-text"
+    `flex h-12 items-center gap-2.5 rounded-pill px-4.5 text-row font-semibold shadow-float motion-safe:animate-pop ${focusRing} ${
+      primary ? "bg-text text-card" : "border border-border bg-card text-text"
     }`;
   return (
     <div className="relative flex shrink-0 self-center md:w-full">
@@ -121,14 +121,16 @@ function AddMenu({ active }: { active: boolean }) {
             onKeyDown={(e) => {
               if (e.key === "Escape") close(true);
             }}
-            className="absolute right-0 bottom-full mb-3 flex flex-col items-end gap-2 md:top-full md:right-auto md:bottom-auto md:left-0 md:mt-2 md:mb-0 md:items-start"
+            className="absolute right-0 bottom-full mb-4 flex flex-col items-end gap-2.5 md:top-full md:right-auto md:bottom-auto md:left-0 md:mt-2 md:mb-0 md:items-start"
           >
             <Link href={ADD_HREF} onClick={() => setOpen(false)} className={option(false)} style={{ animationDelay: "60ms" }}>
               <Icon name="edit" />
               {m.voice.manually}
             </Link>
             <Link href={VOICE_HREF} onClick={() => setOpen(false)} className={option(true)}>
-              <Icon name="mic" />
+              <span className="text-accent-2">
+                <Icon name="mic" />
+              </span>
               {m.voice.byVoice}
             </Link>
           </div>
@@ -141,13 +143,13 @@ function AddMenu({ active }: { active: boolean }) {
         aria-controls={open ? menuId : undefined}
         data-active={active ? "" : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`flex size-16.5 shrink-0 items-center justify-center gap-2 rounded-pill bg-linear-to-br from-accent to-accent-2 font-semibold text-accent-ink shadow-float transition-[filter,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-110 md:h-11 md:w-full md:bg-accent md:bg-none md:shadow-none ${focusRing} ${
+        className={`flex size-15 shrink-0 items-center justify-center gap-2 rounded-pill bg-linear-145 from-fab-from via-fab-via to-fab-to font-semibold text-accent-ink shadow-float transition-[filter,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-120 md:h-11 md:w-full md:bg-accent md:bg-none md:shadow-none ${focusRing} ${
           active || open ? "brightness-90" : "hover:brightness-110"
         }`}
       >
-        {/* size-16.5 = the pill's height: min-h-14 tab + p-1 either side + border. */}
+        {/* size-15 = the pill's height: min-h-13 tab + p-1 either side. */}
         <span className={`transition-transform duration-300 ${open ? "rotate-45" : ""}`}>
-          <Icon name="plus" size="lg" />
+          <Icon name="plus" size="xl" />
         </span>
         <span className="sr-only md:not-sr-only">{m.shell.addExpense}</span>
       </button>

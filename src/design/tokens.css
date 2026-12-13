@@ -23,6 +23,16 @@
   --text-title: 20px;
   --text-body: 16px;
   --text-caption: 13px;
+  --text-nano: 10px; /* day totals on calendar tiles */
+  --text-micro: 12px; /* bar dates, "Today" */
+  --text-label: 14px; /* chips, switches, text buttons */
+  --text-row: 15px; /* list rows */
+  --text-heading: 17px; /* section headings: Categories, Recent */
+  --text-stat: 18px; /* small figures: safe to spend, next budget */
+  --text-total: 36px; /* spent this month, on the calendar */
+  --text-amount: 56px; /* the amount being typed, on Add expense */
+  --text-hero: 44px; /* left to spend */
+  --text-hero-cents: 26px; /* the pence after it */
   --leading-display: 1.1;
   --leading-title: 1.3;
   --leading-body: 1.5;
@@ -41,6 +51,9 @@
   /* Radii */
   --radius-sm: 8px;
   --radius-md: 16px;
+  --radius-lg: 20px; /* summary card and grouped lists */
+  --radius-field: 12px; /* text fields and form rows */
+  --radius-sheet: 24px; /* top corners of a bottom sheet */
   --radius-pill: 999px;
 
   /* Layout */
@@ -68,9 +81,19 @@
   --warning-fg: #8A5800;
   --positive: #34C29A;
   --positive-fg: #1C6B52;
-  --border: #E4E4EB; /* dividers and decorative outlines */
+  --border: #ECECF2; /* dividers and decorative outlines */
   --border-strong: #787A88; /* form control boundaries: >= 3:1 on card and card-raised */
   --scrim: rgb(30 31 43 / 0.4); /* behind sheets and dialogs */
+  --track: #E6E8F5; /* empty part of a progress bar */
+  --border-field: #DEDFE7; /* text field and form row outlines */
+  --accent-tint: #EAECFB; /* selected chip, date chip, active nav tab */
+  --accent-tint-ink: #3D4FC7; /* text on accent-tint */
+  --positive-tint: #E3F3EE; /* on-track badge */
+  --bar-from: #4A5BD9; /* left-to-spend bar gradient */
+  --bar-to: #8B7BEA;
+  --fab-from: #6273E6; /* + button gradient */
+  --fab-via: #4A5BD9;
+  --fab-to: #6A55D4;
 
   /* Chart series (categorical, fixed order): cool hues that sit with the periwinkle,
      plus one warm amber so neighbours stay distinct. Fills for marks only. */
@@ -111,9 +134,19 @@
   --warning-fg: #FFB020;
   --positive: #34C29A;
   --positive-fg: #7FD9B5;
-  --border: #2A2B36;
+  --border: #262732;
   --border-strong: #6E7182;
   --scrim: rgb(0 0 0 / 0.64);
+  --track: #2A2B36;
+  --border-field: #33354A;
+  --accent-tint: #272A45;
+  --accent-tint-ink: #B4BDFF;
+  --positive-tint: #16362D;
+  --bar-from: #6B7BF0;
+  --bar-to: #A693F5;
+  --fab-from: #6B7BF0;
+  --fab-via: #5B6BE6;
+  --fab-to: #7A63E0;
 
   /* Chart series: the same hues stepped for the dark surface. */
   --chart-1: #6BA8E8;
@@ -157,9 +190,19 @@
     --warning-fg: #FFB020;
     --positive: #34C29A;
     --positive-fg: #7FD9B5;
-    --border: #2A2B36;
+    --border: #262732;
     --border-strong: #6E7182;
     --scrim: rgb(0 0 0 / 0.64);
+    --track: #2A2B36;
+    --border-field: #33354A;
+    --accent-tint: #272A45;
+    --accent-tint-ink: #B4BDFF;
+    --positive-tint: #16362D;
+    --bar-from: #6B7BF0;
+    --bar-to: #A693F5;
+    --fab-from: #6B7BF0;
+    --fab-via: #5B6BE6;
+    --fab-to: #7A63E0;
 
     /* Chart series: the same hues stepped for the dark surface. */
     --chart-1: #6BA8E8;

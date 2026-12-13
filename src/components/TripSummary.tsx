@@ -66,14 +66,14 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
       ) : null}
 
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-        <Card as="section" className="flex flex-col gap-4">
-          <h2 id={ids.total} className="text-caption font-semibold text-muted">
+        <section className="flex flex-col gap-2">
+          <h2 id={ids.total} className="px-1 text-caption font-semibold text-muted">
             {t_.total}
           </h2>
-          <div role="region" aria-labelledby={ids.total}>
+          <div role="region" aria-labelledby={ids.total} className="flex flex-col gap-3">
             <CategoryBreakdown summary={summary} names={names} caption={t_.spentOnTrip} />
             {cashTotal > 0 || leftover.length > 0 ? (
-              <div className="mt-3 flex flex-col gap-1 text-body text-muted">
+              <div className="flex flex-col gap-1 rounded-lg bg-card px-4 py-3 text-body text-muted">
                 {cashTotal > 0 ? <p>{m.cash.tripSplit(fmt.money(cardTotal), fmt.money(cashTotal))}</p> : null}
                 {leftover.length > 0 ? (
                   <p>{m.cash.tripCashLeft(leftover.map((p) => formatLocal(p.leftLocal, p.currency, locale)).join(", "))}</p>
@@ -81,7 +81,7 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
               </div>
             ) : null}
           </div>
-        </Card>
+        </section>
 
         <Card as="section" className="flex flex-col gap-2 px-2">
           <h2 id={ids.list} className="px-2 text-caption font-semibold text-muted">

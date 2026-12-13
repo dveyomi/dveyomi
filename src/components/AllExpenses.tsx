@@ -1,32 +1,100 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { ButtonLink } from "@/components/ui";
-import type { IsoDate } from "@/lib/calc";
+import Link from "next/link";
+import { useState } from "react";
+import { Chip, EmptyState, Icon, SearchField } from "@/components/ui";
+import { focusRing } from "@/components/ui/focus";
+import { totalsByDay, type IsoDate } from "@/lib/calc";
 import type { ExpensesView } from "@/lib/data/expenses";
-import { TransactionsPanel } from "./Analytics";
+import { CategoryLooksProvider } from "./CategoryLooks";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { expensesHref } from "./ExpensesOverview";
+import { TransactionList } from "./TransactionList";
 
-/** Every expense in a month or budget period (§5.6), grouped by day, with search and filters. */
+type PaidWith = "card" | "cash";
+
+/**
+ * Every expense in a month or budget period (§5.6), grouped by day: search by
+ * name, and filter by one category and by card or cash.
+ */
 export function AllExpenses({ data, today }: { data: ExpensesView; today: IsoDate }) {
   const { m } = useI18n();
-  const { range, window: win, categories } = data;
-  const inWindow = data.transactions.filter((t) => t.date >= win.current.start && t.date <= win.current.end);
-  const here = expensesHref({ range, month: win.month, path: "/expenses/all" });
+  const { range, window: win } = data;
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <ButtonLink href={expensesHref({ range, month: win.month })} variant="ghost" icon="chevron-left">
-          {m.overview.backToExpenses}
-        </ButtonLink>
+    <CategoryLooksProvider categories={data.categories}>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-1">
+          <Link
+            href={expensesHref({ range, month: win.month })}
+            aria-label={m.overview.backToExpenses}
+            className={`-ml-2.5 flex size-11 items-center justify-center rounded-pill text-text ${focusRing}`}
+          >
+            <Icon name="chevron-left" />
+          </Link>
+          <p aria-hidden="true" className="text-title font-semibold text-text">
+            {m.overview.allExpenses}
+          </p>
+        </div>
+        <div className="rounded-lg bg-card px-2 py-2.5">
+          <ExpensesPeriodPicker
+            data={data}
+            today={today}
+            hrefFor={(r, mo) => expensesHref({ range: r, month: mo, path: "/expenses/all" })}
+          />
+        </div>
+        {/* Keyed by the window, so a new month starts with no search or filter. */}
+        <Filtered key={`${range}-${win.month}`} data={data} today={today} />
       </div>
-      <ExpensesPeriodPicker
-        data={data}
-        today={today}
-        hrefFor={(r, mo) => expensesHref({ range: r, month: mo, path: "/expenses/all" })}
-      />
-      <TransactionsPanel key={`${range}-${win.month}`} txns={inWindow} categories={categories} today={today} returnTo={here} />
-    </div>
+    </CategoryLooksProvider>
+  );
+}
+
+function Filtered({ data, today }: { data: ExpensesView; today: IsoDate }) {
+  const { fmt, m } = useI18n();
+  const o = m.overview;
+  const { range, window: win, categories } = data;
+  const [query, setQuery] = useState("");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [paidWith, setPaidWith] = useState<PaidWith | null>(null);
+  const inWindow = data.transactions.filter((t) => t.date >= win.current.start && t.date <= win.current.end);
+  const needle = query.trim().toLowerCase();
+  const shown = inWindow.filter(
+    (t) =>
+      (!needle || t.name.toLowerCase().includes(needle)) &&
+      (!categoryId || t.categoryId === categoryId) &&
+      (!paidWith || t.paidWith === paidWith),
+  );
+  const here = expensesHref({ range, month: win.month, path: "/expenses/all" });
+  const total = shown.reduce((sum, t) => sum + t.amountPence, 0);
+  const byName = categories.toSorted((a, b) => a.name.localeCompare(b.name));
+
+  return (
+    <>
+      <SearchField label={o.search} placeholder={o.search} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+      <div role="group" aria-label={o.filters} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        <Chip label={o.allChip} selected={categoryId === null && paidWith === null} onClick={() => (setCategoryId(null), setPaidWith(null))} />
+        {byName.map((c) => (
+          <Chip key={c.id} label={c.name} selected={categoryId === c.id} onClick={() => setCategoryId((v) => (v === c.id ? null : c.id))} />
+        ))}
+        <span aria-hidden="true" className="my-2 w-px shrink-0 bg-border-field" />
+        <Chip label={m.cash.card} selected={paidWith === "card"} onClick={() => setPaidWith((v) => (v === "card" ? null : "card"))} />
+        <Chip label={m.cash.cashChoice} selected={paidWith === "cash"} onClick={() => setPaidWith((v) => (v === "cash" ? null : "cash"))} />
+      </div>
+      <p role="status" className="text-caption text-muted">
+        {o.count(shown.length)} · {fmt.money(total)}
+      </p>
+      <section aria-label={o.transactions} className="rounded-lg bg-card px-2 pb-2">
+        {shown.length === 0 ? (
+          <EmptyState
+            icon="search"
+            title={inWindow.length === 0 ? o.noExpensesTitle : o.noMatchTitle}
+            body={inWindow.length === 0 ? o.noExpensesBody : o.noMatchBody}
+          />
+        ) : (
+          <TransactionList txns={shown} dayTotals={totalsByDay(shown)} today={today} returnTo={here} />
+        )}
+      </section>
+    </>
   );
 }

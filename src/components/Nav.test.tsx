@@ -49,12 +49,13 @@ describe("Nav", () => {
     expect(plus).toHaveFocus();
   });
 
-  it("the + button is the accent gradient with white text", () => {
+  it("the + button is the brand gradient with white text", () => {
     render(<Nav />);
     expect(within(nav()).getByRole("button", { name: "Add expense" })).toHaveClass(
-      "bg-linear-to-br",
-      "from-accent",
-      "to-accent-2",
+      "bg-linear-145",
+      "from-fab-from",
+      "via-fab-via",
+      "to-fab-to",
       "text-accent-ink",
     );
   });

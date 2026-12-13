@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { SafeToSpendInfo } from "@/components/SafeToSpendInfo";
-import { Card, Money, PaceBar, StatusBadge } from "@/components/ui";
+import { Icon, Money, PaceBar, StatusBadge } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { displaySafeToSpend, overBudgetPence, pace, type BudgetSummary, type Period } from "@/lib/calc";
 
@@ -15,9 +15,16 @@ type BudgetSummaryCardProps = {
   children?: ReactNode;
 };
 
+const statusInk: Record<BudgetSummary["status"], string> = {
+  on_track: "text-positive-fg",
+  spending_fast: "text-warning-fg",
+  out_of_budget: "text-danger-fg",
+};
+
 /**
- * The Budget tab's one summary card: status and Set new budget at the top, what is left,
- * a pace bar (spending against the days passed), then safe to spend per day and next budget.
+ * The Budget tab's one summary card: status and Set new budget at the top, what is left
+ * (pounds large, pence smaller), a pace bar with Today over its marker and the period's
+ * first and last day under it, a pace line, then safe to spend per day and next budget.
  */
 export function BudgetSummaryCard({ summary, period, children }: BudgetSummaryCardProps) {
   const { fmt, m } = useI18n();
@@ -27,71 +34,77 @@ export function BudgetSummaryCard({ summary, period, children }: BudgetSummaryCa
   const { elapsedShare, underPacePence } = pace(summary, period);
   const spentPercent = summary.poolPence > 0 ? (summary.spentPence / summary.poolPence) * 100 : 0;
   const days = fmt.daysLeft(summary.daysLeft);
-  const paceText =
+  const paceText = underPacePence >= 0 ? b.underPace(fmt.money(underPacePence)) : b.aheadOfPace(fmt.money(-underPacePence));
+  const paceLine =
     over > 0
-      ? days
-      : `${underPacePence >= 0 ? b.underPace(fmt.money(underPacePence)) : b.aheadOfPace(fmt.money(-underPacePence))} · ${days}`;
+      ? b.overLine(fmt.money(over))
+      : b.paceLine(Math.round(spentPercent), Math.round(elapsedShare * 100), paceText);
 
   return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusBadge status={summary.status} />
-          <span className="text-caption text-muted">{fmt.periodRange(period.start, period.end)}</span>
-        </div>
+    <section aria-label={b.summaryLabel} className="relative flex flex-col rounded-lg bg-card px-4 pt-3 pb-3.5">
+      <div className="flex h-11 items-center justify-between gap-3">
+        <StatusBadge status={summary.status} />
         <Link
           href="/budget/edit"
-          className={`-mr-2 inline-flex min-h-11 shrink-0 items-center rounded-pill px-2 text-body font-semibold text-accent-fg ${focusRing}`}
+          className={`-mr-2.5 inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pill px-2.5 text-label font-semibold text-accent-fg ${focusRing}`}
         >
+          <Icon name="edit" size="sm" />
           {b.setNewBudget}
         </Link>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col pt-1.5">
         {over > 0 ? (
-          <p className="flex flex-col text-danger-fg">
-            <span className="text-caption">{b.overByLabel}</span>
-            <Money pence={over} size="display" tone="neutral" />
-          </p>
+          <>
+            <span className="text-caption text-danger-fg">{b.overByLabel}</span>
+            <span className="text-danger-fg">
+              <Money pence={over} size="hero" tone="neutral" />
+            </span>
+          </>
         ) : (
           <>
             <span className="text-caption text-muted">{b.leftToSpend}</span>
-            <Money pence={summary.leftToSpendPence} size="display" />
+            <Money pence={summary.leftToSpendPence} size="hero" />
           </>
         )}
+        <span className="text-caption text-muted tabular-nums">{b.ofTotal(fmt.money(summary.poolPence), days)}</span>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="mt-1.5">
         <PaceBar
           percent={spentPercent}
           markerPercent={elapsedShare * 100}
           state={over > 0 ? "over" : "normal"}
           label={b.spentSoFar}
-          valueText={paceText}
+          valueText={paceLine}
+          markerLabel={b.today}
+          startLabel={fmt.dayMonth(period.start)}
+          endLabel={fmt.dayMonth(period.end)}
         />
-        <p className="text-caption text-muted">{paceText}</p>
       </div>
+      <p className={`mt-2.5 text-caption font-semibold tabular-nums ${statusInk[summary.status]}`}>{paceLine}</p>
 
-      <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3">
-        <div className="flex flex-col gap-1">
-          <dt className="text-caption text-muted">{b.safePerDay}</dt>
-          <dd className="flex items-center gap-1 text-title font-semibold text-text">
-            <Money pence={safe.perDayPence} />
+      <dl className="mt-4 grid grid-cols-2 border-t border-border pt-3">
+        <div className="flex min-w-0 flex-col gap-0.5 pr-3">
+          <dt className="flex h-4.5 items-center text-caption whitespace-nowrap text-muted">
+            {b.safePerDay}
             <SafeToSpendInfo
               leftToSpendPence={summary.leftToSpendPence}
               needsLeftPence={summary.needsLeftPence}
               daysLeft={summary.daysLeft}
-              safeToSpendPerDayPence={safe.perDayPence}
-              belowZero={safe.belowZero}
+              belowZero={safe.perDayPence <= 0}
             />
+          </dt>
+          <dd className={`text-stat font-semibold ${safe.perDayPence <= 0 ? "text-danger-fg" : "text-text"}`}>
+            <Money pence={safe.perDayPence} tone="neutral" />
           </dd>
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-0.5 border-l border-border pl-3">
           <dt className="text-caption text-muted">{b.nextBudget}</dt>
-          <dd className="text-title font-semibold text-text">{fmt.shortDate(period.nextStart)}</dd>
+          <dd className="text-stat font-semibold text-text">{fmt.dayMonth(period.nextStart)}</dd>
         </div>
       </dl>
       {children}
-    </Card>
+    </section>
   );
 }

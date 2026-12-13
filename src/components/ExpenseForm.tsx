@@ -9,10 +9,13 @@ import {
   Button,
   ButtonLink,
   ConfirmDialog,
+  DateRow,
   IconButton,
+  InputRow,
   Notice,
   RadioSegments,
-  Select,
+  RowGroup,
+  SelectRow,
   TextField,
   Toast,
 } from "@/components/ui";
@@ -65,6 +68,8 @@ type ExpenseFormProps = {
   addAnother?: (input: unknown) => Promise<AddAnotherResult>;
   /** Removes an expense just saved with Add another (its Undo). */
   undo?: (id: string) => Promise<{ error?: string }>;
+  /** Under the Add screen's Expense / Saving tabs, which carry Close: no header row of its own. */
+  inTabs?: boolean;
 };
 
 /** The Category select's value for "New category". Category ids are UUIDs, so it can't clash. */
@@ -100,6 +105,7 @@ export function ExpenseForm({
   cashSources = {},
   addAnother,
   undo,
+  inTabs = false,
 }: ExpenseFormProps) {
   const router = useRouter();
   const editing = remove !== undefined;
@@ -242,6 +248,11 @@ export function ExpenseForm({
   }
 
   const title = editing ? f.editTitle : f.addTitle;
+  /** "Today, 12 Dec", "Tomorrow, 13 Dec", or "Thu 10 Dec". */
+  const dateShown = (d: IsoDate) => {
+    const rel = fmt.relativeDay(d, today);
+    return rel === m.dates.today || rel === m.dates.tomorrow ? `${rel}, ${fmt.dayMonth(d)}` : fmt.shortDate(d);
+  };
   const dateRange = expenseDateRange(today);
 
   return (
@@ -250,15 +261,21 @@ export function ExpenseForm({
       onSubmit={submit}
       noValidate
       aria-labelledby="expense-form-title"
-      className="mx-auto flex w-full max-w-phone flex-col gap-6 px-4 py-4 md:my-10 md:max-w-xl md:rounded-md md:bg-card md:p-8 md:shadow-float"
+      className={`mx-auto flex w-full max-w-phone flex-col gap-4 px-4 pb-4 md:max-w-xl md:rounded-md md:bg-card md:p-8 md:shadow-float ${inTabs ? "pt-5 md:mb-10" : "pt-4 md:my-10"}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <IconButton icon="close" label={f.close} onClick={() => router.push(returnTo)} />
-        <h1 id="expense-form-title" className="text-body font-semibold text-text md:text-title">
+      {inTabs ? (
+        <h1 id="expense-form-title" className="sr-only">
           {title}
         </h1>
-        <span aria-hidden="true" className="size-11" />
-      </div>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <IconButton icon="close" label={f.close} onClick={() => router.push(returnTo)} />
+          <h1 id="expense-form-title" className="text-body font-semibold text-text md:text-title">
+            {title}
+          </h1>
+          <span aria-hidden="true" className="size-11" />
+        </div>
+      )}
 
       {error && !error.field ? (
         <div role="alert">
@@ -283,7 +300,8 @@ export function ExpenseForm({
             <AmountInput
               key={`cash-${cashCode}`}
               label={f.amount}
-              size="lg"
+              size="hero"
+              hint={f.tapToType}
               code={cashCode}
               value={values.cashText ?? ""}
               onChange={(cashText) => update({ cashText }, "amount")}
@@ -307,7 +325,8 @@ export function ExpenseForm({
       ) : (
         <AmountInput
           label={f.amount}
-          size="lg"
+          size="hero"
+          hint={f.tapToType}
           value={values.amountText}
           onChange={(amountText) => update({ amountText }, "amount")}
           error={fieldError("amount")}
@@ -315,37 +334,16 @@ export function ExpenseForm({
         />
       )}
 
-      {recurring ? null : (
-        <div className="grid gap-4 md:grid-cols-2 md:items-end">
-          <RadioSegments
-            label={m.cash.paidWith}
-            options={[
-              { value: "card" as const, label: m.cash.card },
-              { value: "cash" as const, label: m.cash.cashChoice },
-            ]}
-            value={values.paidWith ?? "card"}
-            onChange={(paidWith) => update({ paidWith }, "amount")}
-          />
-          {paidCash && cashCurrencies.length > 0 ? (
-            <Select
-              label={m.cash.currency}
-              value={cashCode ?? ""}
-              onChange={(e) => update({ cashCurrency: e.target.value }, "amount")}
-              options={cashCurrencies.map((code) => ({ value: code, label: code }))}
-            />
-          ) : null}
-        </div>
-      )}
-
       <div className="flex flex-col gap-4">
         <TextField
           label={f.name}
+          hideLabel
           value={values.name}
           onChange={(e) => update({ name: e.target.value }, "name")}
           error={fieldError("name")}
           maxLength={MAX_EXPENSE_NAME_LENGTH}
           autoComplete="off"
-          placeholder={f.namePlaceholder}
+          placeholder={f.whatWasIt}
         />
 
         <CategoryChips
@@ -356,22 +354,22 @@ export function ExpenseForm({
           error={fieldError("category")}
         />
 
-        <TextField
+        <DateRow
           label={f.date}
-          type="date"
+          shown={isIsoDate(values.date) ? dateShown(values.date) : ""}
           value={values.date}
-          onChange={(e) => update({ date: e.target.value }, "date")}
-          hint={isIsoDate(values.date) ? fmt.relativeDay(values.date, today) : undefined}
+          onChange={(date) => update({ date }, "date")}
           error={fieldError("date")}
           min={dateRange.min}
           max={dateRange.max}
-          required
         />
 
-        <div className="flex items-end gap-2">
+        <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <TextField
               label={f.notes}
+              hideLabel
+              placeholder={f.notePlaceholder}
               value={values.notes}
               onChange={(e) => update({ notes: e.target.value }, "notes")}
               error={fieldError("notes")}
@@ -380,9 +378,7 @@ export function ExpenseForm({
             />
           </div>
           {editing || paidCash ? null : (
-            <div className={fieldError("notes") ? "mb-6" : ""}>
-              <RepeatFields value={repeat} onChange={setRepeat} />
-            </div>
+            <RepeatFields value={repeat} onChange={setRepeat} />
           )}
         </div>
 
@@ -410,45 +406,63 @@ export function ExpenseForm({
           </fieldset>
         ) : null}
 
-        {funds.length > 0 && !paidCash ? (
-          <Select
-            label={f.paidFromFund}
-            value={values.fundId ?? ""}
-            onChange={(e) => update({ fundId: e.target.value || null }, "fund")}
-            options={[{ value: "", label: f.none }, ...funds.map((f) => ({ value: f.id, label: f.name }))]}
-            hint={f.fundHint}
-            error={fieldError("fund")}
+        <RowGroup>
+          {recurring ? null : (
+            <SelectRow
+              label={m.cash.paidWith}
+              value={values.paidWith ?? "card"}
+              onChange={(paidWith) => update({ paidWith: paidWith as "card" | "cash" }, "amount")}
+              options={[
+                { value: "card", label: m.cash.card },
+                { value: "cash", label: m.cash.cashChoice },
+              ]}
+            />
+          )}
+          {paidCash && cashCurrencies.length > 0 ? (
+            <SelectRow
+              label={m.cash.currency}
+              value={cashCode ?? ""}
+              onChange={(cashCurrency) => update({ cashCurrency }, "amount")}
+              options={cashCurrencies.map((code) => ({ value: code, label: code }))}
+            />
+          ) : null}
+          {trips.length > 0 ? (
+            <SelectRow
+              label={f.trip}
+              value={values.trip ?? "auto"}
+              onChange={(trip) => update({ trip }, "trip")}
+              options={[
+                { value: "auto", label: autoTripLabel(m, trips, values.date) },
+                ...trips.map((t) => ({ value: t.id, label: t.name })),
+                { value: "none", label: f.notInTrip },
+              ]}
+              hint={f.tripHint}
+              error={fieldError("trip")}
+            />
+          ) : null}
+          {funds.length > 0 && !paidCash ? (
+            <SelectRow
+              label={f.paidFromFund}
+              value={values.fundId ?? ""}
+              onChange={(fundId) => update({ fundId: fundId || null }, "fund")}
+              options={[{ value: "", label: f.none }, ...funds.map((fund) => ({ value: fund.id, label: fund.name }))]}
+              hint={f.fundHint}
+              error={fieldError("fund")}
+            />
+          ) : null}
+          <InputRow
+            label={f.accountShort}
+            value={values.accountLabel}
+            onChange={(e) => update({ accountLabel: e.target.value }, "accountLabel")}
+            error={fieldError("accountLabel")}
+            maxLength={MAX_ACCOUNT_LABEL_LENGTH}
+            autoComplete="off"
+            placeholder={f.optional}
           />
-        ) : null}
-
-        {trips.length > 0 ? (
-          <Select
-            label={f.trip}
-            value={values.trip ?? "auto"}
-            onChange={(e) => update({ trip: e.target.value }, "trip")}
-            options={[
-              { value: "auto", label: autoTripLabel(m, trips, values.date) },
-              ...trips.map((t) => ({ value: t.id, label: t.name })),
-              { value: "none", label: f.notInTrip },
-            ]}
-            hint={f.tripHint}
-            error={fieldError("trip")}
-          />
-        ) : null}
-
-
-        <TextField
-          label={f.account}
-          value={values.accountLabel}
-          onChange={(e) => update({ accountLabel: e.target.value }, "accountLabel")}
-          error={fieldError("accountLabel")}
-          maxLength={MAX_ACCOUNT_LABEL_LENGTH}
-          autoComplete="off"
-          placeholder={f.accountPlaceholder}
-        />
+        </RowGroup>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 md:flex-row md:items-center md:border-t md:border-border md:pt-6">
+      <div className="flex flex-col-reverse gap-3 pt-2 md:flex-row md:items-center md:border-t md:border-border md:pt-6">
         {editing ? (
           <div className="md:mr-auto">
             <Button variant="danger" fullWidth onClick={() => setConfirmingDelete(true)} disabled={busy}>
@@ -459,7 +473,7 @@ export function ExpenseForm({
         <div className="flex gap-3 md:ml-auto">
           {addAnother && !editing ? (
             <div className="flex-1 md:flex-none">
-              <Button variant="secondary" type="submit" fullWidth disabled={busy} onClick={() => (anotherRef.current = true)}>
+              <Button variant="secondary" size="lg" type="submit" fullWidth disabled={busy} className="whitespace-nowrap" onClick={() => (anotherRef.current = true)}>
                 {f.addAnother}
               </Button>
             </div>
@@ -470,9 +484,9 @@ export function ExpenseForm({
               </Button>
             </div>
           )}
-          <div className="flex-1 md:flex-none">
-            <Button variant="primary" type="submit" fullWidth disabled={busy} onClick={() => (anotherRef.current = false)}>
-              {saving ? m.common.saving : f.save}
+          <div className="flex-2 md:flex-none">
+            <Button variant="primary" size="lg" type="submit" fullWidth disabled={busy} onClick={() => (anotherRef.current = false)}>
+              {saving ? m.common.saving : inTabs ? f.saveShort : f.save}
             </Button>
           </div>
         </div>

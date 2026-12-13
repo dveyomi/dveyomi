@@ -135,15 +135,15 @@ describe("ExpenseForm", () => {
     renderNew();
     const date = screen.getByLabelText("Date");
     expect(date).toHaveValue(TODAY);
-    expect(screen.getByText("Today")).toBeInTheDocument();
+    expect(screen.getByText("Today, 21 Nov")).toBeInTheDocument();
     fireEvent.change(date, { target: { value: "2026-11-22" } });
-    expect(screen.getByText("Tomorrow")).toBeInTheDocument();
+    expect(screen.getByText("Tomorrow, 22 Nov")).toBeInTheDocument();
   });
 
   it("starts on a tapped calendar date from ?date=, and on today when it isn't a real date", () => {
     const { unmount } = renderNew({ date: "2026-11-03" });
     expect(screen.getByLabelText("Date")).toHaveValue("2026-11-03");
-    expect(screen.getByText("Tuesday 3 November")).toBeInTheDocument();
+    expect(screen.getByText("Tue 3 Nov")).toBeInTheDocument();
     unmount();
     renderNew({ date: "2026-02-30" });
     expect(screen.getByLabelText("Date")).toHaveValue(TODAY);
@@ -234,7 +234,7 @@ describe("ExpenseForm editing", () => {
     renderEdit();
     expect(screen.getByRole("heading", { name: "Edit expense" })).toBeInTheDocument();
     expect(amount()).toHaveValue("25.00");
-    expect(screen.getByLabelText("Account (optional)")).toHaveValue("Monzo");
+    expect(screen.getByLabelText("Account")).toHaveValue("Monzo");
     fill({ amount: "30" });
     await submit();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: "Tesco", amountPence: 3000, date: "2026-11-04", accountLabel: "Monzo" }));
@@ -285,11 +285,11 @@ describe("ExpenseForm: paid with cash", () => {
       />,
     );
   }
-  const payCash = () => fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+  const payCash = () => fireEvent.change(screen.getByRole("combobox", { name: "Paid with" }), { target: { value: "cash" } });
 
   it("prices cash from the withdrawal's rate, hides fund and repeat, and sends the local amount", async () => {
     renderCash({ THB: [full] });
-    expect(screen.getByRole("radio", { name: "Card" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("combobox", { name: "Paid with" })).toHaveValue("card");
     payCash();
     expect(screen.getByLabelText("Currency")).toHaveValue("THB");
     expect(screen.queryByLabelText("Paid from fund")).not.toBeInTheDocument();

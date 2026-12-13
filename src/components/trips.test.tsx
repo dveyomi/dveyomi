@@ -171,7 +171,7 @@ describe("TripSummary", () => {
     view();
     expect(screen.getByRole("region", { name: "Total" })).toHaveTextContent("£1,512.50");
     const cats = screen.getByRole("list", { name: "Categories" });
-    expect(within(cats).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Travel99%£1,500.00", "Food1%£12.50"]);
+    expect(within(cats).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Travel£1,500.0099%", "Food£12.501%"]);
     const days = screen.getByRole("list", { name: "Spending per day" });
     // 15 trip days plus 28 Nov (added by hand).
     expect(within(days).getAllByRole("listitem")).toHaveLength(16);

@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { BottomSheet, Icon } from "@/components/ui";
+import { BottomSheet, ChoiceChip, Icon } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { categoryIcon } from "./categoryIcon";
 
@@ -63,11 +63,6 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
     setMore(false);
   }
 
-  const chip = (selected: boolean) =>
-    `flex min-h-11 items-center gap-1.5 rounded-pill border px-3 text-body font-semibold transition-colors ${focusRing} ${
-      selected ? "border-accent-fg bg-accent text-accent-ink" : "border-border bg-card text-text hover:bg-card-raised"
-    }`;
-
   return (
     <div className="flex flex-col gap-2">
       <span id={labelId} className="text-caption font-semibold text-muted">
@@ -80,27 +75,21 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         tabIndex={-1}
-        className="flex flex-wrap gap-2 rounded-md focus:outline-none"
+        className="flex flex-wrap gap-x-2 gap-y-2.5 rounded-md focus:outline-none"
       >
         {items.map((c, i) => (
-          <button
+          <ChoiceChip
             key={c.id}
-            type="button"
             role="radio"
-            aria-checked={value === c.id}
+            label={c.label}
+            icon={c.icon}
+            checked={value === c.id}
             tabIndex={value === c.id || (!items.some((x) => x.id === value) && i === 0) ? 0 : -1}
             onClick={() => onChange(c.id)}
             onKeyDown={(e) => onKey(e, i)}
-            className={chip(value === c.id)}
-          >
-            <Icon name={c.icon} size="sm" />
-            {c.label}
-          </button>
+          />
         ))}
-        <button type="button" onClick={() => setMore(true)} className={chip(false)}>
-          <Icon name="more" size="sm" />
-          {f.more}
-        </button>
+        <ChoiceChip label={f.more} icon="more" onClick={() => setMore(true)} />
       </div>
       {error ? (
         <p id={errorId} role="alert" className="text-caption text-danger-fg">

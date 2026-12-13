@@ -27,6 +27,16 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-scrim: var(--scrim);
+  --color-track: var(--track);
+  --color-border-field: var(--border-field);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-tint-ink: var(--accent-tint-ink);
+  --color-positive-tint: var(--positive-tint);
+  --color-bar-from: var(--bar-from);
+  --color-bar-to: var(--bar-to);
+  --color-fab-from: var(--fab-from);
+  --color-fab-via: var(--fab-via);
+  --color-fab-to: var(--fab-to);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -49,12 +59,35 @@
   --text-body--line-height: var(--leading-body);
   --text-caption: var(--text-caption);
   --text-caption--line-height: var(--leading-caption);
+  --text-nano: var(--text-nano);
+  --text-nano--line-height: var(--leading-caption);
+  --text-micro: var(--text-micro);
+  --text-micro--line-height: var(--leading-caption);
+  --text-label: var(--text-label);
+  --text-label--line-height: var(--leading-caption);
+  --text-row: var(--text-row);
+  --text-row--line-height: var(--leading-title);
+  --text-heading: var(--text-heading);
+  --text-heading--line-height: var(--leading-title);
+  --text-stat: var(--text-stat);
+  --text-stat--line-height: var(--leading-title);
+  --text-total: var(--text-total);
+  --text-total--line-height: var(--leading-title);
+  --text-amount: var(--text-amount);
+  --text-amount--line-height: var(--leading-display);
+  --text-hero: var(--text-hero);
+  --text-hero--line-height: var(--leading-display);
+  --text-hero-cents: var(--text-hero-cents);
+  --text-hero-cents--line-height: var(--leading-display);
 
   --spacing: var(--space-1);
 
   --radius-*: initial;
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-field: var(--radius-field);
+  --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);
 
   --container-phone: var(--width-phone);

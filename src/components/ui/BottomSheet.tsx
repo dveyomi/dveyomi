@@ -105,16 +105,16 @@ export function BottomSheet({ open, onClose, title, children, role = "dialog" }:
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[90dvh] w-full flex-col rounded-t-md bg-card pb-[env(safe-area-inset-bottom)] shadow-sheet outline-none md:max-w-md md:rounded-md md:pb-0"
+        className="relative flex max-h-[90dvh] w-full flex-col rounded-t-sheet bg-card pb-[env(safe-area-inset-bottom)] shadow-sheet outline-none md:max-w-md md:rounded-md md:pb-0"
       >
-        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-pill bg-border md:hidden" />
-        <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-2 md:pt-5">
+        <div aria-hidden="true" className="mx-auto mt-2.5 h-1.25 w-10 rounded-pill bg-border-field md:hidden" />
+        <div className="flex items-center justify-between gap-4 px-4 pt-2 pb-1 md:px-5 md:pt-5">
           <h2 id={titleId} className="text-title font-semibold text-text">
             {title}
           </h2>
           <IconButton icon="close" label={m.common.close} onClick={onClose} />
         </div>
-        <div data-sheet-body className="overflow-y-auto overscroll-contain px-5 pt-2 pb-6">{children}</div>
+        <div data-sheet-body className="overflow-y-auto overscroll-contain px-4 pt-1 pb-7 md:px-5">{children}</div>
       </div>
     </div>
   );
