@@ -5,8 +5,13 @@ import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MissingReferenceError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { FundNotFoundError, SameFundError } from "@/lib/data/funds";
+import { getToday } from "@/lib/today";
 import {
+  addTripCost,
   createTrip,
+  deleteTripCost,
+  handleLeftover,
   deleteTrip,
   resetTripOverride,
   setTripOverride,
@@ -16,7 +21,7 @@ import {
 } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { isId } from "@/lib/validation/budgetEdit";
-import { validateTrip, type TripField } from "@/lib/validation/trip";
+import { validateTrip, validateTripCost, type TripField } from "@/lib/validation/trip";
 
 /**
  * The trip screens' actions. Every input is untrusted: it is checked here, and
@@ -33,7 +38,13 @@ async function signedIn() {
 }
 
 const known = async (e: unknown): Promise<string | null> =>
-  e instanceof TripNotFoundError || e instanceof TransactionNotFoundError || e instanceof MissingReferenceError ? localizeError(e, await getServerI18n()) : null;
+  e instanceof TripNotFoundError ||
+  e instanceof TransactionNotFoundError ||
+  e instanceof MissingReferenceError ||
+  e instanceof FundNotFoundError ||
+  e instanceof SameFundError
+    ? localizeError(e, await getServerI18n())
+    : null;
 
 /** Creates a trip from the form, then opens it. An overlap is shown on the start date. */
 export async function createTripAction(raw: unknown): Promise<TripActionResult> {
@@ -111,4 +122,33 @@ export async function resetToAutomaticAction(txnId: unknown): Promise<TripChange
   await signedIn();
   if (!isId(txnId)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
   return change("reset", async () => resetTripOverride(await createClient(), txnId));
+}
+
+/** "Add a cost" on a trip's plan (a known cost: flights, a stay…). */
+export async function addTripCostAction(tripId: unknown, raw: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  if (!isId(tripId)) return { error: i18n.m.tripChecks.missing };
+  const checked = validateTripCost(raw, i18n);
+  if (!checked.ok) return { error: checked.error };
+  return change("add cost", async () => void (await addTripCost(await createClient(), tripId, checked.input)));
+}
+
+/** Removes a known cost from a trip's plan. */
+export async function removeTripCostAction(costId: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  if (!isId(costId)) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("remove cost", async () => deleteTripCost(await createClient(), costId));
+}
+
+/** After a trip: what's left of its money goes to a saving fund, or back to this month's spending. Asked once. */
+export async function handleLeftoverAction(tripId: unknown, where: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  const ok =
+    typeof where === "object" && where !== null &&
+    ((where as { spending?: unknown }).spending === true || isId((where as { to?: unknown }).to));
+  if (!isId(tripId) || !ok) return { error: i18n.m.tripChecks.missing };
+  const target = (where as { spending?: boolean }).spending === true ? { spending: true as const } : { to: (where as { to: string }).to };
+  return change("leftover", async () => handleLeftover(await createClient(), tripId, target, await getToday()));
 }

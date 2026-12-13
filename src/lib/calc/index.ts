@@ -69,7 +69,7 @@ export type { DueItem, DueRule } from "./upcoming";
 export { suggestCategory } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
 export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
-export { chartBuckets, knownCostsPence, tripPlan, tripStage } from "./tripPlan";
+export { chartBuckets, knownCostsPence, monthlyToSave, tripPlan, tripStage } from "./tripPlan";
 export type { TripCost, TripPlan, TripStage } from "./tripPlan";
 export { flagEmoji, flagFor, searchFlags } from "./flags";
 export type { Country } from "./flags";

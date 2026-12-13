@@ -1,0 +1,74 @@
+"use client";
+
+import { useI18n } from "@/i18n/client";
+import { chartBuckets, daysBetween, type IsoDate } from "@/lib/calc";
+
+type Day = { date: IsoDate; pence: number };
+type Bucket = { key: string; first: IsoDate; total: number; days: number };
+
+/** Monday of the week `d` is in. */
+function weekOf(d: IsoDate): string {
+  const t = new Date(`${d}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+  return t.toISOString().slice(0, 10);
+}
+
+/**
+ * A trip's spending as bars (design rule "Each day" chart): a bar a day up to 6 weeks, a week up
+ * to 4 months, else a month. A week or month bar is the average a day in it, so a short first or
+ * last one isn't drawn small. Days outside the trip's dates (added by hand) are left out. The
+ * biggest bar is highlighted and named under the chart.
+ */
+export function TripDayChart({ start, end, days }: { start: IsoDate; end: IsoDate; days: Day[] }) {
+  const { m, fmt } = useI18n();
+  const t_ = m.trips;
+  const size = chartBuckets(start, end);
+  const keyOf = (d: IsoDate) => (size === "day" ? d : size === "week" ? weekOf(d) : d.slice(0, 7));
+  const buckets: Bucket[] = [];
+  for (const d of days.filter((x) => x.date >= start && x.date <= end).sort((a, b) => a.date.localeCompare(b.date))) {
+    const key = keyOf(d.date);
+    const last = buckets[buckets.length - 1];
+    if (last?.key === key) {
+      last.total += d.pence;
+      last.days += 1;
+    } else buckets.push({ key, first: d.date, total: d.pence, days: 1 });
+  }
+  const height = (b: Bucket) => b.total / b.days;
+  const tallest = Math.max(0, ...buckets.map(height));
+  const biggest = buckets.reduce<Bucket | null>((best, b) => (b.total > (best?.total ?? 0) ? b : best), null);
+  const title = size === "day" ? t_.chartDay : size === "week" ? t_.chartWeek : t_.chartMonth;
+  const label = (b: Bucket) =>
+    size === "day" ? fmt.shortDate(b.first) : size === "week" ? fmt.dayMonth(b.first) : fmt.monthYear(b.key as `${number}-${number}`);
+  const ends = buckets.length > 7 ? [buckets[0], buckets[Math.floor(buckets.length / 2)], buckets[buckets.length - 1]] : buckets;
+  const total = daysBetween(start, end) + 1;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div role="img" aria-label={t_.chartLabel(title, total)} className="flex h-24 items-end gap-0.5">
+        {buckets.map((b) => (
+          <div
+            key={b.key}
+            data-bar
+            className={`min-w-0 flex-1 rounded-t-sm ${b === biggest ? "bg-accent" : "bg-accent-tint"}`}
+            // A day with nothing spent keeps a stub, so it reads as £0 rather than missing.
+            style={{ height: tallest > 0 ? `${Math.max(4, (height(b) / tallest) * 100)}%` : "4%" }}
+          />
+        ))}
+      </div>
+      <div aria-hidden className="flex justify-between gap-2 text-micro text-muted">
+        {ends.map((b) => (
+          <span key={b.key}>{size === "day" && buckets.length <= 7 ? fmt.shortDate(b.first) : label(b)}</span>
+        ))}
+      </div>
+      {biggest ? (
+        <p className="text-caption text-muted">
+          {size === "day"
+            ? t_.biggestDay(fmt.shortDate(biggest.first), fmt.money(biggest.total))
+            : size === "week"
+              ? t_.biggestWeek(fmt.dayMonth(biggest.first), fmt.money(biggest.total))
+              : t_.biggestMonth(label(biggest), fmt.money(biggest.total))}
+        </p>
+      ) : null}
+    </div>
+  );
+}

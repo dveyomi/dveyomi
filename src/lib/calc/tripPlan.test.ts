@@ -45,3 +45,14 @@ describe("chartBuckets", () => {
     expect(chartBuckets("2026-01-01", "2026-05-01")).toBe("month"); // 121 days
   });
 });
+
+describe("monthlyToSave", () => {
+  it("shares what is still needed over the months until the trip, rounding up", async () => {
+    const { monthlyToSave } = await import("./tripPlan");
+    // £2,000 budget, £800 saved, 13 Dec → 4 Apr: Jan, Feb, Mar, Apr = 4 payments.
+    expect(monthlyToSave(200000 - 80000, "2026-12-13", "2027-04-04")).toBe(30000);
+    expect(monthlyToSave(100, "2026-12-13", "2026-12-20")).toBe(100);
+    expect(monthlyToSave(0, "2026-12-13", "2027-04-04")).toBe(0);
+    expect(monthlyToSave(-50, "2026-12-13", "2027-04-04")).toBe(0);
+  });
+});

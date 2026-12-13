@@ -61,3 +61,14 @@ export function chartBuckets(start: IsoDate, end: IsoDate): "day" | "week" | "mo
   const days = daysBetween(start, end) + 1;
   return days <= 45 ? "day" : days <= 120 ? "week" : "month";
 }
+
+/**
+ * Before a trip: what to set aside each month to have `neededPence` by `by` (the trip's start),
+ * one payment for each month that starts before it (at least one), rounded up to the penny.
+ */
+export function monthlyToSave(neededPence: number, today: IsoDate, by: IsoDate): number {
+  if (neededPence <= 0) return 0;
+  const month = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  const months = Math.max(1, month(by) - month(today));
+  return Math.ceil(neededPence / months);
+}

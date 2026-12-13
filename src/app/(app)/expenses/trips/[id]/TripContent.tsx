@@ -2,15 +2,17 @@ import { getServerI18n } from "@/i18n/server";
 import { notFound, redirect } from "next/navigation";
 import { TripEditor } from "@/components/TripEditor";
 import { tripSubtitle } from "@/components/tripSubtitle";
+import { TripPlanCard } from "@/components/TripPlanCard";
 import { TripSummary } from "@/components/TripSummary";
 import { ButtonLink } from "@/components/ui";
 import { tripLength } from "@/lib/calc";
 import { loadCashView } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
-import { loadTrip, removedFromTrip, tripTransactions } from "@/lib/data/trips";
+import { loadSavingView } from "@/lib/data/funds";
+import { loadTrip, loadTripPlan, removedFromTrip, tripTransactions } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
-import { removeFromTripAction, resetToAutomaticAction } from "../actions";
+import { addTripCostAction, handleLeftoverAction, removeFromTripAction, removeTripCostAction, resetToAutomaticAction } from "../actions";
 
 /** One trip (§5.12): the user's own only (another user's or an unknown id is a 404). */
 export async function TripContent({ params }: { params: Promise<{ id: string }> }) {
@@ -18,12 +20,17 @@ export async function TripContent({ params }: { params: Promise<{ id: string }> 
   const [supabase, today, { id }] = await Promise.all([createClient(), getToday(), params]);
   const trip = await loadTrip(supabase, id);
   if (!trip) notFound();
-  const [txns, removed, { categories }, cash] = await Promise.all([
+  const [txns, removed, { categories }, cash, plan, saving] = await Promise.all([
     tripTransactions(supabase, trip.id),
     removedFromTrip(supabase, trip.id),
     loadExpenseOptions(supabase),
     loadCashView(supabase),
+    trip.budgetPence !== null ? loadTripPlan(supabase, trip.id) : Promise.resolve({ costs: [], stops: [] }),
+    trip.budgetPence !== null ? loadSavingView(supabase, today) : Promise.resolve(null),
   ]);
+  const tripFund = saving?.funds.find((f) => f.id === trip.fundId) ?? null;
+  const savingFunds = (saving?.funds ?? []).filter((f) => f.kind === "saving").map((f) => ({ id: f.id, name: f.name }));
+  const spentPence = txns.reduce((sum, t) => sum + t.amountPence, 0);
   const tripCurrencies = new Set(txns.flatMap((t) => (t.cash ? [t.cash.currency] : [])));
   const cashLeft = cash.pots.filter((p) => tripCurrencies.has(p.currency)).map((p) => ({ currency: p.currency, leftLocal: p.leftLocal }));
   const days = tripLength({ start: trip.startDate, end: trip.endDate });
@@ -45,6 +52,17 @@ export async function TripContent({ params }: { params: Promise<{ id: string }> 
           <TripEditor trip={trip} />
         </div>
       </div>
+      <TripPlanCard
+        trip={trip}
+        costs={plan.costs}
+        fundBalancePence={tripFund?.balancePence ?? null}
+        funds={savingFunds}
+        spentPence={spentPence}
+        today={today}
+        addCost={addTripCostAction}
+        removeCost={removeTripCostAction}
+        handleLeftover={handleLeftoverAction}
+      />
       <TripSummary
         trip={trip}
         txns={txns}
