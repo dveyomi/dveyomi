@@ -1,0 +1,103 @@
+# Design system rules
+
+Read this before changing any screen or component. Each rule comes from a
+mistake that was made and fixed. Rules marked **(tested)** fail the test
+suite if broken; the rest are for you to check.
+
+The source of truth for how screens look is the design canvas:
+https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
+
+## 1. Match the design, then prove it
+
+- Build from the board, not from memory. Before calling a screen done, run
+  the app, screenshot it at phone width, and compare it **side by side** with
+  its board: spacing, sizes, font weights, borders, colours, wording.
+- Boards drawn before the colour change use lime. Map lime to the periwinkle
+  tokens (`accent`, `accent-fg`, `accent-tint`, `accent-tint-ink`, the bar and
+  + gradients). Never bring lime back.
+- When redesigning a screen, keep everything that was on it unless removing it
+  was agreed. (The Left to spend gauge was once dropped by accident.)
+- Check both light and dark mode for every screen you change.
+
+## 2. Reuse before you build
+
+- Look in `src/components/ui/` (exported from `index.ts`) before writing new
+  markup. If two screens need the same thing, it becomes one component there.
+- When a shared component replaces an old one, delete the old one and its
+  tests in the same change. No parallel versions.
+- Current shared pieces include `SegmentedTabs`/`RadioSegments` (one switch
+  look via `switchStyles.ts`), `Chip`, `ChoiceChip`, `SearchField`,
+  `RowGroup`/`SelectRow`/`InputRow`/`DateRow`, `ScreenHeader`, `BottomSheet`,
+  `PopoverMenu`, `AmountInput` (`size="hero"`), `PaceBar`, `Toast`,
+  `PeriodPicker`, `TransactionList`.
+
+## 3. One look per control
+
+- **Tabs and switches:** only `SegmentedTabs` (views) or `RadioSegments`
+  (settings). Never a one-off tab style or size.
+- **The same action looks the same everywhere.** Example: "add an expense on
+  this day" is the same dashed row whether the day is empty or full.
+- **One symbol, one meaning.** The round + means "add an expense". Other adds
+  (like Add category) use a text button.
+- **One entry per action in a menu.** Don't offer two items that open the
+  same screen (the old "Edit name" and "Change budget").
+
+## 4. Tokens only
+
+- Colours, sizes, radii and shadows come from `src/design/tokens.css`. No hex,
+  rgb, px or arbitrary Tailwind values in components. **(tested)**
+- Every token has a light and a dark value, and the system-dark block matches
+  dark. **(tested)**
+- Fill colours (`accent`, `danger`, `warning`, `positive`) are never used for
+  text, icons or outlines; use the `-fg` / `-ink` tokens. **(tested)**
+
+## 5. Contrast
+
+- Text is at least 4.5:1 on its background in **both** themes. **(tested
+  for the token pairs)**
+- On inverse surfaces (`bg-text`: Toast, info notes, the selected calendar
+  day) accent text uses `text-accent-inverse`. **(tested)**
+- Status (On track, Spending fast, Over budget) is never shown by colour
+  alone: always an icon and a word too.
+- Each category has its own colour, so chart slices are never confused.
+  Miscellaneous is the neutral grey.
+
+## 6. Touch and layout
+
+- Every tap target is at least 44×44px. A smaller visible control gets an
+  invisible hit area (`relative after:absolute after:-inset-y-1 …`).
+  **(tested for switches)**
+- Labels on floating pills and one-line messages use `whitespace-nowrap`, and
+  the text is measured to fit at 390px wide.
+- Number entry uses the phone's own keypad (`inputMode="decimal"`), never a
+  built-in number pad.
+
+## 7. Sheets and dialogs
+
+- A screen never has two buttons with the same name.
+- `BottomSheet`'s header button: `dismiss="done"` when choices apply at once,
+  `"cancel"` when the sheet has its own save button, `"none"` when the body
+  already has Cancel/Done or it is a confirmation (`role="alertdialog"`
+  defaults to none).
+
+## 8. Lists
+
+- Preview lists show at most 5 (Recent) or 6 (a day) items, then one
+  "Show N more" that expands in place, one level only.
+- An add row in a list sits at the end of that list.
+- Deleting an expense happens in its edit screen, not from list rows.
+
+## 9. Words
+
+- Plain words people already see in the app. No terms the screen doesn't
+  explain ("Needs left", formulas).
+- Explanations are one sentence plus, at most, one line of the user's own
+  numbers.
+- Every string exists in `en-GB.ts` and `zh-TW.ts`. **(type check)** zh-TW uses
+  Taiwan wording (設定, 資訊, 登入).
+
+## 10. Next.js
+
+- In this Next.js version, anything that reads data, `params` or
+  `searchParams` sits inside `<Suspense>`, or the page fails with
+  "blocking-prerender".

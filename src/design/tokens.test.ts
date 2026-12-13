@@ -213,6 +213,16 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
     expect(on("--accent-ink", "--danger")).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Inverse surfaces (Toast, info notes, the selected calendar day) are bg-text.
+  // Accent text there must use --accent-inverse: --accent-2 once failed in dark (2.2:1).
+  it.each(["--card", "--accent-inverse"])("%s is at least 4.5:1 on the inverse surface (--text)", (fg) => {
+    expect(on(fg, "--text")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--accent-tint-ink (selected chips) is at least 4.5:1 on --accent-tint", () => {
+    expect(on("--accent-tint-ink", "--accent-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("--border-strong (form control boundaries) is at least 3:1 on card and card-raised", () => {
     for (const surface of ["--card", "--card-raised"]) {
       expect(on("--border-strong", surface), surface).toBeGreaterThanOrEqual(3);
