@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Nav, NavBar } from "./Nav";
+import { isFocusedRoute, Nav, NavBar } from "./Nav";
 
 let pathname = "/budget";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
@@ -99,7 +99,7 @@ describe("Nav", () => {
     },
   );
 
-  it.each(["/expenses", "/expenses/trips", "/expenses/trips/new", "/expenses/trips/11111111-1111-4111-8111-111111111111", "/expenses/2026-11", "/expenses/11111111-1111-4111-8111-111111111111/more", "/budget", "/budget/abc", "/settings", "/settings/imports", "/settings/feedbacks", "/reviews"])("shows the phone pill on %s", (path) => {
+  it.each(["/expenses", "/expenses/trips", "/expenses/trips/11111111-1111-4111-8111-111111111111", "/expenses/2026-11", "/expenses/11111111-1111-4111-8111-111111111111/more", "/budget", "/budget/abc", "/settings", "/settings/imports", "/settings/feedbacks", "/reviews"])("shows the phone pill on %s", (path) => {
     pathname = path;
     render(<Nav />);
     expect(nav()).not.toHaveClass("hidden");
@@ -107,3 +107,11 @@ describe("Nav", () => {
   });
 });
 
+
+describe("isFocusedRoute", () => {
+  it("hides the bottom bar on every full-screen form, so it never covers Save", () => {
+    for (const path of ["/expenses/new", "/expenses/trips/new", "/expenses/cash/new", "/expenses/cash/0f6b2a4e-1c2d-4e5f-8a9b-0c1d2e3f4a5b", "/budget/categories/new"])
+      expect(isFocusedRoute(path), path).toBe(true);
+    for (const path of ["/expenses", "/expenses/trips", "/expenses/cash", "/budget"]) expect(isFocusedRoute(path), path).toBe(false);
+  });
+});

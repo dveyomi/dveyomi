@@ -116,10 +116,11 @@ export function Donut({
             })
           : null}
       </svg>
-      {/* The ring runs from r=34 to r=46 (r=32 when a slice is thickened), so the hole starts 18% in: keep text inside it. */}
+      {/* The ring runs from r=34 to r=46 (r=32 when a slice is thickened), so the hole starts 18% in: keep text inside it.
+          @container makes amounts with size="fit" measure the hole, not the whole card. */}
       <div
         data-testid="donut-centre"
-        className="absolute inset-[19%] flex flex-col items-center justify-center gap-0.5 overflow-hidden text-center"
+        className="@container absolute inset-[19%] flex flex-col items-center justify-center gap-0.5 overflow-hidden text-center"
       >
         {children}
       </div>

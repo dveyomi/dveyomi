@@ -11,6 +11,6 @@ export async function NewWithdrawalContent() {
   const [supabase, today, { currency }] = await Promise.all([createClient(), getToday(), getServerI18n()]);
   const { pots } = await loadCashView(supabase);
   return (
-    <WithdrawalForm id={null} used={false} initial={{ date: today, currency: pots[0]?.currency ?? currency, localAmount: null, homeAmount: null, note: "" }} />
+    <WithdrawalForm id={null} used={false} today={today} initial={{ date: today, currency: pots[0]?.currency ?? currency, localAmount: null, homeAmount: null, note: "" }} />
   );
 }

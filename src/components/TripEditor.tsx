@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createTripAction, deleteTripAction, updateTripAction } from "@/app/(app)/expenses/trips/actions";
-import { BottomSheet, Button, ButtonLink, ConfirmDialog, Notice } from "@/components/ui";
+import { BottomSheet, Button, ConfirmDialog, Notice } from "@/components/ui";
 import type { Trip } from "@/lib/data/trips";
 import { TripForm, type TripFormValues } from "./TripForm";
 
@@ -16,11 +16,7 @@ export function NewTripForm({ initial }: { initial: TripFormValues }) {
       initial={initial}
       save={createTripAction}
       submitLabel={t_.createTrip}
-      secondary={
-        <ButtonLink href="/expenses/trips" variant="secondary">
-          {t_.cancel}
-        </ButtonLink>
-      }
+      secondary={{ label: t_.cancel, href: "/expenses/trips" }}
     />
   );
 }
@@ -68,11 +64,7 @@ export function TripEditor({ trip }: { trip: Trip }) {
             setEditing(false);
             router.refresh();
           }}
-          secondary={
-            <Button variant="secondary" onClick={() => setEditing(false)}>
-              {t_.cancel}
-            </Button>
-          }
+          secondary={{ label: t_.cancel, onClick: () => setEditing(false) }}
         />
       </BottomSheet>
 

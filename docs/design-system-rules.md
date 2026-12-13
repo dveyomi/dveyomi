@@ -34,7 +34,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   look via `switchStyles.ts`), `Chip`, `ChoiceChip`, `SearchField`,
   `RowGroup`/`SelectRow`/`InputRow`/`DateRow`, `ScreenHeader`, `BottomSheet`,
   `PopoverMenu`, `AmountInput` (`size="hero"`), `PaceBar`, `Toast`,
-  `PeriodPicker`, `TransactionList`.
+  `PeriodPicker`, `TransactionList`, `FormPage`, `FormActions`,
+  `DateRangeRow`.
 
 ## 3. One look per control
 
@@ -47,6 +48,42 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - **One entry per action in a menu.** Don't offer two items that open the
   same screen (the old "Edit name" and "Change budget").
 
+- The trip spending chart has one look everywhere, and the length of the trip decides what each bar is:
+  one bar per day up to about 6 weeks ("Each day"), per week up to about 4 months ("Each week"),
+  and per month after that ("Each month"). Tapping a week or month opens its days or weeks.
+  A week bar is that week's average per day, so partial first and last weeks aren't short.
+  While the trip is running, the current day or week is highlighted and future ones are dashed.
+  Once it has ended, the biggest day, week or month is highlighted, with a "Biggest …" line.
+  Trips of 1 to 3 days keep fixed-width bars, centred. Days with nothing spent get a grey stub.
+  The scale stops at about 3× the average: a taller bar gets a break mark and its amount.
+  Refunds net into their day (no bars below zero). Costs paid before the trip are not in the chart.
+  The chart carries a text summary for screen readers.
+
+## 3b. Forms
+
+The Add expense form is the standard for every form (audit:
+`docs/superpowers/specs/2026-12-13-form-audit.md`).
+
+- A full-screen form uses `FormPage` (✕ on the left, title centred) and is
+  listed in `Nav.tsx`'s focused routes, so the bottom bar never covers Save.
+  **(tested)**
+- Its buttons are `FormActions`: a large, full-width Save at the bottom, a
+  second button beside it, Delete in red on the edit version. No form lays out
+  its own buttons.
+- The form's main amount is `AmountInput size="hero"`. Only lists of amounts
+  (budget lines) use the small size.
+- Dates are `DateRow`, or `DateRangeRow` for a start and an end. Never a
+  browser date box with a label above.
+- Name and note are `TextField hideLabel` with a placeholder, or an
+  `InputRow` inside a `RowGroup`. Other options are `SelectRow` rows in a
+  `RowGroup`. A dropdown with a label above (`Select`) is only for long lists
+  in settings.
+- One explanation line per form, in the tinted box.
+- Category chips on a form are locked to two lines. Show as many as fit, in order
+  (suggestion first, then most-used), and put More last on line 2. Everything that
+  doesn't fit is in More. Never let the chips wrap to a third line, at any width or
+  in any language.
+
 ## 4. Tokens only
 
 - Colours, sizes, radii and shadows come from `src/design/tokens.css`. No hex,
@@ -55,6 +92,15 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   dark. **(tested)**
 - Fill colours (`accent`, `danger`, `warning`, `positive`) are never used for
   text, icons or outlines; use the `-fg` / `-ink` tokens. **(tested)**
+
+- Type sizes have a phone and a desktop value under the same name (`title`,
+  `heading`, `stat`, `total`, `display`, `hero`, `hero-cents` step up from
+  768px). Don't add `md:text-…` bumps for these; body and small text stay the
+  same everywhere. **(tested)**
+- An amount that must fit a space (the ring's centre) uses `Money size="fit"`
+  (or `fitTitle`) inside an `@container`; without one it measures the whole
+  screen and never shrinks. The layout check tries £123,456.78 in English and
+  Chinese. **(tested)**
 
 ## 5. Contrast
 
@@ -120,6 +166,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   "Show N more" that expands in place, one level only.
 - An add row in a list sits at the end of that list.
 - Deleting an expense happens in its edit screen, not from list rows.
+- A total row under a list shows only when the list has two or more items.
+  With one item, that item already is the total.
 
 ## 10. Words
 

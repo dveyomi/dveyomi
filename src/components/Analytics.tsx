@@ -193,7 +193,7 @@ function FocusCentre({ slice, share }: { slice: SliceView; share: string }) {
         {slice.label}
       </span>
       <span className="text-title font-bold tracking-tight">
-        <Money pence={slice.pence} />
+        <Money pence={slice.pence} size="fitTitle" />
       </span>
       <span className="text-micro text-muted">{share}</span>
     </>

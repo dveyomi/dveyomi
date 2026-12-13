@@ -3,7 +3,8 @@
 import { useI18n } from "@/i18n/client";
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { deleteWithdrawalAction, saveWithdrawalAction } from "@/app/(app)/expenses/cash/actions";
-import { AmountInput, Button, ButtonLink, ConfirmDialog, Notice, Select, TextField } from "@/components/ui";
+import { AmountInput, ConfirmDialog, DateRow, FormActions, Notice, RowGroup, SelectRow, TextField } from "@/components/ui";
+import { isIsoDate } from "@/lib/validation/expense";
 import { rateText } from "@/lib/calc";
 import { cashCurrencyOptions, localToInputText, parseLocal } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
@@ -24,6 +25,8 @@ type WithdrawalFormProps = {
   initial: WithdrawalFormValues;
   /** Some of its cash is spent: only the note can change, and it can't be deleted. */
   used: boolean;
+  /** Today, so the date reads "Today, 13 Dec". */
+  today?: string;
 };
 
 /**
@@ -31,7 +34,7 @@ type WithdrawalFormProps = {
  * local currency and what your bank charged, with the rate this gives. In the
  * home currency it's one amount.
  */
-export function WithdrawalForm({ id, initial, used }: WithdrawalFormProps) {
+export function WithdrawalForm({ id, initial, used, today }: WithdrawalFormProps) {
   const i18n = useI18n();
   const { m, fmt, locale, currency: home } = i18n;
   const c = m.cash;
@@ -47,6 +50,7 @@ export function WithdrawalForm({ id, initial, used }: WithdrawalFormProps) {
   const [busy, startBusy] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   const options = useMemo(() => cashCurrencyOptions(locale, home).map((o) => ({ value: o.code, label: `${o.name} (${o.code})` })), [locale, home]);
+  const dateShown = isIsoDate(date) ? (today ? fmt.dateLabel(date, today) : fmt.dayMonthYear(date)) : "";
 
   useEffect(() => {
     if (error?.field) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -80,28 +84,18 @@ export function WithdrawalForm({ id, initial, used }: WithdrawalFormProps) {
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4">
       {error && !error.field ? (
         <div role="alert">
           <Notice tone="danger">{error.message}</Notice>
         </div>
       ) : null}
       {used ? <Notice tone="neutral">{c.used}</Notice> : null}
-      <TextField label={c.date} type="date" value={date} onChange={(e) => setDate(e.target.value)} error={fieldError("date")} disabled={used} required />
-      <Select
-        label={c.currency}
-        options={options}
-        value={code}
-        onChange={(e) => {
-          setCode(e.target.value);
-          if (error?.field) setError(null);
-        }}
-        error={fieldError("currency")}
-        disabled={used}
-      />
       <AmountInput
         key={code}
         label={isHome ? c.amount : c.youGot}
+        size="hero"
+        hint={m.expenseForm.tapToType}
         code={code}
         value={localText}
         onChange={(t) => {
@@ -110,29 +104,30 @@ export function WithdrawalForm({ id, initial, used }: WithdrawalFormProps) {
         }}
         error={fieldError("localAmount")}
         disabled={used}
+        autoFocus={!id}
       />
       {isHome ? null : (
-        <>
-          <AmountInput
-            label={c.bankCharged}
-            hint={c.bankChargedHint}
-            value={homeText}
-            onChange={(t) => {
-              setHomeText(t);
-              if (error?.field === "homeAmount") setError(null);
-            }}
-            error={fieldError("homeAmount")}
-            disabled={used}
-          />
-          {localAmount && homeAmount ? (
-            <p className="text-body text-muted" aria-live="polite">
-              {c.rateLine(c.rate(`${CURRENCIES[home].symbol}1`, rateText(localAmount, homeAmount), code))}
-            </p>
-          ) : null}
-        </>
+        <AmountInput
+          label={c.bankCharged}
+          hint={c.bankChargedHint}
+          value={homeText}
+          onChange={(t) => {
+            setHomeText(t);
+            if (error?.field === "homeAmount") setError(null);
+          }}
+          error={fieldError("homeAmount")}
+          disabled={used}
+        />
       )}
+      {!isHome && localAmount && homeAmount ? (
+        <p aria-live="polite" className="rounded-md border border-accent-fg/20 bg-accent-tint px-3.5 py-3 text-label text-accent-tint-ink">
+          {c.rateLine(c.rate(`${CURRENCIES[home].symbol}1`, rateText(localAmount, homeAmount), code))}
+        </p>
+      ) : null}
+      <DateRow label={c.date} shown={dateShown} value={date} max={today} onChange={setDate} error={fieldError("date")} disabled={used} />
       <TextField
         label={c.note}
+        hideLabel
         value={note}
         onChange={(e) => setNote(e.target.value)}
         error={fieldError("note")}
@@ -140,19 +135,24 @@ export function WithdrawalForm({ id, initial, used }: WithdrawalFormProps) {
         autoComplete="off"
         placeholder={c.notePlaceholder}
       />
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        {id && !used ? (
-          <Button variant="ghost" onClick={() => setConfirming(true)} disabled={busy}>
-            {c.delete}
-          </Button>
-        ) : null}
-        <ButtonLink href="/expenses/cash" variant="secondary">
-          {c.cancel}
-        </ButtonLink>
-        <Button variant="primary" type="submit" disabled={busy}>
-          {busy ? c.saving : c.save}
-        </Button>
-      </div>
+      <RowGroup>
+        <SelectRow
+          label={c.currency}
+          value={code}
+          options={options}
+          onChange={(v) => {
+            setCode(v);
+            if (error?.field) setError(null);
+          }}
+          error={fieldError("currency")}
+          disabled={used}
+        />
+      </RowGroup>
+      <FormActions
+        primary={{ label: c.save, busy, busyLabel: c.saving }}
+        secondary={{ label: c.cancel, href: "/expenses/cash", wideOnly: true }}
+        remove={id && !used ? { label: c.delete, onClick: () => setConfirming(true), disabled: busy } : undefined}
+      />
       <ConfirmDialog
         open={confirming}
         title={c.deleteTitle}
