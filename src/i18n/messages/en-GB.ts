@@ -719,6 +719,8 @@ export const enGB = {
     empty: "Say or type what you spent first.",
     nothingFound: "We couldn't find any purchases with amounts in that. Try saying what you bought and how much.",
     failed: "We couldn't read that just now. Check your connection and try again.",
+    noCredit: "Voice is set up, but the Anthropic account has no credit. Add some in the Anthropic Console under Billing.",
+    badKey: "Voice is set up, but the Anthropic key isn't working. Check ANTHROPIC_API_KEY in Vercel.",
     label: "What did you spend?",
     placeholder: "Sweet potato 35 Taiwan dollars, guava drink 60, bus 15…",
     hint: "Tap the mic on your keyboard and talk, or type. Say several things at once.",
