@@ -13,6 +13,22 @@ describe("suggestIcon", () => {
     ["Taiwan trip", "plane"],
     ["Phone bill", "phone"],
     ["Gifts", "gift"],
+    // From the larger Lucide set
+    ["Pets", "paw"],
+    ["Gym", "dumbbell"],
+    ["Car", "car"],
+    ["Coffee", "coffee"],
+    ["Clothes", "shirt"],
+    ["Kids", "baby"],
+    ["Grooming & personal care", "scissors"],
+    ["Cinema", "film"],
+    ["Gaming", "gamepad"],
+    ["Electricity", "zap"],
+    ["Broadband", "wifi"],
+    ["Pub & drinks", "beer"],
+    ["Lent money", "hand-coins"],
+    ["Course fees", "graduation"],
+    ["Pharmacy", "pill"],
   ])("%s → %s", (name, icon) => {
     expect(suggestIcon(name)).toBe(icon);
   });

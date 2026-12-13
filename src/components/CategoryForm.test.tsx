@@ -15,7 +15,7 @@ describe("CategoryForm", () => {
     render(<CategoryForm category={null} suggestedColour="4" />);
     expect(screen.getByRole("button", { name: "Create category" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Gym" } });
-    expect(preview()).toHaveAttribute("data-icon", "heart");
+    expect(preview()).toHaveAttribute("data-icon", "dumbbell");
     fireEvent.click(screen.getByRole("button", { name: "Change icon" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Choose an icon" })).getByRole("radio", { name: "gift" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Gym and swim" } });
@@ -31,7 +31,7 @@ describe("CategoryForm", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Create category" }));
     });
-    expect(actions.saveCategoryAction).toHaveBeenCalledWith(null, { name: "  Pets ", kind: "need", icon: "home", colour: "3" });
+    expect(actions.saveCategoryAction).toHaveBeenCalledWith(null, { name: "  Pets ", kind: "need", icon: "paw", colour: "3" });
   });
 
   it("editing starts from the category, links to its budget and shows the server's error", async () => {

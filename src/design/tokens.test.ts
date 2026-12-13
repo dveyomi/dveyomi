@@ -255,6 +255,11 @@ describe("no styling outside the design system", () => {
     expect(found).toEqual([]);
   });
 
+  it("takes every icon from the one set: lucide-react is imported only by Icon.tsx", () => {
+    const found = scanned.filter((f) => f.endsWith(".tsx") && !f.endsWith("ui/Icon.tsx") && /from "lucide-react"/.test(read(f)));
+    expect(found).toEqual([]);
+  });
+
   it("has no rgb/hsl/oklch colour functions", () => {
     expect(offences(/\b(?:rgba?|hsla?|oklch|oklab)\(/)).toEqual([]);
   });
