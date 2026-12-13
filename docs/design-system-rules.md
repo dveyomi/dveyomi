@@ -68,6 +68,10 @@ The Add expense form is the standard for every form (audit:
   `RowGroup`. A dropdown with a label above (`Select`) is only for long lists
   in settings.
 - One explanation line per form, in the tinted box.
+- Category chips on a form are locked to two lines. Show as many as fit, in order
+  (suggestion first, then most-used), and put More last on line 2. Everything that
+  doesn't fit is in More. Never let the chips wrap to a third line, at any width or
+  in any language.
 
 ## 4. Tokens only
 
