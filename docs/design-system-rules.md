@@ -88,6 +88,13 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   the text is measured to fit at 390px wide.
 - Number entry uses the phone's own keypad (`inputMode="decimal"`), never a
   built-in number pad.
+- Text in a round space (the ring's centre) must fit the circle, not just its
+  square box: a circle narrows towards the top and bottom. Keep the centre to a
+  few short lines, truncate long names to one line, and check the focused state
+  too. **(tested: the layout check measures every line against the hole)**
+- A chart that a design shows as tappable is built tappable: tapping a slice or
+  its row focuses that category (the slice thickens, the rest fade, the centre
+  shows its name, amount and share); tapping again goes back. **(tested)**
 
 ## 7. Sheets and dialogs
 
