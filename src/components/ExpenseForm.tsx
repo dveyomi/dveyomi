@@ -20,7 +20,7 @@ import {
   TextField,
   Toast,
 } from "@/components/ui";
-import { allocateCash, rateText, suggestCategory, tripOn, type CashSource, type Frequency, type IsoDate } from "@/lib/calc";
+import { allocateCash, looksLikeDebt, rateText, suggestCategory, tripOn, type CashSource, type Frequency, type IsoDate } from "@/lib/calc";
 import type { CategoryHints } from "@/lib/data/transactions";
 import { formatLocal, parseLocal } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
@@ -39,6 +39,7 @@ import {
 import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
 import { EditRecurringPrompt, type AmountScope } from "./EditRecurringPrompt";
 import { CategoryChips } from "./CategoryChips";
+import { WhichDebt, type DebtOption } from "./WhichDebt";
 import { RepeatFields } from "./RepeatFields";
 
 /** What saving or deleting returns when it fails; on success it navigates away instead. */
@@ -52,6 +53,8 @@ type ExpenseFormProps = {
   categories: { id: string; name: string; kind: Kind }[];
   /** The user's funds; with none, the "Paid from fund" row is left out. */
   funds: { id: string; name: string }[];
+  /** Debts still being paid, for "Which debt?" (asked in a category that reads as debts, or when one is preset). */
+  debts?: DebtOption[];
   /** The user's trips, latest first; with none, the "Trip" row is left out (and no trip choice is sent). */
   trips?: { id: string; name: string; startDate: IsoDate; endDate: IsoDate }[];
   today: IsoDate;
@@ -101,6 +104,7 @@ export function ExpenseForm({
   initialRepeat = null,
   categories,
   funds,
+  debts = [],
   trips = [],
   today,
   initial,
@@ -183,6 +187,9 @@ export function ExpenseForm({
   const cashCode = values.cashCurrency && cashCurrencies.includes(values.cashCurrency) ? values.cashCurrency : (cashCurrencies[0] ?? null);
   const cashLocal = cashCode ? parseLocal(values.cashText ?? "", cashCode) : null;
 
+  const categoryName = newCategory?.name.trim() || categories.find((c) => c.id === values.categoryId)?.name || "";
+  const askDebt = !paidCash && debts.length > 0 && (looksLikeDebt(categoryName) || Boolean(initial.debtId));
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -198,6 +205,8 @@ export function ExpenseForm({
       notes: values.notes,
       ...(repeat && !editing && !paidCash ? { repeat } : {}),
       ...(trips.length > 0 ? { trip: values.trip ?? "auto" } : {}),
+      // Which debt?: the pick (or None) while the row shows; an edit that leaves the debt category unlinks it.
+      ...(askDebt ? { debtId: values.debtId ?? null } : initial.debtId ? { debtId: null } : {}),
     };
     const checked = validateExpense(raw, today, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
@@ -376,6 +385,17 @@ export function ExpenseForm({
           suggested={suggested}
           error={fieldError("category")}
         />
+
+        {askDebt ? (
+          <WhichDebt
+            debts={debts}
+            value={values.debtId ?? null}
+            onChange={(debtId) => update({ debtId }, "debt")}
+            amountPence={fmt.parse(values.amountText)}
+            categoryName={categoryName}
+            error={fieldError("debt")}
+          />
+        ) : null}
 
         <DateRow
           label={f.date}

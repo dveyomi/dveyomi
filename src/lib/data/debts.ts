@@ -139,3 +139,16 @@ export async function linkRuleToDebt(supabase: Db, ruleId: string, debtId: strin
   if (error?.code === "23503") throw new DebtNotFoundError();
   if (error) throw error;
 }
+
+/**
+ * The Which debt? choices: debts still being paid, plus, when editing an expense linked to a
+ * debt, that debt even if paid off, with this expense's own amount added back to what is left.
+ */
+export function debtOptions(view: DebtsView, editing?: { debtId: string | null; amountPence: number }): { id: string; name: string; leftPence: number }[] {
+  const linked = editing?.debtId ?? null;
+  return [...view.debts, ...view.cleared.filter((d) => d.id === linked)].map((d) => ({
+    id: d.id,
+    name: d.name,
+    leftPence: d.id === linked && editing ? debtLeft(d.owedPence, d.paidPence - editing.amountPence) : d.leftPence,
+  }));
+}

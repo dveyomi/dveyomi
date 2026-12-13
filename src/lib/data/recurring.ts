@@ -22,6 +22,7 @@ import {
 } from "@/lib/calc";
 import { allRows } from "./paging";
 import type { Kind } from "@/lib/validation/budgetEdit";
+import { loadDebts } from "./debts";
 import type { Db } from "./types";
 
 /**
@@ -47,6 +48,8 @@ export type RecurringItem = {
   /** The next payment still to be added, or null once it has ended. */
   nextDue: IsoDate | null;
   status: RecurringStatus;
+  /** The debt each payment brings down, and what is left on it; null when not linked. */
+  debt: { name: string; leftPence: number } | null;
 };
 
 export type RecurringView = {
@@ -415,11 +418,13 @@ export async function confirmOccurrence(supabase: Db, txnId: string): Promise<vo
 
 /** The user's recurring payments for the list, soonest first; ended ones last. */
 export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<RecurringView> {
-  const [profile, rulesRes, categoriesRes] = await Promise.all([
+  const [profile, rulesRes, categoriesRes, debts] = await Promise.all([
     supabase.from("profiles").select("budget_start_day").single(),
     supabase.from("recurring_rules").select(RULE_COLUMNS).order("name"),
     supabase.from("categories").select("id, name, kind"),
+    loadDebts(supabase),
   ]);
+  const debtById = new Map([...debts.debts, ...debts.cleared].map((d) => [d.id, { name: d.name, leftPence: d.leftPence }]));
   if (profile.error) throw profile.error;
   if (rulesRes.error) throw rulesRes.error;
   if (categoriesRes.error) throw categoriesRes.error;
@@ -442,6 +447,7 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
       currentPence: currentAmount(prices, today),
       nextDue: nextDue(rule, upcomingFrom(r, today)),
       status: recurringStatus(rule, today),
+      debt: r.debt_id ? (debtById.get(r.debt_id) ?? null) : null,
     };
   });
   const order = (r: RecurringItem) => r.nextDue ?? "9999-12-31";
@@ -586,4 +592,11 @@ export async function dismissDetection(supabase: Db, key: string): Promise<void>
     .from("recurring_dismissals")
     .upsert({ name_key: key }, { onConflict: "user_id,name_key", ignoreDuplicates: true });
   if (error) throw error;
+}
+
+/** The recurring payment an expense belongs to, or null. */
+export async function ruleOfTransaction(supabase: Db, txnId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("transactions").select("recurring_rule_id").eq("id", txnId).maybeSingle();
+  if (error) throw error;
+  return data?.recurring_rule_id ?? null;
 }

@@ -41,6 +41,7 @@ function item(over: Partial<RecurringItem> = {}): RecurringItem {
     currentPence: 1199,
     nextDue: "2026-11-23",
     status: { kind: "active" },
+    debt: null,
     ...over,
   };
 }

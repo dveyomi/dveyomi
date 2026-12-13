@@ -15,6 +15,8 @@ export type ExpenseRecord = {
   date: IsoDate;
   categoryId: string;
   fundId: string | null;
+  /** The debt this payment brings down (Which debt?), or null. */
+  debtId: string | null;
   accountLabel: string | null;
   notes: string | null;
   /** Set when it is a payment of a recurring rule. */
@@ -143,7 +145,7 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
   const { data, error } = await supabase
     .from("transactions")
     .select(
-      "id, name, amount_pence, date, category_id, fund_id, account_label, notes, recurring_rule_id, unchecked, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
+      "id, name, amount_pence, date, category_id, fund_id, debt_id, account_label, notes, recurring_rule_id, unchecked, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -156,6 +158,7 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
     date: data.date,
     categoryId: data.category_id,
     fundId: data.fund_id,
+    debtId: data.debt_id,
     accountLabel: data.account_label,
     notes: data.notes,
     recurringRuleId: data.recurring_rule_id,

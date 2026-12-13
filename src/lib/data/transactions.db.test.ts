@@ -94,6 +94,7 @@ describe("createTransaction", () => {
       date: "2026-11-21",
       categoryId: travel,
       fundId: fund!.id,
+      debtId: null,
       accountLabel: "Amex",
       notes: "Lisbon",
       recurringRuleId: null,
