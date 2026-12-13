@@ -88,6 +88,7 @@ type RuleRow = {
   name: string;
   category_id: string;
   fund_id: string | null;
+  debt_id: string | null;
   frequency: string;
   anchor_date: string;
   end_date: string | null;
@@ -98,7 +99,7 @@ type RuleRow = {
 };
 
 const RULE_COLUMNS =
-  "id, user_id, name, category_id, fund_id, frequency, anchor_date, end_date, paused_until, skipped_dates, generated_through, recurring_prices(effective_from, amount_pence)";
+  "id, user_id, name, category_id, fund_id, debt_id, frequency, anchor_date, end_date, paused_until, skipped_dates, generated_through, recurring_prices(effective_from, amount_pence)";
 
 const toRule = (r: RuleRow): Rule => ({
   frequency: r.frequency as Frequency,
@@ -188,6 +189,7 @@ export async function generateDue(supabase: Db, userId: string, timezone: string
         name: r.name,
         category_id: r.category_id,
         fund_id: r.fund_id,
+        debt_id: r.debt_id,
         date,
         amount_pence: amountOn(prices, date),
         unchecked: true,
