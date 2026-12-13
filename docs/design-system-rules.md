@@ -59,6 +59,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   Refunds net into their day (no bars below zero). Costs paid before the trip are not in the chart.
   The chart carries a text summary for screen readers.
 
+- An empty state inside a card is centred on one axis: icon (48px tint circle), a short title, one sentence, one button that hugs its label, all centred. Never an icon on the left with text beside it and a button left-aligned underneath: the three pieces line up on different edges and read as unbalanced. The card keeps its normal left-aligned heading above.
+
 ## 3b. Forms
 
 The Add expense form is the standard for every form (audit:
