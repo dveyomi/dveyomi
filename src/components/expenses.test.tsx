@@ -287,6 +287,30 @@ describe("Analytics", () => {
     ]);
   });
 
+  it("tapping a category focuses it: the ring's centre shows its name, amount and share; tapping again goes back", () => {
+    renderOverview(standard, { initialView: "analytics" });
+    const list = screen.getByRole("list", { name: "Categories" });
+    const music = within(list).getByRole("button", { name: /Music/ });
+    expect(music).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(music);
+    expect(music).toHaveAttribute("aria-pressed", "true");
+    const centre = screen.getByTestId("donut-centre");
+    expect(centre).toHaveTextContent("Music");
+    expect(centre).toHaveTextContent("£11.99");
+    expect(centre).toHaveTextContent("41% of spending");
+    expect(within(list).getByRole("button", { name: /Groceries/ }).closest("li")).toHaveClass("opacity-40");
+    fireEvent.click(music);
+    expect(music).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("donut-centre")).not.toHaveTextContent("41% of spending");
+    expect(screen.getByTestId("donut-centre")).toHaveTextContent("£29.49");
+  });
+
+  it("tapping a slice of the ring focuses the same category as its row", () => {
+    const { container } = renderOverview(standard, { initialView: "analytics" });
+    fireEvent.click(container.querySelector('[data-slice="music"]')!);
+    expect(within(screen.getByRole("list", { name: "Categories" })).getByRole("button", { name: /Music/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("folds the categories past the eighth into one Other row, matching the donut", () => {
     const many = ["food", "music", "travel"].map((c, i) => txn(`m${i}`, c, 9000 - i * 1000, "2026-11-02", c));
     const extra = [

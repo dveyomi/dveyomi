@@ -662,6 +662,26 @@ describe("Donut", () => {
     expect(screen.getByText("£0.00")).toBeInTheDocument();
   });
 
+  it("keeps the centre content inside the ring's hole, never over the ring", () => {
+    render(
+      <Donut label="x" slices={slices}>
+        <span>Spent this budget</span>
+      </Donut>,
+    );
+    const centre = screen.getByTestId("donut-centre");
+    // The ring is drawn from r=34 to r=46 of 100: the hole is 68% wide, so the box starts 16% in, plus a margin.
+    expect(centre).toHaveClass("inset-[19%]");
+    expect(centre).toHaveClass("overflow-hidden");
+  });
+
+  it("thickens the selected slice and fades the others", () => {
+    const { container } = render(<Donut label="x" slices={slices} selected="food" />);
+    const [travel, food] = Array.from(container.querySelectorAll("[data-slice]"));
+    expect(food).toHaveAttribute("stroke-width", "16");
+    expect(travel.getAttribute("class")).toContain("opacity-30");
+    expect(food.getAttribute("class")).not.toContain("opacity-30");
+  });
+
   it("an Other slice uses the neutral series colour", () => {
     const { container } = render(
       <Donut label="x" slices={[{ key: "other", label: "Other", pence: 100, percent: 100, series: "other" }]} />,

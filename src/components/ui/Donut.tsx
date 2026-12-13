@@ -50,6 +50,10 @@ type DonutProps = {
   slices: DonutSlice[];
   /** The headline in the hole, e.g. the total. */
   children?: ReactNode;
+  /** The slice in focus: drawn thicker, the rest faded. */
+  selected?: string | null;
+  /** A tap on a slice; the list beside the ring is the keyboard and screen-reader way to do the same. */
+  onSelect?: (key: string) => void;
 };
 
 /**
@@ -58,7 +62,13 @@ type DonutProps = {
  * table carries every slice's name, amount and share, and screens pair it
  * with a visible legend (SeriesSwatch rows) so colour is never the only cue.
  */
-export function Donut({ label, slices, children }: DonutProps) {
+export function Donut({
+  label,
+  slices,
+  children,
+  selected = null,
+  onSelect,
+}: DonutProps) {
   const { fmt, m } = useI18n();
   const total = sumPence(slices.map((s) => s.pence));
   const gap = slices.length > 1 ? GAP : 0;
@@ -66,8 +76,19 @@ export function Donut({ label, slices, children }: DonutProps) {
 
   return (
     <figure className="relative mx-auto aspect-square w-full max-w-56">
-      <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-        <circle cx={50} cy={50} r={40} fill="none" strokeWidth={12} className="stroke-card-raised" />
+      <svg
+        viewBox="0 0 100 100"
+        className="size-full -rotate-90"
+        aria-hidden="true"
+      >
+        <circle
+          cx={50}
+          cy={50}
+          r={40}
+          fill="none"
+          strokeWidth={12}
+          className="stroke-card-raised"
+        />
         {total > 0
           ? slices.map((s) => {
               const share = sharePercent(s.pence, total);
@@ -82,11 +103,12 @@ export function Donut({ label, slices, children }: DonutProps) {
                   cy={50}
                   r={40}
                   fill="none"
-                  strokeWidth={12}
+                  strokeWidth={s.key === selected ? 16 : 12}
                   pathLength={100}
                   strokeDasharray={`${drawn} ${100 - drawn}`}
                   strokeDashoffset={offset}
-                  className={strokes[s.series]}
+                  onClick={onSelect ? () => onSelect(s.key) : undefined}
+                  className={`${strokes[s.series]} transition-[opacity,stroke-width] duration-200 motion-reduce:transition-none ${onSelect ? "cursor-pointer" : ""} ${selected && s.key !== selected ? "opacity-30" : ""}`}
                 >
                   <title>{`${s.label}: ${fmt.money(s.pence)} (${s.percent}%)`}</title>
                 </circle>
@@ -94,7 +116,13 @@ export function Donut({ label, slices, children }: DonutProps) {
             })
           : null}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-center">{children}</div>
+      {/* The ring runs from r=34 to r=46 (r=32 when a slice is thickened), so the hole starts 18% in: keep text inside it. */}
+      <div
+        data-testid="donut-centre"
+        className="absolute inset-[19%] flex flex-col items-center justify-center gap-0.5 overflow-hidden text-center"
+      >
+        {children}
+      </div>
       <table className="sr-only">
         <caption>{label}</caption>
         <thead>
@@ -159,5 +187,10 @@ export function seriesFill(series: Series): string {
 
 /** The colour key for one slice, beside its name in a legend or list row. */
 export function SeriesSwatch({ series }: { series: Series }) {
-  return <span aria-hidden="true" className={`inline-block size-3 shrink-0 rounded-pill ${fills[series]}`} />;
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block size-3 shrink-0 rounded-pill ${fills[series]}`}
+    />
+  );
 }

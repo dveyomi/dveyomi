@@ -151,3 +151,36 @@ test("nothing spills out of the + menu or a tapped day", async ({ page, baseURL 
   await expect(page.getByRole("link", { name: "Add by voice" })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
 });
+
+/** Every piece of text in the ring's centre lies inside the hole: none of it reaches the coloured ring. */
+async function centreOutsideHole(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const bad: string[] = [];
+    for (const fig of document.querySelectorAll("figure")) {
+      const svg = fig.querySelector("svg");
+      const centre = fig.querySelector('[data-testid="donut-centre"]');
+      if (!svg || !centre || !(svg as SVGElement).getBoundingClientRect().width) continue;
+      const box = svg.getBoundingClientRect();
+      const cx = box.left + box.width / 2;
+      const cy = box.top + box.height / 2;
+      const hole = (box.width * 32) / 100; // inner edge of a thickened slice, in px
+      for (const el of centre.querySelectorAll("*")) {
+        if (el.children.length || !el.textContent?.trim()) continue;
+        const r = el.getBoundingClientRect();
+        const corners = [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]];
+        if (corners.some(([x, y]) => Math.hypot(x - cx, y - cy) > hole)) bad.push(el.textContent.trim());
+      }
+    }
+    return bad;
+  });
+}
+
+test("the ring's centre text stays inside the hole, also with a category in focus", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses?view=analytics");
+  await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+  expect(await centreOutsideHole(page)).toEqual([]);
+  await page.getByRole("list", { name: "Categories" }).getByRole("button").first().click();
+  expect(await centreOutsideHole(page)).toEqual([]);
+  expect(await overflowing(page)).toEqual([]);
+});

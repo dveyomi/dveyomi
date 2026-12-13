@@ -719,6 +719,7 @@ export const enGB = {
     filters: "Filters",
     allChip: "All",
     categoryCount: (n: number) => `${n} ${n === 1 ? "category" : "categories"}`,
+    shareOfSpending: (pct: number) => `${pct}% of spending`,
     needsWants: (needs: string, needsPct: number, wants: string, wantsPct: number) => `Needs ${needs}, ${needsPct}%. Wants ${wants}, ${wantsPct}%.`,
     searchPlaceholder: "Name…",
     category: "Category",
