@@ -49,6 +49,9 @@ export async function seedEveryTable(userId: string, extraTransactions = 0): Pro
     amount_pence: 1000,
   });
   const [trip] = await insert("trips", { user_id, name: "Lisbon", place: "Lisbon", start_date: "2026-11-10", end_date: "2026-11-14" });
+  await insert("trip_costs", { user_id, trip_id: trip.id, name: "Flights", planned_pence: 20000 });
+  await insert("trip_stops", { user_id, trip_id: trip.id, place: "Porto", start_date: "2026-11-12", end_date: "2026-11-14" });
+  await insert("debts", { user_id, name: "Credit card", owed_pence: 50000 });
   const [rule] = await insert("recurring_rules", {
     user_id,
     name: "Rent",

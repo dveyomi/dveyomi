@@ -8,7 +8,7 @@ export { Card } from "./Card";
 export { Checkbox } from "./Checkbox";
 export { Chip } from "./Chip";
 export { ChoiceChip } from "./ChoiceChip";
-export { DateRangeRow, DateRow, InputRow, RowGroup, SelectRow } from "./FormRows";
+export { DateRangeRow, DateRow, InputRow, RowGroup, SelectRow, ToggleRow } from "./FormRows";
 export { FormActions } from "./FormActions";
 export { FormPage } from "./FormPage";
 export { ConfirmDialog } from "./ConfirmDialog";

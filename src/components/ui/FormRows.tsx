@@ -1,11 +1,21 @@
 "use client";
 
-import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { useId, type ComponentProps, type ComponentPropsWithRef, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
+import { Toggle } from "./Toggle";
 
 /** White rows in one card with a hairline between, as for a form's options (Paid with, Trip, …). */
 export function RowGroup({ children }: { children: ReactNode }) {
   return <div className="flex flex-col rounded-md border border-border-field bg-card [&>*+*]:border-t [&>*+*]:border-border">{children}</div>;
+}
+
+/** A switch as a form row (inside a RowGroup): the row's padding around the shared Toggle. */
+export function ToggleRow(props: ComponentProps<typeof Toggle>) {
+  return (
+    <div className="px-3.5 py-1.5">
+      <Toggle {...props} />
+    </div>
+  );
 }
 
 const row = "relative flex min-h-12 items-center gap-3 px-3.5 text-row focus-within:outline-2 focus-within:outline-solid focus-within:-outline-offset-2 focus-within:outline-accent-fg first:rounded-t-md last:rounded-b-md";

@@ -36,7 +36,7 @@ export function TripBanner({ banner }: { banner: TripBannerData }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-body font-semibold">{trip.name}</span>
-        <span className="truncate text-caption">{parts.join(" · ")}</span>
+        <span className="text-caption">{parts.join(" · ")}</span>
       </span>
       <span className="text-caption font-semibold">{t_.open}</span>
       <Icon name="chevron-right" />

@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { AmountInput, DateRangeRow, FormActions, InputRow, Notice, RowGroup, Toggle } from "@/components/ui";
+import { AmountInput, DateRangeRow, FormActions, InputRow, Notice, RowGroup, ToggleRow } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { daysBetween, flagFor, knownCostsPence, tripPlan } from "@/lib/calc";
 import type { TripCostInput } from "@/lib/validation/trip";
@@ -131,7 +131,7 @@ export function TripForm({ initial, save, submitLabel, secondary, onSaved, allow
       />
       <p className="rounded-md border border-accent-fg/20 bg-accent-tint px-3.5 py-3 text-label text-accent-tint-ink">{t_.datesNote}</p>
       <RowGroup>
-        <Toggle label={t_.setBudget} description={t_.setBudgetHint} checked={budgetOn} onChange={setBudgetOn} />
+        <ToggleRow label={t_.setBudget} description={t_.setBudgetHint} checked={budgetOn} onChange={setBudgetOn} />
       </RowGroup>
       {budgetOn ? (
         <div className="flex flex-col gap-4">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { chartBuckets, daysBetween, type IsoDate } from "@/lib/calc";
+import { addDays, chartBuckets, daysBetween, type IsoDate } from "@/lib/calc";
 
 type Day = { date: IsoDate; pence: number };
 type Bucket = { key: string; first: IsoDate; total: number; days: number };
@@ -16,16 +16,22 @@ function weekOf(d: IsoDate): string {
 /**
  * A trip's spending as bars (design rule "Each day" chart): a bar a day up to 6 weeks, a week up
  * to 4 months, else a month. A week or month bar is the average a day in it, so a short first or
- * last one isn't drawn small. Days outside the trip's dates (added by hand) are left out. The
+ * last one isn't drawn small. Days outside the trip's dates (added by hand) are left out, and
+ * while the trip runs the chart stops at today. The
  * biggest bar is highlighted and named under the chart.
  */
-export function TripDayChart({ start, end, days }: { start: IsoDate; end: IsoDate; days: Day[] }) {
+export function TripDayChart({ start, end, days, today }: { start: IsoDate; end: IsoDate; days: Day[]; today?: IsoDate }) {
   const { m, fmt } = useI18n();
   const t_ = m.trips;
   const size = chartBuckets(start, end);
   const keyOf = (d: IsoDate) => (size === "day" ? d : size === "week" ? weekOf(d) : d.slice(0, 7));
+  // Every day of the trip so far (to today while it runs), with nothing logged as £0.
+  const until = today && today < end ? (today < start ? start : today) : end;
+  const byDate = new Map(days.map((d) => [d.date, d.pence]));
+  const all: Day[] = [];
+  for (let d = start; d <= until; d = addDays(d, 1)) all.push({ date: d, pence: byDate.get(d) ?? 0 });
   const buckets: Bucket[] = [];
-  for (const d of days.filter((x) => x.date >= start && x.date <= end).sort((a, b) => a.date.localeCompare(b.date))) {
+  for (const d of all) {
     const key = keyOf(d.date);
     const last = buckets[buckets.length - 1];
     if (last?.key === key) {

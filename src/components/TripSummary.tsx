@@ -138,7 +138,7 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
           <h2 id={ids.days} className="text-caption font-semibold text-muted">
             {t_.perDay}
           </h2>
-          <TripDayChart start={trip.startDate} end={trip.endDate} days={summary.days} />
+          <TripDayChart start={trip.startDate} end={trip.endDate} days={summary.days} today={today} />
           <ul aria-label={t_.perDayList} className="flex flex-col divide-y divide-border">
             {summary.days.map((d) => (
               <li key={d.date} className="flex items-center justify-between gap-3 py-2 text-body">

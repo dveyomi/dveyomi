@@ -73,6 +73,19 @@ async function seedBudget(u: SeededUser) {
   const card = debts.data.find((d) => d.name.startsWith("Credit card"))!.id;
   const paid = await client.from("transactions").insert({ name: "Credit card payment", category_id: debtsCat.data.id, amount_pence: 22000, date: iso(0), debt_id: card });
   if (paid.error) throw paid.error;
+  // Trips (step 5): one running now with a budget, its own money and a known cost; one coming up.
+  const tripFund = await client.from("funds").insert({ name: "Japan and the Kansai region", kind: "trip", target_pence: 200000, target_date: iso(-9) }).select("id").single();
+  if (tripFund.error) throw tripFund.error;
+  const trips = await client
+    .from("trips")
+    .insert([
+      { name: "Japan and the Kansai region", flag: "🇯🇵", start_date: iso(-9), end_date: iso(33), budget_pence: 200000, fund_id: tripFund.data.id },
+      { name: "Lisbon", start_date: iso(60), end_date: iso(64) },
+    ])
+    .select("id, name");
+  if (trips.error) throw trips.error;
+  const cost = await client.from("trip_costs").insert({ trip_id: trips.data[0].id, name: "Flights", planned_pence: 60000, paid_pence: 50000, booked: true });
+  if (cost.error) throw cost.error;
   for (const [name, cat, amount_pence, anchor_date, frequency] of recurring) {
     const rule = await client.from("recurring_rules").insert({ name, category_id: id(cat), frequency, anchor_date }).select("id").single();
     if (rule.error) throw rule.error;
@@ -273,6 +286,35 @@ test("nothing spills out of a debt's screen, or Log a payment with Which debt?",
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-payment.png`, fullPage: true });
+});
+
+test("nothing spills out of a trip's screen while away", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses/trips");
+  await page.getByRole("link", { name: /Japan and the Kansai region/ }).first().click();
+  await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("region", { name: "Trip budget" })).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-screen.png`, fullPage: true });
+});
+
+test("nothing spills out of New trip with a budget and a known cost", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses/trips/new");
+  await page.getByLabel("Name").fill("Portugal");
+  await page.getByRole("switch", { name: "Set a budget" }).click();
+  await page.getByLabel("Trip budget, all in").fill("2000");
+  await page.getByRole("button", { name: "Add a cost" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("What is it?").fill("Flights");
+  await sheet.getByLabel("Amount").fill("600");
+  await sheet.getByRole("button", { name: /Add cost|Save/ }).click();
+  await expect(page.getByText("Spending money").first()).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/new-trip-budget.png`, fullPage: true });
 });
 
 test("nothing spills out of the safe-to-spend explainer", async ({ page, baseURL }) => {

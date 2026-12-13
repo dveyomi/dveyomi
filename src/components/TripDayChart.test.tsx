@@ -26,4 +26,10 @@ describe("TripDayChart", () => {
     render(<TripDayChart start="2026-08-10" end="2026-08-14" days={days("2026-08-10", 5, () => 0)} />);
     expect(screen.queryByText(/Biggest/)).not.toBeInTheDocument();
   });
+
+  it("draws every day of the trip so far, including days with nothing logged", () => {
+    render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[{ date: "2026-12-12", pence: 850 }, { date: "2026-12-13", pence: 29850 }]} />);
+    // 4–13 Dec: 10 days so far, of a 43-day trip.
+    expect(screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]")).toHaveLength(10);
+  });
 });

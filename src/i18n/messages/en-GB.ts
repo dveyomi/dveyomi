@@ -1022,7 +1022,7 @@ export const enGB = {
     spendingStep: "2. What's left to spend",
     spendingMoney: "Spending money",
     aDay: (amount: string) => `${amount} a day`,
-    spendingSum: (budget: string, known: string, days: number) => `${budget} − ${known} known costs, over ${days} days. Updates as you type.`,
+    spendingSum: (budget: string, known: string, days: number) => `${budget} − ${known} known costs, over ${days === 1 ? "1 day" : `${days} days`}. Updates as you type.`,
     title: "Trips",
     trip: "Trip",
     newTrip: "New trip",
