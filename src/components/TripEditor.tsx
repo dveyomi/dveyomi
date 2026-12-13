@@ -17,6 +17,7 @@ export function NewTripForm({ initial }: { initial: TripFormValues }) {
       save={createTripAction}
       submitLabel={t_.createTrip}
       secondary={{ label: t_.cancel, href: "/expenses/trips" }}
+      allowCosts
     />
   );
 }
@@ -57,7 +58,14 @@ export function TripEditor({ trip }: { trip: Trip }) {
       <BottomSheet open={editing} onClose={() => setEditing(false)} title={t_.editTrip} dismiss="none">
         <TripForm
           key={`${trip.id}-${trip.startDate}-${trip.endDate}-${trip.name}`}
-          initial={{ name: trip.name, place: trip.place ?? "", startDate: trip.startDate, endDate: trip.endDate }}
+          initial={{
+            name: trip.name,
+            place: trip.place ?? "",
+            startDate: trip.startDate,
+            endDate: trip.endDate,
+            flag: trip.flag,
+            budgetPence: trip.budgetPence,
+          }}
           save={(values) => updateTripAction(trip.id, values)}
           submitLabel={t_.saveTrip}
           onSaved={() => {

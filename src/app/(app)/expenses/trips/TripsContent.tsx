@@ -2,7 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { TripList } from "@/components/TripList";
 import { ButtonLink, Card, EmptyState } from "@/components/ui";
-import { listTrips } from "@/lib/data/trips";
+import { listTrips, tripTransactions } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -12,11 +12,17 @@ export async function TripsContent() {
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
   const trips = await listTrips(supabase);
   const { m } = await getServerI18n();
+  // Board J03: two groups. listTrips is latest first; coming up reads soonest first, after the one running now.
+  const current = trips.filter((t) => t.startDate <= today && today <= t.endDate);
+  const coming = trips.filter((t) => t.startDate > today).reverse();
+  const past = trips.filter((t) => t.endDate < today);
+  // What was spent, for trips that have started (a few at most, so one query each is fine).
+  const started = [...current, ...past].slice(0, 12);
+  const totals = await Promise.all(started.map(async (t) => [t.id, (await tripTransactions(supabase, t.id)).reduce((sum, x) => sum + x.amountPence, 0)] as const));
+  const spent = Object.fromEntries(totals);
   const groups = [
-    { label: m.trips.now, trips: trips.filter((t) => t.startDate <= today && today <= t.endDate) },
-    // listTrips is latest first; upcoming reads soonest first.
-    { label: m.trips.upcoming, trips: trips.filter((t) => t.startDate > today).reverse() },
-    { label: m.trips.past, trips: trips.filter((t) => t.endDate < today) },
+    { label: m.trips.nowAndComing, trips: [...current, ...coming] },
+    { label: m.trips.past, trips: past },
   ].filter((g) => g.trips.length > 0);
 
   return (
@@ -39,7 +45,7 @@ export async function TripsContent() {
           groups.map((g) => (
             <Card key={g.label} as="section" className="flex flex-col gap-2 px-2">
               <h2 className="px-2 text-caption font-semibold text-muted">{g.label}</h2>
-              <TripList trips={g.trips} today={today} label={m.trips.groupLabel(g.label)} />
+              <TripList trips={g.trips} today={today} label={m.trips.groupLabel(g.label)} spent={spent} />
             </Card>
           ))
         )}
