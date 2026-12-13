@@ -33,6 +33,7 @@ function item(over: Partial<RecurringItem> = {}): RecurringItem {
     name: "Spotify",
     categoryId: MUSIC,
     categoryName: "Music",
+    categoryKind: "want",
     fundId: null,
     frequency: "weekly",
     rule: { frequency: "weekly", anchorDate: "2026-11-02", endDate: null, pausedUntil: null, skippedDates: [] },
