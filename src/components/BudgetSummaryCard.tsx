@@ -6,13 +6,15 @@ import { useI18n } from "@/i18n/client";
 import { SafeToSpendInfo } from "@/components/SafeToSpendInfo";
 import { Icon, Money, PaceBar, StatusBadge } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
-import { displaySafeToSpend, overBudgetPence, pace, type BudgetSummary, type Period } from "@/lib/calc";
+import { displaySafeToSpend, overBudgetPence, pace, type BudgetSummary, type IsoDate, type Period } from "@/lib/calc";
 
 type BudgetSummaryCardProps = {
   summary: BudgetSummary;
   period: Period;
   /** Extra lines under the figures, e.g. money carried in from the last budget. */
   children?: ReactNode;
+  /** Recurring payments left to pay this budget: a last row linking to Recurring payments. */
+  upcoming?: { totalPence: number; count: number; lastDate: IsoDate | null; hasRules: boolean };
 };
 
 const statusInk: Record<BudgetSummary["status"], string> = {
@@ -26,7 +28,7 @@ const statusInk: Record<BudgetSummary["status"], string> = {
  * (pounds large, pence smaller), a pace bar with Today over its marker and the period's
  * first and last day under it, a pace line, then safe to spend per day and next budget.
  */
-export function BudgetSummaryCard({ summary, period, children }: BudgetSummaryCardProps) {
+export function BudgetSummaryCard({ summary, period, children, upcoming }: BudgetSummaryCardProps) {
   const { fmt, m } = useI18n();
   const b = m.budget;
   const over = overBudgetPence(summary);
@@ -105,6 +107,23 @@ export function BudgetSummaryCard({ summary, period, children }: BudgetSummaryCa
         </div>
       </dl>
       {children}
+      {upcoming && (!upcoming.hasRules || (upcoming.count > 0 && upcoming.lastDate)) ? (
+        <Link
+          href="/expenses/recurring"
+          className={`-mx-1 mt-3 flex min-h-11 items-center justify-between gap-3 rounded-field border-t border-border px-1 pt-2 text-caption ${focusRing}`}
+        >
+          <span className="flex items-center gap-2 font-semibold text-text">
+            <Icon name="repeat" size="sm" />
+            {upcoming.hasRules && upcoming.lastDate
+              ? m.recurring.upcoming.leftToPayBy(fmt.money(upcoming.totalPence), fmt.dayMonth(upcoming.lastDate))
+              : m.recurring.upcoming.addBills}
+          </span>
+          <span className="flex items-center gap-1 text-muted">
+            {upcoming.hasRules ? m.recurring.upcoming.payments(upcoming.count) : null}
+            <Icon name="chevron-right" size="sm" />
+          </span>
+        </Link>
+      ) : null}
     </section>
   );
 }

@@ -433,6 +433,26 @@ describe("CategoryDetail", () => {
 });
 
 describe("BudgetSummaryCard", () => {
+  it("ends with what is left to pay, linking to recurring payments", () => {
+    render(
+      <BudgetSummaryCard summary={summary()} period={period} upcoming={{ totalPence: 12298, count: 5, lastDate: "2026-12-23", hasRules: true }} />,
+    );
+    const row = screen.getByRole("link", { name: /£122.98 left to pay by 23 Dec/ });
+    expect(row).toHaveAttribute("href", "/expenses/recurring");
+    expect(row).toHaveTextContent("5 payments");
+    expect(row.className).toMatch(/min-h-11/);
+  });
+
+  it("invites bills and subscriptions when there are no recurring payments", () => {
+    render(<BudgetSummaryCard summary={summary()} period={period} upcoming={{ totalPence: 0, count: 0, lastDate: null, hasRules: false }} />);
+    expect(screen.getByRole("link", { name: /Add your bills and subscriptions/ })).toHaveAttribute("href", "/expenses/recurring");
+  });
+
+  it("shows no row when nothing is left to pay", () => {
+    render(<BudgetSummaryCard summary={summary()} period={period} upcoming={{ totalPence: 0, count: 0, lastDate: null, hasRules: true }} />);
+    expect(screen.queryByRole("link", { name: /left to pay|bills and subscriptions/ })).toBeNull();
+  });
+
   it("holds the badge, Set new budget, left to spend, the pace bar and line, safe per day and next budget", () => {
     render(<BudgetSummaryCard summary={summary({ spentPence: 50000, leftToSpendPence: 200000 })} period={period} />);
     expect(screen.getByText("On track")).toBeInTheDocument();
