@@ -12,7 +12,7 @@ import { newExpenseValues } from "@/lib/validation/expense";
 import type { Frequency } from "@/lib/calc";
 import { addAnotherExpenseAction, removeExpenseAction, saveExpenseAction } from "../actions";
 
-type Params = { category?: string | string[]; date?: string | string[]; returnTo?: string | string[]; repeat?: string | string[] };
+type Params = { category?: string | string[]; date?: string | string[]; returnTo?: string | string[]; repeat?: string | string[]; name?: string | string[] };
 const FREQUENCIES: readonly Frequency[] = ["weekly", "fortnightly", "monthly", "quarterly", "annually"];
 
 /** Add expense: ?category= preselects a category, ?date= a tapped calendar day, ?repeat= starts it recurring, ?returnTo= where to go after. */

@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
+import type { Messages } from "@/i18n/messages";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui";
 import {
   addDays,
+  dueOccurrences,
   freedByPause,
   type IsoDate,
   type Period,
@@ -43,6 +45,61 @@ type RecurringListProps = {
 };
 
 type Mode = "menu" | "pause" | "amount";
+
+type GroupKey = "monthly" | "payingOff" | "annually" | "weekly" | "fortnightly" | "quarterly" | "paused";
+const ORDER: GroupKey[] = ["monthly", "payingOff", "annually", "weekly", "fortnightly", "quarterly", "paused"];
+
+function groupOf(r: RecurringItem): GroupKey {
+  if (r.status.kind === "paused") return "paused";
+  if (r.rule.endDate) return "payingOff";
+  return r.frequency;
+}
+
+/** The All tab's groups: Every month, Paying off (any end date), Every year, the other frequencies, Paused last. */
+export function groupRules(rules: RecurringItem[], today: IsoDate) {
+  const live = rules.filter((r) => !(r.status.kind === "ends" && (r.status.on < today || !r.nextDue)));
+  return ORDER.map((key) => ({
+    key,
+    label: (m: Messages) => m.recurring.upcoming.groups[key],
+    rules: live.filter((r) => groupOf(r) === key),
+  })).filter((g) => g.rules.length > 0);
+}
+
+/** The row's second line: "18th · Wants", "3 of 4 left", "Paused until 5 Feb" or "Next 23 Nov · Wants". */
+function rowLine(r: RecurringItem, key: GroupKey, m: Messages, fmt: Format, today: IsoDate): string {
+  const u = m.recurring.upcoming;
+  const kind = m.kinds.plural[r.categoryKind];
+  if (key === "paused" && r.status.kind === "paused") return u.pausedSince(shortDate(fmt, r.status.until, today));
+  if (key === "payingOff" && r.rule.endDate) {
+    const total = dueOccurrences(r.rule, r.rule.anchorDate, r.rule.endDate).length;
+    const left = dueOccurrences(r.rule, today, r.rule.endDate).length;
+    return u.instalmentsLeft(left, total);
+  }
+  if (key === "monthly" || key === "annually") {
+    const day = u.dayOfMonth(Number(r.rule.anchorDate.slice(8)));
+    return `${key === "annually" ? shortDate(fmt, r.rule.anchorDate, r.rule.anchorDate) : day} · ${kind}`;
+  }
+  return r.nextDue ? `${m.recurring.next(shortDate(fmt, r.nextDue, today))} · ${kind}` : kind;
+}
+
+/** What the live payments cost: a month (weekly ×52/12, fortnightly ×26/12, quarterly ÷3) and a year (yearly ones). */
+export function monthlyAndYearly(rules: RecurringItem[]): { monthPence: number; yearPence: number } {
+  let month = 0;
+  let year = 0;
+  for (const r of rules) {
+    if (r.status.kind !== "active" && r.status.kind !== "ends") continue;
+    if (r.status.kind === "ends" && !r.nextDue) continue;
+    const p = r.currentPence;
+    if (r.frequency === "annually") year += p;
+    else month += r.frequency === "weekly" ? (p * 52) / 12 : r.frequency === "fortnightly" ? (p * 26) / 12 : r.frequency === "quarterly" ? p / 3 : p;
+  }
+  return { monthPence: Math.round(month), yearPence: year };
+}
+
+function totalsLine(rules: RecurringItem[], m: Messages, fmt: Format): string {
+  const { monthPence, yearPence } = monthlyAndYearly(rules);
+  return m.recurring.upcoming.totals(fmt.money(monthPence), yearPence > 0 ? fmt.money(yearPence) : null);
+}
 
 /** "23 Nov", or "1 Jan 2027" in another year. */
 const shortDate = (fmt: Format, d: IsoDate, today: IsoDate) =>
@@ -148,40 +205,27 @@ export function RecurringList({ rules, period, today }: RecurringListProps) {
       <p role="status" className="sr-only">
         {status}
       </p>
-      <Card as="section" className="flex flex-col gap-2 px-2 md:px-4">
-        <ul aria-label={rc.list} className="flex flex-col divide-y divide-border">
-          {rules.map((r) => (
-            <li key={r.id}>
-              <ListRow
-                icon="repeat"
-                onClick={() => show(r)}
-                title={r.name}
-                subtitle={
-                  <>
-                    <span className="block truncate">
-                      {r.categoryName} · {m.repeat.frequency[r.frequency]}
-                    </span>
-                    <span className="block truncate">
-                      {r.status.kind === "paused"
-                        ? rc.resumes(shortDate(fmt, r.status.until, today))
-                        : r.nextDue
-                          ? rc.next(shortDate(fmt, r.nextDue, today))
-                          : rc.noMore}
-                    </span>
-                  </>
-                }
-                trailing={
-                  <span className="flex flex-col items-end gap-1">
-                    <Money pence={r.currentPence} />
-                    <StatusBadgeFor status={r.status} today={today} compact />
-                  </span>
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      </Card>
-
+      {groupRules(rules, today).map((g) => (
+        <Card as="section" key={g.key} aria-labelledby={`rec-${g.key}`} className="flex flex-col px-2 pt-1.5 md:px-4">
+          <h2 id={`rec-${g.key}`} className="flex min-h-11 items-center px-2 text-body font-semibold">
+            {g.label(m)}
+          </h2>
+          <ul aria-label={g.label(m)} className="flex flex-col [&>*+*]:border-t [&>*+*]:border-border">
+            {g.rules.map((r) => (
+              <li key={r.id}>
+                <ListRow
+                  icon="repeat"
+                  onClick={() => show(r)}
+                  title={r.name}
+                  subtitle={<span className="block truncate">{rowLine(r, g.key, m, fmt, today)}</span>}
+                  trailing={<Money pence={r.currentPence} />}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ))}
+      <p className="px-2 text-center text-caption text-muted tabular-nums">{totalsLine(rules, m, fmt)}</p>
       <BottomSheet open={open !== null} onClose={close} title={open?.name ?? ""} dismiss="cancel">
         {open ? (
           <div className="flex flex-col gap-5">

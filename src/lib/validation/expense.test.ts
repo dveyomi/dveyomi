@@ -124,3 +124,12 @@ describe("validateExpense: paid with cash", () => {
     expect(validateExpense(raw, TODAY)).toMatchObject({ ok: false, field });
   });
 });
+
+describe("newExpenseValues ?name=", () => {
+  it("prefills the name from a suggestion, trimmed to 80 characters", async () => {
+    const { newExpenseValues } = await import("./expense");
+    expect(newExpenseValues({ name: "Council tax" }, [], "2026-12-13").name).toBe("Council tax");
+    expect(newExpenseValues({ name: "x".repeat(100) }, [], "2026-12-13").name).toHaveLength(80);
+    expect(newExpenseValues({}, [], "2026-12-13").name).toBe("");
+  });
+});

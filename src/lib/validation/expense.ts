@@ -196,14 +196,14 @@ export type ExpenseFormValues = {
  * tapped calendar day), else today.
  */
 export function newExpenseValues(
-  params: { category?: string | string[]; date?: string | string[] },
+  params: { category?: string | string[]; date?: string | string[]; name?: string | string[] },
   categories: { id: string }[],
   today: IsoDate,
 ): ExpenseFormValues {
   const category = typeof params.category === "string" ? params.category : null;
   const date = typeof params.date === "string" && isIsoDate(params.date) ? params.date : today;
   return {
-    name: "",
+    name: typeof params.name === "string" ? params.name.trim().slice(0, 80) : "",
     amountText: "",
     date,
     categoryId: categories.some((c) => c.id === category) ? category : null,

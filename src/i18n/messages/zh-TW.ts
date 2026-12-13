@@ -572,6 +572,7 @@ export const zhTW: Messages = {
   },
   recurring: {
     upcoming: {
+      dayOfMonth: (n: number) => `${n}日`,
       leftToPay: "待付",
       paid: "已付",
       leftToPayBy: (amount: string, date: string) => `${date} 前待付 ${amount}`,
