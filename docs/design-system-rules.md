@@ -61,6 +61,7 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   The chart carries a text summary for screen readers.
 
 - An empty state inside a card is centred on one axis: icon (48px tint circle), a short title, one sentence, one button that hugs its label, all centred. Never an icon on the left with text beside it and a button left-aligned underneath: the three pieces line up on different edges and read as unbalanced. The card keeps its normal left-aligned heading above.
+- Dividers go only between rows. The last row in a list or card has no divider under it, and a list with one row has none at all. Shared list components drop the last row's divider themselves; never add one by hand.
 
 ## 3b. Forms
 
