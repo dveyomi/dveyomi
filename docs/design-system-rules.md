@@ -48,10 +48,16 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - **One entry per action in a menu.** Don't offer two items that open the
   same screen (the old "Edit name" and "Change budget").
 
-- The "Each day" chart has one look everywhere: one bar per day of the trip. While the
-  trip is running, today's bar is highlighted. Once it has ended, the biggest day is highlighted,
-  with a "Biggest day: …" line under the chart. Trips of up to a week label each bar
-  (Mon 10). Longer trips label only the start, middle and end dates.
+- The trip spending chart has one look everywhere, and the length of the trip decides what each bar is:
+  one bar per day up to about 6 weeks ("Each day"), per week up to about 4 months ("Each week"),
+  and per month after that ("Each month"). Tapping a week or month opens its days or weeks.
+  A week bar is that week's average per day, so partial first and last weeks aren't short.
+  While the trip is running, the current day or week is highlighted and future ones are dashed.
+  Once it has ended, the biggest day, week or month is highlighted, with a "Biggest …" line.
+  Trips of 1 to 3 days keep fixed-width bars, centred. Days with nothing spent get a grey stub.
+  The scale stops at about 3× the average: a taller bar gets a break mark and its amount.
+  Refunds net into their day (no bars below zero). Costs paid before the trip are not in the chart.
+  The chart carries a text summary for screen readers.
 
 ## 3b. Forms
 
