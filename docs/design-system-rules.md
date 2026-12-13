@@ -151,6 +151,8 @@ The Add expense form is the standard for every form (audit:
   "Show N more" that expands in place, one level only.
 - An add row in a list sits at the end of that list.
 - Deleting an expense happens in its edit screen, not from list rows.
+- A total row under a list shows only when the list has two or more items.
+  With one item, that item already is the total.
 
 ## 10. Words
 
