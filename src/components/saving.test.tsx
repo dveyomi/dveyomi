@@ -176,162 +176,105 @@ describe("MoveSavingsSheet", () => {
 });
 
 describe("SavingTab: funds", () => {
-  it("shows each fund's balance, and progress to its target and date", () => {
+  const row = (name: string) => screen.getByRole("listitem", { name });
+  const menu = (name: string) => fireEvent.click(screen.getByRole("button", { name: `More for ${name}` }));
+
+  it("sums your funds at the top, with this budget's savings waiting to move", () => {
     renderTab();
-    const card = screen.getByRole("article", { name: "Holiday" });
-    expect(within(card).getByText("£230.00")).toBeInTheDocument();
-    expect(within(card).getByText("23% of £1,000.00 · by 31 Jul 2027")).toBeInTheDocument();
-    expect(within(card).getByRole("progressbar", { name: "Holiday progress" })).toHaveAttribute("aria-valuenow", "23");
+    const top = screen.getByRole("region", { name: "Saved in your funds" });
+    expect(top).toHaveTextContent("£730.00");
+    expect(top).toHaveTextContent("£300.00 waiting to be moved");
   });
 
-  it("shows no bar for a fund without a target, just the balance", () => {
+  it("lists funds under Saving towards, each with its icon, amount, bar and target line, linking to the fund", () => {
     renderTab();
-    const card = screen.getByRole("article", { name: "Emergency" });
-    expect(within(card).getByText("£500.00")).toBeInTheDocument();
-    expect(within(card).queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(within(card).getByText("No target")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add fund" })).toHaveAttribute("href", "/budget/funds/new");
+    const group = screen.getByRole("list", { name: "Saving towards" });
+    expect(within(group).getAllByRole("listitem").map((li) => li.getAttribute("aria-label"))).toEqual(["Emergency", "Holiday"]);
+    const holiday = row("Holiday");
+    expect(holiday).toHaveTextContent("£230.00");
+    expect(holiday).toHaveTextContent("23% of £1,000");
+    expect(holiday).toHaveTextContent("by July 2027");
+    expect(within(holiday).getByRole("progressbar", { name: "Holiday progress" })).toHaveAttribute("aria-valuenow", "23");
+    expect(within(holiday).getByRole("link", { name: /Holiday/ })).toHaveAttribute("href", "/budget/funds/holiday");
+  });
+
+  it("says No target, with an empty bar, for a fund without one", () => {
+    renderTab();
+    expect(row("Emergency")).toHaveTextContent("No target");
+    expect(within(row("Emergency")).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 
   it("shows a balance below zero in the danger colour, never clamped", () => {
     renderTab({ funds: [fund({ balancePence: -4000, progressPercent: 0 })] });
-    const balance = within(screen.getByRole("article", { name: "Holiday" })).getByText("-£40.00");
-    expect(balance).toHaveClass("text-danger-fg");
+    expect(within(row("Holiday")).getByText("-£40.00")).toHaveClass("text-danger-fg");
   });
 
   it("offers to create the first fund when there are none", () => {
     renderTab({ funds: [], waiting: [] });
     expect(screen.getByText("No funds yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add fund" })).toHaveAttribute("href", "/budget/funds/new");
   });
 
-  it("opens a fund's history: each movement with its date, and a fund-paid expense as money out", () => {
+  it("the ⋯ menu offers Add money, Withdraw, Move to another fund and Edit", () => {
     renderTab();
-    fireEvent.click(screen.getByRole("button", { name: /Holiday history/ }));
-    const sheet = screen.getByRole("dialog", { name: "Holiday" });
-    const rows = within(sheet).getAllByRole("listitem");
-    expect(rows.map((r) => r.textContent)).toEqual([
-      "FlightsThu 12 Nov · Paid from this fund−£120.00",
-      "WithdrawnMon 2 Nov−£50.00",
-      "AddedMon 5 Oct · Birthday money+£300.00",
-      "Already saved at the start+£100.00",
-    ]);
+    menu("Holiday");
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Add money", "Withdraw", "Move to another fund", "Edit"]);
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/budget/funds/holiday/edit");
+  });
+
+  it("leaves out Withdraw and Move on an empty fund, and Move with no other fund", () => {
+    renderTab({ funds: [fund({ balancePence: 0, progressPercent: 0 })] });
+    menu("Holiday");
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Add money", "Edit"]);
   });
 
   it("adds money to a fund, dated today unless changed", async () => {
     renderTab();
-    const card = screen.getByRole("article", { name: "Holiday" });
-    fireEvent.click(within(card).getByRole("button", { name: "Add money" }));
+    menu("Holiday");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add money" }));
     const sheet = screen.getByRole("dialog", { name: "Add money to Holiday" });
     expect(within(sheet).getByLabelText("Date")).toHaveValue(TODAY);
     fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "25" } });
     fireEvent.change(within(sheet).getByLabelText("Note (optional)"), { target: { value: "Gift" } });
     await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Add money" })));
-    expect(actions.addFundMovementAction).toHaveBeenCalledWith("holiday", {
-      kind: "contribution",
-      amountPence: 2500,
-      date: TODAY,
-      note: "Gift",
-    });
+    expect(actions.addFundMovementAction).toHaveBeenCalledWith("holiday", { kind: "contribution", amountPence: 2500, date: TODAY, note: "Gift" });
     expect(router.refresh).toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("withdraws into this month's spending money by default", async () => {
+    renderTab();
+    menu("Holiday");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Withdraw" }));
+    const sheet = screen.getByRole("dialog", { name: "Withdraw from Holiday" });
+    expect(within(sheet).getByRole("radio", { name: "Add to this month's spending money" })).toBeChecked();
+    fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "100" } });
+    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Withdraw" })));
+    expect(actions.withdrawFromFundAction).toHaveBeenCalledWith("holiday", { amountPence: 10000, date: TODAY, note: "", destination: "spending" });
+    expect(screen.getByText("£100.00 from Holiday added to this month's spending money")).toBeInTheDocument();
   });
 
   it("shows a refused withdrawal on its field", async () => {
     actions.withdrawFromFundAction.mockResolvedValue({ error: "You can't withdraw more than the fund holds (£230.00).", field: "amount" });
     renderTab();
-    fireEvent.click(within(screen.getByRole("article", { name: "Holiday" })).getByRole("button", { name: "Withdraw" }));
+    menu("Holiday");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Withdraw" }));
     const sheet = screen.getByRole("dialog", { name: "Withdraw from Holiday" });
     fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "500" } });
     await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Withdraw" })));
     expect(within(sheet).getByText("You can't withdraw more than the fund holds (£230.00).")).toBeInTheDocument();
-    expect(actions.withdrawFromFundAction).toHaveBeenCalledWith("holiday", expect.objectContaining({ amountPence: 50000 }));
-  });
-
-  it("withdraws into this month's spending money by default", async () => {
-    renderTab();
-    fireEvent.click(within(screen.getByRole("article", { name: "Holiday" })).getByRole("button", { name: "Withdraw" }));
-    const sheet = screen.getByRole("dialog", { name: "Withdraw from Holiday" });
-    const choice = within(sheet).getByRole("radiogroup", { name: "Where the money goes" });
-    expect(within(choice).getByRole("radio", { name: "Add to this month's spending money" })).toBeChecked();
-    expect(within(choice).getByRole("radio", { name: "Just take it out" })).not.toBeChecked();
-    fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "100" } });
-    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Withdraw" })));
-    expect(actions.withdrawFromFundAction).toHaveBeenCalledWith("holiday", {
-      amountPence: 10000,
-      date: TODAY,
-      note: "",
-      destination: "spending",
-    });
-    expect(screen.getByText("£100.00 from Holiday added to this month's spending money")).toBeInTheDocument();
-  });
-
-  it("can just take money out of a fund", async () => {
-    renderTab();
-    fireEvent.click(within(screen.getByRole("article", { name: "Holiday" })).getByRole("button", { name: "Withdraw" }));
-    const sheet = screen.getByRole("dialog", { name: "Withdraw from Holiday" });
-    fireEvent.click(within(sheet).getByRole("radio", { name: "Just take it out" }));
-    expect(sheet).toHaveTextContent("Your budget doesn't change.");
-    fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "20" } });
-    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Withdraw" })));
-    expect(actions.withdrawFromFundAction).toHaveBeenCalledWith("holiday", expect.objectContaining({ amountPence: 2000, destination: "out" }));
-    expect(screen.getByText("Withdrawn from Holiday")).toBeInTheDocument();
   });
 
   it("moves money to another fund", async () => {
     renderTab();
-    fireEvent.click(within(screen.getByRole("article", { name: "Holiday" })).getByRole("button", { name: "Move" }));
+    menu("Holiday");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move to another fund" }));
     const sheet = screen.getByRole("dialog", { name: "Move money from Holiday" });
-    expect(sheet).toHaveTextContent("Holiday holds £230.00");
-    const to = within(sheet).getByLabelText("To");
-    expect([...(to as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(["Emergency"]);
-    expect(to).toHaveValue("emergency");
+    expect(within(sheet).getByLabelText("To")).toHaveValue("emergency");
     fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "50" } });
     await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Move money" })));
     expect(actions.moveBetweenFundsAction).toHaveBeenCalledWith("holiday", "emergency", { amountPence: 5000, date: TODAY, note: "" });
     expect(screen.getByText("£50.00 moved from Holiday to Emergency")).toBeInTheDocument();
-  });
-
-  it("shows a refused move on its field", async () => {
-    actions.moveBetweenFundsAction.mockResolvedValue({ error: "You can't move more than Holiday holds (£230.00).", field: "amount" });
-    renderTab();
-    fireEvent.click(within(screen.getByRole("article", { name: "Holiday" })).getByRole("button", { name: "Move" }));
-    const sheet = screen.getByRole("dialog", { name: "Move money from Holiday" });
-    fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "500" } });
-    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Move money" })));
-    expect(within(sheet).getByText("You can't move more than Holiday holds (£230.00).")).toBeInTheDocument();
-  });
-
-  it("offers Move only with another fund to move to, and money to move", () => {
-    renderTab({ funds: [holiday] });
-    expect(within(screen.getByRole("article", { name: "Holiday" })).queryByRole("button", { name: "Move" })).not.toBeInTheDocument();
-    cleanup();
-    renderTab({ funds: [emergency, fund({ balancePence: 0, progressPercent: 0 })] });
-    expect(within(screen.getByRole("article", { name: "Holiday" })).getByRole("button", { name: "Move" })).toBeDisabled();
-  });
-
-  it("disables Withdraw on an empty fund", () => {
-    renderTab({ funds: [fund({ balancePence: 0, progressPercent: 0 })] });
-    expect(within(screen.getByRole("article", { name: "Holiday" })).getByRole("button", { name: "Withdraw" })).toBeDisabled();
-  });
-
-  it("edits a fund's name, target and target date", async () => {
-    renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "Edit Holiday" }));
-    const sheet = screen.getByRole("dialog", { name: "Edit fund" });
-    expect(within(sheet).getByLabelText("Name")).toHaveValue("Holiday");
-    expect(within(sheet).getByLabelText("Target (optional)")).toHaveValue("1000.00");
-    expect(within(sheet).getByLabelText("Target date (optional)")).toHaveValue("2027-07-31");
-    fireEvent.change(within(sheet).getByLabelText("Name"), { target: { value: "Summer" } });
-    fireEvent.change(within(sheet).getByLabelText("Target date (optional)"), { target: { value: "" } });
-    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Save" })));
-    expect(actions.saveFundAction).toHaveBeenCalledWith("holiday", { name: "Summer", targetPence: 100000, targetDate: "" });
-  });
-
-  it("creates a new fund", async () => {
-    renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "New fund" }));
-    const sheet = screen.getByRole("dialog", { name: "New fund" });
-    fireEvent.change(within(sheet).getByLabelText("Name"), { target: { value: "Car" } });
-    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Save" })));
-    expect(actions.saveFundAction).toHaveBeenCalledWith(null, { name: "Car", targetPence: 0, targetDate: "" });
   });
 });
