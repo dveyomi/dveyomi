@@ -48,6 +48,11 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - **One entry per action in a menu.** Don't offer two items that open the
   same screen (the old "Edit name" and "Change budget").
 
+- The "Each day" chart has one look everywhere: one bar per day of the trip. While the
+  trip is running, today's bar is highlighted. Once it has ended, the biggest day is highlighted,
+  with a "Biggest day: …" line under the chart. Trips of up to a week label each bar
+  (Mon 10). Longer trips label only the start, middle and end dates.
+
 ## 3b. Forms
 
 The Add expense form is the standard for every form (audit:
