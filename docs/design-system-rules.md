@@ -173,6 +173,7 @@ The Add expense form is the standard for every form (audit:
   With one item, that item already is the total.
 
 ## 10. Words
+- Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.
 
 - Plain words people already see in the app. No terms the screen doesn't
   explain ("Needs left", formulas).
