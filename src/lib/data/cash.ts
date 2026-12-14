@@ -41,6 +41,8 @@ export type WithdrawalInput = {
   localAmount: number;
   homeAmount: number;
   note?: string;
+  /** Paid from this fund (a trip's money) rather than the monthly budget; undefined leaves it as it is. */
+  fundId?: string | null;
 };
 
 /** A cash expense needs more cash than the pot holds. */
@@ -213,7 +215,13 @@ export async function saveCashWithdrawal(supabase: Db, id: string | null, input:
     p_note: input.note ?? null,
   });
   mapError(error);
-  return data as string;
+  const withdrawalId = data as string;
+  if (input.fundId !== undefined) {
+    // Cash bought with a trip's money: what's bought with it follows (database trigger).
+    const linked = await supabase.from("cash_withdrawals").update({ fund_id: input.fundId }).eq("id", withdrawalId);
+    if (linked.error) throw linked.error;
+  }
+  return withdrawalId;
 }
 
 /** Deletes a withdrawal none of whose cash is spent. */

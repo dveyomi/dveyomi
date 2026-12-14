@@ -35,9 +35,16 @@ async function Fund({ fundId }: { fundId: string }) {
     <>
       <div className="flex items-center justify-between gap-3">
         <h1 className="truncate text-title font-semibold text-text">{fund!.name}</h1>
-        <ButtonLink href={`/budget/funds/${fundId}/edit`} variant="secondary" icon="edit">
-          {m.saving.editShort}
-        </ButtonLink>
+        <div className="flex shrink-0 gap-2">
+          {fund!.kind === "trip" ? null : (
+            <ButtonLink href={`/budget/funds/${fundId}/trip`} variant="ghost" icon="plane">
+              {m.trips.turnIntoTrip}
+            </ButtonLink>
+          )}
+          <ButtonLink href={`/budget/funds/${fundId}/edit`} variant="secondary" icon="edit">
+            {m.saving.editShort}
+          </ButtonLink>
+        </div>
       </div>
       <FundScreen fund={fund!} today={today} />
     </>

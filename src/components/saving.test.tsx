@@ -227,17 +227,18 @@ describe("SavingTab: funds", () => {
     expect(screen.getByRole("link", { name: "Add fund" })).toHaveAttribute("href", "/budget/funds/new");
   });
 
-  it("the ⋯ menu offers Add money, Withdraw, Move to another fund and Edit", () => {
+  it("the ⋯ menu offers Add money, Withdraw, Move to another fund, Turn into a trip and Edit", () => {
     renderTab();
     menu("Holiday");
-    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Add money", "Withdraw", "Move to another fund", "Edit"]);
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Add money", "Withdraw", "Move to another fund", "Turn into a trip", "Edit"]);
     expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/budget/funds/holiday/edit");
+    expect(screen.getByRole("menuitem", { name: "Turn into a trip" })).toHaveAttribute("href", "/budget/funds/holiday/trip");
   });
 
   it("leaves out Withdraw and Move on an empty fund, and Move with no other fund", () => {
     renderTab({ funds: [fund({ balancePence: 0, progressPercent: 0 })] });
     menu("Holiday");
-    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Add money", "Edit"]);
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Add money", "Turn into a trip", "Edit"]);
   });
 
   it("adds money to a fund, dated today unless changed", async () => {

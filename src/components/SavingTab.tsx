@@ -215,6 +215,9 @@ export function SavingTab({ view, today }: SavingTabProps) {
                                     },
                                   ]
                                 : []),
+                              ...(f.kind === "trip"
+                                ? []
+                                : [{ label: m.trips.turnIntoTrip, icon: "plane" as const, href: `/budget/funds/${f.id}/trip` }]),
                               {
                                 label: sv.editShort,
                                 icon: "edit",

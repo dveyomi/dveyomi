@@ -405,3 +405,72 @@ export async function loadTripBanner(
     perDayPence: figures?.perDayPence ?? null,
   };
 }
+
+/**
+ * "Turn your Taiwan fund into the trip" (board 2e), as one database step: the fund becomes the
+ * trip's money; `transactionIds` (the trip's expenses chosen to move) are paid from it, cash ones
+ * by moving the withdrawals their cash came from; `alreadyPaid` become booked costs. A trip with
+ * no budget gets what the fund holds now plus those costs.
+ */
+export async function convertFundToTrip(
+  supabase: Db,
+  input: { fundId: string; tripId: string; transactionIds: string[]; alreadyPaid: { name: string; amountPence: number }[] },
+  today: IsoDate,
+): Promise<void> {
+  const fund = (await loadSavingView(supabase, today)).funds.find((f) => f.id === input.fundId);
+  if (!fund) throw new TripNotFoundError();
+  const budgetPence = Math.max(1, fund.balancePence + input.alreadyPaid.reduce((sum, c) => sum + c.amountPence, 0));
+  const { error } = await supabase.rpc("convert_fund_to_trip", {
+    p_fund_id: input.fundId,
+    p_trip_id: input.tripId,
+    p_transaction_ids: input.transactionIds,
+    p_already_paid: input.alreadyPaid.map((c) => ({ name: c.name, amount: c.amountPence })),
+    p_budget_pence: budgetPence,
+  });
+  if (error?.code === "P0002") throw new TripNotFoundError();
+  if (error) throw error;
+}
+
+/** Words in an expense's name that suggest it was paid ahead for a trip. */
+const PAID_AHEAD = ["flight", "airline", "airways", "eva air", "hotel", "hostel", "airbnb", "booking.com", "visa", "esim", "insurance", "機票", "飯店"];
+
+/**
+ * Trips a fund could become the money of (no money yet), each with what could move into it: its
+ * own expenses not paid from a fund and not recurring (rent at home on trip dates stays), and up
+ * to 20 expenses from the year before it that look paid ahead (flights, a stay…).
+ */
+export async function loadConvertibleTrips(supabase: Db) {
+  const trips = (await listTrips(supabase)).filter((t) => t.fundId === null);
+  return Promise.all(
+    trips.map(async (trip) => {
+      const own = (await tripTransactions(supabase, trip.id)).filter((t) => t.fundId === null);
+      const recurring = own.length
+        ? await supabase.from("transactions").select("id").in("id", own.map((t) => t.id)).not("recurring_rule_id", "is", null)
+        : { data: [], error: null };
+      if (recurring.error) throw recurring.error;
+      const skip = new Set((recurring.data ?? []).map((r) => r.id));
+      const spent = own.filter((t) => !skip.has(t.id));
+      const yearBefore = `${Number(trip.startDate.slice(0, 4)) - 1}${trip.startDate.slice(4)}`;
+      const ahead = await supabase
+        .from("transactions")
+        .select("id, name, date, amount_pence")
+        .is("fund_id", null)
+        .eq("paid_with", "card")
+        .gte("date", yearBefore)
+        .lt("date", trip.startDate)
+        .or(PAID_AHEAD.map((w) => `name.ilike.%${w}%`).join(","))
+        .order("date", { ascending: false })
+        .limit(20);
+      if (ahead.error) throw ahead.error;
+      return {
+        id: trip.id,
+        name: trip.name,
+        flag: trip.flag,
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        spent: { ids: spent.map((t) => t.id), totalPence: spent.reduce((sum, t) => sum + t.amountPence, 0) },
+        before: ahead.data.map((t) => ({ id: t.id, name: t.name, date: t.date, amountPence: t.amount_pence })),
+      };
+    }),
+  );
+}

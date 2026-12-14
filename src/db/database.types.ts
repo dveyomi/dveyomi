@@ -195,6 +195,7 @@ export type Database = {
       };
       cash_withdrawals: {
         Row: {
+          fund_id: string | null;
           trip_id: string | null;
           created_at: string;
           currency: string;
@@ -208,6 +209,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          fund_id?: string | null;
           trip_id?: string | null;
           created_at?: string;
           currency: string;
@@ -220,6 +222,7 @@ export type Database = {
           written_off?: number;
         };
         Update: {
+          fund_id?: string | null;
           trip_id?: string | null;
           created_at?: string;
           currency?: string;
@@ -884,6 +887,16 @@ export type Database = {
     Functions: {
       apply_recurring_price: {
         Args: { p_amount_pence: number; p_checked_id?: string; p_from: string; p_rule_id: string; p_updates: Json };
+        Returns: undefined;
+      };
+      convert_fund_to_trip: {
+        Args: {
+          p_fund_id: string;
+          p_trip_id: string;
+          p_transaction_ids: string[];
+          p_already_paid: Json;
+          p_budget_pence: number;
+        };
         Returns: undefined;
       };
       close_cash: {

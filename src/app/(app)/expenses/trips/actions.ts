@@ -9,6 +9,7 @@ import { FundNotFoundError, SameFundError } from "@/lib/data/funds";
 import { getToday } from "@/lib/today";
 import {
   addTripCost,
+  convertFundToTrip,
   createTrip,
   deleteTripCost,
   handleLeftover,
@@ -151,4 +152,27 @@ export async function handleLeftoverAction(tripId: unknown, where: unknown): Pro
   if (!isId(tripId) || !ok) return { error: i18n.m.tripChecks.missing };
   const target = (where as { spending?: boolean }).spending === true ? { spending: true as const } : { to: (where as { to: string }).to };
   return change("leftover", async () => handleLeftover(await createClient(), tripId, target, await getToday()));
+}
+
+/** "Turn into trip" (board 2e): the fund becomes the trip's money, then the trip opens. */
+export async function convertFundToTripAction(raw: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const ids = Array.isArray(r.transactionIds) ? r.transactionIds : null;
+  const paid = Array.isArray(r.alreadyPaid) ? r.alreadyPaid : null;
+  const costs = paid?.map((c) => validateTripCost({ name: (c as { name?: unknown }).name, plannedPence: (c as { amountPence?: unknown }).amountPence, paidPence: null, booked: false }, i18n));
+  if (!isId(r.fundId) || !isId(r.tripId) || !ids || ids.length > 5000 || !ids.every(isId) || !costs || costs.length > 20) {
+    return { error: i18n.m.tripChecks.missing };
+  }
+  const bad = costs.find((c) => !c.ok);
+  if (bad && !bad.ok) return { error: bad.error };
+  const alreadyPaid = costs.flatMap((c) => (c.ok ? [{ name: c.input.name, amountPence: c.input.plannedPence }] : []));
+  const fundId = r.fundId;
+  const tripId = r.tripId;
+  const result = await change("convert fund", async () =>
+    convertFundToTrip(await createClient(), { fundId, tripId, transactionIds: ids as string[], alreadyPaid }, await getToday()),
+  );
+  if (result.error) return result;
+  redirect(`/expenses/trips/${tripId}`);
 }
