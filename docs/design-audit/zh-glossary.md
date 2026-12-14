@@ -51,3 +51,5 @@ Style:
 - Full-width punctuation in sentences (，。：？「」), half-width around numbers and £.
 - A space between Chinese and numbers/amounts is optional; follow the existing strings (no space before £).
 - Short: a label must fit where the English fits.
+
+- spending money (the month's money after saving) → 可花用的錢. Not the same as Left to spend (還能花).

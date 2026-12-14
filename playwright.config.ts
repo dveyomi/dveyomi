@@ -23,6 +23,8 @@ const PREINSTALLED = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 
 export default defineConfig({
   testDir: "./e2e",
+  // The design audit (sample data and screenshots) runs only when asked: E2E_AUDIT=<folder>.
+  testIgnore: process.env.E2E_AUDIT ? [] : ["**/audit/**"],
   fullyParallel: false,
   workers: 1,
   retries: 0,

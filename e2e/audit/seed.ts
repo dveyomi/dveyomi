@@ -39,6 +39,16 @@ export async function seedNewUser(stack: Stack, admin: SupabaseClient): Promise<
 /** Months of data matching the boards: budget, funds, debts 14–14f, recurring 1a–1h, Taiwan, Japan, Paris. */
 export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Promise<SeededUser> {
   const u = await seedSignedInUser(stack, admin);
+  try {
+    await fillExistingUser(stack, admin, u);
+  } catch (e) {
+    await admin.auth.admin.deleteUser(u.id); // never leave a half-seeded user behind
+    throw e;
+  }
+  return u;
+}
+
+async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUser): Promise<void> {
   const db = await clientFor(stack, u);
   const categories: [string, "need" | "want", number][] = [
     ["Rent", "need", 95000],
@@ -135,10 +145,9 @@ export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Pro
     ["TfL", "Transport", 850, -17],
     ["Dishoom", "Eating out & Socialising", 4200, -15],
     ["Uniqlo", "Shopping", 3999, -14],
-    ["Refund · Uniqlo", "Shopping", -2000, -12],
   ];
   for (const [name, c, amount_pence, day] of home) {
-    if (amount_pence > 0) must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: iso(day) }));
+    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: iso(day) }));
   }
 
   // Recurring payments (1a–1h): Rent paid on the 1st; £122.98 left to pay by 23 Dec.
@@ -176,5 +185,4 @@ export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Pro
     const debt = debts.find((d) => d.name === name)!.id;
     must(await db.from("transactions").insert({ name: `${name} payment`, category_id: cat("Debts"), amount_pence, date: iso(day), debt_id: debt }));
   }
-  return u;
 }

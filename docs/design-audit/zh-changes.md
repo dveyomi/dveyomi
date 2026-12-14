@@ -38,3 +38,9 @@ Each string: key, before, after, why. Sections read on their own, then back-tran
 - errors.overspendChoice → 請選擇超支的錢要從哪裡扣：下個月的「還能花」，或儲蓄基金。
 - 可花用 kept where it means 'To spend' (money for the month after saving), which is a different idea from 還能花 'Left to spend'.
 - importer, expenseChecks, tripChecks, settingsPage, feedback, errors, validation, settings: read, natural, no change.
+
+## After the independent review
+- Two ideas, two words: 可花用（的錢）= "spending money" (what the month has to spend after saving); 還能花 = "Left to spend" (the number on the Budget card). Put back 可花用 where the English says spending money: review.takeFromNext, errors.overspendChoice, saving.toSpendingTitle, saving.addedToSpending, budget.nothingAllocatedBody.
+- review.wouldBeOver → 分配的錢會比可花用的錢多 ${amount} (it's measured against spending money, not income).
+- onboarding.basicsBody → 預算的週期最好跟你固定收入進帳的時間一樣。 ("regular income", not only pay).
+- recurring suggestion Energy → 電費瓦斯費 (UK energy bills are electricity and gas).
