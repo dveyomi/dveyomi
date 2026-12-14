@@ -30,6 +30,10 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   or goes past the screen edge, at phone width with long names. Add every new
   screen and sheet to it. Unit tests can't see layout; this is what catches it.
 
+- The open + menu: the dark overlay covers the whole screen, the bottom nav and
+  the + button included. Only the menu's actions sit above it. Tapping the
+  overlay closes the menu.
+
 ## 2. Reuse before you build
 - Add category and Add fund share `IconPreviewPicker` and `ColourSwatches`
   (`src/components/LookPickers.tsx`); a new "add a thing with a look" form uses them too.
