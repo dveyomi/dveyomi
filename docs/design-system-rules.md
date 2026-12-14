@@ -16,6 +16,11 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - Boards drawn before the colour change use lime. Map lime to the periwinkle
   tokens (`accent`, `accent-fg`, `accent-tint`, `accent-tint-ink`, the bar and
   + gradients). Never bring lime back.
+- When an option is chosen on the canvas, every board that still shows the old
+  direction changes with it in the same pass, and the losing options are
+  labelled "not chosen, kept to compare". (B7a was chosen for needs and wants,
+  but B7, B8 and B9 kept the old bar until they were spotted.) Search the
+  boards for the old pattern before calling the choice done.
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.
