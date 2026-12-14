@@ -9,19 +9,19 @@ Where the app used two words for the same thing, the one kept is first and the o
 | Budget period ("this budget", 24 Nov – 23 Dec) | 本期預算 / 這期 | Not 期間 or 週期 for the period itself |
 | Payday | 發薪日 | |
 | Left to spend | 還能花 | Short, spoken; replaces 可花 / 剩餘可用 |
-| Left to pay | 還要付 | Mirrors 還能花 |
+| Left to pay | 還要付 (bills) / 待還 (debts) | 待還 is the natural word for what's left on a debt |
 | Paid | 已付 | |
 | Spent | 已花 / 花了 | 支出 for the noun "an expense" |
 | Expense | 支出 | Not 花費 for a single expense |
 | Expenses (screen) | 支出 | |
 | Category | 類別 | |
 | Need / Want | 必要 / 想要 | |
-| Fund (savings pot) | 存錢目標 | Plainer than 基金 (which reads as an investment fund); decide per string where space is tight |
+| Fund (savings pot) | 基金 | Kept for now (83 uses). It can read as an investment fund; 存錢目標 or 小金庫 are plainer. **For a native speaker to decide.** |
 | Savings | 儲蓄 | |
 | Saving tab | 儲蓄 | |
 | Debt | 債務 | |
 | Pay off | 還清 | |
-| Recurring payment | 固定付款 | Replaces 定期 where it means a repeating bill; 定期 kept for "regularly" |
+| Recurring payment | 定期付款 | Kept (clear and already used everywhere); 固定支出 is the alternative. **For a native speaker to decide.** |
 | Trip | 旅程 | Replaces 旅行 for the thing in the app |
 | Trip money | 旅費 | |
 | Spending money (on a trip) | 零用錢 | |
