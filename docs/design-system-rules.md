@@ -35,6 +35,12 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   overlay closes the menu. Its actions stack longest at the top to shortest
   just above the +, so the right-aligned pills form a clean staircase.
 
+- Expense forms (add, edit, voice check, add during a trip) end with one Details card
+  under Note + Repeat. It shows only the rows that apply: Trip (only with a current or
+  coming trip), Paid with (only when the expense counts toward a trip with cash), and
+  Paid from fund (always; "Spending money" until changed). There is no Account row.
+  The Saving tab has no Details card, but has Repeat next to Note like the Expense tab.
+
 ## 2. Reuse before you build
 - Add category and Add fund share `IconPreviewPicker` and `ColourSwatches`
   (`src/components/LookPickers.tsx`); a new "add a thing with a look" form uses them too.
