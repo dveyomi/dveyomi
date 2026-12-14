@@ -4,6 +4,7 @@ import { RecurringSuggestions } from "@/components/RecurringSuggestions";
 import { isYearMonth } from "@/lib/calc";
 import { loadExpensesView } from "@/lib/data/expenses";
 import { loadDetections, loadUpcoming } from "@/lib/data/recurring";
+import { AbroadPrompt } from "@/components/AbroadPrompt";
 import { TripBanner } from "@/components/TripBanner";
 import { listTrips, loadTripBanner } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -33,6 +34,7 @@ export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
     <>
       {banner ? <TripBanner banner={banner} /> : null}
       <RecurringSuggestions suggestions={suggestions} />
+      <AbroadPrompt txns={data.transactions} trips={trips} today={today} />
       <ExpensesOverview
         data={data}
         today={today}
