@@ -20,8 +20,13 @@ Root causes:
 ## Goal
 Every board that isn't marked "explorations", "not chosen" or "kept to compare" is built one to one:
 same sections in the same order, same tabs in the same place doing the same thing, same components,
-spacing, type sizes, weights, colours and words. Where a board needs a component the app doesn't
-have, add it to the design system and replace the old one everywhere (no parallel versions).
+spacing, type sizes, weights, colours and words.
+
+**The board leads; the design system follows.** Each screen is built from its board as drawn. Then
+every component the board uses (a card, a tab bar, a list row, a header, a chart) is checked against
+the app's component of the same job. Where they differ, a new component is made to match the board,
+it replaces the old one everywhere it's used, and the old one is deleted. Existing components are
+never kept and restyled to look "close": if the old piece doesn't look like the board, it goes.
 
 ## Non-goals
 - No new features or flows beyond what's on the boards.
@@ -67,8 +72,10 @@ have, add it to the design system and replace the old one everywhere (no paralle
      and check change in the same week.
 
 ## Constraints
-- Follows `docs/design-system-rules.md` (tokens only, shared components, both themes, en-GB and
-  zh-TW, UX copy rules).
+- Where a board and a rule in `docs/design-system-rules.md` disagree, the board wins and the rule is
+  rewritten to match it. What still applies: colours and sizes come from the token file (adding a
+  token when a board needs one), each screen works in light and dark, and every word exists in
+  English and Chinese.
 - Tests first for behaviour (for example: the header card changes when the tab changes).
 - The canvas is the source of truth. Where two boards disagree, the newer chosen one wins and the
   disagreement goes in the PR.
