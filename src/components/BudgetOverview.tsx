@@ -34,6 +34,8 @@ type BudgetOverviewProps = {
   notice?: SavedNoticeKind;
   /** An ended period waiting for review, leftovers carried in, and the unassigned nudge. */
   review?: ReviewStatus;
+  /** Recurring payments left to pay this budget, for the summary card's last row. */
+  upcoming?: { totalPence: number; count: number; lastDate: IsoDate | null; hasRules: boolean };
 };
 
 const groups = [
@@ -43,7 +45,7 @@ const groups = [
 ] as const;
 
 /** The Budget tab (§5.4). Every figure is read from `summary`; nothing is worked out here. */
-export function BudgetOverview({ period, summary, categories, tab, saving, today, notice, review }: BudgetOverviewProps) {
+export function BudgetOverview({ period, summary, categories, tab, saving, today, notice, review, upcoming }: BudgetOverviewProps) {
   const { fmt, m } = useI18n();
   const b = m.budget;
   if (!summary) {
@@ -78,7 +80,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, today
           </Notice>
         ) : null}
         {review?.nudgePence ? <UnassignedNudge amountPence={review.nudgePence} /> : null}
-        <BudgetSummaryCard summary={summary} period={period}>
+        <BudgetSummaryCard summary={summary} period={period} upcoming={upcoming}>
           {review && (review.carried.length > 0 || review.adjustments.length > 0) ? (
             <div className="flex flex-col gap-1">
               {review.carried.map((c, i) => (

@@ -4,6 +4,7 @@ import {
   DETECTION_WINDOW_DAYS,
   currentAmount,
   detectRecurring,
+  dueBetween,
   dueOccurrences,
   nameKey,
   nextDue,
@@ -11,6 +12,7 @@ import {
   recurringStatus,
   todayIn,
   withPriceChange,
+  type DueItem,
   type Frequency,
   type IsoDate,
   type Period,
@@ -19,6 +21,7 @@ import {
   type Rule,
 } from "@/lib/calc";
 import { allRows } from "./paging";
+import type { Kind } from "@/lib/validation/budgetEdit";
 import type { Db } from "./types";
 
 /**
@@ -33,6 +36,8 @@ export type RecurringItem = {
   name: string;
   categoryId: string;
   categoryName: string;
+  /** Needs or wants, from the category. */
+  categoryKind: Kind;
   fundId: string | null;
   frequency: Frequency;
   rule: Rule;
@@ -280,6 +285,39 @@ export async function skipNext(supabase: Db, id: string, timezone: string, now: 
   return date;
 }
 
+/** Skips one date of a rule (once, however often asked). */
+export async function skipDate(supabase: Db, id: string, date: IsoDate): Promise<void> {
+  const row = await loadRule(supabase, id);
+  if (row.skipped_dates.includes(date)) return;
+  await updateRule(supabase, id, { skipped_dates: [...row.skipped_dates, date] });
+}
+
+/**
+ * "Add it now": adds the payment due on `date` as an expense dated `today`, at
+ * `date`'s price, checked, then skips `date` so it isn't added again.
+ */
+export async function addEarly(supabase: Db, id: string, date: IsoDate, today: IsoDate): Promise<string> {
+  const row = await loadRule(supabase, id);
+  const { data, error } = await supabase
+    .from("transactions")
+    .insert({
+      user_id: row.user_id,
+      recurring_rule_id: row.id,
+      name: row.name,
+      category_id: row.category_id,
+      fund_id: row.fund_id,
+      date: today,
+      amount_pence: amountOn(toPrices(row), date),
+      unchecked: false,
+      source: "recurring",
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  await skipDate(supabase, id, date);
+  return data.id;
+}
+
 /** Stops a rule after `endDate` (inclusive). Payments already added stay. */
 export async function cancelRule(supabase: Db, id: string, endDate: IsoDate): Promise<void> {
   const row = await loadRule(supabase, id);
@@ -378,12 +416,13 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
   const [profile, rulesRes, categoriesRes] = await Promise.all([
     supabase.from("profiles").select("budget_start_day").single(),
     supabase.from("recurring_rules").select(RULE_COLUMNS).order("name"),
-    supabase.from("categories").select("id, name"),
+    supabase.from("categories").select("id, name, kind"),
   ]);
   if (profile.error) throw profile.error;
   if (rulesRes.error) throw rulesRes.error;
   if (categoriesRes.error) throw categoriesRes.error;
   const names = new Map(categoriesRes.data.map((c) => [c.id, c.name]));
+  const kinds = new Map(categoriesRes.data.map((c) => [c.id, c.kind as Kind]));
 
   const rules = (rulesRes.data as RuleRow[]).map((r): RecurringItem => {
     const rule = toRule(r);
@@ -393,6 +432,7 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
       name: r.name,
       categoryId: r.category_id,
       categoryName: names.get(r.category_id) ?? "",
+      categoryKind: kinds.get(r.category_id) ?? "want",
       fundId: r.fund_id,
       frequency: rule.frequency,
       rule,
@@ -405,6 +445,75 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
   const order = (r: RecurringItem) => r.nextDue ?? "9999-12-31";
   rules.sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : a.name.localeCompare(b.name)));
   return { period: periodContaining(today, profile.data.budget_start_day), rules };
+}
+
+/** A recurring payment already added as an expense this budget. */
+export type PaidItem = { ruleId: string; name: string; categoryId: string; date: IsoDate; pence: number };
+
+/** What is due and paid around the budget containing today (Expenses, Budget, Recurring payments). */
+export type UpcomingView = {
+  /** The budget containing today. */
+  period: Period;
+  /** The budget after it. */
+  nextPeriod: Period;
+  /** Due from today to the end of this budget, not yet added. */
+  due: DueItem[];
+  /** Due in the next budget. */
+  next: DueItem[];
+  /** Added as expenses from the start of this budget to today, newest first. */
+  paid: PaidItem[];
+  /** Any recurring payment that has not ended. */
+  hasRules: boolean;
+};
+
+/**
+ * What is due this budget and next, and what was paid so far. An occurrence on
+ * or before a rule's generated_through is already an expense, so it is paid,
+ * not due.
+ */
+export async function loadUpcoming(supabase: Db, today: IsoDate): Promise<UpcomingView> {
+  const [profile, rulesRes] = await Promise.all([
+    supabase.from("profiles").select("budget_start_day").single(),
+    supabase.from("recurring_rules").select(RULE_COLUMNS),
+  ]);
+  if (profile.error) throw profile.error;
+  if (rulesRes.error) throw rulesRes.error;
+  const period = periodContaining(today, profile.data.budget_start_day);
+  const nextPeriod = periodContaining(period.nextStart, profile.data.budget_start_day);
+  const rows = rulesRes.data as RuleRow[];
+
+  const paidRes = await supabase
+    .from("transactions")
+    .select("recurring_rule_id, name, category_id, date, amount_pence")
+    .not("recurring_rule_id", "is", null)
+    .gte("date", period.start)
+    .lte("date", today)
+    .order("date", { ascending: false });
+  if (paidRes.error) throw paidRes.error;
+
+  const logged = new Set<string>();
+  for (const r of rows) {
+    if (!r.generated_through) continue;
+    for (const d of dueOccurrences(toRule(r), today, r.generated_through)) logged.add(`${r.id}|${d}`);
+  }
+  const dueRules = rows.map((r) => {
+    const rule = toRule(r);
+    return { id: r.id, name: r.name, categoryId: r.category_id, frequency: rule.frequency, rule, prices: toPrices(r) };
+  });
+  return {
+    period,
+    nextPeriod,
+    due: dueBetween(dueRules, today, period.end, logged),
+    next: dueBetween(dueRules, nextPeriod.start, nextPeriod.end, logged),
+    paid: paidRes.data.map((t) => ({
+      ruleId: t.recurring_rule_id as string,
+      name: t.name,
+      categoryId: t.category_id,
+      date: t.date,
+      pence: t.amount_pence,
+    })),
+    hasRules: rows.some((r) => r.end_date === null || r.end_date >= today),
+  };
 }
 
 type DetectionTxn = { id: string; name: string; date: IsoDate; amount_pence: number; category_id: string; fund_id: string | null };

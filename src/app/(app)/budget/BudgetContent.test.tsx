@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { loadBudgetView, loadSavingView, loadReviewStatus, redirect, getUserId } = vi.hoisted(() => ({
+const { loadBudgetView, loadSavingView, loadReviewStatus, loadUpcoming, redirect, getUserId } = vi.hoisted(() => ({
+  loadUpcoming: vi.fn(),
   loadBudgetView: vi.fn(),
   loadSavingView: vi.fn(),
   loadReviewStatus: vi.fn(),
@@ -14,6 +15,7 @@ vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21" }));
 vi.mock("@/lib/data/budget", () => ({ loadBudgetView }));
 vi.mock("@/lib/data/funds", () => ({ loadSavingView }));
 vi.mock("@/lib/data/review", () => ({ loadReviewStatus }));
+vi.mock("@/lib/data/recurring", () => ({ loadUpcoming }));
 vi.mock("next/navigation", () => ({ redirect }));
 
 import { BudgetContent } from "./BudgetContent";
@@ -26,8 +28,24 @@ describe("BudgetContent", () => {
     loadBudgetView.mockReset();
     loadSavingView.mockReset().mockResolvedValue({ funds: [], waiting: [] });
     loadReviewStatus.mockReset().mockResolvedValue({ pending: null, carried: [], nudgePence: null });
+    loadUpcoming.mockReset().mockResolvedValue({ due: [], next: [], paid: [], hasRules: false });
     redirect.mockClear();
     getUserId.mockClear();
+  });
+
+  it("passes what is left to pay this budget to the summary card", async () => {
+    loadBudgetView.mockResolvedValue({ period, summary: { categories: [] }, categories: [] });
+    loadUpcoming.mockResolvedValue({
+      due: [
+        { ruleId: "a", name: "Gym", categoryId: "c", frequency: "monthly", date: "2026-11-25", pence: 3500 },
+        { ruleId: "b", name: "Phone", categoryId: "c", frequency: "monthly", date: "2026-11-28", pence: 2000 },
+      ],
+      next: [],
+      paid: [],
+      hasRules: true,
+    });
+    const page = await BudgetContent({ searchParams: params() });
+    expect(page.props.upcoming).toEqual({ totalPence: 5500, count: 2, lastDate: "2026-11-28", hasRules: true });
   });
 
   it("sends a signed-out visitor to /login before loading anything", async () => {

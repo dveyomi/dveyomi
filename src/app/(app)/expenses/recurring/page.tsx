@@ -9,7 +9,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.recurring.title) };
 }
 
-export default async function Page() {
+export default async function Page({ searchParams }: PageProps<"/expenses/recurring">) {
+  const { tab } = await searchParams;
   const { m } = await getServerI18n();
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:mx-0 md:max-w-none md:p-8">
@@ -21,15 +22,13 @@ export default async function Page() {
       </div>
       <Suspense
         fallback={
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
-            <div className="lg:col-span-2">
-              <Skeleton shape="card" />
-            </div>
+          <div className="flex max-w-phone flex-col gap-4 lg:max-w-2xl">
+            <Skeleton shape="segments" />
             <Skeleton shape="card" />
           </div>
         }
       >
-        <RecurringContent />
+        <RecurringContent tab={tab === "all" ? "all" : "upcoming"} />
       </Suspense>
     </div>
   );

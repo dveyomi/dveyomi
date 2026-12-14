@@ -33,6 +33,7 @@ function item(over: Partial<RecurringItem> = {}): RecurringItem {
     name: "Spotify",
     categoryId: MUSIC,
     categoryName: "Music",
+    categoryKind: "want",
     fundId: null,
     frequency: "weekly",
     rule: { frequency: "weekly", anchorDate: "2026-11-02", endDate: null, pausedUntil: null, skippedDates: [] },
@@ -159,7 +160,7 @@ describe("ExpenseForm and recurring payments", () => {
 describe("RecurringList", () => {
   const open = (name = "Spotify") => fireEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
 
-  it("lists each payment with its category, amount, how often, next date and status", () => {
+  it("groups payments by how often, paused last, with the amount and when each is next", () => {
     render(
       <RecurringList
         today={TODAY}
@@ -167,19 +168,23 @@ describe("RecurringList", () => {
         rules={[
           item(),
           item({ id: "rule-2", name: "Gym", status: { kind: "paused", until: "2027-01-01" }, nextDue: "2027-01-04" }),
-          item({ id: "rule-3", name: "Paper", status: { kind: "ends", on: "2026-11-30" }, nextDue: "2026-11-23" }),
+          item({
+            id: "rule-3",
+            name: "Paper",
+            rule: { frequency: "weekly", anchorDate: "2026-11-02", endDate: "2026-11-30", pausedUntil: null, skippedDates: [] },
+            status: { kind: "ends", on: "2026-11-30" },
+            nextDue: "2026-11-23",
+          }),
         ]}
       />,
     );
-    const rows = screen.getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("Spotify");
-    expect(rows[0]).toHaveTextContent("Music · Weekly");
-    expect(rows[0]).toHaveTextContent("£11.99");
-    expect(rows[0]).toHaveTextContent("Next 23 Nov");
-    expect(rows[0]).toHaveTextContent("Active");
-    expect(rows[1]).toHaveTextContent("Paused");
-    expect(rows[1]).toHaveTextContent("Resumes 1 Jan 2027");
-    expect(rows[2]).toHaveTextContent("Ends 30 Nov");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Paying off", "Every week", "Paused"]);
+    const weekly = within(screen.getByRole("list", { name: "Every week" })).getByRole("listitem");
+    expect(weekly).toHaveTextContent("Spotify");
+    expect(weekly).toHaveTextContent("Next 23 Nov · Wants");
+    expect(weekly).toHaveTextContent("£11.99");
+    expect(screen.getByRole("list", { name: "Paused" })).toHaveTextContent("Paused until 1 Jan 2027");
+    expect(screen.getByRole("list", { name: "Paying off" })).toHaveTextContent("2 of 5 left");
   });
 
   it('pausing shows "Frees £X this period" and pauses without asking anything', async () => {

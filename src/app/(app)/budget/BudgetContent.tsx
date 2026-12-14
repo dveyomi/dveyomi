@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { BudgetOverview } from "@/components/BudgetOverview";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadSavingView } from "@/lib/data/funds";
+import { loadUpcoming } from "@/lib/data/recurring";
 import { loadReviewStatus } from "@/lib/data/review";
+import { leftToPay } from "@/lib/calc";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -24,7 +26,11 @@ export async function BudgetContent({ searchParams }: BudgetContentProps) {
   if (!view.summary) redirect("/onboarding");
   // After loadBudgetView: it renews the period if due, which can create this period's savings prompt
   // and is the period carried leftovers are read for.
-  const [saving, review] = await Promise.all([loadSavingView(supabase, today), loadReviewStatus(supabase, today, await getServerI18n())]);
+  const [saving, review, upcoming] = await Promise.all([
+    loadSavingView(supabase, today),
+    loadReviewStatus(supabase, today, await getServerI18n()),
+    loadUpcoming(supabase, today),
+  ]);
   return (
     <BudgetOverview
       {...view}
@@ -32,6 +38,7 @@ export async function BudgetContent({ searchParams }: BudgetContentProps) {
       today={today}
       tab={tab === "saving" ? "saving" : "spending"}
       review={review}
+      upcoming={{ ...leftToPay(upcoming.due), hasRules: upcoming.hasRules }}
       notice={saved === "1" ? "saved" : deleted === "1" ? "deleted" : reviewed === "1" ? "reviewed" : undefined}
     />
   );

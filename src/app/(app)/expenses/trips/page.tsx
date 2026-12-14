@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ButtonLink, Skeleton } from "@/components/ui";
+import { TripsActions } from "@/components/TripsActions";
 import { TripsContent } from "./TripsContent";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,9 +20,7 @@ export default async function Page() {
         </ButtonLink>
         <div className="flex w-full items-center justify-between gap-3">
           <h1 className="text-title font-semibold text-text">{m.trips.title}</h1>
-          <ButtonLink href="/expenses/trips/new" variant="primary" icon="plus">
-            {m.trips.newTrip}
-          </ButtonLink>
+          <TripsActions />
         </div>
       </div>
       <Suspense

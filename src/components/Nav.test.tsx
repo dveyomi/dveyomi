@@ -33,6 +33,7 @@ describe("Nav", () => {
     expect(plus).toHaveAttribute("aria-expanded", "true");
     const menu = screen.getByRole("group", { name: "Add" });
     expect(within(menu).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Import from a file", "/settings/import"],
       ["Add manually", "/expenses/new"],
       ["Add by voice", "/expenses/voice"],
     ]);

@@ -123,6 +123,10 @@ function AddMenu({ active }: { active: boolean }) {
             }}
             className="absolute right-0 bottom-full mb-4 flex flex-col items-end gap-2.5 md:top-full md:right-auto md:bottom-auto md:left-0 md:mt-2 md:mb-0 md:items-start"
           >
+            <Link href="/settings/import" onClick={() => setOpen(false)} className={option(false)} style={{ animationDelay: "120ms" }}>
+              <Icon name="upload" />
+              {m.overview.importFromFile}
+            </Link>
             <Link href={ADD_HREF} onClick={() => setOpen(false)} className={option(false)} style={{ animationDelay: "60ms" }}>
               <Icon name="edit" />
               {m.voice.manually}

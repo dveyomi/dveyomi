@@ -136,6 +136,11 @@ The Add expense form is the standard for every form (audit:
   **(tested for switches)**
 - Labels on floating pills and one-line messages use `whitespace-nowrap`, and
   the text is measured to fit at 390px wide.
+- A button's label is one line. `Button` and `ButtonLink` never wrap
+  (`whitespace-nowrap` in `buttonClasses`); two buttons side by side at phone
+  width each take half the row (`fullWidth` in a 2-column grid) and their labels
+  must fit at 390px, or they stack. ("Skip this month" once wrapped to two lines.)
+  **(tested: `wrappedButtons` in `e2e/layout.spec.ts`, on every screen)**
 - Number entry uses the phone's own keypad (`inputMode="decimal"`), never a
   built-in number pad.
 - Text in a round space (the ring's centre) must fit the circle, not just its

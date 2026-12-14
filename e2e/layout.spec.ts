@@ -48,6 +48,18 @@ async function seedBudget(u: SeededUser) {
   ];
   const added = await client.from("transactions").insert(spent.map(([name, cat, amount_pence, date]) => ({ name, category_id: id(cat), amount_pence, date })));
   if (added.error) throw added.error;
+  // Recurring payments due over the next days, so Coming up, days ahead and Recurring payments have content.
+  const recurring: [string, string, number, string, "monthly" | "annually"][] = [
+    ["Gym", "Eating out & Socialising", 3500, iso(2), "monthly"],
+    ["Phone contract with a long name", "Housing", 2500, iso(4), "monthly"],
+    ["Prime", "Grooming & personal care", 9500, iso(5), "annually"],
+  ];
+  for (const [name, cat, amount_pence, anchor_date, frequency] of recurring) {
+    const rule = await client.from("recurring_rules").insert({ name, category_id: id(cat), frequency, anchor_date }).select("id").single();
+    if (rule.error) throw rule.error;
+    const price = await client.from("recurring_prices").insert({ rule_id: rule.data.id, effective_from: anchor_date, amount_pence });
+    if (price.error) throw price.error;
+  }
 }
 
 test.beforeAll(async () => {
@@ -108,6 +120,32 @@ async function overflowing(page: Page): Promise<string[]> {
   });
 }
 
+/** Buttons whose label runs onto a second line (a button is one line; see the design rules). */
+async function wrappedButtons(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const el of document.querySelectorAll("button, a[class*='rounded-pill']")) {
+      const st = getComputedStyle(el);
+      if (st.display === "none" || st.visibility === "hidden" || el.closest("[aria-hidden='true'], .sr-only")) continue;
+      const text = (el.textContent ?? "").trim();
+      if (!text) continue;
+      // One text node laid out on two lines is a wrapped label; stacked pieces (icon over label, date over amount) are not.
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const tops = Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => r.top);
+        if (tops.some((t) => Math.abs(t - tops[0]) > 4)) {
+          found.push(`"${text.slice(0, 40)}" wraps`);
+          break;
+        }
+      }
+    }
+    return found;
+  });
+}
+
 async function signIn(page: Page, baseURL: string) {
   await page.context().addCookies(user!.cookies.map((c) => ({ ...c, url: baseURL })));
 }
@@ -123,6 +161,9 @@ const screens = [
   "/expenses/voice",
   "/expenses/trips/new",
   "/expenses/cash/new",
+  "/expenses/recurring",
+  "/expenses/recurring?tab=all",
+  "/expenses/trips",
   "/settings",
 ];
 
@@ -133,6 +174,7 @@ for (const path of screens) {
     await page.waitForLoadState("networkidle");
     expect(new URL(page.url()).pathname, "the screen itself, not a redirect").toBe(path.split("?")[0]);
     expect(await overflowing(page)).toEqual([]);
+    expect(await wrappedButtons(page)).toEqual([]);
     // E2E_SHOTS=<folder>: also save light and dark screenshots, to compare with the design boards.
     if (process.env.E2E_SHOTS) {
       const name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
@@ -144,6 +186,16 @@ for (const path of screens) {
     }
   });
 }
+
+test("nothing spills out of a day ahead with a payment due", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses");
+  await page.locator("button:has([data-due='true'])").first().click();
+  await expect(page.getByRole("button", { name: "Add it now" })).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/expenses-day-ahead.png`, fullPage: true });
+});
 
 test("nothing spills out of the safe-to-spend explainer", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
