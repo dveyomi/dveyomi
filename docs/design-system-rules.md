@@ -72,6 +72,9 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 The Add expense form is the standard for every form (audit:
 `docs/superpowers/specs/2026-12-13-form-audit.md`).
 
+- A form row's label (Date, Currency, Paid from) stays on one line; a long value truncates
+  instead. "Paid from" wrapped onto two lines beside a long trip name. The layout check flags any
+  `[data-row-label]` that wraps.
 - A switch in a form sits in a `ToggleRow` inside a `RowGroup`, never a bare `Toggle`: the row
   gives it the same padding as the rows around it (the New trip budget switch sat flush to the edge).
 

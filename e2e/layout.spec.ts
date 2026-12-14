@@ -152,11 +152,11 @@ async function overflowing(page: Page): Promise<string[]> {
   });
 }
 
-/** Buttons whose label runs onto a second line (a button is one line; see the design rules). */
+/** Buttons, and form row labels, whose text runs onto a second line (both are one line; see the design rules). */
 async function wrappedButtons(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];
-    for (const el of document.querySelectorAll("button, a[class*='rounded-pill']")) {
+    for (const el of document.querySelectorAll("button, a[class*='rounded-pill'], [data-row-label]")) {
       const st = getComputedStyle(el);
       if (st.display === "none" || st.visibility === "hidden" || el.closest("[aria-hidden='true'], .sr-only")) continue;
       const text = (el.textContent ?? "").trim();

@@ -23,7 +23,7 @@ const row = "relative flex min-h-12 items-center gap-3 px-3.5 text-row focus-wit
 function Shown({ label, icon, value }: { label: string; icon?: IconName; value: string }) {
   return (
     <>
-      <span className="flex min-w-0 items-center gap-2 text-muted">
+      <span data-row-label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted">
         {icon ? <Icon name={icon} size="sm" /> : null}
         {label}
       </span>
