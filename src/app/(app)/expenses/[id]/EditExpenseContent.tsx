@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ExpenseForm } from "@/components/ExpenseForm";
 import { localToInputText } from "@/lib/cashCurrency";
 import { loadCashSources } from "@/lib/data/cash";
+import { debtOptions, loadDebts } from "@/lib/data/debts";
 import { loadExpenseOptions, loadTransaction } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
 import { safeNext } from "@/lib/safeNext";
@@ -21,11 +22,12 @@ type EditExpenseContentProps = {
 export async function EditExpenseContent({ params, searchParams }: EditExpenseContentProps) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, { id }, query] = await Promise.all([createClient(), getToday(), params, searchParams]);
-  const [txn, { categories, funds }, trips, cashSources] = await Promise.all([
+  const [txn, { categories, funds }, trips, cashSources, debts] = await Promise.all([
     loadTransaction(supabase, id),
     loadExpenseOptions(supabase),
     listTrips(supabase),
     loadCashSources(supabase, isId(id) ? id : null),
+    loadDebts(supabase),
   ]);
   if (!txn) notFound();
   const { fmt } = await getServerI18n();
@@ -35,6 +37,7 @@ export async function EditExpenseContent({ params, searchParams }: EditExpenseCo
     <ExpenseForm
       categories={categories}
       funds={funds}
+      debts={debtOptions(debts, { debtId: txn.debtId, amountPence: txn.amountPence })}
       trips={trips}
       today={today}
       initial={{
@@ -43,6 +46,7 @@ export async function EditExpenseContent({ params, searchParams }: EditExpenseCo
         date: txn.date,
         categoryId: txn.categoryId,
         fundId: txn.fundId,
+        debtId: txn.debtId,
         accountLabel: txn.accountLabel ?? "",
         notes: txn.notes ?? "",
         trip: txn.trip,

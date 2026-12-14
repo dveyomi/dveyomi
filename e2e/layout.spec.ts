@@ -58,6 +58,21 @@ async function seedBudget(u: SeededUser) {
     ["Phone contract with a long name", "Housing", 2500, iso(4), "monthly"],
     ["Prime", "Grooming & personal care", 9500, iso(5), "annually"],
   ];
+  // Debts (step 4): a Debts category, three debts, a payment linked to one.
+  const debtsCat = await client.from("categories").insert({ name: "Debts", kind: "need" }).select("id").single();
+  if (debtsCat.error) throw debtsCat.error;
+  const debts = await client
+    .from("debts")
+    .insert([
+      { name: "Clearpay · Zara", owed_pence: 24000, pay_by: iso(23) },
+      { name: "Credit card with a long name", owed_pence: 120000, monthly_pence: 10000 },
+      { name: "Owe Mum", owed_pence: 50000 },
+    ])
+    .select("id, name");
+  if (debts.error) throw debts.error;
+  const card = debts.data.find((d) => d.name.startsWith("Credit card"))!.id;
+  const paid = await client.from("transactions").insert({ name: "Credit card payment", category_id: debtsCat.data.id, amount_pence: 22000, date: iso(0), debt_id: card });
+  if (paid.error) throw paid.error;
   for (const [name, cat, amount_pence, anchor_date, frequency] of recurring) {
     const rule = await client.from("recurring_rules").insert({ name, category_id: id(cat), frequency, anchor_date }).select("id").single();
     if (rule.error) throw rule.error;
@@ -150,6 +165,21 @@ async function wrappedButtons(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * A form screen (it has its own Close at the top) whose floating nav is still showing: the nav would sit
+ * over Save, which these forms pin to the bottom. Returns the Close label when that happens.
+ */
+async function navOverForm(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const close = [...document.querySelectorAll<HTMLElement>("a[aria-label], button[aria-label]")].find(
+      (el) => el.getAttribute("aria-label") === "Close" && el.getBoundingClientRect().top < 120 && el.getBoundingClientRect().width > 0,
+    );
+    const nav = document.querySelector("nav");
+    const showing = nav && getComputedStyle(nav).position === "fixed" && nav.getBoundingClientRect().width > 0;
+    return close && showing ? [location.pathname] : [];
+  });
+}
+
 async function signIn(page: Page, baseURL: string) {
   await page.context().addCookies(user!.cookies.map((c) => ({ ...c, url: baseURL })));
 }
@@ -170,6 +200,8 @@ const screens = [
   "/expenses/trips",
   "/settings",
   "/budget/funds/new",
+  "/budget?tab=debts",
+  "/budget/debts/new",
 ];
 
 for (const path of screens) {
@@ -180,6 +212,7 @@ for (const path of screens) {
     expect(new URL(page.url()).pathname, "the screen itself, not a redirect").toBe(path.split("?")[0]);
     expect(await overflowing(page)).toEqual([]);
     expect(await wrappedButtons(page)).toEqual([]);
+    expect(await navOverForm(page), "a form screen hides the floating nav").toEqual([]);
     // E2E_SHOTS=<folder>: also save light and dark screenshots, to compare with the design boards.
     if (process.env.E2E_SHOTS) {
       const name = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
@@ -224,6 +257,22 @@ test("nothing spills out of a fund's screen or its edit form", async ({ page, ba
   await page.getByRole("link", { name: "Edit" }).click();
   await expect(page.getByLabel("Name")).toHaveValue("Taiwan trip");
   expect(await overflowing(page)).toEqual([]);
+});
+
+test("nothing spills out of a debt's screen, or Log a payment with Which debt?", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/budget?tab=debts");
+  await page.getByRole("link", { name: /Credit card with a long name/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Payments" })).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-screen.png`, fullPage: true });
+  await page.getByRole("link", { name: "Log a payment" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Which debt?" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Credit card with a long name", checked: true })).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-payment.png`, fullPage: true });
 });
 
 test("nothing spills out of the safe-to-spend explainer", async ({ page, baseURL }) => {

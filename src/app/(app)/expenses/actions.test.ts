@@ -21,6 +21,16 @@ vi.mock("@/lib/data/transactions", async (importOriginal) => ({
   deleteTransaction,
   loadExpenseOptions: async () => ({ categories: [{ id: "11111111-1111-4111-8111-111111111111", name: "Eating out", kind: "want" }], funds: [] }),
 }));
+const debts = vi.hoisted(() => ({ linkExpenseToDebt: vi.fn(), linkRuleToDebt: vi.fn(), ruleOf: vi.fn() }));
+vi.mock("@/lib/data/debts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/debts")>()),
+  linkExpenseToDebt: debts.linkExpenseToDebt,
+  linkRuleToDebt: debts.linkRuleToDebt,
+}));
+vi.mock("@/lib/data/recurring", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/recurring")>()),
+  ruleOfTransaction: debts.ruleOf,
+}));
 const claude = vi.hoisted(() => ({ voiceEnabled: vi.fn(), readEntriesWithClaude: vi.fn() }));
 vi.mock("@/lib/voice/claude", () => claude);
 vi.mock("@/lib/data/cash", async (importOriginal) => ({
@@ -58,6 +68,25 @@ describe("saveExpenseAction", () => {
   it("updates the expense being edited", async () => {
     await expect(saveExpenseAction({ id: TXN }, valid)).rejects.toThrow("NEXT_REDIRECT:/expenses");
     expect(saveExpense).toHaveBeenCalledWith({}, TXN, checked);
+  });
+
+  it("links the expense to the debt picked in Which debt?, and its recurring payment too", async () => {
+    const DEBT = "33333333-3333-4333-8333-333333333333";
+    debts.ruleOf.mockResolvedValue("rule-1");
+    await expect(saveExpenseAction({}, { ...valid, debtId: DEBT, repeat: "monthly" })).rejects.toThrow("NEXT_REDIRECT:/expenses");
+    expect(saveExpense).toHaveBeenCalledWith({}, null, { ...checked, repeat: "monthly" });
+    expect(debts.linkExpenseToDebt).toHaveBeenCalledWith({}, TXN, DEBT);
+    expect(debts.linkRuleToDebt).toHaveBeenCalledWith({}, "rule-1", DEBT);
+  });
+
+  it("unlinks when None is picked, and leaves the link alone when the form has no debt row", async () => {
+    debts.linkExpenseToDebt.mockClear();
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, debtId: null })).rejects.toThrow("NEXT_REDIRECT");
+    expect(debts.linkExpenseToDebt).toHaveBeenCalledWith({}, TXN, null);
+    debts.linkExpenseToDebt.mockClear();
+    await expect(saveExpenseAction({ id: TXN }, valid)).rejects.toThrow("NEXT_REDIRECT");
+    expect(debts.linkExpenseToDebt).not.toHaveBeenCalled();
+    expect(await saveExpenseAction({}, { ...valid, debtId: "x" })).toEqual({ error: expect.any(String), field: "debt" });
   });
 
   it("refuses a malformed expense id", async () => {

@@ -44,6 +44,10 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return x.fundNotFound;
     case "FundNameTakenError":
       return d.takenName ? x.fundTaken(d.takenName) : x.fundTakenAny;
+    case "DebtNotFoundError":
+      return x.debtNotFound;
+    case "DebtNameTakenError":
+      return d.takenName ? x.debtTaken(d.takenName) : x.debtTakenAny;
     case "InsufficientFundsError":
       return x.insufficientFunds;
     case "FundShortError":

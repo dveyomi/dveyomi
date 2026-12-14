@@ -133,3 +133,25 @@ describe("newExpenseValues ?name=", () => {
     expect(newExpenseValues({}, [], "2026-12-13").name).toBe("");
   });
 });
+
+describe("newExpenseValues ?debt= (Log a payment)", () => {
+  it("presets one of the user's debts, and ignores anything else", async () => {
+    const { newExpenseValues } = await import("./expense");
+    const debts = [{ id: "card" }];
+    expect(newExpenseValues({ debt: "card" }, [], "2026-12-13", debts).debtId).toBe("card");
+    expect(newExpenseValues({ debt: "someone-else" }, [], "2026-12-13", debts)).not.toHaveProperty("debtId");
+    expect(newExpenseValues({}, [], "2026-12-13")).not.toHaveProperty("debtId");
+  });
+});
+
+describe("validateExpense debtId", () => {
+  it("passes a debt id or null through, and refuses anything else", async () => {
+    const { validateExpense } = await import("./expense");
+    const base = { name: "Card", amountPence: 100, date: "2026-12-13", category: { id: "11111111-1111-4111-8111-111111111111" }, fundId: null };
+    const id = "33333333-3333-4333-8333-333333333333";
+    expect(validateExpense({ ...base, debtId: id }, "2026-12-13")).toMatchObject({ ok: true, input: { debtId: id } });
+    expect(validateExpense({ ...base, debtId: null }, "2026-12-13")).toMatchObject({ ok: true, input: { debtId: null } });
+    expect(validateExpense(base, "2026-12-13")).toMatchObject({ ok: true, input: expect.not.objectContaining({ debtId: expect.anything() }) });
+    expect(validateExpense({ ...base, debtId: "x" }, "2026-12-13")).toMatchObject({ ok: false, field: "debt" });
+  });
+});

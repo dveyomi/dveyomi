@@ -1,5 +1,8 @@
 "use server";
 
+import { DebtNotFoundError, linkExpenseToDebt, linkRuleToDebt } from "@/lib/data/debts";
+import { ruleOfTransaction } from "@/lib/data/recurring";
+
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
@@ -74,14 +77,22 @@ async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActi
   const checked = validateExpense(raw, await getToday(), await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
 
-  const { repeat, ...edit } = checked.input;
+  const { repeat, debtId, ...edit } = checked.input;
   let savedId: string;
   try {
-    savedId = await saveExpense(await createClient(), id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
+    const supabase = await createClient();
+    savedId = await saveExpense(supabase, id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
+    // Which debt?: link (or unlink) after saving; with Repeat, its recurring payment too, so each instalment counts.
+    if (debtId !== undefined) {
+      await linkExpenseToDebt(supabase, savedId, debtId);
+      const ruleId = !id && repeat && debtId ? await ruleOfTransaction(supabase, savedId) : null;
+      if (ruleId) await linkRuleToDebt(supabase, ruleId, debtId);
+    }
   } catch (e) {
     if (e instanceof NameTakenError) return { error: localizeError(e, await getServerI18n()), field: "newCategory" };
     if (e instanceof DuplicateOccurrenceError) return { error: localizeError(e, await getServerI18n()), field: "date" };
     if (e instanceof NotEnoughCashError) return { error: localizeError(e, await getServerI18n()), field: "amount" };
+    if (e instanceof DebtNotFoundError) return { error: localizeError(e, await getServerI18n()), field: "debt" };
     const known = await knownError(e);
     if (known) return { error: known };
     console.error("saveExpense failed", e);

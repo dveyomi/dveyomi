@@ -455,3 +455,43 @@ describe("Add another", () => {
     expect(screen.queryByRole("button", { name: "Add another" })).toBeNull();
   });
 });
+
+describe("Which debt? (step 4)", () => {
+  const DEBTS = "55555555-5555-4555-8555-555555555555";
+  const CARD = "66666666-6666-4666-8666-666666666666";
+  const withDebts = [...categories, { id: DEBTS, name: "Debts", kind: "need" as const }];
+  const debts = [
+    { id: CARD, name: "Credit card", leftPence: 98000 },
+    { id: "77777777-7777-4777-8777-777777777777", name: "Owe Mum", leftPence: 30000 },
+  ];
+  const renderWith = (initial = newExpenseValues({ category: DEBTS }, withDebts, TODAY)) =>
+    render(<ExpenseForm categories={withDebts} funds={[]} debts={debts} today={TODAY} initial={initial} returnTo="/budget" save={save} />);
+
+  it("asks which debt in the Debts category, says what it does, and sends the pick", async () => {
+    renderWith({ ...newExpenseValues({ category: DEBTS }, withDebts, TODAY), debtId: CARD });
+    const group = screen.getByRole("radiogroup", { name: "Which debt?" });
+    expect(within(group).getByRole("radio", { name: "Credit card" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.change(amount(), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Card payment" } });
+    expect(screen.getByText("Counts in your Debts budget and brings Credit card down to £880.00 left.")).toBeTruthy();
+    fireEvent.click(within(group).getByRole("radio", { name: "None" }));
+    expect(screen.getByText("Counts in your Debts budget. No debt changes.")).toBeTruthy();
+    fireEvent.click(within(group).getByRole("radio", { name: "Owe Mum" }));
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ debtId: "77777777-7777-4777-8777-777777777777" }));
+  });
+
+  it("says when a payment pays a debt off", () => {
+    renderWith({ ...newExpenseValues({ category: DEBTS }, withDebts, TODAY), debtId: CARD });
+    fireEvent.change(amount(), { target: { value: "980" } });
+    expect(screen.getByText("Counts in your Debts budget and pays off Credit card.")).toBeTruthy();
+  });
+
+  it("isn't asked in other categories, and sends nothing then", async () => {
+    renderWith(newExpenseValues({ category: GROCERIES }, withDebts, TODAY));
+    expect(screen.queryByRole("radiogroup", { name: "Which debt?" })).toBeNull();
+    fill({ amount: "5", name: "Tesco" });
+    await submit();
+    expect(save.mock.calls[0][0]).not.toHaveProperty("debtId");
+  });
+});

@@ -334,6 +334,46 @@ export type Database = {
           },
         ];
       };
+      debts: {
+        Row: {
+          colour: string | null;
+          created_at: string;
+          icon: string | null;
+          id: string;
+          monthly_pence: number | null;
+          name: string;
+          owed_pence: number;
+          paid_off_at: string | null;
+          pay_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          colour?: string | null;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          monthly_pence?: number | null;
+          name: string;
+          owed_pence: number;
+          paid_off_at?: string | null;
+          pay_by?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          colour?: string | null;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          monthly_pence?: number | null;
+          name?: string;
+          owed_pence?: number;
+          paid_off_at?: string | null;
+          pay_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       funds: {
         Row: {
           colour: string | null;
@@ -531,6 +571,7 @@ export type Database = {
       };
       recurring_rules: {
         Row: {
+          debt_id: string | null;
           anchor_date: string;
           category_id: string;
           end_date: string | null;
@@ -545,6 +586,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          debt_id?: string | null;
           anchor_date: string;
           category_id: string;
           end_date?: string | null;
@@ -558,6 +600,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          debt_id?: string | null;
           anchor_date?: string;
           category_id?: string;
           end_date?: string | null;
@@ -619,6 +662,7 @@ export type Database = {
       };
       transactions: {
         Row: {
+          debt_id: string | null;
           account_label: string | null;
           amount_pence: number;
           cash_amount: number | null;
@@ -641,6 +685,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          debt_id?: string | null;
           account_label?: string | null;
           amount_pence: number;
           cash_amount?: number | null;
@@ -662,6 +707,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          debt_id?: string | null;
           account_label?: string | null;
           amount_pence?: number;
           cash_amount?: number | null;

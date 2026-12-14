@@ -67,6 +67,11 @@ export function groupRules(rules: RecurringItem[], today: IsoDate) {
 
 /** The row's second line: "18th · Wants", "3 of 4 left", "Paused until 5 Feb" or "Next 23 Nov · Wants". */
 function rowLine(r: RecurringItem, key: GroupKey, m: Messages, fmt: Format, today: IsoDate): string {
+  const line = scheduleLine(r, key, m, fmt, today);
+  return r.debt ? `${line} · ${m.debts.paysOff(fmt.moneyTrim(r.debt.leftPence))}` : line;
+}
+
+function scheduleLine(r: RecurringItem, key: GroupKey, m: Messages, fmt: Format, today: IsoDate): string {
   const u = m.recurring.upcoming;
   const kind = m.kinds.plural[r.categoryKind];
   if (key === "paused" && r.status.kind === "paused") return u.pausedSince(shortDate(fmt, r.status.until, today));

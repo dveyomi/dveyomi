@@ -32,6 +32,8 @@ export type ExpenseInput = {
   amountScope?: AmountScope;
   /** The Trip row: "auto" (by date), "none" (not in a trip) or a trip's id. Left out when the form has no Trip row. */
   trip?: string;
+  /** Which debt? (step 4): the debt this payment brings down, or null for none. Left out when the form has no debt row. */
+  debtId?: string | null;
   /** How it was paid; left out is card. */
   paidWith?: PaidWith;
   /** Paid with cash: the local amount (hundredths) and its currency; `amountPence` is then worked out by the server. */
@@ -58,6 +60,7 @@ export type ExpenseField =
   | "notes"
   | "repeat"
   | "trip"
+  | "debt"
   | "paidWith";
 
 export type ExpenseValidation = { ok: true; input: ExpenseInput } | { ok: false; error: string; field?: ExpenseField };
@@ -152,6 +155,7 @@ export function validateExpense(raw: unknown, today: IsoDate, i18n: I18n = DEFAU
   if (paidCash && raw.repeat) return fail(i18n.m.cash.checks.cashRepeat, "repeat");
   const trip = raw.trip;
   if (trip !== undefined && trip !== null && trip !== "auto" && trip !== "none" && !isId(trip)) return fail(i18n.m.expenseChecks.trip, "trip");
+  if (raw.debtId !== undefined && raw.debtId !== null && !isId(raw.debtId)) return fail(i18n.m.errors.debtNotFound, "debt");
 
   return {
     ok: true,
@@ -167,6 +171,7 @@ export function validateExpense(raw: unknown, today: IsoDate, i18n: I18n = DEFAU
       ...(isFrequency(raw.repeat) ? { repeat: raw.repeat } : {}),
       ...(raw.amountScope === "this" || raw.amountScope === "this_and_future" ? { amountScope: raw.amountScope } : {}),
       ...(typeof trip === "string" ? { trip } : {}),
+      ...(raw.debtId !== undefined ? { debtId: raw.debtId as string | null } : {}),
       ...(cash ? { paidWith: "cash" as const, cash } : raw.paidWith === "card" ? { paidWith: "card" as const } : {}),
     },
   };
@@ -183,6 +188,8 @@ export type ExpenseFormValues = {
   notes: string;
   /** The Trip row: "auto", "none" or a trip's id. Left out means automatic. */
   trip?: string;
+  /** Which debt? row: a debt's id, or null for none. */
+  debtId?: string | null;
   /** Left out is card. */
   paidWith?: PaidWith;
   /** Paid with cash: its currency and the local amount as typed. */
@@ -196,10 +203,12 @@ export type ExpenseFormValues = {
  * tapped calendar day), else today.
  */
 export function newExpenseValues(
-  params: { category?: string | string[]; date?: string | string[]; name?: string | string[] },
+  params: { category?: string | string[]; date?: string | string[]; name?: string | string[]; debt?: string | string[] },
   categories: { id: string }[],
   today: IsoDate,
+  debts: { id: string }[] = [],
 ): ExpenseFormValues {
+  const debt = typeof params.debt === "string" && debts.some((d) => d.id === params.debt) ? params.debt : null;
   const category = typeof params.category === "string" ? params.category : null;
   const date = typeof params.date === "string" && isIsoDate(params.date) ? params.date : today;
   return {
@@ -210,5 +219,6 @@ export function newExpenseValues(
     fundId: null,
     accountLabel: "",
     notes: "",
+    ...(debt ? { debtId: debt } : {}),
   };
 }

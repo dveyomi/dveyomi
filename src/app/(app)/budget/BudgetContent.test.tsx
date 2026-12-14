@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { loadBudgetView, loadSavingView, loadReviewStatus, loadUpcoming, redirect, getUserId } = vi.hoisted(() => ({
+const { loadBudgetView, loadSavingView, loadReviewStatus, loadUpcoming, loadDebts, redirect, getUserId } = vi.hoisted(() => ({
+  loadDebts: vi.fn(async () => ({ debts: [], cleared: [] })),
   loadUpcoming: vi.fn(),
   loadBudgetView: vi.fn(),
   loadSavingView: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("@/lib/data/budget", () => ({ loadBudgetView }));
 vi.mock("@/lib/data/funds", () => ({ loadSavingView }));
 vi.mock("@/lib/data/review", () => ({ loadReviewStatus }));
 vi.mock("@/lib/data/recurring", () => ({ loadUpcoming }));
+vi.mock("@/lib/data/debts", () => ({ loadDebts }));
 vi.mock("next/navigation", () => ({ redirect }));
 
 import { BudgetContent } from "./BudgetContent";
@@ -67,6 +69,8 @@ describe("BudgetContent", () => {
     const saving = await BudgetContent({ searchParams: params("saving") });
     expect(saving.props).toMatchObject({ summary, tab: "saving", saving: { funds: [], waiting: [] }, today: "2026-11-21" });
     expect(loadSavingView).toHaveBeenCalledWith({}, "2026-11-21");
+    const debts = await BudgetContent({ searchParams: params("debts") });
+    expect(debts.props).toMatchObject({ tab: "debts", debts: { debts: [], cleared: [] } });
     const other = await BudgetContent({ searchParams: params("nonsense") });
     expect(other.props.tab).toBe("spending");
     expect(redirect).not.toHaveBeenCalled();

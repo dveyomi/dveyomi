@@ -20,7 +20,7 @@ function rule(name: string, pence: number, frequency: Frequency, anchor: string,
     id: name, name, categoryId: "fun", categoryName: "Fun", categoryKind: "want", fundId: null, frequency,
     rule: { frequency, anchorDate: anchor, endDate: null, pausedUntil: null, skippedDates: [] },
     prices: [{ effectiveFrom: anchor, amountPence: pence }], currentPence: pence, nextDue: "2026-12-18",
-    status: { kind: "active" }, ...over,
+    status: { kind: "active" }, debt: null, ...over,
   };
 }
 const RULES: RecurringItem[] = [
@@ -32,6 +32,7 @@ const RULES: RecurringItem[] = [
   rule("Clearpay", 4000, "monthly", "2026-11-22", {
     rule: { frequency: "monthly", anchorDate: "2026-11-22", endDate: "2027-02-22", pausedUntil: null, skippedDates: [] },
     status: { kind: "ends", on: "2027-02-22" },
+    debt: { name: "Clearpay · Zara", leftPence: 8000 },
   }),
   rule("Prime", 9500, "annually", "2026-03-14"),
   rule("Disney+", 799, "monthly", "2026-01-05", { status: { kind: "paused", until: "2027-02-05" } }),
@@ -68,7 +69,7 @@ describe("RecurringScreen", () => {
     expect(headings).toEqual(["Every month", "Paying off", "Every year", "Paused"]);
     const monthly = screen.getByRole("list", { name: "Every month" });
     expect(within(monthly).getAllByRole("listitem")[1]).toHaveTextContent("18th · Wants");
-    expect(screen.getByRole("list", { name: "Paying off" })).toHaveTextContent("3 of 4 left");
+    expect(screen.getByRole("list", { name: "Paying off" })).toHaveTextContent("3 of 4 left · Pays off a debt: £80 left");
     expect(screen.getByRole("list", { name: "Paused" })).toHaveTextContent("Disney+");
     expect(screen.getByText("£1,072.98 a month · £95.00 a year")).toBeInTheDocument();
   });

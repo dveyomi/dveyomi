@@ -68,3 +68,4 @@ export { dueBetween, dueByDay, leftToPay } from "./upcoming";
 export type { DueItem, DueRule } from "./upcoming";
 export { suggestCategory } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
+export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
