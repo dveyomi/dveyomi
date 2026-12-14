@@ -148,14 +148,3 @@ describe("A fresh budget", () => {
     expect(screen.getByRole("link", { name: "Add an expense" })).toHaveAttribute("href", expect.stringContaining("/expenses/new"));
   });
 });
-
-describe("Trips page actions", () => {
-  it("has Cash next to New trip", async () => {
-    const { TripsActions } = await import("./TripsActions");
-    render(<TripsActions />);
-    expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["Cash", "/expenses/cash"],
-      ["New trip", "/expenses/trips/new"],
-    ]);
-  });
-});

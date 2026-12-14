@@ -32,4 +32,20 @@ describe("TripDayChart", () => {
     // 4–13 Dec: 10 days so far, of a 43-day trip.
     expect(screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]")).toHaveLength(10);
   });
+
+  it("while the trip runs, highlights today's bar and names no biggest day (board J11)", () => {
+    render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[{ date: "2026-12-05", pence: 5830 }, { date: "2026-12-13", pence: 2317 }]} />);
+    const bars = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
+    expect(bars[bars.length - 1]).toHaveAttribute("data-highlight");
+    expect(bars[1]).not.toHaveAttribute("data-highlight");
+    expect(screen.queryByText(/Biggest/)).not.toBeInTheDocument();
+  });
+
+  it("labels each bar with its day for up to 2 weeks, and the start, middle and end after that (boards J11, J16)", () => {
+    const { container, unmount } = render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[]} />);
+    expect(Array.from(container.querySelectorAll("[data-labels] span")).map((s) => s.textContent)).toEqual(["4", "5", "6", "7", "8", "9", "10", "11", "12", "13"]);
+    unmount();
+    const long = render(<TripDayChart start="2026-12-04" end="2027-01-15" days={[]} />);
+    expect(Array.from(long.container.querySelectorAll("[data-labels] span")).map((s) => s.textContent)).toEqual(["4 Dec", "25 Dec", "15 Jan"]);
+  });
 });

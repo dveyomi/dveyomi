@@ -17,7 +17,6 @@ import {
   handleLeftover,
   deleteTrip,
   resetTripOverride,
-  setTripOverride,
   TripNotFoundError,
   TripOverlapError,
   updateTrip,
@@ -111,13 +110,6 @@ async function change(what: string, run: () => Promise<void>): Promise<TripChang
   }
   revalidatePath("/", "layout");
   return {};
-}
-
-/** "Take out of this trip": the expense is in no trip, whatever its date. */
-export async function removeFromTripAction(txnId: unknown): Promise<TripChangeResult> {
-  await signedIn();
-  if (!isId(txnId)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
-  return change("remove", async () => setTripOverride(await createClient(), txnId, null));
 }
 
 /** "Reset to automatic" / "Add back": the expense's date decides its trip again. */

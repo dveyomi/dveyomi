@@ -34,6 +34,8 @@ type TripFormProps = {
   onSaved?: () => void;
   /** New trips: known costs are added here; an existing trip's costs are on its screen. */
   allowCosts?: boolean;
+  /** Opened from "Set a budget": the budget switch starts on, ready for an amount. */
+  startWithBudget?: boolean;
 };
 
 /**
@@ -41,14 +43,14 @@ type TripFormProps = {
  * values before sending; a refusal from the server, such as an overlap with
  * another trip, is shown on its field.
  */
-export function TripForm({ initial, save, submitLabel, secondary, onSaved, allowCosts = false }: TripFormProps) {
+export function TripForm({ initial, save, submitLabel, secondary, onSaved, allowCosts = false, startWithBudget = false }: TripFormProps) {
   const i18n = useI18n();
   const { m, fmt } = i18n;
   const t_ = m.trips;
   const [values, setValues] = useState(initial);
   const [pickedFlag, setPickedFlag] = useState<string | null | undefined>(initial.flag === undefined ? undefined : initial.flag);
   const [choosingFlag, setChoosingFlag] = useState(false);
-  const [budgetOn, setBudgetOn] = useState(Boolean(initial.budgetPence));
+  const [budgetOn, setBudgetOn] = useState(startWithBudget || Boolean(initial.budgetPence));
   const [budgetText, setBudgetText] = useState(initial.budgetPence ? fmt.inputText(initial.budgetPence) : "");
   const [costs, setCosts] = useState<TripCostInput[]>([]);
   const [addingCost, setAddingCost] = useState(false);

@@ -81,11 +81,20 @@ async function seedBudget(u: SeededUser) {
     .insert([
       { name: "Japan and the Kansai region", flag: "🇯🇵", start_date: iso(-9), end_date: iso(33), budget_pence: 200000, fund_id: tripFund.data.id },
       { name: "Lisbon", start_date: iso(60), end_date: iso(64) },
+      { name: "Paris", flag: "🇫🇷", start_date: iso(-120), end_date: iso(-116) },
     ])
     .select("id, name");
   if (trips.error) throw trips.error;
   const cost = await client.from("trip_costs").insert({ trip_id: trips.data[0].id, name: "Flights", planned_pence: 60000, paid_pence: 50000, booked: true });
   if (cost.error) throw cost.error;
+  // Spending on both trips, so the Expenses tab, Each day and How you paid have content.
+  const tripSpend = await client.from("transactions").insert([
+    { name: "Ramen near the station with a long name", category_id: id("Eating out & Socialising"), amount_pence: 1840, date: iso(-2) },
+    { name: "Shinkansen", category_id: id("Transport"), amount_pence: 12800, date: iso(-5) },
+    { name: "Hotel", category_id: id("Housing"), amount_pence: 23000, date: iso(-118) },
+    { name: "Croissants", category_id: id("Eating out & Socialising"), amount_pence: 950, date: iso(-117) },
+  ]);
+  if (tripSpend.error) throw tripSpend.error;
   for (const [name, cat, amount_pence, anchor_date, frequency] of recurring) {
     const rule = await client.from("recurring_rules").insert({ name, category_id: id(cat), frequency, anchor_date }).select("id").single();
     if (rule.error) throw rule.error;
@@ -156,7 +165,7 @@ async function overflowing(page: Page): Promise<string[]> {
 async function wrappedButtons(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];
-    for (const el of document.querySelectorAll("button, a[class*='rounded-pill'], [data-row-label]")) {
+    for (const el of document.querySelectorAll("button, a[class*='rounded-pill'], [data-row-label], [data-badge]")) {
       const st = getComputedStyle(el);
       if (st.display === "none" || st.visibility === "hidden" || el.closest("[aria-hidden='true'], .sr-only")) continue;
       const text = (el.textContent ?? "").trim();
@@ -298,6 +307,33 @@ test("nothing spills out of a trip's screen while away", async ({ page, baseURL 
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-screen.png`, fullPage: true });
+});
+
+test("nothing spills out of a trip's Expenses tab or its ⋯ options", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses/trips");
+  await page.getByRole("link", { name: /Japan and the Kansai region/ }).first().click();
+  await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
+  await page.getByRole("tab", { name: "Expenses" }).click();
+  await expect(page.getByRole("region", { name: "Where it went" })).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-expenses.png`, fullPage: true });
+  await page.getByRole("button", { name: "Trip options" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-options.png` });
+});
+
+test("nothing spills out of a finished trip without a budget", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses/trips");
+  await page.getByRole("link", { name: /Paris/ }).first().click();
+  await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("region", { name: "You spent" })).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-past.png`, fullPage: true });
 });
 
 test("nothing spills out of New trip with a budget and a known cost", async ({ page, baseURL }) => {

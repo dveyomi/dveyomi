@@ -155,3 +155,15 @@ describe("validateExpense debtId", () => {
     expect(validateExpense({ ...base, debtId: "x" }, "2026-12-13")).toMatchObject({ ok: false, field: "debt" });
   });
 });
+
+describe("newExpenseValues ?trip=", () => {
+  const TRIP = "11111111-1111-4111-8111-111111111111";
+  it("puts the new expense in that trip, e.g. flights paid before it (board J20)", async () => {
+    const { newExpenseValues } = await import("./expense");
+    expect(newExpenseValues({ trip: TRIP }, [], "2026-12-13", [], [{ id: TRIP }]).trip).toBe(TRIP);
+  });
+  it("ignores a trip the user doesn't have", async () => {
+    const { newExpenseValues } = await import("./expense");
+    expect(newExpenseValues({ trip: TRIP }, [], "2026-12-13", [], []).trip).toBeUndefined();
+  });
+});

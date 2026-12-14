@@ -9,9 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.trips.trip) };
 }
 
-export default function Page({ params }: PageProps<"/expenses/trips/[id]">) {
+export default function Page({ params, searchParams }: PageProps<"/expenses/trips/[id]">) {
   return (
-    <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:mx-0 md:max-w-none md:p-8">
+    <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-4 md:py-8">
       <Suspense
         fallback={
           <div className="flex flex-col gap-4">
@@ -20,7 +20,7 @@ export default function Page({ params }: PageProps<"/expenses/trips/[id]">) {
           </div>
         }
       >
-        <TripContent params={params} />
+        <TripContent params={params} searchParams={searchParams as Promise<{ view?: string | string[] }>} />
       </Suspense>
     </div>
   );
