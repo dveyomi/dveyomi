@@ -1,10 +1,11 @@
 import { Suspense, type ReactNode } from "react";
-import { Nav, NavBar } from "@/components/Nav";
+import { NavBar } from "@/components/Nav";
 import { PageMemory } from "@/components/PageMemory";
 import { SkipLink } from "./SkipLink";
 import { ProfilePrefs } from "./ProfilePrefs";
 import { RecurringCatchUp } from "./RecurringCatchUp";
 import { SignedInSync } from "./SignedInSync";
+import { TripNav } from "./TripNav";
 
 /** Signed-in app shell: floating bottom nav on a phone, left rail from 768px. */
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -14,7 +15,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       {/* On a route with an unknown dynamic param (/budget/[categoryId]) the pathname is only
           known at request time, so the prerendered shell shows the nav with nothing current. */}
       <Suspense fallback={<NavBar pathname={null} />}>
-        <Nav />
+        <TripNav />
       </Suspense>
       <main id="main" className="flex flex-1 flex-col pb-nav-clearance md:pb-0 md:pl-60">
         {children}

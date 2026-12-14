@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
-import { useEffect, useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { Card, Icon, IconButton } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { flagFor } from "@/lib/calc";
@@ -22,14 +22,16 @@ function kept(id: string): boolean {
  * named like a place. Make it a trip opens the conversion; Keep as a fund (or ✕) hides it for that
  * fund on this device.
  */
+const noSubscribe = () => () => {};
+
 export function FundTripPrompt({ funds }: { funds: { id: string; name: string; kind: "saving" | "trip" }[] }) {
   const { m } = useI18n();
   const t_ = m.trips;
   const headingId = useId();
   // Read after mounting: the server can't see this device's choice.
-  const [hidden, setHidden] = useState<Set<string> | null>(null);
-  useEffect(() => setHidden(new Set(funds.filter((f) => kept(f.id)).map((f) => f.id))), [funds]);
-  const fund = hidden ? funds.find((f) => f.kind === "saving" && !hidden.has(f.id) && flagFor(f.name) !== null) : undefined;
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const [hiddenNow, setHidden] = useState<Set<string>>(new Set());
+  const fund = ready ? funds.find((f) => f.kind === "saving" && !hiddenNow.has(f.id) && !kept(f.id) && flagFor(f.name) !== null) : undefined;
   if (!fund) return null;
 
   function keep() {

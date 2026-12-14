@@ -909,6 +909,7 @@ export const enGB = {
     entryFailed: (name: string, error: string) => `${name}: ${error}`,
     savedSome: (n: number) => `${n} saved before this one.`,
     menu: "Add",
+    toTrip: (trip: string) => `Add to ${trip} trip`,
     manually: "Add manually",
     byVoice: "Add by voice",
   },

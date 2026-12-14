@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
-import { useEffect, useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { Card, Icon } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { daysBetween, type IsoDate } from "@/lib/calc";
@@ -26,13 +26,15 @@ function quietUntil(currency: string): string | null {
  * "Spending abroad?" (board T1e): after a cash expense in another currency in the last week, on a
  * day no trip covers, offer Add a trip starting that day. Not now quiets it for that currency.
  */
+const noSubscribe = () => () => {};
+
 export function AbroadPrompt({ txns, trips, today }: { txns: CashTxn[]; trips: { startDate: IsoDate; endDate: IsoDate }[]; today: IsoDate }) {
   const { m, locale } = useI18n();
   const t_ = m.trips;
   const headingId = useId();
-  const [ready, setReady] = useState(false);
+  // Only in the browser: the server can't see this device's "Not now".
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
   const [quiet, setQuiet] = useState<Set<string>>(new Set());
-  useEffect(() => setReady(true), []);
   if (!ready) return null;
 
   const latest = txns

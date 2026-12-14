@@ -895,6 +895,7 @@ export const zhTW: Messages = {
     entryFailed: (name: string, error: string) => `${name}：${error}`,
     savedSome: (n: number) => `前面 ${n} 筆已儲存。`,
     menu: "新增",
+    toTrip: (trip: string) => `新增到${trip}旅程`,
     manually: "手動新增",
     byVoice: "用語音新增",
   },

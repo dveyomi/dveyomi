@@ -113,7 +113,7 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
               >
                 {trip ? (
                   <span data-trip="true" aria-hidden="true" className={`absolute top-0.5 right-1 text-nano leading-none md:top-1.5 md:right-2 md:text-caption ${isSelected ? "text-card" : "text-accent-fg"}`}>
-                    ✈
+                    {"✈"}
                   </span>
                 ) : null}
                 <span
