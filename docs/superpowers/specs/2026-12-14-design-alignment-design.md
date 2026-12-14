@@ -50,13 +50,12 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
 4. **Differences checklist** (`docs/design-audit/<flow>.md`): every difference, one line each,
    ticked off as fixed or listed as a call for David.
 5. **Fix one flow per PR**, in this order (after the whole-app Chinese PR):
-   1. Budget: tabs at the top, a header card per tab (Spending / Saving / Debts), lists.
-   2. Expenses: calendar, Recent and day list, Analytics, All expenses, Coming up.
-   3. Trips: list, trip screen (with and without budget, before / during / after), new trip, cash,
-      stops, prompts, fund to trip.
-   4. Add: + menu, Add manually, Add by voice, forms (category, fund, debt, cash, recurring).
-   5. Saving and Debts detail screens and sheets.
-   6. Settings and anything left.
+   1. Budget: tabs at the top with a header card per tab; Saving tab and Debts tab with their
+      menus, detail screens and add forms (rows 2 and 3).
+   2. Calendar tab and recurring payments (rows 10 and 11).
+   3. Trips: where trips sit, then before, during and after, the chart, and stops (rows 4 to 9, 12).
+   4. Smart categories (row 1).
+   5. Later pass, outside the marked area: Spending tab, Expenses, Add forms, Settings.
    Each PR carries the before / after / board images and the checklist, and isn't merged until
    David says so.
 6. **Stop it recurring**:
@@ -91,6 +90,25 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
 - Tests first for behaviour (for example: the header card changes when the tab changes).
 - The canvas is the source of truth. Where two boards disagree, the newer chosen one wins and the
   disagreement goes in the PR.
+
+## Scope: the boards David marked
+David drew the area on the canvas (14 Dec). It covers these rows, and the inventory starts from them:
+1. Smart categories (12, 12b, 12c)
+2. Saving tab (13, 13b, 13c, 13e)
+3. Debts tab (14 to 14f)
+4. Trips 1: find Trips and create a trip (1a to 1k, flag 1e·1 to 1e·4)
+5. Trips 2: before the trip (2a to 2e)
+6. Trips 3: during the trip (3a to 3j)
+7. Trips 4: after the trip and managing it (4a to 4g)
+8. Trips 5: the spending chart and its edge cases (5a to 5f)
+9. Trips with more than one place: option A only (A1 to A4)
+10. Calendar tab (1 to 5)
+11. Recurring payments, option 1 (1a to 1h)
+12. Where trips sit, option 1 (1a to 1g)
+
+Inside the area but left out, because they were parked or not chosen: 1d "how trips work", the
+Trips explainer A and B, and the stops options B1, B2, C1 and C2. Budget's Spending tab, the
+Expenses screen and the Add forms aren't in the marked area: they follow in a later pass.
 
 ## Calls made by Claude (check these)
 - **Which boards count:** the inventory marks any board whose status isn't clear (old version,
