@@ -1,5 +1,6 @@
 "use client";
 
+import { FundTripPrompt } from "./FundTripPrompt";
 import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
@@ -104,6 +105,8 @@ export function SavingTab({ view, today }: SavingTabProps) {
             />
           ))}
         </section>
+
+        <FundTripPrompt funds={view.funds} />
 
         <section
           aria-labelledby="funds-heading"
@@ -217,7 +220,13 @@ export function SavingTab({ view, today }: SavingTabProps) {
                                 : []),
                               ...(f.kind === "trip"
                                 ? []
-                                : [{ label: m.trips.turnIntoTrip, icon: "plane" as const, href: `/budget/funds/${f.id}/trip` }]),
+                                : [
+                                    {
+                                      label: m.trips.turnIntoTrip,
+                                      icon: "plane" as const,
+                                      href: `/budget/funds/${f.id}/trip`,
+                                    },
+                                  ]),
                               {
                                 label: sv.editShort,
                                 icon: "edit",
