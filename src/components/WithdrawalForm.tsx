@@ -17,7 +17,12 @@ export type WithdrawalFormValues = {
   localAmount: number | null;
   homeAmount: number | null;
   note: string;
+  /** Paid from this fund (a trip's money); null for the monthly budget, undefined to follow the date. */
+  fundId?: string | null;
 };
+
+/** A trip that has its own money, for Paid from. */
+export type TripMoney = { fundId: string; name: string; startDate: string; endDate: string };
 
 type WithdrawalFormProps = {
   /** null for a new withdrawal. */
@@ -27,6 +32,8 @@ type WithdrawalFormProps = {
   used: boolean;
   /** Today, so the date reads "Today, 13 Dec". */
   today?: string;
+  /** Trips with their own money: during one, cash is paid from it by default (option A). */
+  tripMoney?: TripMoney[];
 };
 
 /**
@@ -34,7 +41,7 @@ type WithdrawalFormProps = {
  * local currency and what your bank charged, with the rate this gives. In the
  * home currency it's one amount.
  */
-export function WithdrawalForm({ id, initial, used, today }: WithdrawalFormProps) {
+export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: WithdrawalFormProps) {
   const i18n = useI18n();
   const { m, fmt, locale, currency: home } = i18n;
   const c = m.cash;
@@ -45,6 +52,10 @@ export function WithdrawalForm({ id, initial, used, today }: WithdrawalFormProps
   );
   const [homeText, setHomeText] = useState(() => (initial.homeAmount === null ? "" : fmt.inputText(initial.homeAmount)));
   const [note, setNote] = useState(initial.note);
+  const tripOn = (d: string) => tripMoney.find((t) => t.startDate <= d && d <= t.endDate)?.fundId ?? "";
+  const [paidFrom, setPaidFrom] = useState<string | null>(initial.fundId === undefined ? null : (initial.fundId ?? ""));
+  const fundId = paidFrom ?? tripOn(date);
+  const paidTrip = tripMoney.find((t) => t.fundId === fundId);
   const [error, setError] = useState<{ message: string; field?: WithdrawalField } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, startBusy] = useTransition();
@@ -64,7 +75,7 @@ export function WithdrawalForm({ id, initial, used, today }: WithdrawalFormProps
   function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    const values = { date, currency: code, localAmount, homeAmount, note };
+    const values = { date, currency: code, localAmount, homeAmount, note, ...(tripMoney.length > 0 || initial.fundId !== undefined ? { fundId: fundId || null } : {}) };
     const checked = validateWithdrawal(values, home, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
     setError(null);
@@ -148,6 +159,21 @@ export function WithdrawalForm({ id, initial, used, today }: WithdrawalFormProps
           disabled={used}
         />
       </RowGroup>
+      {tripMoney.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <RowGroup>
+            <SelectRow
+              label={c.paidFrom}
+              icon="wallet"
+              value={fundId}
+              options={[...tripMoney.map((t) => ({ value: t.fundId, label: c.tripMoney(t.name) })), { value: "", label: c.monthlyBudget }]}
+              onChange={setPaidFrom}
+              disabled={used}
+            />
+          </RowGroup>
+          <p className="text-caption text-muted">{paidTrip ? c.fromTripNote(paidTrip.name) : c.fromBudgetNote}</p>
+        </div>
+      ) : null}
       <FormActions
         primary={{ label: c.save, busy, busyLabel: c.saving }}
         secondary={{ label: c.cancel, href: "/expenses/cash", wideOnly: true }}

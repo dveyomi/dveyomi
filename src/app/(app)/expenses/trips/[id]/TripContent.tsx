@@ -50,7 +50,14 @@ export async function TripContent({ params }: { params: Promise<{ id: string }> 
               {tripSubtitle(m, locale, trip)} · {m.trips.days(days)}
             </p>
           </div>
-          <TripEditor trip={trip} />
+          <div className="flex flex-wrap gap-2">
+            {trip.fundId ? (
+              <ButtonLink href="/expenses/cash/new" variant="secondary" icon="wallet">
+                {m.cash.takeOut}
+              </ButtonLink>
+            ) : null}
+            <TripEditor trip={trip} />
+          </div>
         </div>
       </div>
       <TripPlanCard

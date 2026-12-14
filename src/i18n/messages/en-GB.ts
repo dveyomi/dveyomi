@@ -913,6 +913,11 @@ export const enGB = {
     byVoice: "Add by voice",
   },
   cash: {
+    paidFrom: "Paid from",
+    tripMoney: (trip: string) => `${trip} trip money`,
+    monthlyBudget: "My monthly budget",
+    fromTripNote: (trip: string) => `Cash you spend from it comes out of the ${trip} trip's money.`,
+    fromBudgetNote: "Cash you spend from it counts in your monthly budget.",
     title: "Cash",
     link: "Cash",
     expenses: "Expenses",

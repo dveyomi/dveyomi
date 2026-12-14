@@ -34,7 +34,9 @@ export function validateWithdrawal(raw: unknown, home: CurrencyCode, i18n: I18n 
   if (raw.note !== undefined && raw.note !== null && typeof raw.note !== "string") return fail(ck.note(MAX_NOTE_LENGTH), "note");
   const note = typeof raw.note === "string" ? raw.note.trim() : "";
   if (note.length > MAX_NOTE_LENGTH) return fail(ck.note(MAX_NOTE_LENGTH), "note");
-  return { ok: true, input: { date: raw.date, currency: raw.currency, localAmount: raw.localAmount, homeAmount, note: note || undefined } };
+  if (raw.fundId !== undefined && raw.fundId !== null && !isId(raw.fundId)) return fail(ck.missing);
+  const fundId = raw.fundId === undefined ? undefined : (raw.fundId as string | null);
+  return { ok: true, input: { date: raw.date, currency: raw.currency, localAmount: raw.localAmount, homeAmount, note: note || undefined, fundId } };
 }
 
 export type CloseCashField = "how" | "categoryId" | "homeReceived";

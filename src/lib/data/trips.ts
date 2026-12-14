@@ -131,6 +131,11 @@ async function overlapError(supabase: Db, input: TripInput, exceptId: string | n
 }
 
 /** The user's trips, latest first. */
+/** Trips that have their own money, for Take out cash's Paid from. */
+export async function listTripMoney(supabase: Db): Promise<{ fundId: string; name: string; startDate: string; endDate: string }[]> {
+  return (await listTrips(supabase)).flatMap((t) => (t.fundId ? [{ fundId: t.fundId, name: t.name, startDate: t.startDate, endDate: t.endDate }] : []));
+}
+
 export async function listTrips(supabase: Db): Promise<Trip[]> {
   const { data, error } = await supabase.from("trips").select(TRIP_COLUMNS).order("start_date", { ascending: false });
   if (error) throw error;

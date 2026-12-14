@@ -13,6 +13,8 @@ import type { Db } from "./types";
 export type CashWithdrawal = CashSource & {
   currency: string;
   note: string | null;
+  /** Paid from this fund (a trip's money), or null for the monthly budget. */
+  fundId: string | null;
   /** Some of its cash is spent or written off, so only the note can change. */
   used: boolean;
 };
@@ -89,6 +91,7 @@ type WithdrawalRow = {
   home_amount: number;
   written_off: number;
   note: string | null;
+  fund_id: string | null;
 };
 type SpendRow = {
   withdrawal_id: string;
@@ -103,7 +106,7 @@ async function loadRows(supabase: Db): Promise<{ withdrawals: WithdrawalRow[]; s
     allRows((c) =>
       supabase
         .from("cash_withdrawals")
-        .select("id, date, created_at, currency, local_amount, home_amount, written_off, note", c)
+        .select("id, date, created_at, currency, local_amount, home_amount, written_off, note, fund_id", c)
         .order("id"),
     ),
     allRows((c) =>
@@ -133,6 +136,7 @@ function toWithdrawals(rows: WithdrawalRow[], spends: SpendRow[], skipTransactio
       leftLocal: w.local_amount - w.written_off - spentLocal,
       leftHome: w.local_amount - w.written_off - spentLocal > 0 ? w.home_amount - spentHome : 0,
       note: w.note,
+      fundId: w.fund_id,
       used: own.length > 0 || w.written_off > 0,
     };
   });

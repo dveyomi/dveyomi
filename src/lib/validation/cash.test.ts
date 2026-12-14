@@ -11,6 +11,14 @@ describe("validateWithdrawal", () => {
     });
   });
 
+  it("can be paid from a trip's money (a fund), or from the monthly budget", () => {
+    const fund = "11111111-1111-4111-8111-111111111111";
+    expect(validateWithdrawal({ ...base, fundId: fund }, "GBP")).toMatchObject({ ok: true, input: { fundId: fund } });
+    expect(validateWithdrawal({ ...base, fundId: null }, "GBP")).toMatchObject({ ok: true, input: { fundId: null } });
+    expect(validateWithdrawal({ ...base, fundId: "nope" }, "GBP")).toMatchObject({ ok: false });
+    expect(validateWithdrawal(base, "GBP")).toMatchObject({ ok: true, input: { fundId: undefined } });
+  });
+
   it("in the home currency, what you got is what you were charged", () => {
     expect(validateWithdrawal({ ...base, currency: "GBP", localAmount: 5000, homeAmount: 1 }, "GBP")).toMatchObject({
       ok: true,

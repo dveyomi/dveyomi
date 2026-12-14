@@ -899,6 +899,11 @@ export const zhTW: Messages = {
     byVoice: "用語音新增",
   },
   cash: {
+    paidFrom: "付款來源",
+    tripMoney: (trip: string) => `${trip}旅程的錢`,
+    monthlyBudget: "我的每月預算",
+    fromTripNote: (trip: string) => `用這筆現金花的錢，會從${trip}旅程的錢扣除。`,
+    fromBudgetNote: "用這筆現金花的錢，會算進你的每月預算。",
     title: "現金",
     link: "現金",
     expenses: "支出",
