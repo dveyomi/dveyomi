@@ -41,6 +41,19 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
 - One giant PR he can't review.
 
 ## The process
+0. **Audit first, on the canvas** (the "Voice entries journey" artifact):
+   - Screenshot the whole app as a brand-new user would meet it, from sign-up and onboarding
+     through every screen and sheet, in order, at phone width.
+   - Add these to the canvas as new rows, one row per flow. Next to each screenshot goes its board,
+     one for one (built on the left, design on the right).
+   - Where a screen has no board, or only an old one, a placeholder board saying "New design
+     required" goes in its place.
+   - Each pair is labelled: matches, differs (with the differences listed), or gap (built with no
+     design, designed but not built, or missing from the flow).
+   - A component audit (`docs/design-audit/components.md`, and summarised on the canvas): every
+     component in the app, marked **new** (matches the boards), **old** (still in use, needs
+     replacing), **update** (close, needs changes), or **scrap** (to delete), with where each is used.
+   - David reviews the audit before fixes start; it becomes the checklist the fixes work through.
 1. **Inventory** (`docs/design-audit/inventory.md`): every chosen board → the route, the state
    (empty, running, finished, sheet open…) and the sample numbers it shows.
 2. **Look-alike data**: a seed for the local database that recreates each board's sample numbers
