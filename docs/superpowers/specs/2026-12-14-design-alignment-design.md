@@ -92,5 +92,17 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
 - The canvas is the source of truth. Where two boards disagree, the newer chosen one wins and the
   disagreement goes in the PR.
 
+## Calls made by Claude (check these)
+- **Which boards count:** the inventory marks any board whose status isn't clear (old version,
+  exploration, option) and David ticks the right one once, before fixes start.
+- **Desktop:** phone width matches the board exactly; wider screens keep their current layout unless
+  a wide board exists (e.g. 10d).
+- **Screens with no board** (Settings, Import, sign-in, onboarding, review): not redesigned, but they
+  get the new shared components so they match the rest.
+- **Animations on boards** (bar grow, + menu bounce) are built, and turned off under reduced motion.
+- **Board vs accessibility** (to confirm with David): accessibility wins (44px taps, 4.5:1 text
+  contrast, never colour alone); the look stays as close to the board as possible, the difference
+  is listed in the PR and the board is updated.
+
 ## Left to the builder
 How the look-alike seed is organised, how images are laid out, and the order of fixes within a flow.
