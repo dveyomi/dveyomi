@@ -49,7 +49,7 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
    (light, and dark where the board has one), saved as one image.
 4. **Differences checklist** (`docs/design-audit/<flow>.md`): every difference, one line each,
    ticked off as fixed or listed as a call for David.
-5. **Fix one flow per PR**, in this order:
+5. **Fix one flow per PR**, in this order (after the whole-app Chinese PR):
    1. Budget: tabs at the top, a header card per tab (Spending / Saving / Debts), lists.
    2. Expenses: calendar, Recent and day list, Analytics, All expenses, Coming up.
    3. Trips: list, trip screen (with and without budget, before / during / after), new trip, cash,
@@ -79,7 +79,10 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
     that flow's PR for David to see.
   - Each screen works in light and dark.
   - Every word exists in English and Chinese (Taiwan).
-- **Chinese is written for meaning, not translated word for word.** For each screen, the Chinese
+- **Chinese is written for meaning, not translated word for word, across the whole app**, not only
+  on screens this pass touches. A first PR rewrites every Chinese string in `zh-TW.ts` this way
+  (with a short glossary of the terms used, so the same thing is always called the same); after
+  that, each flow's PR keeps its new strings to the same standard. For each string, the Chinese
   is written as a Taiwanese app would say it: natural phrasing and Taiwan terms, short enough for
   the same space, the same word for the same thing across the app. Then a check pass reads the
   Chinese on its own (without the English), notes anything stiff or unclear, and translates it back
