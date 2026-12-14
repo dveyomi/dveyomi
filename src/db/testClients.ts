@@ -1,6 +1,7 @@
 import { execFileSync, execSync } from "node:child_process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isLocalStackUrl } from "./localStack";
+import { queryRows } from "./queryRows";
 
 // Connection details for the local Supabase stack. Taken from SUPABASE_URL /
 // SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY when set, otherwise read from
@@ -81,5 +82,5 @@ export function queryAsPostgres<T>(sql: string): T[] {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
   });
-  return (JSON.parse(out) as { rows: T[] }).rows;
+  return queryRows<T>(out);
 }

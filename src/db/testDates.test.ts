@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { datesFrom, pinnedToday, realToday } from "./testDates";
+import { queryRows } from "./queryRows";
 
 /**
  * Files that keep fixed calendar dates on purpose. Each one sends the real today to the functions
@@ -40,5 +41,12 @@ describe("database tests don't pin today", () => {
     expect(at("2026-11-21")).toBe(realToday());
     const gap = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
     expect(gap(at("2026-11-01"), at("2026-11-30"))).toBe(29);
+  });
+});
+
+describe("queryRows", () => {
+  it("reads the rows whether the Supabase CLI answers with a plain list or a wrapped one", () => {
+    expect(queryRows('[{"a":1}]')).toEqual([{ a: 1 }]);
+    expect(queryRows('{"boundary":"x","rows":[{"a":1}],"warning":"untrusted"}')).toEqual([{ a: 1 }]);
   });
 });
