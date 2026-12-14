@@ -21,3 +21,20 @@ Each string: key, before, after, why. Sections read on their own, then back-tran
 - `nextScopeExisting` → `這期不變。這些是 ${next} 起的預算。`
 - `nextScopeNew` → `這期不變。新預算從 ${next} 開始。`
 - rest of review, editor, checks, calendar: read, natural, no change.
+- allRecurring: "所有固定付款" → "所有定期付款"
+- addRecurring: "新增固定付款" → "新增定期付款"
+- "地方稅", "能源費" → "地方稅", "水電瓦斯費"
+- tripHint: "「自動」會依日期歸到對應的旅程。旅程只是標籤，你的預算不變。" → "選「自動」會依日期放進那段旅程。旅程只是分類，預算不變。"
+- pausedSince: (date: string) => `暫停至 ${date}` → (date: string) => `暫停到 ${date}`
+- 固定付款 → 定期付款 everywhere (glossary term); pausedSince matches pausedUntil.
+- rest of expenseForm, repeat, recurring, actions: read, natural, no change.
+- 旅行 (the noun for a trip record) → 旅程 in trips.datesNote, budgetLabel, tripChecks.budget; 旅行 kept where it's the verb (你在旅行嗎、旅行時).
+- overview, voice, cash: read, natural, no change. 本期／下期 kept: natural for 'this/next budget'.
+- trips.spendingMoney 旅費零用金 → 零用錢 (glossary)
+- trips.setBudgetHint → 選填。先規劃，再為它存錢
+- trips.spendingSum → `${budget} 扣掉已知費用 ${known}，分成 ${days} 天。會邊輸入邊更新。`
+- trips.convertMoveHint → `${since} 起的 ${n} 筆花費 · 這筆錢會回到預算`
+- rest of trips: read, natural, no change. Note: howLabel/formNote say a trip is only a label; that matches the English today and is revisited when Trips is aligned (Task 7).
+- errors.overspendChoice → 請選擇超支的錢要從哪裡扣：下個月的「還能花」，或儲蓄基金。
+- 可花用 kept where it means 'To spend' (money for the month after saving), which is a different idea from 還能花 'Left to spend'.
+- importer, expenseChecks, tripChecks, settingsPage, feedback, errors, validation, settings: read, natural, no change.
