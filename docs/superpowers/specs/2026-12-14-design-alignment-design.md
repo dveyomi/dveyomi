@@ -141,9 +141,10 @@ Expenses screen and the Add forms aren't in the marked area: they follow in a la
 - **Screens with no board** (Settings, Import, sign-in, onboarding, review): not redesigned, but they
   get the new shared components so they match the rest.
 - **Animations on boards** (bar grow, + menu bounce) are built, and turned off under reduced motion.
-- **Board vs accessibility** (to confirm with David): accessibility wins (44px taps, 4.5:1 text
-  contrast, never colour alone); the look stays as close to the board as possible, the difference
-  is listed in the PR and the board is updated.
+- **Board vs accessibility** (decided by David): accessibility wins (44px taps, 4.5:1 text
+  contrast, never colour alone), and the look stays as close to the board as possible. The board
+  itself is updated to match, and every such change is logged in `docs/design-audit/a11y-changes.md`
+  and the PR: the board, what it was before, what it is now, and why.
 
 ## Left to the builder
 How the look-alike seed is organised, how images are laid out, and the order of fixes within a flow.
