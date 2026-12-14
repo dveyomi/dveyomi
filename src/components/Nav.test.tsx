@@ -20,6 +20,14 @@ describe("Nav", () => {
     expect(within(nav()).getByRole("button", { name: "Add expense" })).toBeInTheDocument();
   });
 
+  it("during a trip, the + menu adds to the trip", () => {
+    render(<Nav trip="Taiwan" />);
+    fireEvent.click(within(nav()).getByRole("button", { name: "Add expense" }));
+    const menu = screen.getByRole("group", { name: "Add" });
+    expect(within(menu).getByRole("link", { name: "Add to Taiwan trip" })).toHaveAttribute("href", "/expenses/new");
+    expect(within(menu).queryByRole("link", { name: "Add manually" })).not.toBeInTheDocument();
+  });
+
   it("uses no CSS order utilities, so visual order is DOM order", () => {
     render(<Nav />);
     expect(nav().innerHTML).not.toMatch(/(?:^|[\s"])(?:md:)?-?order-/);

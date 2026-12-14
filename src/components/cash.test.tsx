@@ -23,7 +23,7 @@ const THB: CashPot = {
   leftLocal: 480000,
   leftHome: 10560,
   withdrawals: [
-    { id: W1, date: "2026-12-10", createdAt: "2026-12-10T08:00:00Z", localAmount: 500000, homeAmount: 11000, leftLocal: 480000, leftHome: 10560, currency: "THB", note: null, used: true },
+    { id: W1, date: "2026-12-10", createdAt: "2026-12-10T08:00:00Z", localAmount: 500000, homeAmount: 11000, leftLocal: 480000, leftHome: 10560, currency: "THB", note: null, fundId: null, used: true },
   ],
   spends: [{ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Lunch", date: "2026-12-10", local: 20000, home: 440 }],
 };
@@ -57,6 +57,27 @@ describe("CashPots", () => {
 
 describe("WithdrawalForm", () => {
   const initial = { date: "2026-12-10", currency: "THB", localAmount: null, homeAmount: null, note: "" };
+
+  it("during a trip with its own money, cash is paid from the trip's money by default", async () => {
+    const TRIP = { fundId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Taiwan", startDate: "2026-12-04", endDate: "2027-01-15" };
+    render(<WithdrawalForm id={null} initial={{ ...initial, currency: "TWD" }} used={false} tripMoney={[TRIP]} />);
+    expect(screen.getByLabelText("Paid from")).toHaveValue(TRIP.fundId);
+    expect(screen.getByText("Cash you spend from it comes out of the Taiwan trip's money.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("You got"), { target: { value: "5,000" } });
+    fireEvent.change(screen.getByLabelText("Your bank charged"), { target: { value: "122.40" } });
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText("You got").closest("form")!);
+    });
+    expect(actions.saveWithdrawalAction).toHaveBeenLastCalledWith(null, expect.objectContaining({ fundId: TRIP.fundId }));
+    fireEvent.change(screen.getByLabelText("Paid from"), { target: { value: "" } });
+    expect(screen.getByText("Cash you spend from it counts in your monthly budget.")).toBeInTheDocument();
+  });
+
+  it("outside any trip with money, it's paid from the monthly budget", () => {
+    const TRIP = { fundId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Japan", startDate: "2027-04-04", endDate: "2027-04-18" };
+    render(<WithdrawalForm id={null} initial={initial} used={false} tripMoney={[TRIP]} />);
+    expect(screen.getByLabelText("Paid from")).toHaveValue("");
+  });
 
   it("shows the rate as you type, and sends hundredths", async () => {
     render(<WithdrawalForm id={null} initial={initial} used={false} />);

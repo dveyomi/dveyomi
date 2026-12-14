@@ -58,6 +58,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   While the trip is running, the current day or week is highlighted and future ones are dashed.
   Once it has ended, the biggest day, week or month is highlighted, with a "Biggest …" line.
   Trips of 1 to 3 days keep fixed-width bars, centred. Days with nothing spent get a grey stub.
+  Every day so far is drawn, not only days that have expenses: a gap must look like a gap
+  (the trip summary only lists days with spending on long trips, so the chart fills them in).
   The scale stops at about 3× the average: a taller bar gets a break mark and its amount.
   Refunds net into their day (no bars below zero). Costs paid before the trip are not in the chart.
   The chart carries a text summary for screen readers.
@@ -69,6 +71,12 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 
 The Add expense form is the standard for every form (audit:
 `docs/superpowers/specs/2026-12-13-form-audit.md`).
+
+- A form row's label (Date, Currency, Paid from) stays on one line; a long value truncates
+  instead. "Paid from" wrapped onto two lines beside a long trip name. The layout check flags any
+  `[data-row-label]` that wraps.
+- A switch in a form sits in a `ToggleRow` inside a `RowGroup`, never a bare `Toggle`: the row
+  gives it the same padding as the rows around it (the New trip budget switch sat flush to the edge).
 
 - A full-screen form uses `FormPage` (✕ on the left, title centred) and is
   listed in `Nav.tsx`'s focused routes, so the bottom bar never covers Save.

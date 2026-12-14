@@ -35,6 +35,8 @@ export type FundView = {
   colour: string | null;
   /** A saving fund, or a trip's own money (step 5). */
   kind: "saving" | "trip";
+  /** A trip's money: the trip it belongs to (its row opens the trip). */
+  tripId?: string | null;
   /** Whole percent of the target saved; null without a target. */
   progressPercent: number | null;
   /** Newest first; fund-paid expenses are money out. */
@@ -141,15 +143,17 @@ function splitLines(split: unknown, fundIds: Set<string>): SplitLine[] {
  * confirmed split of an earlier period, else its own split (from onboarding).
  */
 export async function loadSavingView(supabase: Db, today: IsoDate): Promise<SavingView> {
-  const [fundsRes, movementRows, txnRows, promptsRes] = await Promise.all([
+  const [fundsRes, movementRows, txnRows, promptsRes, tripsRes] = await Promise.all([
     supabase.from("funds").select("id, name, opening_pence, target_pence, target_date, icon, colour, kind").order("name"),
     allRows((count) => supabase.from("fund_movements").select("id, fund_id, date, kind, amount_pence, note", count).order("id")),
     allRows((count) =>
       supabase.from("transactions").select("id, name, amount_pence, date, category_id, fund_id", count).not("fund_id", "is", null).order("id"),
     ),
     supabase.from("savings_prompts").select("period_id, status, split, budget_periods(start_date, end_date, savings_pence)"),
+    supabase.from("trips").select("id, fund_id").not("fund_id", "is", null),
   ]);
-  for (const r of [fundsRes, promptsRes]) if (r.error) throw r.error;
+  for (const r of [fundsRes, promptsRes, tripsRes]) if (r.error) throw r.error;
+  const tripOf = new Map(tripsRes.data!.map((t) => [t.fund_id!, t.id]));
 
   const movementsBy = Map.groupBy(movementRows, (m) => m.fund_id);
   const txnsBy = Map.groupBy(txnRows, (t) => t.fund_id!);
@@ -183,6 +187,7 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
       icon: f.icon,
       colour: f.colour,
       kind: f.kind === "trip" ? "trip" : "saving",
+      tripId: tripOf.get(f.id) ?? null,
       progressPercent: fundProgressPercent(balancePence, f.target_pence),
       history: fundHistory(movements, txns).map((e) => ({
         ...e,

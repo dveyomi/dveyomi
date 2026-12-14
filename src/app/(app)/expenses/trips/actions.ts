@@ -5,8 +5,16 @@ import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MissingReferenceError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { FundNotFoundError, SameFundError } from "@/lib/data/funds";
+import { getToday } from "@/lib/today";
 import {
+  addTripCost,
+  addTripStop,
+  convertFundToTrip,
   createTrip,
+  deleteTripCost,
+  deleteTripStop,
+  handleLeftover,
   deleteTrip,
   resetTripOverride,
   setTripOverride,
@@ -16,7 +24,7 @@ import {
 } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { isId } from "@/lib/validation/budgetEdit";
-import { validateTrip, type TripField } from "@/lib/validation/trip";
+import { validateTrip, validateTripCost, validateTripStop, type TripField } from "@/lib/validation/trip";
 
 /**
  * The trip screens' actions. Every input is untrusted: it is checked here, and
@@ -33,7 +41,13 @@ async function signedIn() {
 }
 
 const known = async (e: unknown): Promise<string | null> =>
-  e instanceof TripNotFoundError || e instanceof TransactionNotFoundError || e instanceof MissingReferenceError ? localizeError(e, await getServerI18n()) : null;
+  e instanceof TripNotFoundError ||
+  e instanceof TransactionNotFoundError ||
+  e instanceof MissingReferenceError ||
+  e instanceof FundNotFoundError ||
+  e instanceof SameFundError
+    ? localizeError(e, await getServerI18n())
+    : null;
 
 /** Creates a trip from the form, then opens it. An overlap is shown on the start date. */
 export async function createTripAction(raw: unknown): Promise<TripActionResult> {
@@ -111,4 +125,80 @@ export async function resetToAutomaticAction(txnId: unknown): Promise<TripChange
   await signedIn();
   if (!isId(txnId)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
   return change("reset", async () => resetTripOverride(await createClient(), txnId));
+}
+
+/** "Add a cost" on a trip's plan (a known cost: flights, a stay…). */
+export async function addTripCostAction(tripId: unknown, raw: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  if (!isId(tripId)) return { error: i18n.m.tripChecks.missing };
+  const checked = validateTripCost(raw, i18n);
+  if (!checked.ok) return { error: checked.error };
+  return change("add cost", async () => void (await addTripCost(await createClient(), tripId, checked.input)));
+}
+
+/** Removes a known cost from a trip's plan. */
+export async function removeTripCostAction(costId: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  if (!isId(costId)) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("remove cost", async () => deleteTripCost(await createClient(), costId));
+}
+
+/** Adds a stop to a trip; dates outside the trip make it longer. */
+export async function addTripStopAction(tripId: unknown, raw: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  if (!isId(tripId)) return { error: i18n.m.tripChecks.missing };
+  const checked = validateTripStop(raw, i18n);
+  if (!checked.ok) return { error: checked.error };
+  try {
+    await addTripStop(await createClient(), tripId, checked.input);
+  } catch (e) {
+    if (e instanceof TripOverlapError) return { error: localizeError(e, i18n) };
+    throw e;
+  }
+  revalidatePath("/expenses", "layout");
+  return {};
+}
+
+/** Removes a stop from a trip (the trip's dates stay as they are). */
+export async function removeTripStopAction(stopId: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  if (!isId(stopId)) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("remove stop", async () => deleteTripStop(await createClient(), stopId));
+}
+
+/** After a trip: what's left of its money goes to a saving fund, or back to this month's spending. Asked once. */
+export async function handleLeftoverAction(tripId: unknown, where: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  const ok =
+    typeof where === "object" && where !== null &&
+    ((where as { spending?: unknown }).spending === true || isId((where as { to?: unknown }).to));
+  if (!isId(tripId) || !ok) return { error: i18n.m.tripChecks.missing };
+  const target = (where as { spending?: boolean }).spending === true ? { spending: true as const } : { to: (where as { to: string }).to };
+  return change("leftover", async () => handleLeftover(await createClient(), tripId, target, await getToday()));
+}
+
+/** "Turn into trip" (board 2e): the fund becomes the trip's money, then the trip opens. */
+export async function convertFundToTripAction(raw: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const ids = Array.isArray(r.transactionIds) ? r.transactionIds : null;
+  const paid = Array.isArray(r.alreadyPaid) ? r.alreadyPaid : null;
+  const costs = paid?.map((c) => validateTripCost({ name: (c as { name?: unknown }).name, plannedPence: (c as { amountPence?: unknown }).amountPence, paidPence: null, booked: false }, i18n));
+  if (!isId(r.fundId) || !isId(r.tripId) || !ids || ids.length > 5000 || !ids.every(isId) || !costs || costs.length > 20) {
+    return { error: i18n.m.tripChecks.missing };
+  }
+  const bad = costs.find((c) => !c.ok);
+  if (bad && !bad.ok) return { error: bad.error };
+  const alreadyPaid = costs.flatMap((c) => (c.ok ? [{ name: c.input.name, amountPence: c.input.plannedPence }] : []));
+  const fundId = r.fundId;
+  const tripId = r.tripId;
+  const result = await change("convert fund", async () =>
+    convertFundToTrip(await createClient(), { fundId, tripId, transactionIds: ids as string[], alreadyPaid }, await getToday()),
+  );
+  if (result.error) return result;
+  redirect(`/expenses/trips/${tripId}`);
 }

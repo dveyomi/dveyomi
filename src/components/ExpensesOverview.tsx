@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ButtonLink, Card, EmptyState, Icon, Money, SegmentedTabs } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import {
+  addDays,
   daysBetween,
   dueByDay,
   leftToPay,
@@ -111,6 +112,12 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
   const dueNow = inProgress && upcoming ? upcoming.due : [];
   const dueDays = upcoming && inProgress ? dueByDay([...upcoming.due, ...upcoming.next]) : undefined;
   const uncheckedDays = new Set(inWindow.filter((t) => t.unchecked).map((t) => t.date));
+  const tripDays = new Map<IsoDate, string>();
+  for (const trip of trips) {
+    const from = trip.startDate > current.start ? trip.startDate : current.start;
+    const to = trip.endDate < current.end ? trip.endDate : current.end;
+    for (let d = from; d <= to; d = addDays(d, 1)) tripDays.set(d, trip.name);
+  }
   const left = leftToPay(dueNow);
   const budgetStart = upcoming?.period.start ?? (isPeriod ? current.start : null);
   const firstDay = inProgress && budgetStart === today;
@@ -182,6 +189,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
               selected={openDay}
               due={dueDays}
               unchecked={uncheckedDays}
+              tripDays={tripDays}
               onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
             />
           </section>

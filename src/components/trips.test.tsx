@@ -15,8 +15,8 @@ import { TripPrompt } from "./TripPrompt";
 import { TripSummary } from "./TripSummary";
 
 const TODAY = "2026-12-03";
-const TAIWAN = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Taiwan", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-15" };
-const KYOTO = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Kyoto", place: "Kyoto", startDate: "2027-03-01", endDate: "2027-03-05" };
+const TAIWAN = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Taiwan", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-15", flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null };
+const KYOTO = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Kyoto", place: "Kyoto", startDate: "2027-03-01", endDate: "2027-03-05", flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null };
 
 function txn(id: string, name: string, amountPence: number, date: string, extra: Partial<TripTxn> = {}): TripTxn {
   return {
@@ -225,6 +225,21 @@ describe("TripSummary", () => {
   });
 });
 
+describe("TripList (step 5)", () => {
+  it("shows the flag, the day of a trip running now, how soon one starts, and what was spent", async () => {
+    const { TripList } = await import("./TripList");
+    const now = { ...TAIWAN, flag: "🇹🇼", startDate: "2026-12-01", endDate: "2027-01-12" };
+    render(<TripList trips={[now, KYOTO]} today="2026-12-10" label="Trips" spent={{ [now.id]: 31240 }} />);
+    const rows = within(screen.getByRole("list", { name: "Trips" })).getAllByRole("listitem");
+    expect(within(rows[0]).getByText("🇹🇼")).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/Day 10 of 43/)).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/£312.40 spent/)).toBeInTheDocument();
+    // Kyoto has no flag set: it is picked from the name.
+    expect(within(rows[1]).getByText("🇯🇵")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("In 81 days")).toBeInTheDocument();
+  });
+});
+
 describe("TripForm", () => {
   it("checks the dates before saving and sends the typed values", async () => {
     const save = vi.fn(async () => undefined);
@@ -240,7 +255,7 @@ describe("TripForm", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Create trip" }));
     });
-    expect(save).toHaveBeenCalledWith({ name: "Taiwan", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-15" });
+    expect(save).toHaveBeenCalledWith({ name: "Taiwan", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-15", flag: "🇹🇼", budgetPence: null });
   });
 
   it("shows a refusal from the server (an overlap) on the dates", async () => {
@@ -251,6 +266,58 @@ describe("TripForm", () => {
     });
     expect(screen.getByLabelText("Starts")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText(/overlap your trip “Taiwan”/)).toBeInTheDocument();
+  });
+});
+
+describe("TripForm planning (step 5)", () => {
+  const blank = { name: "", place: "", startDate: "2027-04-04", endDate: "2027-04-18" };
+
+  it("picks the flag from the name, and lets you choose another or none", () => {
+    render(<TripForm initial={blank} save={vi.fn()} submitLabel="Create trip" />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Japan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Flag 🇯🇵. Choose another" }));
+    const sheet = screen.getByRole("dialog", { name: "Choose a flag" });
+    fireEvent.change(within(sheet).getByLabelText("Search countries"), { target: { value: "port" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "🇵🇹 Portugal" }));
+    expect(screen.getByRole("button", { name: "Flag 🇵🇹. Choose another" })).toBeInTheDocument();
+  });
+
+  it("with a budget: known costs first, then spending money and a day figure", async () => {
+    const save = vi.fn(async () => undefined);
+    render(<TripForm initial={{ ...blank, name: "Japan" }} save={save} submitLabel="Create trip" allowCosts />);
+    fireEvent.click(screen.getByRole("switch", { name: /Set a budget/ }));
+    fireEvent.change(screen.getByLabelText("Trip budget, all in"), { target: { value: "2000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add a cost" }));
+    const sheet = screen.getByRole("dialog", { name: "Add a cost" });
+    fireEvent.change(within(sheet).getByLabelText("What is it?"), { target: { value: "Flights" } });
+    fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "600" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add cost" }));
+    const costs = screen.getByRole("list", { name: "Known costs" });
+    expect(within(costs).getByText("Flights")).toBeInTheDocument();
+    expect(within(costs).getByText("Estimate")).toBeInTheDocument();
+    expect(screen.queryByText("Known costs total")).toBeNull(); // one cost: it is the total
+    expect(screen.getByText("£1,400.00")).toBeInTheDocument();
+    expect(screen.getByText("£93.33 a day")).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Create trip" }));
+    });
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Japan", flag: "🇯🇵", budgetPence: 200000, costs: [{ name: "Flights", plannedPence: 60000, paidPence: null, booked: false }] }),
+    );
+  });
+
+  it("shows the known costs total from two costs", () => {
+    render(<TripForm initial={{ ...blank, name: "Japan" }} save={vi.fn()} submitLabel="Create trip" allowCosts />);
+    fireEvent.click(screen.getByRole("switch", { name: /Set a budget/ }));
+    for (const [name, amount] of [["Flights", "600"], ["Hotel", "300"]]) {
+      fireEvent.click(screen.getByRole("button", { name: "Add a cost" }));
+      const sheet = screen.getByRole("dialog", { name: "Add a cost" });
+      fireEvent.change(within(sheet).getByLabelText("What is it?"), { target: { value: name } });
+      fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: amount } });
+      fireEvent.click(within(sheet).getByRole("button", { name: "Add cost" }));
+    }
+    expect(screen.getByText("Known costs total")).toBeInTheDocument();
+    expect(screen.getByText("£900.00")).toBeInTheDocument();
   });
 });
 
@@ -265,6 +332,21 @@ describe("ExpenseForm Trip row", () => {
       <ExpenseForm categories={categories} funds={[]} trips={trips} today={TODAY} initial={initial} returnTo="/expenses" save={save} />,
     );
   }
+
+  it("on a trip's dates, a new expense is paid from the trip's money unless changed", async () => {
+    const fund = { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Taiwan" };
+    const initial = newExpenseValues({ category: categories[0].id, date: "2026-12-03" }, categories, TODAY);
+    render(
+      <ExpenseForm categories={categories} funds={[fund]} trips={[{ ...TAIWAN, fundId: fund.id }]} today={TODAY} initial={initial} returnTo="/expenses" save={save} />,
+    );
+    expect(screen.getByLabelText("Paid from fund")).toHaveValue(fund.id);
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "8" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Taxi" } });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Save expense" })[0]);
+    });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ fundId: fund.id }));
+  });
 
   it("offers Automatic (naming the trip the date falls in), each trip and Not in a trip", () => {
     renderForm([TAIWAN, KYOTO]);

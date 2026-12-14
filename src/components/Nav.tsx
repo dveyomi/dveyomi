@@ -40,15 +40,15 @@ function isCurrent(pathname: string, href: string): boolean {
  * /expenses/new and /expenses/[id], , /review, /settings/import and /settings/feedback) the phone pill and + are hidden: it has its own close
  * and save. The desktop rail stays.
  */
-export function Nav() {
-  return <NavBar pathname={usePathname()} />;
+export function Nav({ trip }: { trip?: string | null }) {
+  return <NavBar pathname={usePathname()} trip={trip} />;
 }
 
 /**
  * The navigation for a known pathname. With `null` (the Suspense fallback while
  * a route with an unknown dynamic param prerenders) no link is marked current.
  */
-export function NavBar({ pathname }: { pathname: string | null }) {
+export function NavBar({ pathname, trip = null }: { pathname: string | null; trip?: string | null }) {
   const { m } = useI18n();
   const adding = pathname === ADD_HREF || pathname === VOICE_HREF;
   const onForm = pathname !== null && isFocusedRoute(pathname);
@@ -80,7 +80,7 @@ export function NavBar({ pathname }: { pathname: string | null }) {
           );
         })}
       </ul>
-      <AddMenu active={adding} />
+      <AddMenu active={adding} trip={trip} />
     </nav>
   );
 }
@@ -90,7 +90,7 @@ export function NavBar({ pathname }: { pathname: string | null }) {
  * pops up Add by voice (nearest the thumb) and Add manually, each bouncing in a
  * moment after the other. Tapping + again, the dimmed screen or Escape closes it.
  */
-function AddMenu({ active }: { active: boolean }) {
+function AddMenu({ active, trip }: { active: boolean; trip: string | null }) {
   const { m } = useI18n();
   const [open, setOpen] = useState(false);
   const plus = useRef<HTMLButtonElement>(null);
@@ -129,7 +129,7 @@ function AddMenu({ active }: { active: boolean }) {
             </Link>
             <Link href={ADD_HREF} onClick={() => setOpen(false)} className={option(false)} style={{ animationDelay: "60ms" }}>
               <Icon name="edit" />
-              {m.voice.manually}
+              {trip ? m.voice.toTrip(trip) : m.voice.manually}
             </Link>
             <Link href={VOICE_HREF} onClick={() => setOpen(false)} className={option(true)}>
               <span className="text-accent-inverse">

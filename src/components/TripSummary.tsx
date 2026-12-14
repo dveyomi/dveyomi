@@ -8,6 +8,7 @@ import { summariseTrip, type IsoDate } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
 import type { Trip, TripTxn } from "@/lib/data/trips";
 import { CategoryBreakdown } from "./Analytics";
+import { TripDayChart } from "./TripDayChart";
 import { editHref, expenseSubtitle } from "./TransactionList";
 
 type Change = (txnId: string) => Promise<{ error?: string }>;
@@ -137,6 +138,7 @@ export function TripSummary({ trip, txns, removed, categories, today, removeFrom
           <h2 id={ids.days} className="text-caption font-semibold text-muted">
             {t_.perDay}
           </h2>
+          <TripDayChart start={trip.startDate} end={trip.endDate} days={summary.days} today={today} />
           <ul aria-label={t_.perDayList} className="flex flex-col divide-y divide-border">
             {summary.days.map((d) => (
               <li key={d.date} className="flex items-center justify-between gap-3 py-2 text-body">

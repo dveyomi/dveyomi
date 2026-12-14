@@ -18,6 +18,7 @@ vi.mock("@/lib/data/funds", () => ({ loadSavingView }));
 vi.mock("@/lib/data/review", () => ({ loadReviewStatus }));
 vi.mock("@/lib/data/recurring", () => ({ loadUpcoming }));
 vi.mock("@/lib/data/debts", () => ({ loadDebts }));
+vi.mock("@/lib/data/trips", () => ({ loadTripBanner: async () => null }));
 vi.mock("next/navigation", () => ({ redirect }));
 
 import { BudgetContent } from "./BudgetContent";

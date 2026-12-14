@@ -6,7 +6,7 @@ import { Calendar } from "./Calendar";
 
 const period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" } as const;
 
-function show(opts: { totals?: [IsoDate, number][]; due?: [IsoDate, number][]; unchecked?: IsoDate[] }) {
+function show(opts: { totals?: [IsoDate, number][]; due?: [IsoDate, number][]; unchecked?: IsoDate[]; trip?: [IsoDate, string][] }) {
   return render(
     <I18nProvider locale="en-GB" currency="GBP">
       <Calendar
@@ -16,6 +16,7 @@ function show(opts: { totals?: [IsoDate, number][]; due?: [IsoDate, number][]; u
         dayCounts={new Map((opts.totals ?? []).map(([d]) => [d, 1]))}
         due={opts.due ? new Map(opts.due) : undefined}
         unchecked={opts.unchecked ? new Set(opts.unchecked) : undefined}
+        tripDays={opts.trip ? new Map(opts.trip) : undefined}
         onSelect={vi.fn()}
       />
     </I18nProvider>,
@@ -54,5 +55,16 @@ describe("Calendar: what is due", () => {
   it("shortens a big day to £1.2k on a phone", () => {
     show({ totals: [["2026-12-02", 123456]] });
     expect(cell(/^Wednesday 2 December/).querySelector("[data-amount='phone']")).toHaveTextContent("£1.2k");
+  });
+});
+
+describe("Calendar: trip days", () => {
+  it("marks each day of a trip with a plane and says which trip", () => {
+    show({ totals: [["2026-12-05", 4210]], trip: [["2026-12-05", "Taiwan"], ["2026-12-06", "Taiwan"]] });
+    const c = cell(/^Saturday 5 December/);
+    expect(c).toHaveAccessibleName("Saturday 5 December: £42.10 spent, 1 expense · Taiwan trip");
+    expect(c.querySelector("[data-trip]")).not.toBeNull();
+    expect(cell(/^Sunday 6 December/)).toHaveAccessibleName("Sunday 6 December: no expenses · Taiwan trip");
+    expect(cell(/^Monday 7 December/).querySelector("[data-trip]")).toBeNull();
   });
 });

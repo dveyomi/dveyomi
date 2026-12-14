@@ -1,5 +1,6 @@
 "use client";
 
+import { TripBanner, type TripBannerData } from "./TripBanner";
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
 import { AllocationRow } from "@/components/AllocationRow";
@@ -41,6 +42,8 @@ type BudgetOverviewProps = {
   review?: ReviewStatus;
   /** Recurring payments left to pay this budget, for the summary card's last row. */
   upcoming?: { totalPence: number; count: number; lastDate: IsoDate | null; hasRules: boolean };
+  /** While away: the trip's banner, at the top. */
+  tripBanner?: TripBannerData | null;
 };
 
 const groups = [
@@ -50,7 +53,7 @@ const groups = [
 ] as const;
 
 /** The Budget tab (§5.4). Every figure is read from `summary`; nothing is worked out here. */
-export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, notice, review, upcoming }: BudgetOverviewProps) {
+export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, notice, review, upcoming, tripBanner }: BudgetOverviewProps) {
   const debtCategoryId = categories.find((c) => looksLikeDebt(c.name))?.id ?? null;
   const { fmt, m } = useI18n();
   const b = m.budget;
@@ -74,6 +77,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, debts
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
       <section aria-label={b.thisPeriod} className="flex flex-col gap-4 lg:sticky lg:top-8 lg:col-span-2">
+        {tripBanner ? <TripBanner banner={tripBanner} /> : null}
         <SavedNotice notice={notice} />
         {review?.pending ? (
           <Notice tone="neutral">
