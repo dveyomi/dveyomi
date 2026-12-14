@@ -3,7 +3,7 @@
 import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import {
   AmountInput,
   Button,
@@ -20,7 +20,8 @@ import {
   TextField,
   Toast,
 } from "@/components/ui";
-import { allocateCash, rateText, tripOn, type CashSource, type Frequency, type IsoDate } from "@/lib/calc";
+import { allocateCash, rateText, suggestCategory, tripOn, type CashSource, type Frequency, type IsoDate } from "@/lib/calc";
+import type { CategoryHints } from "@/lib/data/transactions";
 import { formatLocal, parseLocal } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
 import type { Kind } from "@/lib/validation/budgetEdit";
@@ -44,6 +45,8 @@ import { RepeatFields } from "./RepeatFields";
 type ActionResult = { error: string; field?: ExpenseField } | void;
 
 type ExpenseFormProps = {
+  /** Each name's last category and this budget's usage, for suggesting a category as you type (new expenses only). */
+  hints?: CategoryHints;
   /** A new expense that starts as a recurring payment (?repeat= from "Add a recurring payment"). */
   initialRepeat?: Frequency | null;
   categories: { id: string; name: string; kind: Kind }[];
@@ -94,6 +97,7 @@ function autoTripLabel(m: Messages, trips: NonNullable<ExpenseFormProps["trips"]
  * which trip it belongs to (§5.12): automatic by date, a trip, or none.
  */
 export function ExpenseForm({
+  hints,
   initialRepeat = null,
   categories,
   funds,
@@ -143,7 +147,24 @@ export function ExpenseForm({
     if (error?.field === field) setError(null);
   }
 
+  /** The category this form picked from the name (not one you tapped). */
+  const [suggested, setSuggested] = useState<string | null>(null);
+  const lastByName = useMemo(() => new Map(Object.entries(hints?.lastByName ?? {})), [hints]);
+  const order = useMemo(
+    () => Object.entries(hints?.usage ?? {}).toSorted((a, b) => b[1] - a[1]).map(([id]) => id),
+    [hints],
+  );
+
+  function changeName(name: string) {
+    const auto = !editing && hints !== undefined && !newCategory && (values.categoryId === null || values.categoryId === suggested);
+    if (!auto) return update({ name }, "name");
+    const next = suggestCategory(name, lastByName, categories);
+    setSuggested(next);
+    update({ name, categoryId: next }, "name");
+  }
+
   function chooseCategory(value: string) {
+    setSuggested(null);
     if (value === NEW_CATEGORY) {
       setNewCategory((c) => c ?? { name: "", kind: "need" });
       update({ categoryId: null }, "category");
@@ -339,7 +360,7 @@ export function ExpenseForm({
           label={f.name}
           hideLabel
           value={values.name}
-          onChange={(e) => update({ name: e.target.value }, "name")}
+          onChange={(e) => changeName(e.target.value)}
           error={fieldError("name")}
           maxLength={MAX_EXPENSE_NAME_LENGTH}
           autoComplete="off"
@@ -351,6 +372,8 @@ export function ExpenseForm({
           value={newCategory ? NEW_CATEGORY : values.categoryId}
           onChange={chooseCategory}
           newValue={NEW_CATEGORY}
+          order={order}
+          suggested={suggested}
           error={fieldError("category")}
         />
 

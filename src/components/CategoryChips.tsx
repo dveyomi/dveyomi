@@ -19,6 +19,10 @@ type CategoryChipsProps = {
   /** The value that stands for "New category…". */
   newValue: string;
   error?: string | null;
+  /** Category ids, most used first: the chips show these before the rest by name. */
+  order?: string[];
+  /** The category the form picked from the name: shown first, with a "Suggested" tag while chosen. */
+  suggested?: string | null;
 };
 
 /**
@@ -26,7 +30,7 @@ type CategoryChipsProps = {
  * always shown, and More opening every category in Needs and Wants with
  * "New category…". A radiogroup, so arrow keys move between chips.
  */
-export function CategoryChips({ categories: given, value, onChange, newValue, error = null }: CategoryChipsProps) {
+export function CategoryChips({ categories: given, value, onChange, newValue, error = null, order = [], suggested = null }: CategoryChipsProps) {
   const { m } = useI18n();
   const f = m.expenseForm;
   const labelId = useId();
@@ -36,7 +40,8 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
   /** Set when a choice in More closes it, so focus lands on the chosen chip. */
   const focusChosen = useRef(false);
   const categories = given.toSorted((a, b) => a.name.localeCompare(b.name));
-  const first = categories.slice(0, SHOWN);
+  const rank = (id: string) => (id === suggested ? -1 : order.includes(id) ? order.indexOf(id) : order.length);
+  const first = categories.toSorted((a, b) => rank(a.id) - rank(b.id)).slice(0, SHOWN);
   const chosen = categories.find((c) => c.id === value);
   const chips = chosen && !first.includes(chosen) ? [...first.slice(0, SHOWN - 1), chosen] : first;
   const items = [...chips.map((c) => ({ id: c.id, label: c.name, icon: categoryIcon({ icon: null, kind: c.kind, name: c.name }) })), ...(value === newValue ? [{ id: newValue, label: f.newCategory, icon: "plus" as const }] : [])];
@@ -65,9 +70,17 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
 
   return (
     <div className="flex flex-col gap-2">
-      <span id={labelId} className="text-caption font-semibold text-muted">
-        {f.category}
-      </span>
+      <div className="flex items-center gap-2">
+        <span id={labelId} className="text-caption font-semibold text-muted">
+          {f.category}
+        </span>
+        {suggested && value === suggested ? (
+          <span className="inline-flex items-center gap-1 rounded-pill bg-accent-tint px-2 py-0.5 text-micro font-semibold text-accent-tint-ink">
+            <Icon name="idea" size="sm" />
+            {f.suggested}
+          </span>
+        ) : null}
+      </div>
       <div
         ref={group}
         role="radiogroup"
