@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, tripPlan } from "./tripPlan";
+import { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPlan } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -54,5 +54,37 @@ describe("monthlyToSave", () => {
     expect(monthlyToSave(100, "2026-12-13", "2026-12-20")).toBe(100);
     expect(monthlyToSave(0, "2026-12-13", "2027-04-04")).toBe(0);
     expect(monthlyToSave(-50, "2026-12-13", "2027-04-04")).toBe(0);
+  });
+});
+
+describe("stopSpending", () => {
+  const stops = [
+    { id: "a", startDate: "2027-03-01" as const, endDate: "2027-03-06" as const },
+    { id: "b", startDate: "2027-03-07" as const, endDate: "2027-03-28" as const },
+  ];
+  const txns = [
+    { date: "2027-03-02" as const, amountPence: 3000 },
+    { date: "2027-03-05" as const, amountPence: 2200 },
+    { date: "2027-03-07" as const, amountPence: 4000 },
+    { date: "2027-03-08" as const, amountPence: 5600 },
+    { date: "2027-02-20" as const, amountPence: 900 },
+  ];
+
+  it("adds up each stop's spending by date and gives a day figure over the days so far", () => {
+    const [bangkok, chiang] = stopSpending(stops, txns, "2027-03-09");
+    expect(bangkok).toEqual({ id: "a", spentPence: 5200, days: 6, perDayPence: 867, now: false });
+    expect(chiang).toEqual({ id: "b", spentPence: 9600, days: 3, perDayPence: 3200, now: true });
+  });
+
+  it("a stop that hasn't started has no days and no day figure", () => {
+    const [, chiang] = stopSpending(stops, [], "2027-03-04");
+    expect(chiang).toEqual({ id: "b", spentPence: 0, days: 0, perDayPence: null, now: false });
+  });
+
+  it("an expense on a day two stops share counts for the later stop", () => {
+    const shared = [stops[0], { id: "c", startDate: "2027-03-06" as const, endDate: "2027-03-10" as const }];
+    const [first, second] = stopSpending(shared, [{ date: "2027-03-06" as const, amountPence: 1000 }], "2027-03-20");
+    expect(first.spentPence).toBe(0);
+    expect(second.spentPence).toBe(1000);
   });
 });

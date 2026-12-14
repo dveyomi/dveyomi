@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { TripEditor } from "@/components/TripEditor";
 import { tripSubtitle } from "@/components/tripSubtitle";
 import { TripPlanCard } from "@/components/TripPlanCard";
+import { TripStops } from "@/components/TripStops";
 import { TripSummary } from "@/components/TripSummary";
 import { ButtonLink } from "@/components/ui";
 import { tripLength } from "@/lib/calc";
@@ -12,7 +13,7 @@ import { loadSavingView } from "@/lib/data/funds";
 import { loadTrip, loadTripPlan, removedFromTrip, tripTransactions } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
-import { addTripCostAction, handleLeftoverAction, removeFromTripAction, removeTripCostAction, resetToAutomaticAction } from "../actions";
+import { addTripCostAction, addTripStopAction, handleLeftoverAction, removeFromTripAction, removeTripCostAction, removeTripStopAction, resetToAutomaticAction } from "../actions";
 
 /** One trip (§5.12): the user's own only (another user's or an unknown id is a 404). */
 export async function TripContent({ params }: { params: Promise<{ id: string }> }) {
@@ -25,7 +26,7 @@ export async function TripContent({ params }: { params: Promise<{ id: string }> 
     removedFromTrip(supabase, trip.id),
     loadExpenseOptions(supabase),
     loadCashView(supabase),
-    trip.budgetPence !== null ? loadTripPlan(supabase, trip.id) : Promise.resolve({ costs: [], stops: [] }),
+    loadTripPlan(supabase, trip.id),
     trip.budgetPence !== null ? loadSavingView(supabase, today) : Promise.resolve(null),
   ]);
   const tripFund = saving?.funds.find((f) => f.id === trip.fundId) ?? null;
@@ -62,6 +63,14 @@ export async function TripContent({ params }: { params: Promise<{ id: string }> 
         addCost={addTripCostAction}
         removeCost={removeTripCostAction}
         handleLeftover={handleLeftoverAction}
+      />
+      <TripStops
+        trip={trip}
+        stops={plan.stops}
+        txns={txns.map((t) => ({ date: t.date, amountPence: t.amountPence }))}
+        today={today}
+        addStop={addTripStopAction}
+        removeStop={removeTripStopAction}
       />
       <TripSummary
         trip={trip}

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { loadSavingView } from "./funds";
-import { addTripCost, addTripStop, loadTripBanner, createTrip, deleteTrip, deleteTripCost, handleLeftover, loadTrip, loadTripPlan, updateTrip, updateTripCost } from "./trips";
+import { addTripCost, addTripStop, loadTripBanner, createTrip, deleteTrip, deleteTripCost, handleLeftover, loadTrip, loadTripPlan, TripOverlapError, updateTrip, updateTripCost } from "./trips";
 import type { Db } from "./types";
 
 const users: TestUser[] = [];
@@ -73,6 +73,25 @@ describe("planned trips (0019)", () => {
     await addTripStop(db(u), id, { place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-04-10", endDate: "2027-04-18" });
     await addTripStop(db(u), id, { place: "Bangkok", flag: "🇹🇭", startDate: "2027-04-04", endDate: "2027-04-09" });
     expect((await loadTripPlan(db(u), id)).stops.map((s) => s.place)).toEqual(["Bangkok", "Chiang Mai"]);
+  });
+
+  it("a stop outside the trip's dates makes the trip longer", async () => {
+    const u = await signIn();
+    const id = await createTrip(db(u), { ...JAPAN, name: "Long way round", flag: null });
+    const trip = (await loadTrip(db(u), id))!;
+    await addTripStop(db(u), id, { place: "Before", flag: null, startDate: "2027-03-30", endDate: trip.startDate });
+    await addTripStop(db(u), id, { place: "After", flag: null, startDate: trip.endDate, endDate: "2027-05-30" });
+    const longer = (await loadTrip(db(u), id))!;
+    expect([longer.startDate, longer.endDate]).toEqual(["2027-03-30", "2027-05-30"]);
+  });
+
+  it("a stop that would make the trip overlap another trip is refused", async () => {
+    const u = await signIn();
+    const id = await createTrip(db(u), { ...JAPAN, name: "First", flag: null });
+    const trip = (await loadTrip(db(u), id))!;
+    await createTrip(db(u), { ...JAPAN, name: "Second", flag: null, startDate: "2027-06-01", endDate: "2027-06-10" });
+    await expect(addTripStop(db(u), id, { place: "Too far", flag: null, startDate: trip.endDate, endDate: "2027-06-05" })).rejects.toBeInstanceOf(TripOverlapError);
+    expect((await loadTripPlan(db(u), id)).stops).toEqual([]);
   });
 
   it("deleting a trip keeps its money", async () => {

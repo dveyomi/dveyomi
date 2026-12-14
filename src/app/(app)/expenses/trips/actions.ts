@@ -9,9 +9,11 @@ import { FundNotFoundError, SameFundError } from "@/lib/data/funds";
 import { getToday } from "@/lib/today";
 import {
   addTripCost,
+  addTripStop,
   convertFundToTrip,
   createTrip,
   deleteTripCost,
+  deleteTripStop,
   handleLeftover,
   deleteTrip,
   resetTripOverride,
@@ -22,7 +24,7 @@ import {
 } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { isId } from "@/lib/validation/budgetEdit";
-import { validateTrip, validateTripCost, type TripField } from "@/lib/validation/trip";
+import { validateTrip, validateTripCost, validateTripStop, type TripField } from "@/lib/validation/trip";
 
 /**
  * The trip screens' actions. Every input is untrusted: it is checked here, and
@@ -140,6 +142,30 @@ export async function removeTripCostAction(costId: unknown): Promise<TripChangeR
   await signedIn();
   if (!isId(costId)) return { error: (await getServerI18n()).m.tripChecks.missing };
   return change("remove cost", async () => deleteTripCost(await createClient(), costId));
+}
+
+/** Adds a stop to a trip; dates outside the trip make it longer. */
+export async function addTripStopAction(tripId: unknown, raw: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  if (!isId(tripId)) return { error: i18n.m.tripChecks.missing };
+  const checked = validateTripStop(raw, i18n);
+  if (!checked.ok) return { error: checked.error };
+  try {
+    await addTripStop(await createClient(), tripId, checked.input);
+  } catch (e) {
+    if (e instanceof TripOverlapError) return { error: localizeError(e, i18n) };
+    throw e;
+  }
+  revalidatePath("/expenses", "layout");
+  return {};
+}
+
+/** Removes a stop from a trip (the trip's dates stay as they are). */
+export async function removeTripStopAction(stopId: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  if (!isId(stopId)) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("remove stop", async () => deleteTripStop(await createClient(), stopId));
 }
 
 /** After a trip: what's left of its money goes to a saving fund, or back to this month's spending. Asked once. */

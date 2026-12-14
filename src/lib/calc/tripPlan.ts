@@ -72,3 +72,28 @@ export function monthlyToSave(neededPence: number, today: IsoDate, by: IsoDate):
   const months = Math.max(1, month(by) - month(today));
   return Math.ceil(neededPence / months);
 }
+
+export type StopSpending = { id: string; spentPence: number; days: number; perDayPence: number | null; now: boolean };
+
+/**
+ * What each stop of a trip cost (board FA1): its expenses by date, and a day figure over its days
+ * so far (today included). A day two stops share (travel day) counts for the later stop.
+ */
+export function stopSpending(
+  stops: { id: string; startDate: IsoDate; endDate: IsoDate }[],
+  txns: { date: IsoDate; amountPence: number }[],
+  today: IsoDate,
+): StopSpending[] {
+  const sorted = [...stops].sort((a, b) => (a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : 0));
+  const spent = new Map(sorted.map((s) => [s.id, 0]));
+  for (const t of txns) {
+    const stop = [...sorted].reverse().find((s) => s.startDate <= t.date && t.date <= s.endDate);
+    if (stop) spent.set(stop.id, (spent.get(stop.id) ?? 0) + t.amountPence);
+  }
+  return stops.map((s) => {
+    const last = today < s.endDate ? today : s.endDate;
+    const days = today < s.startDate ? 0 : daysBetween(s.startDate, last) + 1;
+    const spentPence = spent.get(s.id) ?? 0;
+    return { id: s.id, spentPence, days, perDayPence: days > 0 ? Math.round(spentPence / days) : null, now: s.startDate <= today && today <= s.endDate };
+  });
+}

@@ -229,7 +229,19 @@ export async function deleteTripCost(supabase: Db, costId: string): Promise<void
   if (error) throw error;
 }
 
+/** Adds a stop. A stop outside the trip's dates makes the trip longer (refused if that overlaps another trip). */
 export async function addTripStop(supabase: Db, tripId: string, stop: TripStopInput): Promise<string> {
+  if (!isId(tripId)) throw new TripNotFoundError();
+  const trip = await supabase.from("trips").select("start_date, end_date").eq("id", tripId).maybeSingle();
+  if (trip.error) throw trip.error;
+  if (!trip.data) throw new TripNotFoundError();
+  const start = stop.startDate < trip.data.start_date ? stop.startDate : trip.data.start_date;
+  const end = stop.endDate > trip.data.end_date ? stop.endDate : trip.data.end_date;
+  if (start !== trip.data.start_date || end !== trip.data.end_date) {
+    const longer = await supabase.from("trips").update({ start_date: start, end_date: end }).eq("id", tripId);
+    if (longer.error?.code === "23P01") throw await overlapError(supabase, { startDate: start, endDate: end } as TripInput, tripId);
+    if (longer.error) throw longer.error;
+  }
   const { data, error } = await supabase
     .from("trip_stops")
     .insert({ trip_id: tripId, place: stop.place, flag: stop.flag, start_date: stop.startDate, end_date: stop.endDate })
