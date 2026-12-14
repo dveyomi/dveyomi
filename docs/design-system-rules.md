@@ -32,7 +32,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 
 - The open + menu: the dark overlay covers the whole screen, the bottom nav and
   the + button included. Only the menu's actions sit above it. Tapping the
-  overlay closes the menu.
+  overlay closes the menu. Its actions stack longest at the top to shortest
+  just above the +, so the right-aligned pills form a clean staircase.
 
 ## 2. Reuse before you build
 - Add category and Add fund share `IconPreviewPicker` and `ColourSwatches`
