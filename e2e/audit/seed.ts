@@ -99,7 +99,7 @@ export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Pro
   }
 
   // Taiwan: £312.40 over 10 days, card £200.16 and cash £112.24 (NT$4,585 of NT$5,000; NT$415 left), today £23.17.
-  const withdrawal = must(await db.rpc("save_cash_withdrawal", { p_id: null, p_date: iso(boardDays.taiwanStart), p_currency: "TWD", p_local: 5000, p_home: 12240, p_note: "Airport ATM" })) as string;
+  const withdrawal = must(await db.rpc("save_cash_withdrawal", { p_id: null, p_date: iso(boardDays.taiwanStart), p_currency: "TWD", p_local: 500000, p_home: 12240, p_note: "Airport ATM" })) as string;
   must(await db.from("cash_withdrawals").update({ fund_id: fund("Taiwan") }).eq("id", withdrawal));
   const card: [string, string, number, number][] = [
     ["7-Eleven", "Grocery", 1840, -9],
@@ -124,8 +124,9 @@ export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Pro
     ["Guava drink", "Eating out & Socialising", 60, -1],
     ["Lottery", "Eating out & Socialising", 1050, -1],
   ];
+  // Cash amounts are in minor units (NT$1 = 100).
   for (const [name, c, local, day] of cashSpends) {
-    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: 1, p_category_id: cat(c), p_date: iso(day), p_paid_with: "cash", p_cash_currency: "TWD", p_cash_amount: local }));
+    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: 1, p_category_id: cat(c), p_date: iso(day), p_paid_with: "cash", p_cash_currency: "TWD", p_cash_amount: local * 100 }));
   }
 
   // Everyday spending in the budget before the trip, so the calendar is full.
@@ -147,12 +148,13 @@ export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Pro
     ["Gym", "Health & fitness", 3500, 5, "monthly"],
     ["Netflix", "Bills", 1099, 7, "monthly"],
     ["Phone", "Bills", 2500, 9, "monthly"],
+    ["Clearpay · Zara", "Debts", 4000, 10, "monthly"],
   ];
   for (const [name, c, amount_pence, day, frequency] of recurring) {
     const rule = must(await db.from("recurring_rules").insert({ name, category_id: cat(c), frequency, anchor_date: iso(day) }).select("id").single()) as { id: string };
     must(await db.from("recurring_prices").insert({ rule_id: rule.id, effective_from: iso(day), amount_pence }));
   }
-  must(await db.rpc("save_expense", { p_name: "Rent", p_amount_pence: 95000, p_category_id: cat("Rent"), p_date: iso(-12) }));
+  // Rent's rule adds the 1 Dec payment by itself (anchor in the past), so it isn't added again here.
 
   // Debts (14–14f): £1,400 left, £540 paid off, 3 debts.
   const debts = must(
