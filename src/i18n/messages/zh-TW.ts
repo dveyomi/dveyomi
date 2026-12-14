@@ -574,6 +574,7 @@ export const zhTW: Messages = {
     due: (date: string, amount: string) => `${date}：${amount} 到期`,
     unchecked: (date: string, amount: string) => `${date}：${amount}，尚未確認`,
     refund: (date: string, amount: string) => `${date}：退回 ${amount}`,
+    tripDay: (trip: string) => `${trip}旅程`,
   },
   expenseForm: {
     entryTypes: { expense: "支出", saving: "儲蓄" },

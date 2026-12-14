@@ -22,6 +22,8 @@ type CalendarProps = {
   due?: Map<IsoDate, number>;
   /** Days with a recurring expense that was added automatically and not checked yet. */
   unchecked?: ReadonlySet<IsoDate>;
+  /** Days inside a trip, with the trip's name: each gets a small plane. */
+  tripDays?: ReadonlyMap<IsoDate, string>;
 };
 
 function dayLabel(
@@ -65,7 +67,7 @@ function Amount({ fmt, pence }: { fmt: Format; pence: number }) {
   );
 }
 
-export function Calendar({ period, today, dayTotals, dayCounts, onSelect, selected = null, due, unchecked }: CalendarProps) {
+export function Calendar({ period, today, dayTotals, dayCounts, onSelect, selected = null, due, unchecked, tripDays }: CalendarProps) {
   const { fmt, m } = useI18n();
   const weeks = calendarWeeks(period);
   return (
@@ -89,15 +91,17 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
             const isSelected = day === selected;
             const dueHere = future && !total ? due?.get(day) : undefined;
             const flagged = unchecked?.has(day) ?? false;
+            const trip = tripDays?.get(day);
+            const label = dayLabel(m, fmt, day, total, count, dueHere, flagged);
             return (
               <button
                 key={day}
                 type="button"
-                aria-label={dayLabel(m, fmt, day, total, count, dueHere, flagged)}
+                aria-label={trip ? `${label} · ${m.calendar.tripDay(trip)}` : label}
                 aria-current={isToday ? "date" : undefined}
                 aria-pressed={isSelected}
                 onClick={() => onSelect(day)}
-                className={`flex h-12 min-w-0 flex-col items-center justify-start gap-px rounded-field px-0 pt-1.25 transition-colors md:h-20 md:items-start md:px-2.5 md:py-2 ${focusRing} ${
+                className={`relative flex h-12 min-w-0 flex-col items-center justify-start gap-px rounded-field px-0 pt-1.25 transition-colors md:h-20 md:items-start md:px-2.5 md:py-2 ${focusRing} ${
                   isSelected
                     ? "bg-text"
                     : isToday
@@ -107,6 +111,11 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
                         : "bg-bg hover:bg-card-raised"
                 }`}
               >
+                {trip ? (
+                  <span data-trip="true" aria-hidden="true" className={`absolute top-0.5 right-1 text-nano leading-none md:top-1.5 md:right-2 md:text-caption ${isSelected ? "text-card" : "text-accent-fg"}`}>
+                    ✈
+                  </span>
+                ) : null}
                 <span
                   className={`text-caption font-semibold ${isSelected ? "text-card" : isToday ? "text-accent-fg" : future ? "text-muted/60" : "text-text"}`}
                 >

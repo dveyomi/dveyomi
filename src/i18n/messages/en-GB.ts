@@ -587,6 +587,7 @@ export const enGB = {
     due: (date: string, amount: string) => `${date}: ${amount} due`,
     unchecked: (date: string, amount: string) => `${date}: ${amount}, not checked yet`,
     refund: (date: string, amount: string) => `${date}: ${amount} back`,
+    tripDay: (trip: string) => `${trip} trip`,
   },
   expenseForm: {
     entryTypes: { expense: "Expense", saving: "Saving" },
