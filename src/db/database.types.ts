@@ -336,6 +336,9 @@ export type Database = {
       };
       funds: {
         Row: {
+          colour: string | null;
+          icon: string | null;
+          kind: string;
           id: string;
           name: string;
           opening_pence: number;
@@ -345,6 +348,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          colour?: string | null;
+          icon?: string | null;
+          kind?: string;
           id?: string;
           name: string;
           opening_pence?: number;
@@ -353,6 +359,9 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          colour?: string | null;
+          icon?: string | null;
+          kind?: string;
           id?: string;
           name?: string;
           opening_pence?: number;

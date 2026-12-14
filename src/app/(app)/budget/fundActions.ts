@@ -1,5 +1,6 @@
 "use server";
 
+import { iconNames } from "@/components/ui/Icon";
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
@@ -69,6 +70,7 @@ export async function saveFundAction(fundId: unknown, raw: unknown): Promise<Fun
   if (fundId !== null && !isId(fundId)) return await UNKNOWN_FUND();
   const checked = validateFund(raw, await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
+  if (checked.input.icon && !iconNames.some((n) => n === checked.input.icon)) return await FAILED();
   try {
     const supabase = await createClient();
     if (fundId === null) await createFund(supabase, checked.input);

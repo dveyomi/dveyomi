@@ -3,15 +3,9 @@
 import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
-import { BottomSheet, Icon, Money } from "@/components/ui";
+import { Icon, Money } from "@/components/ui";
 import { type IsoDate } from "@/lib/calc";
 import type { FundHistoryItem, FundView } from "@/lib/data/funds";
-
-type FundHistoryProps = {
-  fund: FundView | null;
-  today: IsoDate;
-  onClose: () => void;
-};
 
 /** "Thu 12 Nov", with the year when it isn't this year's. */
 function entryDate(fmt: Format, d: IsoDate, today: IsoDate): string {
@@ -52,33 +46,24 @@ function Row({ title, sub, direction, pence }: { title: string; sub?: string; di
  * and what was already saved when it was set up. A bottom sheet on a phone,
  * a dialog on desktop.
  */
-export function FundHistory({ fund, today, onClose }: FundHistoryProps) {
+/** A fund's money in and out, newest first, then what was saved at the start. */
+export function FundHistoryList({ fund, today }: { fund: FundView; today: IsoDate }) {
   const { m, fmt } = useI18n();
-  if (!fund) return null;
-  const empty = fund.history.length === 0 && fund.openingPence === 0;
+  if (fund.history.length === 0 && fund.openingPence === 0) {
+    return <p className="py-4 text-center text-body text-muted">{m.saving.noMoney}</p>;
+  }
   return (
-    <BottomSheet open onClose={onClose} title={fund.name}>
-      <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-body text-muted">{m.saving.balance}</span>
-          <span className="text-title font-semibold text-text">
-            <Money pence={fund.balancePence} />
-          </span>
-        </div>
-        <h3 className="text-caption font-semibold tracking-wide text-muted uppercase">{m.saving.moneyInOut}</h3>
-        {empty ? (
-          <p className="py-4 text-center text-body text-muted">{m.saving.noMoney}</p>
-        ) : (
-          <ul aria-label={m.saving.historyOf(fund.name)} className="flex flex-col divide-y divide-border">
-            {fund.history.map((e) => (
-              <Row key={`${e.label}-${e.refId}`} title={e.label === "expense" ? e.title : e.label === "contribution" ? m.saving.added : m.saving.withdrawn} sub={subtitle(m, fmt, e, today)} direction={e.direction} pence={e.amountPence} />
-            ))}
-            {fund.openingPence > 0 ? (
-              <Row title={m.saving.alreadyAtStart} direction="in" pence={fund.openingPence} />
-            ) : null}
-          </ul>
-        )}
-      </div>
-    </BottomSheet>
+    <ul aria-label={m.saving.historyOf(fund.name)} className="flex flex-col [&>*+*]:border-t [&>*+*]:border-border">
+      {fund.history.map((e) => (
+        <Row
+          key={`${e.label}-${e.refId}`}
+          title={e.label === "expense" ? e.title : e.label === "contribution" ? m.saving.added : m.saving.withdrawn}
+          sub={subtitle(m, fmt, e, today)}
+          direction={e.direction}
+          pence={e.amountPence}
+        />
+      ))}
+      {fund.openingPence > 0 ? <Row title={m.saving.alreadyAtStart} direction="in" pence={fund.openingPence} /> : null}
+    </ul>
   );
 }

@@ -35,10 +35,14 @@ async function seedBudget(u: SeededUser) {
     p_income_pence: 428623,
     p_savings_pence: 0,
     p_categories: categories.map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
-    p_funds: [],
+    p_funds: [
+      { name: "Taiwan trip", amount_pence: 0, already_saved_pence: 124000 },
+      { name: "Emergency savings", amount_pence: 0, already_saved_pence: 190000 },
+    ],
   });
   if (done.error) throw done.error;
   await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id);
+  await client.from("funds").update({ target_pence: 200000, target_date: iso(200) }).eq("name", "Taiwan trip");
   const { data: rows } = await client.from("categories").select("id,name");
   const id = (name: string) => rows!.find((r) => r.name === name)!.id;
   const spent: [string, string, number, string][] = [
@@ -165,6 +169,7 @@ const screens = [
   "/expenses/recurring?tab=all",
   "/expenses/trips",
   "/settings",
+  "/budget/funds/new",
 ];
 
 for (const path of screens) {
@@ -206,6 +211,19 @@ test("typing a shop name suggests a category, and nothing spills out", async ({ 
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-suggested.png`, fullPage: true });
+});
+
+test("nothing spills out of a fund's screen or its edit form", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/budget?tab=saving");
+  await page.getByRole("link", { name: /Taiwan trip/ }).first().click();
+  await expect(page.getByText("Money in and out")).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/fund-screen.png`, fullPage: true });
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("Taiwan trip");
+  expect(await overflowing(page)).toEqual([]);
 });
 
 test("nothing spills out of the safe-to-spend explainer", async ({ page, baseURL }) => {

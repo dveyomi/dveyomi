@@ -22,7 +22,15 @@ export type FundMoveField = MovementField | "to";
 /** Where a withdrawal goes: into this month's spending money, or just out of the fund. */
 export type WithdrawDestination = "spending" | "out";
 
-export type FundDetails = { name: string; targetPence: number | null; targetDate: IsoDate | null };
+export type FundDetails = {
+  name: string;
+  targetPence: number | null;
+  targetDate: IsoDate | null;
+  /** A Lucide icon name, or null to follow the name; left as it is when not given. */
+  icon?: string | null;
+  /** A palette slot "1".."8"; left as it is when not given. */
+  colour?: string | null;
+};
 export type FundMovementInput = {
   kind: "contribution" | "withdrawal";
   amountPence: number;
@@ -59,7 +67,13 @@ export function validateFund(raw: unknown, i18n: I18n = DEFAULT_I18N): { ok: tru
     }
     targetDate = raw.targetDate;
   }
-  return { ok: true, input: { name: name.value, targetPence: target.value, targetDate } };
+  const icon = raw.icon === undefined ? undefined : raw.icon === null ? null : typeof raw.icon === "string" && /^[a-z][a-z-]{0,29}$/.test(raw.icon) ? raw.icon : false;
+  const colour = raw.colour === undefined ? undefined : raw.colour === null ? null : /^[1-8]$/.test(String(raw.colour)) ? String(raw.colour) : false;
+  if (icon === false || colour === false) return fail(i18n.m.checks.fundMissing);
+  return {
+    ok: true,
+    input: { name: name.value, targetPence: target.value, targetDate, ...(icon !== undefined ? { icon } : {}), ...(colour !== undefined ? { colour } : {}) },
+  };
 }
 
 /**
