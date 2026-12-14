@@ -77,8 +77,9 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
     added to it (with a dark-mode value), and every token added is listed under "Tokens added" in
     that flow's PR for David to see.
   - Each screen works in light and dark.
-  - Icons stay Lucide (lucide.dev), drawn through `Icon.tsx`. Where a board's icon isn't a Lucide
-    icon, the closest Lucide one is used and listed in the PR; a new icon is added by name in
+  - Icons stay Lucide (lucide.dev), drawn through `Icon.tsx`. Where a board's icon doesn't match a
+    Lucide icon one for one, the closest Lucide one is used for now and flagged under "Icons to
+    revisit" in the PR, for David to decide how to improve later; a new icon is added by name in
     `Icon.tsx`, never imported anywhere else.
   - Every word exists in English and Chinese (Taiwan).
 - **Chinese is written for meaning, not translated word for word, across the whole app**, not only
