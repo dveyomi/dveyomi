@@ -220,3 +220,19 @@ describe("table privileges", () => {
     expect(rows).toEqual([{ column_name: "nudge_dismissed_at" }]);
   });
 });
+
+describe("triggers", () => {
+  // The server's own account (service_role) can't use the private schema, so a trigger that calls
+  // a private.* function by name fails for it ("permission denied for schema private"). Do the work
+  // in the trigger function itself (0020 fixed the cash triggers).
+  it("no trigger on a public table calls a function in the private schema by name", () => {
+    const rows = queryAsPostgres<{ proname: string }>(
+      `select distinct p.proname from pg_trigger tg
+       join pg_proc p on p.oid = tg.tgfoid
+       join pg_class c on c.oid = tg.tgrelid
+       join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and not tg.tgisinternal and p.prosrc ~ 'private\\.'`,
+    );
+    expect(rows).toEqual([]);
+  });
+});
