@@ -22,11 +22,11 @@ Every board that isn't marked "explorations", "not chosen" or "kept to compare" 
 same sections in the same order, same tabs in the same place doing the same thing, same components,
 spacing, type sizes, weights, colours and words.
 
-**The board leads; the design system follows.** Each screen is built from its board as drawn. Then
-every component the board uses (a card, a tab bar, a list row, a header, a chart) is checked against
-the app's component of the same job. Where they differ, a new component is made to match the board,
-it replaces the old one everywhere it's used, and the old one is deleted. Existing components are
-never kept and restyled to look "close": if the old piece doesn't look like the board, it goes.
+**The design system is rebuilt from the flow, from a clean slate** (decided 14 Dec; David left the
+choice to the builder and said no old component is to be reused). The "Whole flow" rows on the
+canvas are the source: they're audited for the patterns they repeat, and those patterns become a new
+design system. Every screen is then rebuilt on it, and the old components are deleted. See
+"Design system rebuild" below.
 
 ## Non-goals
 - No new features or flows beyond what's on the boards.
@@ -39,6 +39,35 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
   board conflicts with real data, an accessibility rule or another board) is listed in the PR for
   David to accept or reject.
 - One giant PR he can't review.
+
+## Design system rebuild
+Why a clean slate rather than updating piece by piece: every earlier pass that restyled an existing
+component drifted from the boards. A fresh set built only from the flow can't inherit an old look.
+
+1. **Pattern audit of the flow** (`docs/design-audit/patterns.md`): every repeated visual pattern on
+   the "Whole flow" boards (colours, type sizes and weights, spacing, radii, shadows; screen header,
+   tabs, list card and row, summary cards, sheet, + menu, buttons and links, form rows, chips, date
+   row, toast, empty state, progress bars, charts, nav), with the boards each appears on. Where two
+   boards do the same job differently, both are shown and David picks one before it's built.
+2. **New tokens and component specs** (`docs/design-system.md`, replacing the old rules file as the
+   main reference): each token with its light and dark value; each component with its parts,
+   sizes, states (default, pressed, disabled, error, empty, loading, dark) and the boards it comes
+   from.
+3. **The design system on the canvas**: a new "Design system" section showing every token and every
+   component in every state, built from the same pieces as the flow. David approves it before any
+   screen is rebuilt.
+4. **New components in a new folder** (`src/components/ds/`), each with tests, built from the specs
+   alone. Nothing visual is copied from `src/components/ui/`.
+5. **Kept, because they are behaviour, not looks**: money and date formatting, currency helpers,
+   focus handling, screen-reader labels, translations, and the Lucide icon list. They move into the
+   new folder unchanged, with their tests.
+6. **Screens rebuilt one flow per PR** on the new components (order as in step 5 of the process).
+7. **Old system deleted** when nothing uses it: `src/components/ui/` and the old token file go, and a
+   lint check fails any import of them.
+8. **Rules**: `docs/design-system-rules.md` is cut down to the rules about mistakes that still apply
+   (no divider under the last row, no wrapping button text, every list has an empty state, copy
+   rules, accessibility). Rules about the old look are removed. What's kept moves into
+   `docs/design-system.md`.
 
 ## The process
 0. **Audit first, on the canvas** (the "Voice entries journey" artifact):
@@ -56,9 +85,7 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
      in its place.
    - Each pair is labelled: matches, differs (with the differences listed), or gap (built with no
      design, designed but not built, or missing from the flow).
-   - A component audit (`docs/design-audit/components.md`, and summarised on the canvas): every
-     component in the app, marked **new** (matches the boards), **old** (still in use, needs
-     replacing), **update** (close, needs changes), or **scrap** (to delete), with where each is used.
+   - The pattern audit and new design system above replace the old per-component audit.
    - David reviews the audit before fixes start; it becomes the checklist the fixes work through.
 1. **Inventory** (`docs/design-audit/inventory.md`): every chosen board → the route, the state
    (empty, running, finished, sheet open…) and the sample numbers it shows.
@@ -92,11 +119,11 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
 ## Constraints
 - Where a board and a rule in `docs/design-system-rules.md` disagree, the board wins and the rule is
   rewritten to match it. What still applies:
-  - Colours and sizes come from the token file. A colour or size a board uses that the file lacks is
+  - Colours and sizes come from the new token file. A colour or size a board uses that the file lacks is
     added to it (with a dark-mode value), and every token added is listed under "Tokens added" in
     that flow's PR for David to see.
   - Each screen works in light and dark.
-  - Icons stay Lucide (lucide.dev), drawn through `Icon.tsx`. Where a board's icon doesn't match a
+  - Icons stay Lucide (lucide.dev), drawn through the new design system's `Icon.tsx`. Where a board's icon doesn't match a
     Lucide icon one for one, the closest Lucide one is used for now and flagged under "Icons to
     revisit" in the PR, for David to decide how to improve later; a new icon is added by name in
     `Icon.tsx`, never imported anywhere else.
