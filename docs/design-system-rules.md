@@ -197,6 +197,17 @@ The Add expense form is the standard for every form (audit:
 - Deleting an expense happens in its edit screen, not from list rows.
 - A total row under a list shows only when the list has two or more items.
   With one item, that item already is the total.
+- Every list section is one card, whatever the tab: Categories, Funds,
+  Debts and Coming up all look the same. The title (17px, semibold) and
+  its action ("Add category", "Add fund", "Add debt") sit inside the card's
+  top row, never above the card. There are no extra uppercase group labels
+  ("YOUR FUNDS"). Rows share one shape: 40px icon circle, name and amount
+  on one line (the name truncates, the amount never wraps), a 6px bar,
+  then a muted line, with ⋯ at the end when the item can be edited.
+- The screen title is the same size on every tab of a screen (22px):
+  switching Spending, Saving and Debts must not make "Budget" jump.
+- Every list has an empty state, designed with the list: the card stays,
+  with a centred message and the list's add action inside it.
 
 ## 10. Words
 - Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.
