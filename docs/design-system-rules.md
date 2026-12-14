@@ -35,11 +35,13 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   overlay closes the menu. Its actions stack longest at the top to shortest
   just above the +, so the right-aligned pills form a clean staircase.
 
-- Expense forms (add, edit, voice check, add during a trip) end with one Details card
-  under Note + Repeat. It shows only the rows that apply: Trip (only with a current or
-  coming trip), Paid with (only when the expense counts toward a trip with cash), and
-  Paid from fund (always; "Spending money" until changed). There is no Account row.
-  The Saving tab has no Details card, but has Repeat next to Note like the Expense tab.
+- Expense forms (add, edit, voice check, add during a trip): the detail rows sit right
+  after Date and look exactly like the Date row (white, 1px border, no shadow, icon and
+  grey label on the left, value and chevron on the right). Only rows that apply show:
+  Trip (only with a current or coming trip), Paid with (only when the expense counts
+  toward a trip with cash), and Paid from (always; "Spending money", or a saving fund
+  such as Emergency savings or a trip). There is no Account row. Then Note + Repeat.
+  The Saving tab has none of these rows, but has Repeat next to Note like the Expense tab.
 
 ## 2. Reuse before you build
 - Add category and Add fund share `IconPreviewPicker` and `ColourSwatches`
