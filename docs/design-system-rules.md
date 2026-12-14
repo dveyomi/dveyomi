@@ -10,6 +10,9 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 ## 1. Match the design, then prove it
 - Design notes on the canvas are never built. On a board, a dashed yellow box labelled "DESIGN NOTE · NOT PART OF THE SCREEN" (marked `data-design-note` in the board's HTML) explains the screen; it is not UI. The same goes for the canvas's row titles, board titles and sticky notes. Build only what sits outside those notes, and when comparing a screenshot with a board, ignore them.
 
+- A whole flow is checked against its boards, not just the screen you touched. The Trips list and
+  trip screen shipped in the old one-page design (Edit and Delete buttons, a donut, a per-day list)
+  while every other trip piece matched the new boards; nobody compared them side by side.
 - Build from the board, not from memory. Before calling a screen done, run
   the app, screenshot it at phone width, and compare it **side by side** with
   its board: spacing, sizes, font weights, borders, colours, wording.
@@ -33,6 +36,9 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   markup. If two screens need the same thing, it becomes one component there.
 - When a shared component replaces an old one, delete the old one and its
   tests in the same change. No parallel versions.
+- A detail screen's top row is `ScreenHeader kind="back" centred`: a round Back, the title centred,
+  and an optional round action (⋯) on the right. A screen's options live in that ⋯ sheet, not in a
+  row of Edit / Delete buttons.
 - Current shared pieces include `SegmentedTabs`/`RadioSegments` (one switch
   look via `switchStyles.ts`), `Chip`, `ChoiceChip`, `SearchField`,
   `RowGroup`/`SelectRow`/`InputRow`/`DateRow`, `ScreenHeader`, `BottomSheet`,
@@ -63,6 +69,9 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   The scale stops at about 3× the average: a taller bar gets a break mark and its amount.
   Refunds net into their day (no bars below zero). Costs paid before the trip are not in the chart.
   The chart carries a text summary for screen readers.
+  Up to 2 weeks of day bars, each bar has its day of the month under it ("4 5 6 … 13"); longer, only
+  the start, middle and end ("4 Dec · 25 Dec · 15 Jan"). Never full dates under every bar: they wrap.
+  **(tested)**
 
 - An empty state inside a card is centred on one axis: icon (48px tint circle), a short title, one sentence, one button that hugs its label, all centred. Never an icon on the left with text beside it and a button left-aligned underneath: the three pieces line up on different edges and read as unbalanced. The card keeps its normal left-aligned heading above.
 - Dividers go only between rows. The last row in a list or card has no divider under it, and a list with one row has none at all. Shared list components drop the last row's divider themselves; never add one by hand.
@@ -151,6 +160,8 @@ The Add expense form is the standard for every form (audit:
 - Every tap target is at least 44×44px. A smaller visible control gets an
   invisible hit area (`relative after:absolute after:-inset-y-1 …`).
   **(tested for switches)**
+- A `Badge` never wraps: it is `whitespace-nowrap` and doesn't shrink, so the text beside it gives way
+  ("£3 a day more" once broke over two lines). **(tested: `wrappedButtons` checks every badge)**
 - Labels on floating pills and one-line messages use `whitespace-nowrap`, and
   the text is measured to fit at 390px wide.
 - A button's label is one line. `Button` and `ButtonLink` never wrap

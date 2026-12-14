@@ -17,7 +17,7 @@ function weekOf(d: IsoDate): string {
  * A trip's spending as bars (design rule "Each day" chart): a bar a day up to 6 weeks, a week up
  * to 4 months, else a month. A week or month bar is the average a day in it, so a short first or
  * last one isn't drawn small. Days outside the trip's dates (added by hand) are left out, and
- * while the trip runs the chart stops at today. The
+ * while the trip runs the chart stops at today, with today's bar highlighted. Once it has ended, the
  * biggest bar is highlighted and named under the chart.
  */
 export function TripDayChart({ start, end, days, today }: { start: IsoDate; end: IsoDate; days: Day[]; today?: IsoDate }) {
@@ -42,10 +42,14 @@ export function TripDayChart({ start, end, days, today }: { start: IsoDate; end:
   const height = (b: Bucket) => b.total / b.days;
   const tallest = Math.max(0, ...buckets.map(height));
   const biggest = buckets.reduce<Bucket | null>((best, b) => (b.total > (best?.total ?? 0) ? b : best), null);
+  // While the trip runs, today's bar is the one picked out, and "Biggest" waits until it ends.
+  const running = Boolean(today && today >= start && today <= end);
+  const highlight = running && today ? buckets.find((b) => b.key === keyOf(today)) ?? null : biggest;
   const title = size === "day" ? t_.chartDay : size === "week" ? t_.chartWeek : t_.chartMonth;
-  const label = (b: Bucket) =>
-    size === "day" ? fmt.shortDate(b.first) : size === "week" ? fmt.dayMonth(b.first) : fmt.monthYear(b.key as `${number}-${number}`);
-  const ends = buckets.length > 7 ? [buckets[0], buckets[Math.floor(buckets.length / 2)], buckets[buckets.length - 1]] : buckets;
+  const label = (b: Bucket) => (size === "month" ? fmt.monthYear(b.key) : fmt.dayMonth(b.first));
+  // Up to 2 weeks of days: each bar's day of the month under it. Longer: the start, middle and end.
+  const perBar = size === "day" && buckets.length <= 14;
+  const ends = buckets.length > 2 ? [buckets[0], buckets[Math.floor(buckets.length / 2)], buckets[buckets.length - 1]] : buckets;
   const total = daysBetween(start, end) + 1;
 
   return (
@@ -55,18 +59,29 @@ export function TripDayChart({ start, end, days, today }: { start: IsoDate; end:
           <div
             key={b.key}
             data-bar
-            className={`min-w-0 flex-1 rounded-t-sm ${b === biggest ? "bg-accent" : "bg-accent-tint"}`}
+            data-highlight={b === highlight ? "" : undefined}
+            className={`min-w-0 flex-1 rounded-t-sm ${b === highlight ? "bg-accent" : "bg-accent-tint"}`}
             // A day with nothing spent keeps a stub, so it reads as £0 rather than missing.
             style={{ height: tallest > 0 ? `${Math.max(4, (height(b) / tallest) * 100)}%` : "4%" }}
           />
         ))}
       </div>
-      <div aria-hidden className="flex justify-between gap-2 text-micro text-muted">
-        {ends.map((b) => (
-          <span key={b.key}>{size === "day" && buckets.length <= 7 ? fmt.shortDate(b.first) : label(b)}</span>
-        ))}
-      </div>
-      {biggest ? (
+      {perBar ? (
+        <div aria-hidden data-labels className="flex gap-0.5 text-micro text-muted">
+          {buckets.map((b) => (
+            <span key={b.key} className="min-w-0 flex-1 text-center">
+              {Number(b.first.slice(8))}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div aria-hidden data-labels className="flex justify-between gap-2 text-micro whitespace-nowrap text-muted">
+          {ends.map((b) => (
+            <span key={b.key}>{label(b)}</span>
+          ))}
+        </div>
+      )}
+      {biggest && !running ? (
         <p className="text-caption text-muted">
           {size === "day"
             ? t_.biggestDay(fmt.shortDate(biggest.first), fmt.money(biggest.total))

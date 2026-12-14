@@ -203,11 +203,13 @@ export type ExpenseFormValues = {
  * tapped calendar day), else today.
  */
 export function newExpenseValues(
-  params: { category?: string | string[]; date?: string | string[]; name?: string | string[]; debt?: string | string[] },
+  params: { category?: string | string[]; date?: string | string[]; name?: string | string[]; debt?: string | string[]; trip?: string | string[] },
   categories: { id: string }[],
   today: IsoDate,
   debts: { id: string }[] = [],
+  trips: { id: string }[] = [],
 ): ExpenseFormValues {
+  const trip = typeof params.trip === "string" && trips.some((t) => t.id === params.trip) ? params.trip : null;
   const debt = typeof params.debt === "string" && debts.some((d) => d.id === params.debt) ? params.debt : null;
   const category = typeof params.category === "string" ? params.category : null;
   const date = typeof params.date === "string" && isIsoDate(params.date) ? params.date : today;
@@ -220,5 +222,6 @@ export function newExpenseValues(
     accountLabel: "",
     notes: "",
     ...(debt ? { debtId: debt } : {}),
+    ...(trip ? { trip } : {}),
   };
 }
