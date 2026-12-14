@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { SavingsMovedError, saveBudget, type BudgetEditInput } from "./budgetEdit";
 import { raiseBudget } from "./review";
@@ -10,7 +11,8 @@ import type { Db } from "./types";
  * prompt is confirmed; "From next period" may.
  */
 
-const TODAY = "2026-11-21";
+const at = datesFrom("2026-11-21");
+const TODAY = at("2026-11-21");
 const users: TestUser[] = [];
 afterEach(async () => {
   await Promise.all(users.splice(0).map((u) => deleteUser(u)));
@@ -28,7 +30,7 @@ async function seed(status: "waiting" | "confirmed") {
   if (cat.error) throw cat.error;
   const period = await u.client
     .from("budget_periods")
-    .insert({ start_date: "2026-11-01", end_date: "2026-11-30", income_pence: 300000, savings_pence: 50000 })
+    .insert({ start_date: at("2026-11-01"), end_date: at("2026-11-30"), income_pence: 300000, savings_pence: 50000 })
     .select("id")
     .single();
   if (period.error) throw period.error;
@@ -63,14 +65,14 @@ describe("save_budget once this period's savings are moved", () => {
     await expect(saveBudget(db(u), TODAY, edit(categoryId, { savingsPence: 60000, incomePence: 310000 }))).rejects.toBeInstanceOf(
       SavingsMovedError,
     );
-    expect(await periodsOf(u)).toEqual([{ start_date: "2026-11-01", income_pence: 300000, savings_pence: 50000 }]);
+    expect(await periodsOf(u)).toEqual([{ start_date: at("2026-11-01"), income_pence: 300000, savings_pence: 50000 }]);
   });
 
   it("raises PT409 from the RPC itself", async () => {
     const { u, periodId } = await seed("confirmed");
     const { error } = await u.client.rpc("save_budget", {
       p_period_id: periodId,
-      p_next_end: "2026-12-31",
+      p_next_end: at("2026-12-31"),
       p_scope: "this",
       p_income_pence: 300000,
       p_savings_pence: 0,
@@ -82,27 +84,27 @@ describe("save_budget once this period's savings are moved", () => {
   it("still saves a This month edit that leaves the savings as they are", async () => {
     const { u, categoryId } = await seed("confirmed");
     await saveBudget(db(u), TODAY, edit(categoryId, { incomePence: 320000 }));
-    expect(await periodsOf(u)).toEqual([{ start_date: "2026-11-01", income_pence: 320000, savings_pence: 50000 }]);
+    expect(await periodsOf(u)).toEqual([{ start_date: at("2026-11-01"), income_pence: 320000, savings_pence: 50000 }]);
   });
 
   it("lets From next period change the savings", async () => {
     const { u, categoryId } = await seed("confirmed");
     await saveBudget(db(u), TODAY, edit(categoryId, { savingsPence: 60000, scope: "next" }));
     expect(await periodsOf(u)).toEqual([
-      { start_date: "2026-11-01", income_pence: 300000, savings_pence: 50000 },
-      { start_date: "2026-12-01", income_pence: 300000, savings_pence: 60000 },
+      { start_date: at("2026-11-01"), income_pence: 300000, savings_pence: 50000 },
+      { start_date: at("2026-12-01"), income_pence: 300000, savings_pence: 60000 },
     ]);
   });
 
   it("lets This month change the savings while they are still waiting", async () => {
     const { u, categoryId } = await seed("waiting");
     await saveBudget(db(u), TODAY, edit(categoryId, { savingsPence: 60000 }));
-    expect(await periodsOf(u)).toEqual([{ start_date: "2026-11-01", income_pence: 300000, savings_pence: 60000 }]);
+    expect(await periodsOf(u)).toEqual([{ start_date: at("2026-11-01"), income_pence: 300000, savings_pence: 60000 }]);
   });
 
   it("a review's raise never touches the savings, moved or not", async () => {
     const { u, categoryId } = await seed("confirmed");
     await raiseBudget(db(u), TODAY, categoryId, 45000);
-    expect(await periodsOf(u)).toEqual([{ start_date: "2026-11-01", income_pence: 300000, savings_pence: 50000 }]);
+    expect(await periodsOf(u)).toEqual([{ start_date: at("2026-11-01"), income_pence: 300000, savings_pence: 50000 }]);
   });
 });

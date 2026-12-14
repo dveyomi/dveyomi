@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import {
   closeCash,
@@ -20,7 +21,8 @@ import type { Db } from "./types";
  * top in the second half of this file.
  */
 
-const TODAY = "2026-12-11";
+const at = datesFrom("2026-12-11");
+const TODAY = at("2026-12-11");
 const users: TestUser[] = [];
 afterEach(async () => {
   await Promise.all(users.splice(0).map((u) => deleteUser(u)));
@@ -40,7 +42,7 @@ const rpc = (u: TestUser, fn: string, args: Record<string, unknown>) => (u.clien
 async function withdraw(u: TestUser, local: number, home: number, opts: { date?: string; currency?: string; id?: string } = {}) {
   const { data, error } = await rpc(u, "save_cash_withdrawal", {
     p_id: opts.id ?? null,
-    p_date: opts.date ?? "2026-12-01",
+    p_date: opts.date ?? at("2026-12-01"),
     p_currency: opts.currency ?? "THB",
     p_local: local,
     p_home: home,
@@ -54,7 +56,7 @@ async function spendCash(u: TestUser & { categoryId: string }, local: number, op
   return rpc(u, "save_expense", {
     p_name: opts.name ?? "Lunch",
     p_amount_pence: 1,
-    p_date: "2026-12-02",
+    p_date: at("2026-12-02"),
     p_id: opts.id ?? null,
     p_category_id: u.categoryId,
     p_paid_with: "cash",
@@ -108,11 +110,11 @@ describe("cash withdrawals", () => {
     const u = await signIn();
     const id = await withdraw(u, 500000, 11000);
     expect((await spendCash(u, 20000)).error).toBeNull();
-    const change = await rpc(u, "save_cash_withdrawal", { p_id: id, p_date: "2026-12-01", p_currency: "THB", p_local: 400000, p_home: 11000, p_note: null });
+    const change = await rpc(u, "save_cash_withdrawal", { p_id: id, p_date: at("2026-12-01"), p_currency: "THB", p_local: 400000, p_home: 11000, p_note: null });
     expect(change.error?.code).toBe("PT410");
     const del = await rpc(u, "delete_cash_withdrawal", { p_id: id });
     expect(del.error?.code).toBe("PT410");
-    const note = await rpc(u, "save_cash_withdrawal", { p_id: id, p_date: "2026-12-01", p_currency: "THB", p_local: 500000, p_home: 11000, p_note: "Airport ATM" });
+    const note = await rpc(u, "save_cash_withdrawal", { p_id: id, p_date: at("2026-12-01"), p_currency: "THB", p_local: 500000, p_home: 11000, p_note: "Airport ATM" });
     expect(note.error).toBeNull();
   });
 });
@@ -128,8 +130,8 @@ describe("cash expenses", () => {
 
   it("use the oldest withdrawal first and split across two, each part at its own rate, the first exactly used up", async () => {
     const u = await signIn();
-    const a = await withdraw(u, 500000, 11000, { date: "2026-12-01" });
-    const b = await withdraw(u, 300000, 7000, { date: "2026-12-03" });
+    const a = await withdraw(u, 500000, 11000, { date: at("2026-12-01") });
+    const b = await withdraw(u, 300000, 7000, { date: at("2026-12-03") });
     const first = await spendCash(u, 490000);
     expect(first.error).toBeNull();
     const { data: id } = await spendCash(u, 30000);
@@ -172,9 +174,9 @@ describe("cash expenses", () => {
 
   it("are never re-priced by a later withdrawal or another expense", async () => {
     const u = await signIn();
-    await withdraw(u, 500000, 11000, { date: "2026-12-01" });
+    await withdraw(u, 500000, 11000, { date: at("2026-12-01") });
     const { data: id } = await spendCash(u, 20000);
-    await withdraw(u, 500000, 9000, { date: "2026-11-01" });
+    await withdraw(u, 500000, 9000, { date: at("2026-11-01") });
     await spendCash(u, 30000, { name: "Taxi" });
     expect((await txn(u, id as string)).amount_pence).toBe(440);
   });
@@ -186,7 +188,7 @@ describe("cash expenses", () => {
     const toCard = await rpc(u, "save_expense", {
       p_name: "Lunch",
       p_amount_pence: 500,
-      p_date: "2026-12-02",
+      p_date: at("2026-12-02"),
       p_id: id,
       p_category_id: u.categoryId,
       p_paid_with: "card",
@@ -204,7 +206,7 @@ describe("cash expenses", () => {
     const repeat = await rpc(u, "save_expense", {
       p_name: "Lunch",
       p_amount_pence: 1,
-      p_date: "2026-12-02",
+      p_date: at("2026-12-02"),
       p_category_id: u.categoryId,
       p_repeat: "monthly",
       p_paid_with: "cash",
@@ -216,7 +218,7 @@ describe("cash expenses", () => {
 
   it("card expenses still save as before", async () => {
     const u = await signIn();
-    const { data: id, error } = await rpc(u, "save_expense", { p_name: "Train", p_amount_pence: 1250, p_date: "2026-12-02", p_category_id: u.categoryId });
+    const { data: id, error } = await rpc(u, "save_expense", { p_name: "Train", p_amount_pence: 1250, p_date: at("2026-12-02"), p_category_id: u.categoryId });
     expect(error).toBeNull();
     expect((await txn(u, id as string)).paid_with).toBe("card");
   });
@@ -305,12 +307,12 @@ describe("cash belongs to its owner", () => {
 describe("cash data layer", () => {
   it("loads pots with what's left, each withdrawal and the cash expenses", async () => {
     const u = await signIn();
-    const a = await saveCashWithdrawal(u.db, null, { date: "2026-12-01", currency: "THB", localAmount: 500000, homeAmount: 11000 });
-    await saveCashWithdrawal(u.db, null, { date: "2026-12-02", currency: "JPY", localAmount: 1000000, homeAmount: 5200, note: "Kyoto" });
+    const a = await saveCashWithdrawal(u.db, null, { date: at("2026-12-01"), currency: "THB", localAmount: 500000, homeAmount: 11000 });
+    await saveCashWithdrawal(u.db, null, { date: at("2026-12-02"), currency: "JPY", localAmount: 1000000, homeAmount: 5200, note: "Kyoto" });
     const id = await saveExpense(u.db, null, {
       name: "Lunch",
       amountPence: 1,
-      date: "2026-12-02",
+      date: at("2026-12-02"),
       category: { id: u.categoryId },
       fundId: null,
       paidWith: "cash",
@@ -321,14 +323,14 @@ describe("cash data layer", () => {
     const thb = view.pots[1];
     expect(thb).toMatchObject({ leftLocal: 480000, leftHome: 10560 });
     expect(thb.withdrawals).toEqual([expect.objectContaining({ id: a, leftLocal: 480000, used: true, note: null })]);
-    expect(thb.spends).toEqual([{ id, name: "Lunch", date: "2026-12-02", local: 20000, home: 440 }]);
+    expect(thb.spends).toEqual([{ id, name: "Lunch", date: at("2026-12-02"), local: 20000, home: 440 }]);
     expect(view.pots[0].withdrawals[0]).toMatchObject({ note: "Kyoto", used: false });
   });
 
   it("saveExpense prices cash, switches an edit to card through the database, and loads the parts", async () => {
     const u = await signIn();
-    await saveCashWithdrawal(u.db, null, { date: "2026-12-01", currency: "THB", localAmount: 500000, homeAmount: 11000 });
-    const base = { name: "Lunch", amountPence: 1, date: "2026-12-02", category: { id: u.categoryId }, fundId: null } as const;
+    await saveCashWithdrawal(u.db, null, { date: at("2026-12-01"), currency: "THB", localAmount: 500000, homeAmount: 11000 });
+    const base = { name: "Lunch", amountPence: 1, date: at("2026-12-02"), category: { id: u.categoryId }, fundId: null } as const;
     const id = await saveExpense(u.db, null, { ...base, paidWith: "cash", cash: { currency: "THB", amount: 20000 } });
     const loaded = await loadTransaction(u.db, id);
     expect(loaded).toMatchObject({ amountPence: 440, paidWith: "cash", cash: { currency: "THB", amount: 20000 } });
@@ -341,11 +343,11 @@ describe("cash data layer", () => {
 
   it("the form's sources count an edited expense's own cash as still there", async () => {
     const u = await signIn();
-    await saveCashWithdrawal(u.db, null, { date: "2026-12-01", currency: "THB", localAmount: 500000, homeAmount: 11000 });
+    await saveCashWithdrawal(u.db, null, { date: at("2026-12-01"), currency: "THB", localAmount: 500000, homeAmount: 11000 });
     const id = await saveExpense(u.db, null, {
       name: "All of it",
       amountPence: 1,
-      date: "2026-12-02",
+      date: at("2026-12-02"),
       category: { id: u.categoryId },
       fundId: null,
       paidWith: "cash",
@@ -357,8 +359,8 @@ describe("cash data layer", () => {
 
   it("throws NotEnoughCashError with what's left, and WithdrawalUsedError for a used withdrawal", async () => {
     const u = await signIn();
-    const w = await saveCashWithdrawal(u.db, null, { date: "2026-12-01", currency: "THB", localAmount: 500000, homeAmount: 11000 });
-    const base = { name: "Lunch", amountPence: 1, date: "2026-12-02", category: { id: u.categoryId }, fundId: null } as const;
+    const w = await saveCashWithdrawal(u.db, null, { date: at("2026-12-01"), currency: "THB", localAmount: 500000, homeAmount: 11000 });
+    const base = { name: "Lunch", amountPence: 1, date: at("2026-12-02"), category: { id: u.categoryId }, fundId: null } as const;
     await expect(saveExpense(u.db, null, { ...base, paidWith: "cash", cash: { currency: "THB", amount: 600000 } })).rejects.toMatchObject({
       name: "NotEnoughCashError",
       left: 500000,
@@ -367,13 +369,13 @@ describe("cash data layer", () => {
     await saveExpense(u.db, null, { ...base, paidWith: "cash", cash: { currency: "THB", amount: 100 } });
     await expect(deleteCashWithdrawal(u.db, w)).rejects.toBeInstanceOf(WithdrawalUsedError);
     await expect(
-      saveCashWithdrawal(u.db, w, { date: "2026-12-01", currency: "THB", localAmount: 1, homeAmount: 11000 }),
+      saveCashWithdrawal(u.db, w, { date: at("2026-12-01"), currency: "THB", localAmount: 1, homeAmount: 11000 }),
     ).rejects.toBeInstanceOf(WithdrawalUsedError);
   });
 
   it("closeCash spends the rest, then refuses with NoCashLeftError", async () => {
     const u = await signIn();
-    await saveCashWithdrawal(u.db, null, { date: "2026-12-01", currency: "THB", localAmount: 500000, homeAmount: 11000 });
+    await saveCashWithdrawal(u.db, null, { date: at("2026-12-01"), currency: "THB", localAmount: 500000, homeAmount: 11000 });
     const input = { currency: "THB", how: "spent" as const, categoryId: u.categoryId, homeReceived: null, today: TODAY, name: "Cash spent, not logged" };
     await closeCash(u.db, input);
     expect((await loadCashView(u.db)).pots[0].leftLocal).toBe(0);

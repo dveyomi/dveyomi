@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import type { IsoDate } from "@/lib/calc";
 import { loadBudgetView, loadPeriodSummary } from "./budget";
@@ -16,7 +17,8 @@ import {
   updateTransaction,
 } from "./transactions";
 
-const TODAY = "2026-11-21";
+const at = datesFrom("2026-11-21");
+const TODAY = at("2026-11-21");
 const users: TestUser[] = [];
 afterEach(async () => {
   await Promise.all(users.splice(0).map((u) => deleteUser(u)));
@@ -53,10 +55,10 @@ async function summariseStored(u: TestUser, start: IsoDate) {
 async function seed() {
   const u = await signIn();
   const groceries = await createCategory(u.client, { name: "Groceries", kind: "need" });
-  await insertPeriod(u, "2026-10-01", "2026-10-31", { [groceries]: 40000 });
-  await insertPeriod(u, "2026-11-01", "2026-11-30", { [groceries]: 40000 });
-  const past = await createTransaction(u.client, { name: "Big shop", amountPence: 5000, date: "2026-10-15", categoryId: groceries });
-  await createTransaction(u.client, { name: "Tesco", amountPence: 2500, date: "2026-11-04", categoryId: groceries });
+  await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), { [groceries]: 40000 });
+  await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 40000 });
+  const past = await createTransaction(u.client, { name: "Big shop", amountPence: 5000, date: at("2026-10-15"), categoryId: groceries });
+  await createTransaction(u.client, { name: "Tesco", amountPence: 2500, date: at("2026-11-04"), categoryId: groceries });
   return { u, groceries, past };
 }
 
@@ -68,7 +70,7 @@ describe("createTransaction", () => {
     const id = await createTransaction(u.client, {
       name: "Flights",
       amountPence: 1250,
-      date: "2026-11-21",
+      date: at("2026-11-21"),
       categoryId: travel,
       fundId: fund!.id,
       accountLabel: "Amex",
@@ -79,7 +81,7 @@ describe("createTransaction", () => {
       user_id: u.id,
       name: "Flights",
       amount_pence: 1250,
-      date: "2026-11-21",
+      date: at("2026-11-21"),
       category_id: travel,
       fund_id: fund!.id,
       account_label: "Amex",
@@ -91,7 +93,7 @@ describe("createTransaction", () => {
       id,
       name: "Flights",
       amountPence: 1250,
-      date: "2026-11-21",
+      date: at("2026-11-21"),
       categoryId: travel,
       fundId: fund!.id,
       accountLabel: "Amex",
@@ -153,13 +155,13 @@ describe("editing or deleting a past expense", () => {
   it("leaves today's budget unchanged; the past period's spending changes by 4000", async () => {
     const { u, groceries, past } = await seed();
     const currentBefore = await loadBudgetView(u.client, TODAY);
-    const pastBefore = await summariseStored(u, "2026-10-01");
+    const pastBefore = await summariseStored(u, at("2026-10-01"));
     expect(pastBefore.spentPence).toBe(5000);
 
-    await updateTransaction(u.client, past, { name: "Big shop", amountPence: 9000, date: "2026-10-15", categoryId: groceries });
+    await updateTransaction(u.client, past, { name: "Big shop", amountPence: 9000, date: at("2026-10-15"), categoryId: groceries });
 
     expect(await loadBudgetView(u.client, TODAY)).toEqual(currentBefore);
-    const pastAfter = await summariseStored(u, "2026-10-01");
+    const pastAfter = await summariseStored(u, at("2026-10-01"));
     expect(pastAfter.spentPence - pastBefore.spentPence).toBe(4000);
     expect(pastAfter.categories[0].leftPence - pastBefore.categories[0].leftPence).toBe(-4000);
   });
@@ -167,12 +169,12 @@ describe("editing or deleting a past expense", () => {
   it("deleting it likewise changes only the past period", async () => {
     const { u, past } = await seed();
     const currentBefore = await loadBudgetView(u.client, TODAY);
-    const pastBefore = await summariseStored(u, "2026-10-01");
+    const pastBefore = await summariseStored(u, at("2026-10-01"));
 
     await deleteTransaction(u.client, past);
 
     expect(await loadBudgetView(u.client, TODAY)).toEqual(currentBefore);
-    expect((await summariseStored(u, "2026-10-01")).spentPence).toBe(pastBefore.spentPence - 5000);
+    expect((await summariseStored(u, at("2026-10-01"))).spentPence).toBe(pastBefore.spentPence - 5000);
     expect(await loadTransaction(u.client, past)).toBeNull();
   });
 });
@@ -225,8 +227,8 @@ describe("saveExpense", () => {
   it("updates an expense, moving it to an existing category", async () => {
     const { u, past } = await seed();
     const other = await createCategory(u.client, { name: "Eating out", kind: "want" });
-    expect(await saveExpense(u.client, past, { name: "Dinner", amountPence: 4200, date: "2026-10-16", category: { id: other }, fundId: null, notes: "Birthday" })).toBe(past);
-    expect(await loadTransaction(u.client, past)).toMatchObject({ name: "Dinner", amountPence: 4200, date: "2026-10-16", categoryId: other, notes: "Birthday" });
+    expect(await saveExpense(u.client, past, { name: "Dinner", amountPence: 4200, date: at("2026-10-16"), category: { id: other }, fundId: null, notes: "Birthday" })).toBe(past);
+    expect(await loadTransaction(u.client, past)).toMatchObject({ name: "Dinner", amountPence: 4200, date: at("2026-10-16"), categoryId: other, notes: "Birthday" });
   });
 
   it("leaves no new category behind when the expense can't be saved", async () => {

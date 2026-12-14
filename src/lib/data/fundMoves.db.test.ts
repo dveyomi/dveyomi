@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { loadBudgetView } from "./budget";
 import {
@@ -19,7 +20,8 @@ import type { Db } from "./types";
  * can move from one fund to another without touching the budget.
  */
 
-const TODAY = "2026-11-21";
+const at = datesFrom("2026-11-21");
+const TODAY = at("2026-11-21");
 const users: TestUser[] = [];
 afterEach(async () => {
   await Promise.all(users.splice(0).map((u) => deleteUser(u)));
@@ -35,7 +37,7 @@ async function seed() {
   if (p.error) throw p.error;
   const period = await u.client
     .from("budget_periods")
-    .insert({ start_date: "2026-11-01", end_date: "2026-11-30", income_pence: 300000, savings_pence: 50000 })
+    .insert({ start_date: at("2026-11-01"), end_date: at("2026-11-30"), income_pence: 300000, savings_pence: 50000 })
     .select("id")
     .single();
   if (period.error) throw period.error;
@@ -59,7 +61,7 @@ const left = async (u: TestUser) => (await loadBudgetView(db(u), TODAY)).summary
 const withdrawal = (amountPence: number, note: string | null = null) => ({
   kind: "withdrawal" as const,
   amountPence,
-  date: "2026-11-20",
+  date: at("2026-11-20"),
   note,
 });
 
@@ -114,20 +116,20 @@ describe("withdrawFromFund", () => {
 describe("moveBetweenFunds", () => {
   it("moves money from one fund to another, with linked notes, and the budget untouched", async () => {
     const { u, emergency, holiday } = await seed();
-    await moveBetweenFunds(db(u), emergency, holiday, { amountPence: 15000, date: "2026-11-20", note: null });
+    await moveBetweenFunds(db(u), emergency, holiday, { amountPence: 15000, date: at("2026-11-20"), note: null });
     const e = await fund(u, emergency);
     const h = await fund(u, holiday);
     expect(e.balancePence).toBe(35000);
     expect(h.balancePence).toBe(35000);
-    expect(e.history[0]).toMatchObject({ direction: "out", amountPence: 15000, note: "To Holiday", date: "2026-11-20" });
-    expect(h.history[0]).toMatchObject({ direction: "in", amountPence: 15000, note: "From Emergency", date: "2026-11-20" });
+    expect(e.history[0]).toMatchObject({ direction: "out", amountPence: 15000, note: "To Holiday", date: at("2026-11-20") });
+    expect(h.history[0]).toMatchObject({ direction: "in", amountPence: 15000, note: "From Emergency", date: at("2026-11-20") });
     expect(await left(u)).toBe(250000);
   });
 
   it("refuses more than the first fund holds, writing nothing", async () => {
     const { u, emergency, holiday } = await seed();
     await expect(
-      moveBetweenFunds(db(u), holiday, emergency, { amountPence: 20001, date: "2026-11-20", note: null }),
+      moveBetweenFunds(db(u), holiday, emergency, { amountPence: 20001, date: at("2026-11-20"), note: null }),
     ).rejects.toBeInstanceOf(InsufficientFundsError);
     expect((await fund(u, holiday)).balancePence).toBe(20000);
     expect((await fund(u, emergency)).balancePence).toBe(50000);
@@ -136,7 +138,7 @@ describe("moveBetweenFunds", () => {
   it("refuses moving a fund into itself", async () => {
     const { u, emergency } = await seed();
     await expect(
-      moveBetweenFunds(db(u), emergency, emergency, { amountPence: 100, date: "2026-11-20", note: null }),
+      moveBetweenFunds(db(u), emergency, emergency, { amountPence: 100, date: at("2026-11-20"), note: null }),
     ).rejects.toBeInstanceOf(SameFundError);
   });
 
@@ -144,7 +146,7 @@ describe("moveBetweenFunds", () => {
     const { u, emergency } = await seed();
     const { holiday: theirs } = await seed();
     await expect(
-      moveBetweenFunds(db(u), emergency, theirs, { amountPence: 100, date: "2026-11-20", note: null }),
+      moveBetweenFunds(db(u), emergency, theirs, { amountPence: 100, date: at("2026-11-20"), note: null }),
     ).rejects.toBeInstanceOf(FundNotFoundError);
     expect((await fund(u, emergency)).balancePence).toBe(50000);
   });

@@ -21,6 +21,7 @@ afterEach(async () => {
 });
 
 /** The budget's "today" (fixed, like the seeded November period). */
+// Fixed dates on purpose (fixed calendar dates for the rows; import_expenses gets NOW, the real today). Listed in src/db/testDates.test.ts.
 const TODAY = "2026-11-21";
 /** The real today: import_expenses refuses a today more than a day from the server's. */
 const NOW = todayIn("UTC", new Date());

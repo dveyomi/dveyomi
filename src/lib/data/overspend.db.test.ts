@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import type { IsoDate } from "@/lib/calc";
 import { loadBudgetView } from "./budget";
@@ -14,7 +15,8 @@ import type { Db } from "./types";
  * adjustment) or from a savings fund (a withdrawal dated today).
  */
 
-const TODAY = "2026-11-21";
+const at = datesFrom("2026-11-21");
+const TODAY = at("2026-11-21");
 const users: TestUser[] = [];
 afterEach(async () => {
   await Promise.all(users.splice(0).map((u) => deleteUser(u)));
@@ -42,9 +44,9 @@ async function seed(fundPence = 10000) {
   if (p.error) throw p.error;
   const cat = await u.client.from("categories").insert({ name: "Groceries", kind: "need" }).select("id").single();
   if (cat.error) throw cat.error;
-  const october = await insertPeriod(u, "2026-10-01", "2026-10-31", cat.data.id);
-  const november = await insertPeriod(u, "2026-11-01", "2026-11-30", cat.data.id);
-  await createTransaction(db(u), { name: "Shop", amountPence: 253000, date: "2026-10-03", categoryId: cat.data.id });
+  const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), cat.data.id);
+  const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), cat.data.id);
+  await createTransaction(db(u), { name: "Shop", amountPence: 253000, date: at("2026-10-03"), categoryId: cat.data.id });
   const fund = await u.client.from("funds").insert({ name: "Emergency", opening_pence: fundPence }).select("id").single();
   if (fund.error) throw fund.error;
   return { u, categoryId: cat.data.id, october, november, fundId: fund.data.id };
@@ -131,7 +133,7 @@ describe("an overspent month's review", () => {
   it("a late change to the over-budget reviewed month moves November by the full difference, both ways", async () => {
     const { u, october, november, categoryId } = await seed();
     await recordLeftover(db(u), TODAY, october, { destination: "next_period" });
-    const id = await createTransaction(db(u), { name: "Late", amountPence: 4000, date: "2026-10-20", categoryId });
+    const id = await createTransaction(db(u), { name: "Late", amountPence: 4000, date: at("2026-10-20"), categoryId });
     expect(await carry(u, november)).toBe(-7000);
     await deleteTransaction(db(u), id);
     expect(await carry(u, november)).toBe(-3000);
@@ -145,7 +147,7 @@ describe("late changes with no unreviewed period after the reviewed one", () => 
       const r = await admin.from("budget_periods").update({ reviewed_at: new Date().toISOString() }).eq("id", id);
       if (r.error) throw r.error;
     }
-    await createTransaction(db(u), { name: "Late", amountPence: 4000, date: "2026-10-20", categoryId });
+    await createTransaction(db(u), { name: "Late", amountPence: 4000, date: at("2026-10-20"), categoryId });
     expect(await carry(u, november)).toBe(-4000);
     const adj = await u.client.from("carry_adjustments").select("period_id, source_period_id, amount_pence");
     expect(adj.data).toEqual([{ period_id: november, source_period_id: october, amount_pence: -4000 }]);
@@ -155,7 +157,7 @@ describe("late changes with no unreviewed period after the reviewed one", () => 
     const { u, november, categoryId } = await seed();
     const r = await admin.from("budget_periods").update({ reviewed_at: new Date().toISOString() }).eq("id", november);
     if (r.error) throw r.error;
-    await createTransaction(db(u), { name: "Late", amountPence: 4000, date: "2026-11-20", categoryId });
+    await createTransaction(db(u), { name: "Late", amountPence: 4000, date: at("2026-11-20"), categoryId });
     expect((await u.client.from("carry_adjustments").select("id")).data).toEqual([]);
   });
 });

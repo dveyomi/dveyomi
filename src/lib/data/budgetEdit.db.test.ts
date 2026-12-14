@@ -13,6 +13,7 @@ import {
 } from "./budgetEdit";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 
+// Fixed dates on purpose (start-day maths on fixed months; nothing here checks today). Listed in src/db/testDates.test.ts.
 const TODAY = "2026-11-21";
 
 let users: TestUser[] = [];

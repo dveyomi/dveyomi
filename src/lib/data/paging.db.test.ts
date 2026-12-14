@@ -11,6 +11,7 @@ import { tripTransactions } from "./trips";
 
 // PostgREST returns at most max_rows (1,000) rows per request. These figures
 // come from more rows than that, so a read that isn't paged gets them wrong.
+// Fixed dates on purpose (fixed calendar months; nothing here checks today). Listed in src/db/testDates.test.ts.
 const TODAY = "2026-11-21";
 const GROCERY_ROWS = 1100; // £1.00 each
 const FUND_TXN_ROWS = 1050; // £0.10 each, paid from Holiday

@@ -70,8 +70,8 @@ describe("loadExpensesView", () => {
     const spotify = view.transactions.find((t) => t.name === "Spotify")!;
     expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, unchecked: true });
     expect(view.categories).toEqual([
-      { id: groceries, name: "Groceries", kind: "need" },
-      { id: travel, name: "Travel", kind: "want" },
+      { id: groceries, name: "Groceries", kind: "need", icon: null, colour: null },
+      { id: travel, name: "Travel", kind: "want", icon: null, colour: null },
     ]);
   });
 
