@@ -73,9 +73,18 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
 
 ## Constraints
 - Where a board and a rule in `docs/design-system-rules.md` disagree, the board wins and the rule is
-  rewritten to match it. What still applies: colours and sizes come from the token file (adding a
-  token when a board needs one), each screen works in light and dark, and every word exists in
-  English and Chinese.
+  rewritten to match it. What still applies:
+  - Colours and sizes come from the token file. A colour or size a board uses that the file lacks is
+    added to it (with a dark-mode value), and every token added is listed under "Tokens added" in
+    that flow's PR for David to see.
+  - Each screen works in light and dark.
+  - Every word exists in English and Chinese (Taiwan).
+- **Chinese is written for meaning, not translated word for word.** For each screen, the Chinese
+  is written as a Taiwanese app would say it: natural phrasing and Taiwan terms, short enough for
+  the same space, the same word for the same thing across the app. Then a check pass reads the
+  Chinese on its own (without the English), notes anything stiff or unclear, and translates it back
+  to English to confirm the meaning matches. Changed strings are listed in the PR. A native speaker's
+  read is still recommended (already in the backlog), because this pass can't replace one.
 - Tests first for behaviour (for example: the header card changes when the tab changes).
 - The canvas is the source of truth. Where two boards disagree, the newer chosen one wins and the
   disagreement goes in the PR.
