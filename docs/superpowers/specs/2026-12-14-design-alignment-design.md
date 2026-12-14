@@ -42,8 +42,14 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
 
 ## The process
 0. **Audit first, on the canvas** (the "Voice entries journey" artifact):
-   - Screenshot the whole app as a brand-new user would meet it, from sign-up and onboarding
-     through every screen and sheet, in order, at phone width.
+   - Screenshot the whole app twice, at phone width, every screen and sheet in order:
+     **as a brand-new user** (sign-up, onboarding, then every screen empty: no expenses, no trips,
+     no funds, no debts, no recurring payments) and **as an existing user** with months of data
+     (full calendar, a trip running, past trips, funds and debts, recurring payments due).
+   - For each screen, also capture its **edge cases and states**: loading, error, offline, one item
+     vs many, very long names and amounts (£123,456.78), refunds, over budget, a trip before /
+     during / after, first and last day of a budget, Chinese, dark mode. A missing state with no
+     board is marked as a gap.
    - Add these to the canvas as new rows, one row per flow. Next to each screenshot goes its board,
      one for one (built on the left, design on the right).
    - Where a screen has no board, or only an old one, a placeholder board saying "New design
