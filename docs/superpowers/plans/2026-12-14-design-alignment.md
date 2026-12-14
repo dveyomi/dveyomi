@@ -99,5 +99,23 @@
 - [ ] `e2e/boards.spec.ts` runs in CI with the layout check.
 - [ ] Commit, PR.
 
+### Task 10: Speed and clean-up (after the flow fixes)
+Skills: vercel-react-best-practices, next-best-practices (read `node_modules/next/dist/docs/` first),
+simplify, code-review, superpowers:systematic-debugging.
+- [ ] Measure first: build, start, and time with Playwright the main screens and taps (Expenses,
+  calendar previous/next month, Budget tabs, a trip, Analytics): server time, number of database
+  queries per page, client bundle size. Record the numbers in `docs/design-audit/speed.md`.
+- [ ] Calendar month change (David: lags, no feedback). Cause found so far: previous / next month
+  are links (`ExpensesPeriodPicker.tsx`), so each tap re-renders the whole page on the server and
+  re-runs every query, with nothing on screen until it returns. Test first, then: instant feedback
+  on tap (the arrow shows pressed and the calendar dims or shows a skeleton while loading),
+  prefetch the neighbouring months, and cut the queries a month change re-runs.
+- [ ] Every tap that loads gets feedback the same way (one shared pending style, added to the design
+  rules).
+- [ ] Fix the biggest wins found by measuring (queries in loops, waits that could run together,
+  layout-level queries on every page, large client bundles); re-measure, before/after in the PR.
+- [ ] Clean-up with simplify: dead code, duplicated helpers, unused words; behaviour unchanged, all
+  tests green.
+
 ### Later pass (outside the marked area)
 Spending tab, Expenses, Add forms, Settings: same process once the above is merged.
