@@ -20,6 +20,25 @@
 - No live database changes without David's yes. Nothing merges without David's yes.
 - Canvas design notes are never built. Parked / not-chosen boards are out of scope.
 
+## Skills used, and where
+- Every task: superpowers:test-driven-development, superpowers:verification-before-completion,
+  superpowers:systematic-debugging (on any failure).
+- Task 1 (Chinese): design:ux-copy (plain, consistent wording; same rules in Chinese).
+- Tasks 2–3 (seeds, capture): run (launch and drive the app), supabase:supabase (local seeds only).
+- Task 4 (audit on the canvas): anthropic-skills:artifact-emulator (see the canvas as David does),
+  design:design-critique (hierarchy, consistency, per pair), design:design-system (component audit:
+  new / old / update / scrap), design:accessibility-review (WCAG AA per screen), Mobbin (references
+  for every "New design required" gap).
+- Tasks 5–8 (fixes): design:design-handoff (turn each board into an exact spec: spacing, sizes,
+  states), ui-ux-pro-max:design-system (tokens), ui-ux-pro-max:ui-ux-pro-max and impeccable:impeccable
+  (polish and motion against the board), dataviz (charts and the ring), design:ux-copy (every new
+  word), web-design-guidelines and vercel-react-best-practices / next-best-practices (code quality
+  and speed), design:accessibility-review again on the result.
+- Every PR: code-review (correctness), simplify (clean-up), superpowers:requesting-code-review (the
+  final independent review).
+- Not available as a skill: a native Chinese reviewer and visual-diff tooling. The Chinese check is
+  done by hand as described in Task 1; looks are compared by the side-by-side images.
+
 ## Review Focus
 1. Budget tab switch: the header card must change with Spending / Saving / Debts (David's example) — structure check in Task 5.
 2. Empty vs full: every list screen in both states (new and existing user) — covered by Task 2's two seeds and Task 3's capture list.
