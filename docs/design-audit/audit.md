@@ -7,9 +7,9 @@ Counts: 45 differ, 30 gaps, 12 screens with no board, 4 to check by hand, 0 matc
 **Decision needed:** the Trips list has two boards that disagree (J03 and T1g). See Where trips sit.
 
 ## smart-categories
-- 12 SmartCat: DIFFERS. Name field has no "Name" label above it; "Suggested" shows as a chip next to the Category heading, board puts a line under the chips ("Suggested: you chose Grocery for Waitrose last time"); built shows Paid with, Trip, Paid from fund and Account rows the board doesn't have (board: Date, Note + Repeat, then Add another / Save); Add another / Save bar isn't in view.
-- 12b SmartCatKeyword: DIFFERS. Same as 12, and the reason line ("Suggested because it says Uber") is missing.
-- 12c SmartCatNone: DIFFERS. Same layout differences; chip order isn't "most used first" (board: Grocery, Eating out, Transport, Shopping); board's Save is disabled until a category is picked.
+- 12 SmartCat: DIFFERS. "Suggested" is there but in the wrong place: built puts a "Suggested" label next to the Category heading, above the chips; the board puts the suggestion under the chips as a line with its reason ("Suggested: you chose Grocery for Waitrose last time"), and the suggested chip comes first, highlighted. Also: no "Name" label above the field; built shows Paid with, Trip, Paid from fund and Account rows the board doesn't have (board: Date, Note + Repeat, then Add another / Save).
+- 12b SmartCatKeyword: DIFFERS. Same placement mistake as 12: built shows "Suggested" next to the Category heading; the board puts it under the chips with the reason ("Suggested because it says Uber"). Same extra rows as 12.
+- 12c SmartCatNone: DIFFERS. No suggestion here, as on the board (right). Chip order isn't "most used first" (board: Grocery, Eating out, Transport, Shopping); the board's Save is disabled until a category is picked. Same extra rows as 12.
 ## saving
 - 13 Funds: DIFFERS. Tabs sit mid-page under the Spending card; board has tabs at the very top and the header card switches to "Saved in your funds" (total, +this budget, waiting-to-be-moved row inside it). Built repeats the Spending card on the Saving tab. Built splits funds into "Saving towards" and "Trips" groups; board has one "Your funds" list. Fund icons: built uses a piggy/generic icon, board uses each fund's own icon (plane, umbrella, chart).
 - 13b FundsMenu: DIFFERS. Built opens a sheet-like menu with a title and "Turn into a trip"; board is a small popover by the ⋯ with Add money, Withdraw, Move to another fund, Edit, Delete fund (red, with a divider).
