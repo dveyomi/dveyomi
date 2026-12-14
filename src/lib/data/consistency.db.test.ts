@@ -1,8 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { realToday } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import {
+  addDays,
   leftToSpendPercent,
   leftoverBreakdown,
+  periodContaining,
+  previousPeriod,
   summarise,
   summariseExpenses,
   totalSpent,
@@ -21,10 +25,16 @@ import { createTrip } from "./trips";
 
 // One user, every kind of expense, and every screen's figure checked against
 // calc run by hand on the same inputs: no figure is calculated two ways.
-const TODAY = "2026-11-21";
-const NOW = new Date("2026-11-21T12:00:00Z");
-const NOVEMBER: Period = { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" };
-const OCTOBER: Period = { start: "2026-10-01", end: "2026-10-31", nextStart: "2026-11-01" };
+// Dates follow the real today (the database refuses another "today"): today is about the 21st day
+// of the current budget period, as when this was written, whatever the date.
+const TODAY = realToday();
+const START_DAY = Number(addDays(TODAY, -20).slice(8));
+const NOW = new Date(`${TODAY}T12:00:00Z`);
+const NOVEMBER: Period = periodContaining(TODAY, START_DAY);
+const OCTOBER: Period = previousPeriod(NOVEMBER, START_DAY);
+/** Day `n` (1 = the first) of this budget period, or of the one before. */
+const nov = (n: number) => addDays(NOVEMBER.start, n - 1);
+const oct = (n: number) => addDays(OCTOBER.start, n - 1);
 const INCOME = 600000;
 const SAVINGS = 100000;
 
@@ -52,7 +62,7 @@ const byId = (s: BudgetSummary | null) =>
 
 beforeAll(async () => {
   u = await createSignedInUser("consistency");
-  const profile = await u.client.from("profiles").update({ budget_start_day: 1 }).eq("user_id", u.id);
+  const profile = await u.client.from("profiles").update({ budget_start_day: START_DAY }).eq("user_id", u.id);
   if (profile.error) throw profile.error;
 
   const cats = await u.client
@@ -94,33 +104,33 @@ beforeAll(async () => {
   const rows = await u.client
     .from("transactions")
     .insert([
-      { name: "Rent", amount_pence: 150000, date: "2026-11-01", category_id: ids.rent },
-      { name: "Tesco", amount_pence: 2500, date: "2026-11-03", category_id: ids.groceries },
-      { name: "Flights", amount_pence: 30000, date: "2026-11-12", category_id: ids.fun, fund_id: ids.holiday },
+      { name: "Rent", amount_pence: 150000, date: nov(1), category_id: ids.rent },
+      { name: "Tesco", amount_pence: 2500, date: nov(3), category_id: ids.groceries },
+      { name: "Flights", amount_pence: 30000, date: nov(12), category_id: ids.fun, fund_id: ids.holiday },
       // Past period: never in November's figures.
-      { name: "October rent", amount_pence: 150000, date: "2026-10-01", category_id: ids.rent },
-      { name: "October shop", amount_pence: 45000, date: "2026-10-10", category_id: ids.groceries },
+      { name: "October rent", amount_pence: 150000, date: oct(1), category_id: ids.rent },
+      { name: "October shop", amount_pence: 45000, date: oct(10), category_id: ids.groceries },
     ])
     .select("id, name");
   if (rows.error) throw rows.error;
   const row = (name: string) => rows.data.find((r) => r.name === name)!.id;
 
   // A recurring payment, auto-added on its due date and still unchecked.
-  await createRule(u.client, { name: "Spotify", categoryId: ids.fun, fundId: null, frequency: "monthly", anchorDate: "2026-11-05", amountPence: 1199 });
+  await createRule(u.client, { name: "Spotify", categoryId: ids.fun, fundId: null, frequency: "monthly", anchorDate: nov(5), amountPence: 1199 });
   expect(await generateDue(u.client, u.id, "Europe/London", NOW)).toBe(1);
   const spotify = await u.client.from("transactions").select("id, unchecked, date").eq("name", "Spotify").single();
   if (spotify.error) throw spotify.error;
-  expect(spotify.data).toMatchObject({ unchecked: true, date: "2026-11-05" });
+  expect(spotify.data).toMatchObject({ unchecked: true, date: nov(5) });
 
   novemberTxns = [
-    txn(row("Rent"), 150000, "2026-11-01", ids.rent),
-    txn(row("Tesco"), 2500, "2026-11-03", ids.groceries),
-    txn(row("Flights"), 30000, "2026-11-12", ids.fun, ids.holiday),
-    txn(spotify.data.id, 1199, "2026-11-05", ids.fun),
+    txn(row("Rent"), 150000, nov(1), ids.rent),
+    txn(row("Tesco"), 2500, nov(3), ids.groceries),
+    txn(row("Flights"), 30000, nov(12), ids.fun, ids.holiday),
+    txn(spotify.data.id, 1199, nov(5), ids.fun),
   ];
   octoberTxns = [
-    txn(row("October rent"), 150000, "2026-10-01", ids.rent),
-    txn(row("October shop"), 45000, "2026-10-10", ids.groceries),
+    txn(row("October rent"), 150000, oct(1), ids.rent),
+    txn(row("October shop"), 45000, oct(10), ids.groceries),
   ];
 });
 
@@ -169,7 +179,7 @@ describe("one set of figures", () => {
 
   it("a trip changes no figure", async () => {
     const before = await figures();
-    await createTrip(u.client, { name: "Lisbon", place: "Lisbon", startDate: "2026-11-10", endDate: "2026-11-14" });
+    await createTrip(u.client, { name: "Lisbon", place: "Lisbon", startDate: nov(10), endDate: nov(14) });
     const after = await figures();
     expect(byId(after.budget.summary)).toEqual(byId(before.budget.summary));
     expect(after.groceries!.figure).toEqual(before.groceries!.figure);
@@ -177,14 +187,14 @@ describe("one set of figures", () => {
   });
 
   it("an imported (CSV) expense counts exactly as calc says an expense does", async () => {
-    const { batchId } = await commitImport(u.client, [{ row: 2, date: "2026-11-15", amountPence: 1800, name: "Cinema" }], ids.fun, {
+    const { batchId } = await commitImport(u.client, [{ row: 2, date: nov(15), amountPence: 1800, name: "Cinema" }], ids.fun, {
       filename: "bank.csv",
       today: TODAY,
     });
     const imported = await admin.from("transactions").select("id, source").eq("import_batch_id", batchId).single();
     if (imported.error) throw imported.error;
     expect(imported.data.source).toBe("csv");
-    const withImport = [...novemberTxns, txn(imported.data.id, 1800, "2026-11-15", ids.fun)];
+    const withImport = [...novemberTxns, txn(imported.data.id, 1800, nov(15), ids.fun)];
 
     const { budget, analytics } = await figures();
     expect(byId(budget.summary)).toEqual(byId(expected(withImport)));

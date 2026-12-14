@@ -13,3 +13,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Before changing any screen, component or style, read `docs/design-system-rules.md`
 and follow it. When you fix a design or component mistake, add a rule there (and a
 test if it can be checked automatically) so it doesn't happen again.
+
+## Tests
+
+- **Database tests never pin today.** `record_leftover`, `close_cash` and `import_expenses` refuse a
+  "today" more than a day from the database's date, so a fixed `const TODAY = "2026-11-21"` passes
+  the day it's written and fails from the next (28 tests did). Write dates as fixed, readable dates
+  and run them through `datesFrom(writtenOn)` from `src/db/testDates.ts`, or use `realToday()`. A
+  test about calendar maths may keep fixed dates only if it sends the real today to anything that
+  checks it, and it must be listed, with its reason, in `src/db/testDates.test.ts`, which fails on
+  any other pinned today.
+- **A change that alters data shapes updates the database tests in the same change.** Run
+  `npm run test:db` (with `npx supabase start`) before opening a pull request, not only `npm test`:
+  a category gaining `icon` and `colour` left a database test stale for weeks.
+- **GitHub runs every check** (types, lint, unit and database tests) on each pull request and once
+  a day (`.github/workflows/checks.yml`). Don't merge with a red check, and don't call a failing
+  test "already failing on main": find out why.

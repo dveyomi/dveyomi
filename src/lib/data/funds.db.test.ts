@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import {
   FundNameTakenError,
@@ -13,7 +14,8 @@ import {
   updateFund,
 } from "./funds";
 
-const TODAY = "2026-11-21";
+const at = datesFrom("2026-11-21");
+const TODAY = at("2026-11-21");
 
 let users: TestUser[] = [];
 afterEach(async () => {
@@ -78,9 +80,9 @@ async function prompt(u: TestUser, periodId: string) {
 /** A user with Holiday (target £1,000) and Emergency, and a waiting £300 prompt for November. */
 async function seedNovember() {
   const u = await signIn();
-  const holiday = await insertFund(u, "Holiday", 10000, 100000, "2027-07-31");
+  const holiday = await insertFund(u, "Holiday", 10000, 100000, at("2027-07-31"));
   const emergency = await insertFund(u, "Emergency", 50000);
-  const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", 30000);
+  const nov = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), 30000);
   await insertPrompt(u, nov, "waiting", { [holiday]: 20000, [emergency]: 10000 });
   return { u, holiday, emergency, nov };
 }
@@ -91,13 +93,13 @@ describe("loadSavingView", () => {
     const cat = await u.client.from("categories").insert({ name: "Travel", kind: "want" }).select("id").single();
     if (cat.error) throw cat.error;
     const mv = await u.client.from("fund_movements").insert([
-      { fund_id: holiday, date: "2026-10-05", kind: "contribution", amount_pence: 30000, note: "Birthday money" },
-      { fund_id: holiday, date: "2026-11-02", kind: "withdrawal", amount_pence: 5000 },
+      { fund_id: holiday, date: at("2026-10-05"), kind: "contribution", amount_pence: 30000, note: "Birthday money" },
+      { fund_id: holiday, date: at("2026-11-02"), kind: "withdrawal", amount_pence: 5000 },
     ]);
     if (mv.error) throw mv.error;
     const txn = await u.client
       .from("transactions")
-      .insert({ name: "Flights", amount_pence: 12000, date: "2026-11-12", category_id: cat.data.id, fund_id: holiday })
+      .insert({ name: "Flights", amount_pence: 12000, date: at("2026-11-12"), category_id: cat.data.id, fund_id: holiday })
       .select("id")
       .single();
     if (txn.error) throw txn.error;
@@ -112,13 +114,13 @@ describe("loadSavingView", () => {
       openingPence: 10000,
       balancePence: 23000,
       targetPence: 100000,
-      targetDate: "2027-07-31",
+      targetDate: at("2027-07-31"),
       progressPercent: 23,
     });
     expect(h.history).toEqual([
-      { date: "2026-11-12", direction: "out", amountPence: 12000, label: "expense", refId: txn.data.id, title: "Flights", note: null },
-      { date: "2026-11-02", direction: "out", amountPence: 5000, label: "withdrawal", refId: expect.any(String), title: "Withdrawn", note: null },
-      { date: "2026-10-05", direction: "in", amountPence: 30000, label: "contribution", refId: expect.any(String), title: "Added", note: "Birthday money" },
+      { date: at("2026-11-12"), direction: "out", amountPence: 12000, label: "expense", refId: txn.data.id, title: "Flights", note: null },
+      { date: at("2026-11-02"), direction: "out", amountPence: 5000, label: "withdrawal", refId: expect.any(String), title: "Withdrawn", note: null },
+      { date: at("2026-10-05"), direction: "in", amountPence: 30000, label: "contribution", refId: expect.any(String), title: "Added", note: "Birthday money" },
     ]);
     const e = view.funds.find((f) => f.name === "Emergency")!;
     expect(e).toMatchObject({ balancePence: 50000, targetPence: null, progressPercent: null, history: [] });
@@ -131,7 +133,7 @@ describe("loadSavingView", () => {
     if (cat.error) throw cat.error;
     const ins = await u.client
       .from("transactions")
-      .insert({ name: "MOT", amount_pence: 5000, date: "2026-11-10", category_id: cat.data.id, fund_id: fund });
+      .insert({ name: "MOT", amount_pence: 5000, date: at("2026-11-10"), category_id: cat.data.id, fund_id: fund });
     if (ins.error) throw ins.error;
     const view = await loadSavingView(u.client, TODAY);
     expect(view.funds[0]).toMatchObject({ balancePence: -4000 });
@@ -143,8 +145,8 @@ describe("loadSavingView", () => {
     expect(view.waiting).toEqual([
       {
         periodId: nov,
-        start: "2026-11-01",
-        end: "2026-11-30",
+        start: at("2026-11-01"),
+        end: at("2026-11-30"),
         savingsPence: 30000,
         prefill: expect.arrayContaining([
           { fundId: holiday, amountPence: 20000 },
@@ -160,11 +162,11 @@ describe("loadSavingView", () => {
     const u = await signIn();
     const holiday = await insertFund(u, "Holiday");
     const gone = await insertFund(u, "Old fund");
-    const sep = await insertPeriod(u, "2026-09-01", "2026-09-30", 20000);
+    const sep = await insertPeriod(u, at("2026-09-01"), at("2026-09-30"), 20000);
     await insertPrompt(u, sep, "confirmed", { [holiday]: 5000 });
-    const oct = await insertPeriod(u, "2026-10-01", "2026-10-31", 30000);
+    const oct = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), 30000);
     await insertPrompt(u, oct, "confirmed", { [holiday]: 25000, [gone]: 5000 });
-    const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", 30000);
+    const nov = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), 30000);
     await insertPrompt(u, nov, "waiting");
     const del = await u.client.from("funds").delete().eq("id", gone);
     if (del.error) throw del.error;
@@ -178,7 +180,7 @@ describe("loadSavingView", () => {
   it("pre-fills nothing without any split", async () => {
     const u = await signIn();
     await insertFund(u, "Holiday");
-    const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", 30000);
+    const nov = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), 30000);
     await insertPrompt(u, nov, "waiting");
     const view = await loadSavingView(u.client, TODAY);
     expect(view.waiting).toEqual([expect.objectContaining({ periodId: nov, prefill: [], prefillFrom: "none" })]);
@@ -186,13 +188,13 @@ describe("loadSavingView", () => {
 
   it("lists waiting prompts of past periods too, oldest first, but not confirmed ones or periods not started yet", async () => {
     const u = await signIn();
-    const sep = await insertPeriod(u, "2026-09-01", "2026-09-30", 10000);
+    const sep = await insertPeriod(u, at("2026-09-01"), at("2026-09-30"), 10000);
     await insertPrompt(u, sep, "waiting");
-    const oct = await insertPeriod(u, "2026-10-01", "2026-10-31", 20000);
+    const oct = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), 20000);
     await insertPrompt(u, oct, "confirmed");
-    const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", 30000);
+    const nov = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), 30000);
     await insertPrompt(u, nov, "waiting");
-    const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", 30000);
+    const dec = await insertPeriod(u, at("2026-12-01"), at("2026-12-31"), 30000);
     await insertPrompt(u, dec, "waiting");
 
     const view = await loadSavingView(u.client, TODAY);
@@ -230,7 +232,7 @@ describe("confirmSavingsSplit", () => {
     const u = await signIn();
     const a = await insertFund(u, "A");
     const b = await insertFund(u, "B");
-    const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", 300000);
+    const nov = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), 300000);
     await insertPrompt(u, nov, "waiting");
     await confirmSavingsSplit(u.client, nov, [{ fundId: a, amountPence: 200000 }, { fundId: b, amountPence: 100000 }], TODAY);
     const rows = await movements(u);
@@ -243,7 +245,7 @@ describe("confirmSavingsSplit", () => {
     const u = await signIn();
     const a = await insertFund(u, "A");
     const b = await insertFund(u, "B");
-    const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", 300000);
+    const nov = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), 300000);
     await insertPrompt(u, nov, "waiting");
     await expect(
       confirmSavingsSplit(u.client, nov, [{ fundId: a, amountPence: 200000 }, { fundId: b, amountPence: 50000 }], TODAY),
@@ -356,7 +358,7 @@ describe("confirmSavingsSplit", () => {
   it("refuses a period that has not started yet, or one with no prompt", async () => {
     const u = await signIn();
     const fund = await insertFund(u, "A");
-    const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", 30000);
+    const dec = await insertPeriod(u, at("2026-12-01"), at("2026-12-31"), 30000);
     await insertPrompt(u, dec, "waiting");
     const { error } = await u.client.rpc("confirm_savings_split", {
       p_period_id: dec,
@@ -364,7 +366,7 @@ describe("confirmSavingsSplit", () => {
       p_split: [{ fund_id: fund, amount_pence: 30000 }],
     });
     expect(error?.code).toBe("22023");
-    const oct = await insertPeriod(u, "2026-10-01", "2026-10-31", 30000);
+    const oct = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), 30000);
     await expect(confirmSavingsSplit(u.client, oct, [{ fundId: fund, amountPence: 30000 }], TODAY)).rejects.toBeInstanceOf(
       SavingsAlreadyMovedError,
     );
@@ -385,7 +387,7 @@ describe("confirmSavingsSplit", () => {
 describe("funds and movements outside the prompt", () => {
   it("createFund and updateFund save name, target and target date; names are unique ignoring case", async () => {
     const u = await signIn();
-    const id = await createFund(u.client, { name: "Holiday", targetPence: 100000, targetDate: "2027-07-31" });
+    const id = await createFund(u.client, { name: "Holiday", targetPence: 100000, targetDate: at("2027-07-31") });
     await expect(createFund(u.client, { name: "HOLIDAY", targetPence: null, targetDate: null })).rejects.toBeInstanceOf(
       FundNameTakenError,
     );
@@ -401,11 +403,11 @@ describe("funds and movements outside the prompt", () => {
 
   it("addFundMovement records a dated contribution or withdrawal with a note, without touching the budget", async () => {
     const { u, holiday, nov } = await seedNovember();
-    await addFundMovement(u.client, holiday, { kind: "contribution", amountPence: 5000, date: "2026-11-20", note: "Gift" });
+    await addFundMovement(u.client, holiday, { kind: "contribution", amountPence: 5000, date: at("2026-11-20"), note: "Gift" });
     await addFundMovement(u.client, holiday, { kind: "withdrawal", amountPence: 15000, date: TODAY, note: null });
     expect(await movements(u)).toEqual([
       { fund_id: holiday, date: TODAY, kind: "withdrawal", amount_pence: 15000, note: null },
-      { fund_id: holiday, date: "2026-11-20", kind: "contribution", amount_pence: 5000, note: "Gift" },
+      { fund_id: holiday, date: at("2026-11-20"), kind: "contribution", amount_pence: 5000, note: "Gift" },
     ]);
     const view = await loadSavingView(u.client, TODAY);
     expect(view.funds.find((f) => f.id === holiday)!.balancePence).toBe(0);

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { suggestedBudget, type IsoDate } from "@/lib/calc";
 import { loadBudgetView, loadPeriodSummary } from "./budget";
@@ -18,7 +19,8 @@ import {
 import { createTransaction } from "./transactions";
 import type { Db } from "./types";
 
-const TODAY = "2026-11-21";
+const at = datesFrom("2026-11-21");
+const TODAY = at("2026-11-21");
 const users: TestUser[] = [];
 afterEach(async () => {
   await Promise.all(users.splice(0).map((u) => deleteUser(u)));
@@ -87,18 +89,18 @@ async function seed() {
   const fun = await createCategory(db(u), { name: "Fun", kind: "want" });
   const rent = await createCategory(db(u), { name: "Rent", kind: "need" });
   const allocations = { [groceries]: 40000, [fun]: 20000, [rent]: 100000 };
-  const october = await insertPeriod(u, "2026-10-01", "2026-10-31", allocations, 10000);
-  const november = await insertPeriod(u, "2026-11-01", "2026-11-30", allocations);
-  await spend(u, groceries, "2026-10-05", 43000);
-  await spend(u, fun, "2026-10-12", 5000);
-  await spend(u, rent, "2026-10-01", 100000);
+  const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), allocations, 10000);
+  const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), allocations);
+  await spend(u, groceries, at("2026-10-05"), 43000);
+  await spend(u, fun, at("2026-10-12"), 5000);
+  await spend(u, rent, at("2026-10-01"), 100000);
   const rule = await u.client
     .from("recurring_rules")
-    .insert({ name: "Veg box", category_id: groceries, frequency: "monthly", anchor_date: "2026-10-10", paused_until: "2026-11-10" })
+    .insert({ name: "Veg box", category_id: groceries, frequency: "monthly", anchor_date: at("2026-10-10"), paused_until: at("2026-11-10") })
     .select("id")
     .single();
   if (rule.error) throw rule.error;
-  const price = await u.client.from("recurring_prices").insert({ rule_id: rule.data.id, effective_from: "2026-10-10", amount_pence: 1500 });
+  const price = await u.client.from("recurring_prices").insert({ rule_id: rule.data.id, effective_from: at("2026-10-10"), amount_pence: 1500 });
   if (price.error) throw price.error;
   return { u, groceries, fun, rent, october, november };
 }
@@ -107,7 +109,7 @@ describe("loadReview", () => {
   it("is null when no period has ended", async () => {
     const u = await signIn();
     const groceries = await createCategory(db(u), { name: "Groceries", kind: "need" });
-    await insertPeriod(u, "2026-11-01", "2026-11-30", { [groceries]: 40000 });
+    await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 40000 });
     expect(await loadReview(db(u), TODAY)).toBeNull();
   });
 
@@ -115,7 +117,7 @@ describe("loadReview", () => {
     const { u, october } = await seed();
     const review = (await loadReview(db(u), TODAY))!;
     expect(review.periodId).toBe(october);
-    expect(review.period).toEqual({ start: "2026-10-01", end: "2026-10-31", nextStart: "2026-11-01" });
+    expect(review.period).toEqual({ start: at("2026-10-01"), end: at("2026-10-31"), nextStart: at("2026-11-01") });
     expect(review.monthLabel).toBe("October");
     expect(review.breakdown).toEqual({
       totalPence: 112000,
@@ -125,7 +127,7 @@ describe("loadReview", () => {
         { kind: "unspent_categories", amountPence: 100500 },
       ],
     });
-    const summary = await loadPeriodSummary(db(u), october, "2026-10-31");
+    const summary = await loadPeriodSummary(db(u), october, at("2026-10-31"));
     expect(review.breakdown.totalPence).toBe(summary.summary!.leftToSpendPence);
   });
 
@@ -138,9 +140,9 @@ describe("loadReview", () => {
   it("reviews the oldest unreviewed ended period first, then the next", async () => {
     const u = await signIn();
     const groceries = await createCategory(db(u), { name: "Groceries", kind: "need" });
-    const september = await insertPeriod(u, "2026-09-01", "2026-09-30", { [groceries]: 40000 });
-    const october = await insertPeriod(u, "2026-10-01", "2026-10-31", { [groceries]: 40000 });
-    await insertPeriod(u, "2026-11-01", "2026-11-30", { [groceries]: 40000 });
+    const september = await insertPeriod(u, at("2026-09-01"), at("2026-09-30"), { [groceries]: 40000 });
+    const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), { [groceries]: 40000 });
+    await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 40000 });
     expect((await loadReview(db(u), TODAY))!.periodId).toBe(september);
     await recordLeftover(db(u), TODAY, september, { destination: "next_period" });
     expect((await loadReview(db(u), TODAY))!.periodId).toBe(october);
@@ -154,9 +156,9 @@ describe("recordLeftover", () => {
     const u = await signIn();
     const groceries = await createCategory(db(u), { name: "Groceries", kind: "need" });
     // Pool £2,500, allocated £2,250, nothing spent: £250 left over.
-    const october = await insertPeriod(u, "2026-10-01", "2026-10-31", { [groceries]: 225000 });
-    const november = await insertPeriod(u, "2026-11-01", "2026-11-30", { [groceries]: 225000 });
-    await spend(u, groceries, "2026-10-03", 225000);
+    const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), { [groceries]: 225000 });
+    const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 225000 });
+    await spend(u, groceries, at("2026-10-03"), 225000);
     expect((await loadReview(db(u), TODAY))!.breakdown.totalPence).toBe(25000);
     const before = await leftToSpend(u);
 
@@ -233,9 +235,9 @@ describe("recordLeftover", () => {
   it("with nothing left over records no movement but marks the period reviewed", async () => {
     const u = await signIn();
     const groceries = await createCategory(db(u), { name: "Groceries", kind: "need" });
-    const october = await insertPeriod(u, "2026-10-01", "2026-10-31", { [groceries]: 250000 });
-    const november = await insertPeriod(u, "2026-11-01", "2026-11-30", { [groceries]: 250000 });
-    await spend(u, groceries, "2026-10-03", 250000); // exactly the pool: on budget
+    const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), { [groceries]: 250000 });
+    const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 250000 });
+    await spend(u, groceries, at("2026-10-03"), 250000); // exactly the pool: on budget
     const review = (await loadReview(db(u), TODAY))!;
     expect(review.breakdown).toEqual({ totalPence: 0, sources: [] });
 
@@ -256,7 +258,7 @@ describe("recordLeftover", () => {
   it("records the leftover worked out on the server now, not the figure the page showed", async () => {
     const { u, october, november, fun } = await seed();
     expect((await loadReview(db(u), TODAY))!.breakdown.totalPence).toBe(112000);
-    await spend(u, fun, "2026-10-30", 2000); // added after the page loaded
+    await spend(u, fun, at("2026-10-30"), 2000); // added after the page loaded
     await recordLeftover(db(u), TODAY, october, { destination: "next_period" });
     expect((await periodRow(u, november)).unassigned_carry_pence).toBe(110000);
   });
@@ -277,7 +279,7 @@ describe("recordLeftover", () => {
     const { u, october } = await seed();
     const { error } = await u.client.rpc("record_leftover", {
       p_period_id: october,
-      p_today: "2030-01-01",
+      p_today: at("2030-01-01"),
       p_amount_pence: 112000,
       p_destination: "next_period",
     });
@@ -295,7 +297,7 @@ describe("recordLeftover", () => {
     const { u, october } = await seed();
     const other = await signIn();
     const groceries = await createCategory(db(other), { name: "Groceries", kind: "need" });
-    await insertPeriod(other, "2026-11-01", "2026-11-30", { [groceries]: 1000 });
+    await insertPeriod(other, at("2026-11-01"), at("2026-11-30"), { [groceries]: 1000 });
     await expect(recordLeftover(db(other), TODAY, october, { destination: "next_period" })).rejects.toThrow(ReviewNotFoundError);
     const { error } = await other.client.rpc("record_leftover", {
       p_period_id: october,
@@ -355,14 +357,14 @@ describe("raise suggestions", () => {
     const groceries = await createCategory(db(u), { name: "Groceries", kind: "need" });
     const fun = await createCategory(db(u), { name: "Fun", kind: "want" });
     const allocations = { [groceries]: 40000, [fun]: 20000 };
-    const august = await insertPeriod(u, "2026-08-01", "2026-08-31", allocations);
-    const september = await insertPeriod(u, "2026-09-01", "2026-09-30", allocations);
-    const october = await insertPeriod(u, "2026-10-01", "2026-10-31", allocations);
-    const november = await insertPeriod(u, "2026-11-01", "2026-11-30", allocations);
-    await spend(u, groceries, "2026-08-04", 38000);
-    await spend(u, groceries, "2026-09-04", 43000);
-    await spend(u, groceries, "2026-10-04", 45050);
-    await spend(u, fun, "2026-08-09", 25000);
+    const august = await insertPeriod(u, at("2026-08-01"), at("2026-08-31"), allocations);
+    const september = await insertPeriod(u, at("2026-09-01"), at("2026-09-30"), allocations);
+    const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), allocations);
+    const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), allocations);
+    await spend(u, groceries, at("2026-08-04"), 38000);
+    await spend(u, groceries, at("2026-09-04"), 43000);
+    await spend(u, groceries, at("2026-10-04"), 45050);
+    await spend(u, fun, at("2026-08-09"), 25000);
     await markReviewed(august);
     await markReviewed(september);
     return { u, groceries, fun, october, november };
@@ -396,7 +398,7 @@ describe("raise suggestions", () => {
     await raiseBudget(db(u), TODAY, groceries, 42100);
     const view = await loadBudgetView(db(u), TODAY);
     expect(view.summary!.categories.find((c) => c.categoryId === groceries)!.allocatedPence).toBe(42100);
-    const past = await loadPeriodSummary(db(u), october, "2026-10-31");
+    const past = await loadPeriodSummary(db(u), october, at("2026-10-31"));
     expect(past.summary!.categories.find((c) => c.categoryId === groceries)!.allocatedPence).toBe(40000);
     // Once raised, the suggestion is not offered again.
     expect((await loadReview(db(u), TODAY))!.suggestions).toEqual([]);
@@ -405,7 +407,7 @@ describe("raise suggestions", () => {
   it("says which budgets a raise applies to: the current one, and the next when it is already planned", async () => {
     const { u } = await threeEnded();
     expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: "November", nextLabel: null });
-    await insertPeriod(u, "2026-12-01", "2026-12-31", {});
+    await insertPeriod(u, at("2026-12-01"), at("2026-12-31"), {});
     expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: "November", nextLabel: "December" });
   });
 

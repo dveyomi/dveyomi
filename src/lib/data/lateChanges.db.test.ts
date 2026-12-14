@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { datesFrom } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { todayIn, type IsoDate } from "@/lib/calc";
 import { loadBudgetView } from "./budget";
@@ -15,7 +16,8 @@ import type { Db } from "./types";
  * (reason late_change), in the same transaction as the change.
  */
 
-const TODAY = "2026-11-21";
+const at = datesFrom("2026-11-21");
+const TODAY = at("2026-11-21");
 /** import_expenses refuses a today more than a day from the server's. */
 const NOW = todayIn("UTC", new Date());
 const users: TestUser[] = [];
@@ -49,8 +51,8 @@ async function seed({ octoberReviewed = true } = {}) {
   if (cat.error) throw cat.error;
   const fund = await u.client.from("funds").insert({ name: "Holiday", opening_pence: 100000 }).select("id").single();
   if (fund.error) throw fund.error;
-  const october = await insertPeriod(u, "2026-10-01", "2026-10-31", octoberReviewed);
-  const november = await insertPeriod(u, "2026-11-01", "2026-11-30", false);
+  const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), octoberReviewed);
+  const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), false);
   return { u, categoryId: cat.data.id, fundId: fund.data.id, october, november };
 }
 
@@ -68,7 +70,7 @@ async function adjustments(u: TestUser) {
 const groceries = (categoryId: string, over: Partial<TransactionInput> = {}): TransactionInput => ({
   name: "Tesco",
   amountPence: 4000,
-  date: "2026-10-20",
+  date: at("2026-10-20"),
   categoryId,
   ...over,
 });
@@ -101,7 +103,7 @@ describe("a late change to a reviewed period", () => {
     await updateTransaction(db(u), id, groceries(categoryId, { amountPence: 6000, fundId }));
     expect(await left(u)).toBe(250000);
     // Moved into November: October gives back nothing more; November spends it.
-    await updateTransaction(db(u), id, groceries(categoryId, { amountPence: 6000, date: "2026-11-02" }));
+    await updateTransaction(db(u), id, groceries(categoryId, { amountPence: 6000, date: at("2026-11-02") }));
     expect(await left(u)).toBe(244000);
     expect((await adjustments(u)).map((a) => a.amount_pence)).toEqual([-4000, -2000, 6000]);
   });
@@ -118,9 +120,9 @@ describe("a late change to a reviewed period", () => {
     const { batchId } = await commitImport(
       db(u),
       [
-        { row: 2, date: "2026-10-05", amountPence: 1500, name: "Pret" },
-        { row: 3, date: "2026-10-06", amountPence: 2500, name: "Boots" },
-        { row: 4, date: "2026-11-03", amountPence: 1000, name: "Café" },
+        { row: 2, date: at("2026-10-05"), amountPence: 1500, name: "Pret" },
+        { row: 3, date: at("2026-10-06"), amountPence: 2500, name: "Boots" },
+        { row: 4, date: at("2026-11-03"), amountPence: 1000, name: "Café" },
       ],
       categoryId,
       { filename: "bank.csv", today: NOW },
@@ -137,14 +139,14 @@ describe("a late change to a reviewed period", () => {
     const { u, categoryId } = await seed();
     const rule = await u.client
       .from("recurring_rules")
-      .insert({ name: "Gym", category_id: categoryId, frequency: "monthly", anchor_date: "2026-10-15" })
+      .insert({ name: "Gym", category_id: categoryId, frequency: "monthly", anchor_date: at("2026-10-15") })
       .select("id")
       .single();
     if (rule.error) throw rule.error;
-    const price = await u.client.from("recurring_prices").insert({ rule_id: rule.data.id, effective_from: "2026-10-15", amount_pence: 3000 });
+    const price = await u.client.from("recurring_prices").insert({ rule_id: rule.data.id, effective_from: at("2026-10-15"), amount_pence: 3000 });
     if (price.error) throw price.error;
     // 15 Oct (reviewed October) and 15 Nov (November).
-    expect(await generateDue(db(u), u.id, "Europe/London", new Date("2026-11-21T12:00:00Z"))).toBe(2);
+    expect(await generateDue(db(u), u.id, "Europe/London", new Date(`${TODAY}T12:00:00Z`))).toBe(2);
     expect(await left(u)).toBe(250000 - 3000 - 3000);
     expect((await adjustments(u)).map((a) => a.amount_pence)).toEqual([-3000]);
   });
@@ -153,12 +155,12 @@ describe("a late change to a reviewed period", () => {
     const { u, categoryId } = await seed();
     const rule = await u.client
       .from("recurring_rules")
-      .insert({ name: "Gym", category_id: categoryId, frequency: "monthly", anchor_date: "2026-10-15" })
+      .insert({ name: "Gym", category_id: categoryId, frequency: "monthly", anchor_date: at("2026-10-15") })
       .select("id")
       .single();
     if (rule.error) throw rule.error;
-    await u.client.from("recurring_prices").insert({ rule_id: rule.data.id, effective_from: "2026-10-15", amount_pence: 3000 });
-    await generateDue(admin as unknown as Db, u.id, "Europe/London", new Date("2026-11-21T12:00:00Z"));
+    await u.client.from("recurring_prices").insert({ rule_id: rule.data.id, effective_from: at("2026-10-15"), amount_pence: 3000 });
+    await generateDue(admin as unknown as Db, u.id, "Europe/London", new Date(`${TODAY}T12:00:00Z`));
     expect(await left(u)).toBe(250000 - 6000);
   });
 
