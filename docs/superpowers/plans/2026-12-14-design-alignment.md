@@ -28,7 +28,7 @@
 - Task 4 (audit on the canvas): anthropic-skills:artifact-emulator (see the canvas as David does),
   design:design-critique (hierarchy, consistency, per pair), design:design-system (component audit:
   new / old / update / scrap), design:accessibility-review (WCAG AA per screen), Mobbin (references
-  for every "New design required" gap).
+  for every "Needs redesign" gap).
 - Tasks 5–8 (fixes): design:design-handoff (turn each board into an exact spec: spacing, sizes,
   states), ui-ux-pro-max:design-system (tokens), ui-ux-pro-max:ui-ux-pro-max and impeccable:impeccable
   (polish and motion against the board), dataviz (charts and the ring), design:ux-copy (every new
@@ -65,14 +65,14 @@
 
 ### Task 3: Capture the whole flow, every state
 **Files:** Create `e2e/audit/capture.spec.ts`, `docs/design-audit/inventory.md`.
-- [ ] Inventory: each board in the marked area → route, state, sample numbers; unclear boards listed for David to tick once.
+- [ ] Inventory: each board in the marked area → route, state, sample numbers; only the 12 rows in the spec's Scope count.
 - [ ] Capture list per screen: new user (empty), existing user (full), sheets/menus open, loading, error, offline, one vs many, long names and £123,456.78, refunds, over budget, trip before/during/after, first/last budget day, Chinese, dark.
 - [ ] `E2E_AUDIT=<dir> npx playwright test e2e/audit --trace off` writes `<flow>/<nn>-<state>[-dark|-zh].png` at 390px.
 - [ ] Commit.
 
 ### Task 4: Put the audit on the canvas, plus the component audit
 **Files:** canvas artifact (new rows "Audit · <flow>"), `docs/design-audit/<flow>.md`, `docs/design-audit/components.md`.
-- [ ] Per flow: a row of pairs, built screenshot on the left, its board on the right; "New design required" placeholder where no board or an old one; each pair labelled matches / differs (differences listed) / gap.
+- [ ] Per flow: a row of pairs, built screenshot on the left, its board on the right; "Needs redesign" placeholder where no board or an old one; each pair labelled matches / differs (differences listed) / gap.
 - [ ] Component audit: every component in `src/components` and `src/components/ui`, marked new / old / update / scrap, with where it's used; a summary board on the canvas.
 - [ ] Publish the canvas; send David the links. **Stop: David reviews the audit.** His answers turn each flow checklist into the fix list for Tasks 5–8.
 

@@ -52,8 +52,8 @@ never kept and restyled to look "close": if the old piece doesn't look like the 
      board is marked as a gap.
    - Add these to the canvas as new rows, one row per flow. Next to each screenshot goes its board,
      one for one (built on the left, design on the right).
-   - Where a screen has no board, or only an old one, a placeholder board saying "New design
-     required" goes in its place.
+   - Where a screen has no board, or only an old one, a placeholder saying "Needs redesign" goes
+     in its place.
    - Each pair is labelled: matches, differs (with the differences listed), or gap (built with no
      design, designed but not built, or missing from the flow).
    - A component audit (`docs/design-audit/components.md`, and summarised on the canvas): every
@@ -133,18 +133,18 @@ Inside the area but left out, because they were parked or not chosen: 1d "how tr
 Trips explainer A and B, and the stops options B1, B2, C1 and C2. Budget's Spending tab, the
 Expenses screen and the Add forms aren't in the marked area: they follow in a later pass.
 
-## Calls made by Claude (check these)
-- **Which boards count:** the inventory marks any board whose status isn't clear (old version,
-  exploration, option) and David ticks the right one once, before fixes start.
-- **Desktop:** phone width matches the board exactly; wider screens keep their current layout unless
-  a wide board exists (e.g. 10d).
-- **Screens with no board** (Settings, Import, sign-in, onboarding, review): not redesigned, but they
-  get the new shared components so they match the rest.
-- **Animations on boards** (bar grow, + menu bounce) are built, and turned off under reduced motion.
-- **Board vs accessibility** (decided by David): accessibility wins (44px taps, 4.5:1 text
-  contrast, never colour alone), and the look stays as close to the board as possible. The board
-  itself is updated to match, and every such change is logged in `docs/design-audit/a11y-changes.md`
-  and the PR: the board, what it was before, what it is now, and why.
+## Decided with David
+- **Which boards count:** the 12 rows listed under Scope. Nothing else (B1, B2, C1, C2 and the
+  explainer are out; the explainer is paused).
+- **Desktop:** out of scope. Wide screens keep today's layout for now; a better desktop layout is a
+  separate piece of work later.
+- **Screens with no board** (Settings, Import, sign-in, onboarding, review…): shown in the
+  whole-flow audit next to a "Needs redesign" placeholder. Not redesigned in this pass.
+- **Animations on boards** are built, and turned off under reduced motion.
+- **Board vs accessibility:** accessibility wins (44px taps, 4.5:1 text contrast, never colour
+  alone), and the look stays as close to the board as possible. The board itself is updated to
+  match, and every such change is logged in `docs/design-audit/a11y-changes.md` and the PR: the
+  board, what it was before, what it is now, and why.
 
 ## Left to the builder
 How the look-alike seed is organised, how images are laid out, and the order of fixes within a flow.
