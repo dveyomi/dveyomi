@@ -30,6 +30,10 @@ test if it can be checked automatically) so it doesn't happen again.
   `db query` output differently when it detects an AI assistant, so a helper that read only one
   shape passed here and failed on GitHub. Run database tests once as GitHub does
   (`env -u AI_AGENT -u CLAUDECODE npm run test:db`) when you touch test helpers.
+- **Trigger functions never call `private.*` functions by name.** Signed-in users may use the
+  private schema but the server's own account (service_role) may not, so such a trigger works in
+  the app and fails for admin writes (migration 0019's cash triggers did; 0020 fixed them).
+  `src/db/rls.db.test.ts` checks every trigger.
 - **GitHub runs every check** (types, lint, unit and database tests) on each pull request and once
   a day (`.github/workflows/checks.yml`). Don't merge with a red check, and don't call a failing
   test "already failing on main": find out why.

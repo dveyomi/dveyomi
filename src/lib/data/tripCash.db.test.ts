@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
+import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { saveCashWithdrawal } from "./cash";
 import { createCategory } from "./category";
 import { loadSavingView } from "./funds";
@@ -67,6 +67,25 @@ describe("cash taken out with a trip's money", () => {
     const spend = await spendCash(u, categoryId, 20000);
     await spendCash(u, categoryId, 30000, "2026-12-06", spend);
     expect(await fundOf(u, spend)).toBe(fundId);
+  });
+});
+
+describe("the server's own account (service role)", () => {
+  it("can write cash records and move a withdrawal's money, like the user can", async () => {
+    const { u, categoryId, fundId } = await signIn();
+    const w = await admin.from("cash_withdrawals").insert({ user_id: u.id, date: "2026-12-05", currency: "TWD", local_amount: 500000, home_amount: 12240 }).select("id").single();
+    expect(w.error).toBeNull();
+    const t = await admin
+      .from("transactions")
+      .insert({ user_id: u.id, name: "Night market", amount_pence: 245, date: "2026-12-06", category_id: categoryId, paid_with: "cash", cash_currency: "TWD", cash_amount: 10000 })
+      .select("id")
+      .single();
+    expect(t.error).toBeNull();
+    const spend = await admin.from("cash_spends").insert({ user_id: u.id, transaction_id: t.data!.id, withdrawal_id: w.data!.id, local_amount: 10000, home_amount: 245 });
+    expect(spend.error).toBeNull();
+    const moved = await admin.from("cash_withdrawals").update({ fund_id: fundId }).eq("id", w.data!.id);
+    expect(moved.error).toBeNull();
+    expect(await fundOf(u, t.data!.id)).toBe(fundId);
   });
 });
 
