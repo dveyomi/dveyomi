@@ -109,8 +109,13 @@ test.describe("D · Budget and review", () => {
     await expect(page.getByText(/still to give out|All given out|more than your spending money/)).toBeVisible();
   });
 
-  test("D13: covering an overspend is only open while the budget is over", async ({ page, baseURL }) => {
+  test("D13: with a category over, Cover the overspend offers categories with money left and funds", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget/cover");
-    await expect(page).toHaveURL(/\/budget$/);
+    await expect(page).toHaveURL(/\/budget\/cover$/);
+    await expect(page.getByRole("heading", { name: "Cover the overspend" })).toBeVisible();
+    await expect(page.getByText(/Eating out & Socialising £[\d,.]+ over/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Take it from" })).toBeVisible();
+    await expect(page.getByLabel("Grocery")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Move £[\d,.]+$/ })).toBeVisible();
   });
 });
