@@ -1,3 +1,2 @@
-/** Keyboard focus ring shared by every interactive component. */
-export const focusRing =
-  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-fg";
+/** Moved to src/components/ds (Task 5). Kept so old imports work until src/components/ui is deleted (Task 14). */
+export * from "@/components/ds/focus";

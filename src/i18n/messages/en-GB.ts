@@ -96,6 +96,10 @@ export const enGB = {
     dropHere: "Drop it here, or",
     chooseFile: "Choose file",
   },
+  /** Words the design system components (src/components/ds) say themselves. */
+  ds: {
+    undo: "Undo",
+  },
   notices: { saved: "Budget saved.", deleted: "Category deleted.", reviewed: "Review done." },
   kinds: {
     plural: { need: "Needs", want: "Wants" },

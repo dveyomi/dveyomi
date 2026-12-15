@@ -275,6 +275,15 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
     expect(on("--warning-fg", "--warning-tint")).toBeGreaterThanOrEqual(4.5);
   });
 
+  // A tip's action is a brand text link on the tip's tint (DS2 "Action inside a tip").
+  it.each(["--warning-tint", "--danger-tint", "--accent-tint"])("--accent-fg (a tip's action) is at least 4.5:1 on %s", (tint) => {
+    expect(on("--accent-fg", tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--danger-fg (danger tip and chip) is at least 4.5:1 on --danger-tint", () => {
+    expect(on("--danger-fg", "--danger-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("--danger-fg is at least 4.5:1 on --card", () => {
     expect(on("--danger-fg", "--card")).toBeGreaterThanOrEqual(4.5);
   });
@@ -303,6 +312,15 @@ const FILL_AS_FOREGROUND =
   /(?<![\w-])(?:text|stroke|fill|outline|ring|decoration|caret|border)-(?:accent|danger|warning|positive)(?![\w-])/;
 
 describe("no styling outside the design system", () => {
+  it("scans the new design system folder, src/components/ds", () => {
+    expect(scanned.filter((f) => f.includes(`${path.sep}components${path.sep}ds${path.sep}`)).length).toBeGreaterThan(10);
+  });
+
+  it("src/components/ds has no arbitrary Tailwind values at all", () => {
+    const ds = scanned.filter((f) => f.includes(`${path.sep}components${path.sep}ds${path.sep}`) && !f.endsWith(".test.tsx"));
+    expect(offences(/(?:^|[\s"'`])!?-?[a-z][\w:/.-]*-\[[^\]]+\]/, ds)).toEqual([]);
+  });
+
   it("has no hex colour literals", () => {
     expect(offences(/(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/)).toEqual(
       [],
@@ -324,7 +342,7 @@ describe("no styling outside the design system", () => {
   });
 
   it("takes every icon from the one set: lucide-react is imported only by Icon.tsx", () => {
-    const found = scanned.filter((f) => f.endsWith(".tsx") && !f.endsWith("ui/Icon.tsx") && /from "lucide-react"/.test(read(f)));
+    const found = scanned.filter((f) => f.endsWith(".tsx") && !f.endsWith("ds/Icon.tsx") && /from "lucide-react"/.test(read(f)));
     expect(found).toEqual([]);
   });
 

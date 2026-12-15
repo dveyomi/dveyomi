@@ -12,16 +12,13 @@ import {
   FileDrop,
   Donut,
   SeriesSwatch,
-  Icon,
   IconButton,
   ListRow,
-  Money,
   Notice,
   PaceBar,
   PeriodPicker,
   ProgressBar,
   TextField,
-  iconNames,
   RadioCards,
   RadioSegments,
   Select,
@@ -106,27 +103,6 @@ describe("tap targets", () => {
     expect(row!.className).toMatch(TAP_44);
     fireEvent.click(screen.getByText("Paid from a fund"));
     expect(onChange).toHaveBeenCalledWith(true);
-  });
-});
-
-describe("Money", () => {
-  it("shows a negative amount in danger when tone is auto", () => {
-    render(<Money pence={-10000} />);
-    const el = screen.getByText("-£100.00");
-    expect(el).toHaveClass("text-danger-fg");
-    expect(el).toHaveClass("tabular-nums");
-  });
-
-  it("does not colour a negative amount when tone is neutral", () => {
-    render(<Money pence={-10000} tone="neutral" />);
-    expect(screen.getByText("-£100.00")).not.toHaveClass("text-danger-fg");
-  });
-
-  it("size fit shrinks with its text length, so a long amount still fits its container", () => {
-    render(<Money pence={2317345} size="fit" />);
-    const el = screen.getByText("£23,173.45");
-    // 10 characters at 0.6em each share the container's width (with room to spare, for a round hole), capped at display size.
-    expect(el.getAttribute("style")).toContain("min(var(--text-display), calc(100cqi / 6.00))");
   });
 });
 
@@ -343,27 +319,6 @@ describe("BottomSheet placement", () => {
     );
     expect(within(screen.getByTestId("parent")).queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-  });
-});
-
-describe("Icon", () => {
-  it("draws every icon from Lucide, hidden from screen readers", () => {
-    for (const name of iconNames) {
-      const { container, unmount } = render(<Icon name={name} />);
-      const svg = container.querySelector("svg")!;
-      expect(svg.getAttribute("class"), name).toMatch(/\blucide\b/);
-      expect(svg).toHaveAttribute("aria-hidden", "true");
-      unmount();
-    }
-  });
-
-  it("draws the ⋯ dots big enough to see, not hairline points", () => {
-    const { container } = render(<Icon name="more" />);
-    const svg = container.querySelector("svg")!;
-    const dots = container.querySelectorAll("circle");
-    expect(dots).toHaveLength(3);
-    // Visible dot radius = circle radius + half the stroke.
-    dots.forEach((c) => expect(Number(c.getAttribute("r")) + Number(svg.getAttribute("stroke-width")) / 2).toBeGreaterThanOrEqual(2));
   });
 });
 
@@ -807,12 +762,6 @@ describe("TextField multiline", () => {
   it("stays a single-line input by default", () => {
     render(<TextField label="Note" />);
     expect(screen.getByRole("textbox", { name: "Note" }).tagName).toBe("INPUT");
-  });
-});
-
-describe("feedback icons", () => {
-  it("has bug and idea", () => {
-    expect(iconNames).toEqual(expect.arrayContaining(["bug", "idea"]));
   });
 });
 

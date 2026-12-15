@@ -56,6 +56,7 @@
   --radius-field: 12px; /* text fields and form rows */
   --radius-sheet: 24px; /* top corners of a bottom sheet */
   --radius-cell: 10px; /* calendar day cells */
+  --radius-check: 6px; /* checkbox */
   --radius-pill: 999px;
 
   /* Sizes (DS1-DS3): heights of controls, rows, circles and bars */
@@ -78,6 +79,11 @@
   --size-bar: 8px; /* summary */
   --size-bar-row: 6px;
   --size-bar-cal: 3px; /* calendar */
+  --size-switch-width: 51px; /* on/off switch track */
+  --size-switch-height: 31px;
+  --size-switch-thumb: 27px;
+  --size-radio: 22px;
+  --size-checkbox: 24px;
 
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */

@@ -111,6 +111,11 @@
   --spacing-bar: var(--size-bar);
   --spacing-bar-row: var(--size-bar-row);
   --spacing-bar-cal: var(--size-bar-cal);
+  --spacing-switch-width: var(--size-switch-width);
+  --spacing-switch-height: var(--size-switch-height);
+  --spacing-switch-thumb: var(--size-switch-thumb);
+  --spacing-radio: var(--size-radio);
+  --spacing-checkbox: var(--size-checkbox);
 
   --radius-*: initial;
   --radius-sm: var(--radius-sm);
@@ -118,6 +123,7 @@
   --radius-lg: var(--radius-lg);
   --radius-field: var(--radius-field);
   --radius-cell: var(--radius-cell);
+  --radius-check: var(--radius-check);
   --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);
 

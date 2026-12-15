@@ -84,6 +84,9 @@ export const zhTW: Messages = {
     dropHere: "拖放到這裡，或",
     chooseFile: "選擇檔案",
   },
+  ds: {
+    undo: "復原",
+  },
   notices: { saved: "預算已儲存。", deleted: "類別已刪除。", reviewed: "回顧已完成。" },
   kinds: {
     plural: { need: "必要支出", want: "想要支出" },

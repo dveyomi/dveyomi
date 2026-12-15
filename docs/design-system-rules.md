@@ -205,6 +205,16 @@ The Add expense form is the standard for every form (audit:
 - Every tap target is at least 44×44px. A smaller visible control gets an
   invisible hit area (`relative after:absolute after:-inset-y-1 …`).
   **(tested for switches)**
+- In `src/components/ds`, a control under 44 (radio, checkbox, chip, pill, switch, a tip's action,
+  Undo, a segment inside a card) takes `hitArea` from `ds/hitArea.ts`: a centred 44×44 `after:` layer.
+  Never put `truncate` or `overflow-hidden` on that control itself, or the layer is clipped back to
+  the visible size; truncate an inner `<span>` instead (a segment's label once clipped its own target).
+  **(tested: every ds control's test checks its 44 target)**
+- A `Tooltip` sits in a `relative` box that holds only the bar it points at, not the bar's padding:
+  it hangs from that box's bottom edge (`top-full`), so a padded wrapper pushes it away from the bar.
+- `src/components/ds` has no arbitrary Tailwind values (`w-[…]`, `grid-cols-[…]`) at all; a size the
+  tokens lack is added to `tokens.css` first (switch, radio, checkbox and `rounded-check` were).
+  **(tested)**
 - A `Badge` never wraps: it is `whitespace-nowrap` and doesn't shrink, so the text beside it gives way
   ("£3 a day more" once broke over two lines). **(tested: `wrappedButtons` checks every badge)**
 - Labels on floating pills and one-line messages use `whitespace-nowrap`, and

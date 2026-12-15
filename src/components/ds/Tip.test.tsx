@@ -1,0 +1,50 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { Tip } from "./Tip";
+import { has44Target } from "./testing";
+
+describe("Tip", () => {
+  it("amber: tint, amber ink, radius 12, and no icon", () => {
+    const { container } = render(<Tip tone="amber">Eating out went £22 over. Plan £180 next time?</Tip>);
+    const tip = container.firstElementChild!;
+    expect(tip).toHaveClass("bg-warning-tint", "text-warning-fg", "rounded-field");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("its action is a brand text link (14/600) with the given label, no pill and no arrow", () => {
+    const { container } = render(
+      <Tip tone="amber" action={{ label: "Use £180", href: "/budget/plan" }}>
+        Eating out went £22 over. Plan £180 next time?
+      </Tip>,
+    );
+    const link = screen.getByRole("link", { name: "Use £180" });
+    expect(link).toHaveAttribute("href", "/budget/plan");
+    expect(link).toHaveClass("text-accent-fg", "text-label", "font-semibold", "whitespace-nowrap");
+    expect(link).not.toHaveClass("rounded-pill");
+    expect(link.textContent).toBe("Use £180");
+    expect(has44Target(link)).toBe(true);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("an action with only onClick is a button that looks the same", () => {
+    const onClick = vi.fn();
+    render(<Tip tone="danger" action={{ label: "Move money", onClick }}>Grocery is £12 over.</Tip>);
+    const b = screen.getByRole("button", { name: "Move money" });
+    expect(b).toHaveClass("text-accent-fg");
+    fireEvent.click(b);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("info: brand tint with a brand-soft edge; danger: red tint", () => {
+    const { container } = render(
+      <>
+        <Tip tone="info">Your next budget gets £4,260.06 to spend from 24 Dec.</Tip>
+        <Tip tone="danger">Grocery is £12 over.</Tip>
+      </>,
+    );
+    const [info, danger] = [...container.children];
+    expect(info).toHaveClass("bg-accent-tint", "border-accent-soft", "text-accent-tint-ink");
+    expect(danger).toHaveClass("bg-danger-tint", "text-danger-fg");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+});
