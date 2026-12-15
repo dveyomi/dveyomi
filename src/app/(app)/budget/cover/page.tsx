@@ -4,10 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoverOverspend } from "@/components/CoverOverspend";
 import { categoryIcon, categorySeries } from "@/components/categoryIcon";
-import { coverPlan } from "@/lib/calc/cover";
-import { loadBudgetView } from "@/lib/data/budget";
+import { loadCoverPlan } from "@/lib/data/cover";
 import { loadSavingView } from "@/lib/data/funds";
-import { loadBillsDue } from "@/lib/data/recurring";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -30,17 +28,12 @@ export default function Page() {
 async function CoverContent() {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
-  const view = await loadBudgetView(supabase, today);
-  if (!view.summary) redirect("/onboarding");
-  const [saving, bills, debtRules] = await Promise.all([
-    loadSavingView(supabase, today),
-    loadBillsDue(supabase, today, view.period.end),
-    supabase.from("recurring_rules").select("category_id").not("debt_id", "is", null),
-  ]);
-  if (debtRules.error) throw debtRules.error;
-  const plan = coverPlan(view.summary.categories, bills, new Set(debtRules.data.map((r) => r.category_id)));
+  const loaded = await loadCoverPlan(supabase, today);
+  if (!loaded) redirect("/onboarding");
+  const { view, plan } = loaded;
   // Only a budget with a budgeted category over its amount has anything to cover.
   if (plan.over.length === 0) redirect("/budget");
+  const saving = await loadSavingView(supabase, today);
   const byId = new Map(view.categories.map((c) => [c.id, c]));
   const tones = categorySeries(view.categories);
   const over = plan.over.map((f) => ({ name: byId.get(f.categoryId)?.name ?? "", overPence: f.overPence }));
@@ -48,7 +41,7 @@ async function CoverContent() {
     .filter((f) => byId.has(f.categoryId))
     .map((f) => {
       const c = byId.get(f.categoryId)!;
-      return { id: c.id, name: c.name, icon: categoryIcon(c), tone: tones.get(c.id) ?? 1, leftPence: f.freePence };
+      return { id: c.id, name: c.name, icon: categoryIcon(c), tone: tones.get(c.id) ?? 1, leftPence: f.leftPence, sparePence: f.freePence };
     });
   const funds = saving.funds
     .filter((f) => f.kind === "saving" && f.balancePence > 0)

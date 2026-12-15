@@ -37,7 +37,7 @@ describe("coverPlan (D13)", () => {
       { categoryId: "subs", pence: 1199 },
       { categoryId: "subs", pence: 1099 },
     ];
-    expect(coverPlan(figures, bills, none).sources).toEqual([{ categoryId: "subs", freePence: 6000 - 2298 }]);
+    expect(coverPlan(figures, bills, none).sources).toEqual([{ categoryId: "subs", leftPence: 6000, freePence: 6000 - 2298 }]);
   });
 
   it("never offers a category whose payments go to a debt", () => {

@@ -10,8 +10,8 @@ import { CoverOverspend } from "./CoverOverspend";
 const G = "33333333-3333-4333-8333-333333333333";
 const T = "44444444-4444-4444-8444-444444444444";
 const categories = [
-  { id: G, name: "Grocery", icon: "cart" as const, tone: 6 as const, leftPence: 1160 },
-  { id: T, name: "Transport", icon: "bus" as const, tone: 1 as const, leftPence: 200 },
+  { id: G, name: "Grocery", icon: "cart" as const, tone: 6 as const, leftPence: 1160, sparePence: 1160 },
+  { id: T, name: "Transport", icon: "bus" as const, tone: 1 as const, leftPence: 200, sparePence: 200 },
 ];
 const funds = [
   { id: "11111111-1111-4111-8111-111111111111", name: "Emergency savings", balancePence: 190000, icon: "umbrella", colour: "3", kind: "saving" as const },
@@ -46,6 +46,17 @@ describe("Cover the overspend (D13)", () => {
     expect(screen.getByText("All covered")).toBeInTheDocument();
     expect(screen.getByText("£84.20 of £84.20")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Leave it: take it off the next budget" })).toHaveAttribute("href", "/budget");
+  });
+
+  it("says a category's money is spare after bills when some is held for bills still due", () => {
+    const S = "55555555-5555-4555-8555-555555555555";
+    const subs = { id: S, name: "Subscriptions", icon: "repeat" as const, tone: 2 as const, leftPence: 6000, sparePence: 3702 };
+    render(<CoverOverspend {...base} categories={[subs]} funds={[]} />);
+    expect(screen.getByLabelText("Subscriptions")).toHaveValue("£37.02");
+    expect(screen.getByText("£37.02 spare after bills")).toBeInTheDocument();
+    expect(screen.queryByText(/£37.02 left/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Subscriptions"), { target: { value: "60" } });
+    expect(screen.getByLabelText("Subscriptions")).toHaveAccessibleDescription("Subscriptions can spare £37.02 (£22.98 is for bills still due).");
   });
 
   it("moves each source's share in one go", async () => {

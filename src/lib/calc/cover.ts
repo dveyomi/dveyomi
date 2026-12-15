@@ -4,7 +4,7 @@ export type CoverPlan = {
   /** Budgeted categories over their amount, most over first: what cover_overspend fills. */
   over: { categoryId: string; overPence: number }[];
   /** Categories with money to spare, in the order D13 lists and fills them: wants, then needs, each largest first. */
-  sources: { categoryId: string; freePence: number }[];
+  sources: { categoryId: string; leftPence: number; freePence: number }[];
 };
 
 /**
@@ -37,7 +37,7 @@ export function coverPlan(
     .map((f) => ({ f, freePence: f.leftPence - (due.get(f.categoryId) ?? 0) }))
     .filter(({ freePence }) => freePence > 0)
     .toSorted((a, b) => rank(a.f.kind) - rank(b.f.kind) || b.freePence - a.freePence)
-    .map(({ f, freePence }) => ({ categoryId: f.categoryId, freePence }));
+    .map(({ f, freePence }) => ({ categoryId: f.categoryId, leftPence: f.leftPence, freePence }));
 
   return { over, sources };
 }

@@ -272,6 +272,8 @@ export const zhTW: Messages = {
     coverChanged: "超支金額變了，請返回再試一次。",
     allLeft: (amount: string) => `剩 ${amount}，全部用上`,
     coverLeft: (amount: string) => `剩 ${amount}`,
+    spareAfterBills: (amount: string) => `可挪 ${amount}，其餘預留給帳單`,
+    categorySpare: (name: string, spare: string, held: string) => `「${name}」最多可挪 ${spare}，另外 ${held} 預留給帳單。`,
     addBills: "加入帳單和訂閱",
     noCategoriesTitle: "還沒有類別",
     noCategoriesBody: "把可花用的錢分成「日常採買」、「交通」這些類別，就知道每一類能花多少。",

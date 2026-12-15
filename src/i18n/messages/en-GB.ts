@@ -295,6 +295,8 @@ export const enGB = {
     coverChanged: "The overspend has changed. Go back and try again.",
     allLeft: (amount: string) => `all ${amount} left`,
     coverLeft: (amount: string) => `${amount} left`,
+    spareAfterBills: (amount: string) => `${amount} spare after bills`,
+    categorySpare: (name: string, spare: string, held: string) => `${name} can spare ${spare} (${held} is for bills still due).`,
     addBills: "Add your bills and subscriptions",
     noCategoriesTitle: "No categories yet",
     noCategoriesBody: "Split your spending money into categories like Grocery or Transport, so you know what each can take.",

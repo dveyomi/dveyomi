@@ -4,7 +4,8 @@ import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser }
 import { loadBudgetView } from "./budget";
 import { loadBudgetEditor } from "./budgetEdit";
 import { createCategory } from "./category";
-import { CategoryShortError, CoverChangedError, coverOverspend } from "./cover";
+import { CategoryShortError, CoverChangedError, coverOverspend, loadCoverPlan } from "./cover";
+import { createDebt } from "./debts";
 import { balanceOf, createFund, FundNotFoundError, InsufficientFundsError } from "./funds";
 import { createTransaction } from "./transactions";
 import type { Db } from "./types";
@@ -155,5 +156,32 @@ describe("cover_overspend (D13)", () => {
        where n.nspname = 'public' and p.proname = 'cover_overspend'`,
     );
     expect(rows).toEqual([{ anon: false, authenticated: true, public: false, definer: false, config: ['search_path=""'] }]);
+  });
+});
+
+/** A monthly payment in a category from `anchor`, optionally paying a debt and ending on `end`. */
+async function rule(u: TestUser, categoryId: string, pence: number, anchor: string, more: { debt_id?: string; end_date?: string } = {}) {
+  const r = await u.client.from("recurring_rules").insert({ name: "Payment", category_id: categoryId, frequency: "monthly", anchor_date: anchor, ...more }).select("id").single();
+  if (r.error) throw r.error;
+  const p = await u.client.from("recurring_prices").insert({ rule_id: r.data.id, effective_from: anchor, amount_pence: pence });
+  if (p.error) throw p.error;
+}
+
+describe("loadCoverPlan (D13's sources)", () => {
+  it("offers a category's money less its bills still due, and nothing from one paying an active debt", async () => {
+    const { u, shopping, grocery } = await seed();
+    await rule(u, shopping, 2000, at("2026-12-20"));
+    const debt = await createDebt(db(u), { name: "Clearpay", owedPence: 16000, payBy: null, monthlyPence: 4000, icon: null, colour: null });
+    await rule(u, grocery, 4000, at("2026-12-28"), { debt_id: debt });
+    const { plan } = (await loadCoverPlan(db(u), TODAY))!;
+    expect(plan.sources).toEqual([{ categoryId: shopping, leftPence: 6570, freePence: 4570 }]);
+  });
+
+  it("offers a category again once its debt payment has ended", async () => {
+    const { u, grocery } = await seed();
+    const debt = await createDebt(db(u), { name: "Clearpay", owedPence: 16000, payBy: null, monthlyPence: 4000, icon: null, colour: null });
+    await rule(u, grocery, 4000, at("2026-10-01"), { debt_id: debt, end_date: at("2026-11-01") });
+    const { plan } = (await loadCoverPlan(db(u), TODAY))!;
+    expect(plan.sources.map((s) => s.categoryId)).toContain(grocery);
   });
 });

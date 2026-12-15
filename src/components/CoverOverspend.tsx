@@ -9,18 +9,20 @@ import { parseColour } from "./categoryIcon";
 import { fundIcon } from "./SavingTab";
 
 type Fund = { id: string; name: string; balancePence: number; icon: string | null; colour: string | null; kind: "saving" | "trip" };
-type Category = { id: string; name: string; icon: IconName; tone: CircleTone; leftPence: number };
+/** `leftPence` is the category's money left; `sparePence` is that less its bills still due (what it can give). */
+type Category = { id: string; name: string; icon: IconName; tone: CircleTone; leftPence: number; sparePence: number };
 
 type Props = {
   /** The categories over their own budget, most over first: together, what this screen covers. */
   over: { name: string; overPence: number }[];
-  /** Categories in this budget with money left, most left first. */
+  /** Categories in this budget with money to spare after their bills still due: wants, then needs, largest first. */
   categories: Category[];
   /** Saving funds with money in them. */
   funds: Fund[];
 };
 
-type Source = { key: string; kind: "category" | "fund"; name: string; icon: IconName; tone: CircleTone; maxPence: number };
+/** `heldPence` is a category's money held for its bills still due (0 for a fund). */
+type Source = { key: string; kind: "category" | "fund"; name: string; icon: IconName; tone: CircleTone; maxPence: number; heldPence: number };
 
 /**
  * D13 Cover the overspend (from D10 Move money): the amount in red, then every category with money
@@ -34,8 +36,16 @@ export function CoverOverspend({ over, categories, funds }: Props) {
   const b = m.budget;
   const overPence = over.reduce((sum, o) => sum + o.overPence, 0);
   const sources: Source[] = [
-    ...categories.map((c) => ({ key: c.id, kind: "category" as const, name: c.name, icon: c.icon, tone: c.tone, maxPence: c.leftPence })),
-    ...funds.map((f) => ({ key: f.id, kind: "fund" as const, name: f.name, icon: fundIcon(f), tone: parseColour(f.colour) ?? 3, maxPence: f.balancePence })),
+    ...categories.map((c) => ({
+      key: c.id,
+      kind: "category" as const,
+      name: c.name,
+      icon: c.icon,
+      tone: c.tone,
+      maxPence: c.sparePence,
+      heldPence: Math.max(0, c.leftPence - c.sparePence),
+    })),
+    ...funds.map((f) => ({ key: f.id, kind: "fund" as const, name: f.name, icon: fundIcon(f), tone: parseColour(f.colour) ?? 3, maxPence: f.balancePence, heldPence: 0 })),
   ];
   const [texts, setTexts] = useState<Record<string, string>>(() => prefill(sources, overPence, fmt.money));
   const [error, setError] = useState<string | null>(null);
@@ -62,11 +72,20 @@ export function CoverOverspend({ over, categories, funds }: Props) {
   const problem = (s: Source, pence: number | null) =>
     pence === null || pence < 0
       ? m.validation.amountOptional[fmt.currency]
-      : s.kind === "category"
-        ? b.categoryShort(fmt.money(s.maxPence))
-        : m.errors.withdrawTooMuch(fmt.money(s.maxPence));
+      : s.kind === "fund"
+        ? m.errors.withdrawTooMuch(fmt.money(s.maxPence))
+        : s.heldPence > 0
+          ? b.categorySpare(s.name, fmt.money(s.maxPence), fmt.money(s.heldPence))
+          : b.categoryShort(fmt.money(s.maxPence));
+  // A category with bills still due offers only what's spare after them, and says so (the Budget tab shows its money left).
   const aside = (s: Source, pence: number | null) =>
-    s.kind === "fund" ? b.savedOf(fmt.moneyTrim(s.maxPence)) : pence === s.maxPence ? b.allLeft(fmt.money(s.maxPence)) : b.coverLeft(fmt.money(s.maxPence));
+    s.kind === "fund"
+      ? b.savedOf(fmt.moneyTrim(s.maxPence))
+      : s.heldPence > 0
+        ? b.spareAfterBills(fmt.money(s.maxPence))
+        : pence === s.maxPence
+          ? b.allLeft(fmt.money(s.maxPence))
+          : b.coverLeft(fmt.money(s.maxPence));
 
   return (
     <div className="flex min-h-dvh flex-col gap-4 pb-6" aria-busy={pending || undefined}>

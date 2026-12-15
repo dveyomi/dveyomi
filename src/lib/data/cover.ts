@@ -1,4 +1,7 @@
 import type { IsoDate } from "@/lib/calc";
+import { coverPlan, type CoverPlan } from "@/lib/calc/cover";
+import { loadBudgetView, type BudgetView } from "./budget";
+import { loadBillsDue } from "./recurring";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { InsufficientFundsError, FundNotFoundError } from "./funds";
 import { NoBudgetError } from "./budgetEdit";
@@ -43,4 +46,21 @@ export async function coverOverspend(supabase: Db, today: IsoDate, parts: CoverP
   if (error.code === "PT422") throw new CoverChangedError();
   if (error.code === "PT404") throw new FundNotFoundError();
   throw error;
+}
+
+/**
+ * D13's figures: this budget's view and what it can cover and take from (coverPlan), with the bills
+ * still due from today to the budget's end and the categories whose active recurring payments go to
+ * a debt. A payment that has ended (its end date before today) no longer holds its category back.
+ * Null until the user has a budget.
+ */
+export async function loadCoverPlan(supabase: Db, today: IsoDate): Promise<{ view: BudgetView; plan: CoverPlan } | null> {
+  const view = await loadBudgetView(supabase, today);
+  if (!view.summary) return null;
+  const [bills, debtRules] = await Promise.all([
+    loadBillsDue(supabase, today, view.period.end),
+    supabase.from("recurring_rules").select("category_id").not("debt_id", "is", null).or(`end_date.is.null,end_date.gte.${today}`),
+  ]);
+  if (debtRules.error) throw debtRules.error;
+  return { view, plan: coverPlan(view.summary.categories, bills, new Set(debtRules.data.map((r) => r.category_id))) };
 }
