@@ -91,12 +91,6 @@
   },
   {
     "flow": "D",
-    "board": "D1i",
-    "title": "Tap the daily amount: how it is worked out",
-    "needs": "the daily-amount sheet (new in this redesign)"
-  },
-  {
-    "flow": "D",
     "board": "D9",
     "title": "Budget review",
     "needs": "a budget that has just ended with its review not done"
@@ -463,27 +457,6 @@
     "flow": "C",
     "board": "C10",
     "title": "Saving tab: into a fund",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "D",
-    "board": "D2",
-    "title": "Tap ⋯ on a category",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "D",
-    "board": "D3e",
-    "title": "Category with all expenses shown",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "D",
-    "board": "D5",
-    "title": "Type a name: icon picked for you",
     "reason": "step",
     "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   },

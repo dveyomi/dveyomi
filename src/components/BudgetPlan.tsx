@@ -1,0 +1,176 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { useI18n } from "@/i18n/client";
+import { saveBudgetAction } from "@/app/(app)/budget/edit/actions";
+import { Button, Icon, IconCircle, ScreenHeader, focusRing } from "@/components/ds";
+import { categoryIcon, categorySeries } from "./categoryIcon";
+import type { IsoDate, Period } from "@/lib/calc";
+import type { CategoryRow } from "@/lib/data/types";
+
+type Row = { category: CategoryRow; /** This budget's amount; null for a category outside it. */ amountPence: number | null };
+
+type Props = {
+  period: Period;
+  today: IsoDate;
+  /** Reached from the review: "Next budget", Back to the review. */
+  fromReview: boolean;
+  incomePence: number;
+  savingsPence: number;
+  /** What the last budget left (or, below zero, went over), carried into this one. Read-only here. */
+  leftoverPence: number;
+  rows: Row[];
+  /** A tip's "Use £180": that category's amount, filled in. */
+  prefill?: { categoryId: string; amountPence: number };
+};
+
+/**
+ * D8 Set the budget: income and savings, the read-only "Left over · From your last budget", spending
+ * money, then every category with its amount and what is still to give out. On the budget's first day
+ * the button reads "Start on Thu 24 Dec"; later, Save budget. It saves this budget (and the next, if
+ * planned) as save_budget does.
+ */
+export function BudgetPlan({ period, today, fromReview, incomePence, savingsPence, leftoverPence, rows, prefill }: Props) {
+  const { m, fmt } = useI18n();
+  const e = m.editor;
+  const [income, setIncome] = useState(fmt.money(incomePence));
+  const [savings, setSavings] = useState(fmt.money(savingsPence));
+  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      rows.map((r) => {
+        const pence = prefill?.categoryId === r.category.id ? prefill.amountPence : r.amountPence;
+        return [r.category.id, pence === null ? "" : fmt.money(pence)];
+      }),
+    ),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const colours = categorySeries(rows.map((r) => r.category));
+
+  const incomeP = fmt.parse(income);
+  const savingsP = fmt.parseOptional(savings);
+  const spending = (incomeP ?? 0) - (savingsP ?? 0) + leftoverPence;
+  const parsed = rows.map((r) => {
+    const t = (amounts[r.category.id] ?? "").trim();
+    const pence = t === "" ? null : fmt.parseOptional(t);
+    return { row: r, pence, bad: t !== "" && pence === null };
+  });
+  const given = parsed.reduce((sum, p) => sum + (p.pence ?? 0), 0);
+  const left = spending - given;
+  const valid = incomeP !== null && incomeP > 0 && savingsP !== null && savingsP >= 0 && parsed.every((p) => !p.bad);
+
+  function save() {
+    start(async () => {
+      const result = await saveBudgetAction({
+        incomePence: incomeP,
+        savingsPence: savingsP,
+        scope: "this",
+        categories: parsed
+          .filter((p) => p.row.amountPence !== null || (p.pence ?? 0) > 0)
+          .map((p) => ({ id: p.row.category.id, name: p.row.category.name, kind: p.row.category.kind, amountPence: p.pence ?? 0 })),
+      });
+      if (result?.error) setError(result.error);
+    });
+  }
+
+  const field = "h-input w-28 shrink-0 rounded-field border border-border-field bg-card px-3 text-right text-body tabular-nums outline-none placeholder:font-normal placeholder:text-muted-2 focus:border-accent-fg focus:border-selected";
+
+  return (
+    <div className="flex min-h-dvh flex-col gap-4 pb-6" aria-busy={pending || undefined}>
+      <ScreenHeader
+        kind="back"
+        backHref={fromReview ? "/review" : "/budget"}
+        title={fromReview ? e.nextBudgetTitle : m.budget.editTitle}
+        subtitle={fmt.periodRange(period.start, period.end)}
+      />
+
+      <section className="rounded-lg bg-card px-4 py-1 shadow-card">
+        <div className="flex min-h-row items-center gap-3 border-b border-border">
+          <IconCircle icon="wallet" tone={6} />
+          <label htmlFor="plan-income" className="min-w-0 flex-1 truncate text-row">
+            {e.income}
+          </label>
+          <input id="plan-income" inputMode="decimal" autoComplete="off" value={income} onChange={(ev) => setIncome(ev.target.value)} className={field} />
+        </div>
+        <div className={`flex min-h-row items-center gap-3 ${leftoverPence !== 0 ? "border-b border-border" : ""}`}>
+          <IconCircle icon="savings" tone="brand" />
+          <label htmlFor="plan-savings" className="min-w-0 flex-1 truncate text-row">
+            {e.savings}
+          </label>
+          <input id="plan-savings" inputMode="decimal" autoComplete="off" value={savings} onChange={(ev) => setSavings(ev.target.value)} className={field} />
+        </div>
+        {leftoverPence !== 0 ? (
+          <div className="flex min-h-row items-center gap-3">
+            <IconCircle icon="wallet" tone={6} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-row">{leftoverPence > 0 ? e.leftOver : e.wentOver}</span>
+              <span className="text-caption text-muted">{e.fromLast}</span>
+            </div>
+            <span className="w-28 shrink-0 px-3 text-right text-body tabular-nums">
+              {leftoverPence > 0 ? fmt.money(leftoverPence) : `−${fmt.money(-leftoverPence)}`}
+            </span>
+          </div>
+        ) : null}
+      </section>
+
+      <p className="flex items-center justify-between px-1 text-row">
+        <span>{e.spendingMoney}</span>
+        <b className="font-semibold tabular-nums">{fmt.money(spending)}</b>
+      </p>
+
+      <section aria-labelledby="plan-categories" className="rounded-lg bg-card px-4 py-1 shadow-card">
+        <div className="flex min-h-12 items-center justify-between">
+          <h2 id="plan-categories" className="text-heading font-semibold">
+            {m.budget.categoriesHeading}
+          </h2>
+          <Link href="/budget/categories/new" className={`-mr-2 flex min-h-icon-button items-center rounded-pill px-2 text-row font-semibold text-accent-fg ${focusRing}`}>
+            {m.budget.addCategory}
+          </Link>
+        </div>
+        {parsed.map(({ row, bad }) => (
+          <div key={row.category.id} className="flex min-h-row items-center gap-3 border-b border-border">
+            <IconCircle icon={categoryIcon(row.category)} tone={colours.get(row.category.id) ?? 1} />
+            <span className="min-w-0 flex-1 truncate text-row">{row.category.name}</span>
+            <input
+              aria-label={e.amountFor(row.category.name)}
+              aria-invalid={bad || undefined}
+              inputMode="decimal"
+              autoComplete="off"
+              autoFocus={prefill?.categoryId === row.category.id}
+              placeholder={fmt.moneyTrim(0)}
+              value={amounts[row.category.id] ?? ""}
+              onChange={(ev) => setAmounts((a) => ({ ...a, [row.category.id]: ev.target.value }))}
+              className={field}
+            />
+          </div>
+        ))}
+        <p className={`flex min-h-picker items-center justify-between gap-2 text-label ${left === 0 ? "text-positive-fg" : left < 0 ? "text-danger-fg" : "text-warning-fg"}`}>
+          {left === 0 ? (
+            <span className="flex items-center gap-1.5">
+              <Icon name="check" size="sm" />
+              {e.allGiven}
+            </span>
+          ) : left < 0 ? (
+            <span>{e.givenTooMuch(fmt.money(-left))}</span>
+          ) : (
+            <span>{e.stillToGive(fmt.money(left))}</span>
+          )}
+          <span className="tabular-nums">{e.ofSpending(fmt.money(given), fmt.money(spending))}</span>
+        </p>
+      </section>
+
+      {error ? (
+        <p role="alert" className="text-label text-danger-fg">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-auto">
+        <Button size="bottom" variant="primary" disabled={pending || !valid} onClick={save}>
+          {today === period.start ? e.startOn(fmt.shortDate(period.start)) : e.saveBudget}
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -36,7 +36,7 @@ describe("BudgetContent", () => {
     getUserId.mockClear();
   });
 
-  it("passes what is left to pay this budget to the summary card", async () => {
+  it("passes this budget's due and paid recurring payments to the Spending tab", async () => {
     loadBudgetView.mockResolvedValue({ period, summary: { categories: [] }, categories: [] });
     loadUpcoming.mockResolvedValue({
       due: [
@@ -48,7 +48,14 @@ describe("BudgetContent", () => {
       hasRules: true,
     });
     const page = await BudgetContent({ searchParams: params() });
-    expect(page.props.upcoming).toEqual({ totalPence: 5500, count: 2, lastDate: "2026-11-28", hasRules: true });
+    expect(page.props.upcoming).toEqual({
+      due: [
+        { ruleId: "a", name: "Gym", categoryId: "c", frequency: "monthly", date: "2026-11-25", pence: 3500 },
+        { ruleId: "b", name: "Phone", categoryId: "c", frequency: "monthly", date: "2026-11-28", pence: 2000 },
+      ],
+      paid: [],
+      hasRules: true,
+    });
   });
 
   it("sends a signed-out visitor to /login before loading anything", async () => {
@@ -77,12 +84,13 @@ describe("BudgetContent", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("passes the review status, and confirms a finished review", async () => {
+  it("passes the review status", async () => {
     const review = { pending: { periodId: "p", monthLabel: "October" }, carried: [], nudgePence: 25000 };
     loadReviewStatus.mockResolvedValue(review);
     loadBudgetView.mockResolvedValue({ period, summary: { categories: [] }, categories: [] });
-    const page = await BudgetContent({ searchParams: Promise.resolve({ reviewed: "1" }) });
-    expect(page.props).toMatchObject({ review, notice: "reviewed" });
+    const page = await BudgetContent({ searchParams: Promise.resolve({}) });
+    expect(page.props).toMatchObject({ review });
+    expect(page.props.notice).toBeUndefined();
     expect(loadReviewStatus).toHaveBeenCalledWith({}, "2026-11-21", expect.objectContaining({ locale: "en-GB", currency: "GBP" }));
   });
 });

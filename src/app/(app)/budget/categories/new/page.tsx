@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CategoryForm } from "@/components/CategoryForm";
 import { freeColour } from "@/components/categoryIcon";
-import { FormPage, Skeleton } from "@/components/ui";
 import { createClient, getUserId } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,15 +11,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.category.newTitle) };
 }
 
-/** New category: name, icon, Need or want, colour. Saving opens Edit budget on it. */
-export default async function Page() {
-  const { m } = await getServerI18n();
+/** New category (D4): name, icon, Need or want, colour and an optional budget. No skeleton on a form (R111). */
+export default function Page() {
   return (
-    <FormPage title={m.category.newTitle} closeHref="/budget" closeLabel={m.common.close}>
-      <Suspense fallback={<Skeleton shape="card" />}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
+      <Suspense fallback={null}>
         <NewCategory />
       </Suspense>
-    </FormPage>
+    </div>
   );
 }
 

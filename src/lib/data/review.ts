@@ -9,6 +9,7 @@ import {
   type Frequency,
   type IsoDate,
   type LeftoverSource,
+  type CategoryFigure,
   type Period,
   type PlannedAllocation,
 } from "@/lib/calc";
@@ -56,7 +57,14 @@ export type Review = {
   overspent: Overspend[];
   suggestions: RaiseSuggestion[];
   current: CurrentFigures;
-  funds: { id: string; name: string }[];
+  /** Saving funds first (by name), then trip funds: the review's Suggested choice is the first saving fund. */
+  funds: { id: string; name: string; kind: "saving" | "trip"; icon: string | null; colour: string | null }[];
+  /** What was spent of the period's spending money ("You spent £3,512.40 of £3,886.23"). */
+  spentPence: number;
+  poolPence: number;
+  /** How each category did: every category, and the period's figures of those with a budget. */
+  categories: CategoryRow[];
+  figures: CategoryFigure[];
   /** Ended periods still to review after this one. */
   laterCount: number;
   /** The budgets a raise changes: the current one, and the next when it is already planned. */
@@ -175,6 +183,35 @@ async function freedByPauses(supabase: Db, period: Period): Promise<number> {
 }
 
 /**
+ * An ended period's figures and the raise suggestions up to it: categories over budget in two of the
+ * last three ended periods, with suggestedBudget of their spending, left out once the current
+ * allocation is already that much.
+ */
+async function reportUpTo(
+  supabase: Db,
+  ended: PeriodRow[],
+  target: PeriodRow,
+  categories: CategoryRow[],
+  currentAllocations: { category_id: string; amount_pence: number }[],
+) {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const recent = ended.filter((p) => p.start_date <= target.start_date).slice(-3);
+  const summaries = await Promise.all(recent.map((p) => summariseRow(supabase, p, categories, p.end_date)));
+  const { period, summary } = summaries.at(-1)!;
+  const budgeted = summaries.map((s) => s.summary.categories.filter((c) => !c.noBudget));
+  const allocatedNow = new Map(currentAllocations.map((a) => [a.category_id, a.amount_pence]));
+  const suggestions: RaiseSuggestion[] = categoriesOverTwiceInThree(budgeted).flatMap((id) => {
+    const c = byId.get(id);
+    if (!c) return [];
+    const spends = budgeted.flatMap((figures) => figures.filter((f) => f.categoryId === id).map((f) => f.spentPence));
+    const suggestedPence = suggestedBudget(spends);
+    const currentPence = allocatedNow.get(id) ?? 0;
+    return currentPence >= suggestedPence ? [] : [{ categoryId: id, name: c.name, kind: c.kind, currentPence, suggestedPence }];
+  });
+  return { period, summary, budgeted, suggestions };
+}
+
+/**
  * The period-end review: the oldest ended period (end before `today`) not yet
  * reviewed, or null when there is none. Its leftover broken down
  * (leftoverBreakdown, with that period's carry and what its paused or skipped
@@ -194,34 +231,20 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
   if (!target) return null;
 
   const [categoriesRes, allocationsRes, fundsRes, nextRes] = await Promise.all([
-    supabase.from("categories").select("id, name, kind"),
+    supabase.from("categories").select("*").order("name"),
     supabase.from("allocations").select("category_id, amount_pence").eq("period_id", current.id),
-    supabase.from("funds").select("id, name").order("name"),
+    supabase.from("funds").select("id, name, kind, icon, colour").order("name"),
     supabase.from("budget_periods").select("start_date").eq("start_date", addDays(current.end_date, 1)).maybeSingle(),
   ]);
   for (const r of [categoriesRes, allocationsRes, fundsRes, nextRes]) if (r.error) throw r.error;
   const categories = categoriesRes.data!.map((c) => ({ ...c, kind: c.kind as CategoryRow["kind"] }));
   const byId = new Map(categories.map((c) => [c.id, c]));
 
-  const recent: PeriodRow[] = ended.filter((p) => p.start_date <= target.start_date).slice(-3);
-  const summaries = await Promise.all(recent.map((p) => summariseRow(supabase, p, categories, p.end_date)));
-  const { period, summary } = summaries.at(-1)!;
+  const { period, summary, budgeted, suggestions } = await reportUpTo(supabase, ended, target, categories, allocationsRes.data!);
   const freed = await freedByPauses(supabase, period);
-
-  const budgeted = summaries.map((s) => s.summary.categories.filter((c) => !c.noBudget));
   const currentAllocations = allocationsRes.data!.flatMap((a) => {
     const c = byId.get(a.category_id);
     return c ? [{ categoryId: c.id, kind: c.kind, amountPence: a.amount_pence }] : [];
-  });
-  const allocatedNow = new Map(currentAllocations.map((a) => [a.categoryId, a.amountPence]));
-
-  const suggestions: RaiseSuggestion[] = categoriesOverTwiceInThree(budgeted).flatMap((id) => {
-    const c = byId.get(id);
-    if (!c) return [];
-    const spends = budgeted.flatMap((figures) => figures.filter((f) => f.categoryId === id).map((f) => f.spentPence));
-    const suggestedPence = suggestedBudget(spends);
-    const currentPence = allocatedNow.get(id) ?? 0;
-    return currentPence >= suggestedPence ? [] : [{ categoryId: id, name: c.name, kind: c.kind, currentPence, suggestedPence }];
   });
 
   return {
@@ -237,7 +260,13 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
       .sort((a, b) => a.name.localeCompare(b.name)),
     suggestions,
     current: { incomePence: current.income_pence, savingsPence: current.savings_pence, allocations: currentAllocations },
-    funds: fundsRes.data!,
+    funds: fundsRes
+      .data!.map((f) => ({ ...f, kind: f.kind === "trip" ? ("trip" as const) : ("saving" as const) }))
+      .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "saving" ? -1 : 1)),
+    spentPence: summary.spentPence,
+    poolPence: summary.poolPence,
+    categories,
+    figures: budgeted.at(-1)!,
     laterCount: ended.filter((p) => p.reviewed_at === null && p.start_date > target.start_date).length,
     raiseApplies: {
       currentLabel: monthOf(current.start_date, i18n),
@@ -559,6 +588,10 @@ export type ReviewOutcome = {
   moves: OutcomeMove[];
   /** Whether Undo can still put it back (a leftover review with no later change carried). */
   canUndo: boolean;
+  /** How each category did, and the raise tips, as on the review (D9c, D9r). */
+  categories: CategoryRow[];
+  figures: CategoryFigure[];
+  suggestions: RaiseSuggestion[];
 };
 
 /** The most recently ended period that has been reviewed, with where its leftover went; null when none has. */
@@ -573,6 +606,15 @@ export async function loadReviewOutcome(supabase: Db, today: IsoDate): Promise<R
     .maybeSingle();
   if (error) throw error;
   if (!row) return null;
+  const current = await ensureCurrentPeriod(supabase, today);
+  const [endedRes, categoriesRes, allocationsRes] = await Promise.all([
+    supabase.from("budget_periods").select("*").lt("end_date", today).order("start_date"),
+    supabase.from("categories").select("*").order("name"),
+    current ? supabase.from("allocations").select("category_id, amount_pence").eq("period_id", current.id) : Promise.resolve({ data: [], error: null }),
+  ]);
+  for (const r of [endedRes, categoriesRes, allocationsRes]) if (r.error) throw r.error;
+  const categories = categoriesRes.data!.map((c) => ({ ...c, kind: c.kind as CategoryRow["kind"] }));
+  const report = await reportUpTo(supabase, endedRes.data!, row, categories, allocationsRes.data!);
   const [{ period, summary }, movesRes, lateRes] = await Promise.all([
     loadPeriodSummary(supabase, row.id, row.end_date),
     supabase.from("leftover_movements").select("kind, destination, amount_pence, fund_movement_id, funds(name)").eq("period_id", row.id),
@@ -600,5 +642,8 @@ export async function loadReviewOutcome(supabase: Db, today: IsoDate): Promise<R
     leftoverPence: summary.leftToSpendPence,
     moves,
     canUndo,
+    categories,
+    figures: report.budgeted.at(-1)!,
+    suggestions: report.suggestions,
   };
 }

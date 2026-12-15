@@ -243,6 +243,32 @@ describe("loadReviewOutcome (D9c, D9r): the last review and where its leftover w
   });
 });
 
+describe("loadReview for the D9 screen", () => {
+  it("gives what was spent of the spending money, how each category did, and saving funds before trip funds", async () => {
+    const { u, groceries } = await seed();
+    const trip = await u.client.from("funds").insert({ name: "Alps", kind: "trip" }).select("id").single();
+    if (trip.error) throw trip.error;
+    const review = (await loadReview(db(u), TODAY))!;
+    expect(review.spentPence).toBe(212617);
+    expect(review.poolPence).toBe(250000);
+    expect(review.figures).toEqual([expect.objectContaining({ categoryId: groceries, allocatedPence: 250000, spentPence: 212617, leftPence: 37383 })]);
+    expect(review.categories.map((c) => c.name)).toEqual(["Groceries"]);
+    expect(review.funds.map((f) => [f.name, f.kind])).toEqual([
+      ["Emergency savings", "saving"],
+      ["Japan", "saving"],
+      ["Alps", "trip"],
+    ]);
+  });
+
+  it("the outcome carries the same category figures", async () => {
+    const { u, november, groceries } = await seed();
+    await recordLeftover(db(u), TODAY, november, { destination: "next_period" });
+    const outcome = (await loadReviewOutcome(db(u), TODAY))!;
+    expect(outcome.figures).toEqual([expect.objectContaining({ categoryId: groceries, leftPence: 37383 })]);
+    expect(outcome.suggestions).toEqual([]);
+  });
+});
+
 describe.each(["record_leftover_split", "undo_leftover"])("%s", (fn) => {
   it("runs as the caller (RLS applies) and only signed-in users may call it", () => {
     const rows = queryAsPostgres<{ anon: boolean; authenticated: boolean; public: boolean; definer: boolean; config: string[] }>(

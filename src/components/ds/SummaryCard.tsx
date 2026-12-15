@@ -23,6 +23,12 @@ type Props = {
    * want-only billsDue* figures the daily amount uses).
    */
   bills?: { duePence: number; byDate: IsoDate; count: number; href: string };
+  /** "over": the amount in red, for "Over budget by" (D10). */
+  amountTone?: "default" | "over";
+  /** In place of the bills row when there are no recurring payments: "Add your bills and subscriptions ›" (E4). */
+  invite?: { label: string; href: string };
+  /** A category's 48 icon circle: the label and amount sit beside it (D3). */
+  icon?: ReactNode;
   /** A status chip at the top right ("On track"). */
   status?: ReactNode;
   /** After the line: a LeftoverLine (D9c), a LeftoverRow (D9r). */
@@ -35,20 +41,34 @@ const pct = (n: number) => Math.min(100, Math.max(0, n * 100));
  * DS3 Summary card: white, radius 20. Label (13, Ink 2), the amount (34), the bar, then one line (14).
  * Tapping the bar shows "£1,529.25 spent of £3,886.23" (R78). Bills row at the bottom.
  */
-export function SummaryCard({ label, amountPence, bar, line, bills, status, children }: Props) {
+export function SummaryCard({ label, amountPence, amountTone = "default", icon, bar, line, bills, invite, status, children }: Props) {
   const { m, fmt } = useI18n();
   const [tip, setTip] = useState(false);
   const spentShare = bar ? (bar.totalPence > 0 ? (bar.spentPence / bar.totalPence) * 100 : 0) : 0;
 
   return (
     <section className="flex flex-col gap-2.5 rounded-lg bg-card p-4 shadow-card">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-caption text-muted">{label}</span>
-        {status}
-      </div>
-      <span className="-mt-1.5">
-        <Money pence={amountPence} size="card" />
-      </span>
+      {icon ? (
+        <div className="flex items-center gap-3">
+          {icon}
+          <span className="flex min-w-0 flex-col">
+            <span className="text-caption text-muted">{label}</span>
+            <span className={amountTone === "over" ? "text-danger-fg" : ""}>
+              <Money pence={amountPence} size="card" />
+            </span>
+          </span>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-caption text-muted">{label}</span>
+            {status}
+          </div>
+          <span className={`-mt-1.5 ${amountTone === "over" ? "text-danger-fg" : ""}`}>
+            <Money pence={amountPence} size="card" />
+          </span>
+        </>
+      )}
       {bar ? (
         <div className="relative">
           <button
@@ -83,6 +103,14 @@ export function SummaryCard({ label, amountPence, bar, line, bills, status, chil
             {m.ds.payments(bills.count)}
             <Icon name="chevron-right" size="sm" />
           </span>
+        </Link>
+      ) : invite ? (
+        <Link
+          href={invite.href}
+          className={`-mx-4 mt-1 -mb-4 flex min-h-picker items-center justify-between gap-2 rounded-b-lg border-t border-border-line px-4 text-label ${focusRing}`}
+        >
+          <span className="min-w-0">{invite.label}</span>
+          <Icon name="chevron-right" size="sm" />
         </Link>
       ) : null}
     </section>

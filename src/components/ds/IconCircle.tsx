@@ -10,6 +10,8 @@ const sizes = {
   md: "size-icon-circle",
   lg: "size-icon-circle-lg",
   sm: "size-icon-circle-sm",
+  // 56 only at the top of an empty state (D11, D12).
+  xl: "size-14",
 };
 
 function look(tone: CircleTone): string {

@@ -153,6 +153,11 @@ The Add expense form is the standard for every form (audit:
   (suggestion first, then most-used), and put More last on line 2. Everything that
   doesn't fit is in More. Never let the chips wrap to a third line, at any width or
   in any language.
+- An amount field that starts filled shows the amount as the boards do, with the currency and
+  separators (`fmt.money`: "£4,286.23", or `fmt.moneyTrim`: "£400"), and reads either form back.
+  A typed £0 is an amount, not a mistake: optional amounts parse with `fmt.parseOptional`
+  (`fmt.parse` refuses 0, which made "Savings £0" block Save budget). **(tested:
+  `budgetPlan.test.tsx`, `coverOverspend.test.tsx`, `CategoryForm.test.tsx`)**
 
 ## 4. Tokens only
 
@@ -279,6 +284,11 @@ The Add expense form is the standard for every form (audit:
   switching Spending, Saving and Debts must not make "Budget" jump.
 - Every list has an empty state, designed with the list: the card stays,
   with a centred message and the list's add action inside it.
+- A list's rows are divided by a line between them; the last row has none unless a
+  "See all" or "Show less" follows it inside the card (D3 drew a stray line under the
+  last expense).
+- A row's ⋯ opens a `PopoverMenu` beside it (D2), with the item's name as its title and
+  Delete last in red after a divider; it never opens a sheet.
 
 ## 10. Words
 - Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.

@@ -25,6 +25,7 @@ export async function seedAudit(stack: Stack, admin: SupabaseClient): Promise<Au
     txnTrip: await one("transactions", "7-Eleven"),
     txnHome: await one("transactions", "Waitrose"),
     catGrocery: await one("categories", "Grocery"),
+    catEating: await one("categories", "Eating out & Socialising"),
   };
   return { admin, existing, fresh, ids };
 }

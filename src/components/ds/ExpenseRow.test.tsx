@@ -21,6 +21,15 @@ describe("ExpenseRow", () => {
   });
 });
 
+describe("ExpenseRow on a category's screen (D3)", () => {
+  it("puts how it was paid under the name and the date under the amount", () => {
+    render(<ExpenseRow expense={expense} icon="utensils" colour={5} paidWith="Today" detail="Card" />);
+    const row = document.querySelector("[data-expense-row]")!;
+    expect(row.textContent).toBe("Pret A MangerCard£6.40Today");
+    expect(screen.queryByText("Eating out & Socialising")).toBeNull();
+  });
+});
+
 describe("DayHeader", () => {
   it("today reads 'Today · Sun 13 Dec' with the day's total on the right", () => {
     const { container } = render(<DayHeader date="2026-12-13" today="2026-12-13" totalPence={640} />);

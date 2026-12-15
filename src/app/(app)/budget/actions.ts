@@ -4,8 +4,9 @@ import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { iconNames } from "@/components/ui/Icon";
+import { iconNames } from "@/components/ds/Icon";
 import { CategoryInUseError, NameTakenError, deleteCategory, removeFromBudget, saveCategory } from "@/lib/data/budgetEdit";
+import { raiseBudget } from "@/lib/data/review";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { checkCategoryName, isId } from "@/lib/validation/budgetEdit";
@@ -16,8 +17,9 @@ const FAILED = async () => ({ error: (await getServerI18n()).m.checks.failed });
 /** The ⋯ menu's actions on a category. Inputs are untrusted and checked here. */
 
 /**
- * Creates (categoryId null) or edits a category's name, kind, icon and colour.
- * A new one then opens Edit budget on it, to give it an amount; an edit goes back to the category.
+ * Creates (categoryId null) or edits a category's name, kind, icon, colour and Budget each period
+ * (D4–D7). The amount applies to this budget and the ones after it; an edit with it cleared takes the
+ * category out of this budget on. Then the budget opens with "Budget saved."
  */
 export async function saveCategoryAction(categoryId: unknown, input: unknown): Promise<{ error: string } | undefined> {
   if (!(await getUserId())) redirect("/login");
@@ -28,17 +30,21 @@ export async function saveCategoryAction(categoryId: unknown, input: unknown): P
   const kind = raw.kind === "need" || raw.kind === "want" ? raw.kind : null;
   const icon = raw.icon === null || raw.icon === undefined ? null : iconNames.find((n) => n === raw.icon) ?? false;
   const colour = raw.colour === null || raw.colour === undefined ? null : /^[1-8]$/.test(String(raw.colour)) ? String(raw.colour) : false;
-  if (!kind || icon === false || colour === false) return await FAILED();
-  let id: string;
+  const budget = raw.budgetPence ?? null;
+  const budgetOk = budget === null || (typeof budget === "number" && Number.isInteger(budget) && budget >= 0 && budget <= 1_000_000_000);
+  if (!kind || icon === false || colour === false || !budgetOk) return await FAILED();
   try {
-    id = await saveCategory(await createClient(), categoryId, { name: checked.value, kind, icon, colour });
+    const [supabase, today] = await Promise.all([createClient(), getToday()]);
+    const id = await saveCategory(supabase, categoryId, { name: checked.value, kind, icon, colour });
+    if (typeof budget === "number" && budget > 0) await raiseBudget(supabase, today, id, budget);
+    else if (categoryId) await removeFromBudget(supabase, today, id, "this");
   } catch (e) {
     if (e instanceof NameTakenError) return { error: localizeError(e, await getServerI18n()) };
     console.error("saveCategory failed", e);
     return await FAILED();
   }
   revalidatePath("/budget", "layout");
-  redirect(categoryId ? `/budget/${id}` : `/budget/edit?category=${id}`);
+  redirect("/budget?saved=1");
 }
 
 /** Deletes a never-used category, then opens the budget. A used one can only be removed from the budget. */

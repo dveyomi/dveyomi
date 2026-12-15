@@ -17,9 +17,11 @@ const sizes = {
   read: "h-chip px-2 text-micro",
   // 28, for chips you tap: "£122.98 in bills by 23 Dec".
   tap: "h-chip-tap px-3 text-caption",
+  // 36, the status beside a tab screen's title: "✓ On track", "Over budget" (D1, D10).
+  header: "h-9 px-3 text-caption",
 };
 
-type Props = { size: "read" | "tap"; tone: ChipTone; children: ReactNode; onClick?: () => void };
+type Props = { size: "read" | "tap" | "header"; tone: ChipTone; children: ReactNode; onClick?: () => void };
 
 /** DS2 Small chip. Never wraps and never shrinks: the text beside it gives way. Status never by colour alone. */
 export function Chip({ size, tone, children, onClick }: Props) {

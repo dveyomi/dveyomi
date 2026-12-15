@@ -67,4 +67,25 @@ describe("SummaryCard", () => {
     expect(screen.getByText("On track")).toBeInTheDocument();
     expect(screen.getByText("child")).toBeInTheDocument();
   });
+
+  it("over budget: the amount in red (D10)", () => {
+    render(<SummaryCard label="Over budget by" amountPence={8420} amountTone="over" />);
+    expect(screen.getByText("£84.20").closest(".text-danger-fg")).not.toBeNull();
+  });
+
+  it("with no recurring payments, its last row invites you to add them (E4)", () => {
+    render(<SummaryCard label="Left to spend" amountPence={1} invite={{ label: "Add your bills and subscriptions", href: "/expenses/recurring" }} />);
+    const link = screen.getByRole("link", { name: "Add your bills and subscriptions" });
+    expect(link).toHaveAttribute("href", "/expenses/recurring");
+    expect(link).toHaveClass("min-h-picker", "border-t");
+    expect(link.querySelector("svg")).not.toBeNull();
+  });
+
+  it("with an icon, sets the label and amount beside it (a category's screen, D3)", () => {
+    const { container } = render(<SummaryCard label="Left to spend" amountPence={2150} icon={<span data-testid="icon" />} />);
+    const top = screen.getByTestId("icon").parentElement!;
+    expect(top).toHaveClass("flex", "items-center");
+    expect(top).toHaveTextContent("Left to spend£21.50");
+    expect(container.querySelectorAll("section > *")[0]).toBe(top);
+  });
 });

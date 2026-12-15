@@ -31,4 +31,9 @@ describe("Chip", () => {
     render(<Chip size="read" tone={tone}>x</Chip>);
     expect(screen.getByText("x")).toHaveClass(bg, fg);
   });
+
+  it("is 36 tall beside a screen title (the status: On track)", () => {
+    render(<Chip size="header" tone="positive">On track</Chip>);
+    expect(screen.getByText("On track")).toHaveClass("h-9", "px-3", "text-caption", "bg-positive-tint");
+  });
 });

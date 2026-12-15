@@ -1,7 +1,6 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui";
 import { ReviewContent } from "./ReviewContent";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,25 +8,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.review.metaTitle) };
 }
 
-/** The period-end review: a focused screen (no phone nav), with its own way back to the budget. */
-export default function Page() {
+/** The period-end review (D9): a focused screen (no phone nav), with Back to the budget. Its question is a form: no skeleton (R111). */
+export default function Page({ searchParams }: PageProps<"/review">) {
   return (
-    <div className="mx-auto flex w-full max-w-phone flex-col gap-6 px-4 py-6 md:max-w-5xl md:p-8">
-      <Suspense fallback={<ReviewSkeleton />}>
-        <ReviewContent />
+    <div className="mx-auto w-full max-w-phone px-4 pt-5 pb-24">
+      <Suspense fallback={null}>
+        <ReviewContent searchParams={searchParams} />
       </Suspense>
     </div>
-  );
-}
-
-function ReviewSkeleton() {
-  return (
-    <>
-      <Skeleton shape="segments" />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Skeleton shape="card" />
-        <Skeleton shape="card" />
-      </div>
-    </>
   );
 }
