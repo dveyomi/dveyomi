@@ -933,6 +933,7 @@ export type Database = {
         Returns: string;
       };
       confirm_savings_split: { Args: { p_date: string; p_period_id: string; p_split: Json }; Returns: undefined };
+      cover_overspend: { Args: { p_parts: Json; p_period_id: string; p_today: string }; Returns: undefined };
       create_recurring_rule: {
         Args: {
           p_amount_pence: number;

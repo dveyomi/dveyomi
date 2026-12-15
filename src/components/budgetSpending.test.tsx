@@ -198,11 +198,12 @@ describe("Budget: Spending, other states", () => {
       status: "out_of_budget",
       categories: [fig("eating", "want", 16000, 22000), fig("grocery", "need", 40000, 38840)],
     };
-    const { container } = render(<BudgetOverview {...base} summary={over} />);
+    render(<BudgetOverview {...base} summary={over} />);
     expect(screen.getByText("Over budget by")).toBeInTheDocument();
     expect(screen.getByText("£84.20")).toBeInTheDocument();
     expect(screen.getByText("£3,970.43 spent of £3,886.23 · 11 days left")).toBeInTheDocument();
-    const tip = container.querySelector(".bg-danger-tint")!;
+    const tip = screen.getByText("Move money from a category with some left, or take it from savings.").closest(".bg-danger-tint")!;
+    expect(tip).not.toBeNull();
     expect(tip.querySelector("svg")).toBeNull();
     expect(screen.getByRole("link", { name: "Move money" })).toHaveAttribute("href", "/budget/cover");
     expect(screen.getAllByText("Over budget").length).toBeGreaterThan(0);

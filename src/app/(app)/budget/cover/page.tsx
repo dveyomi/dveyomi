@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoverOverspend } from "@/components/CoverOverspend";
-import { overBudgetPence } from "@/lib/calc";
+import { categoryIcon, categorySeries } from "@/components/categoryIcon";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadSavingView } from "@/lib/data/funds";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -30,17 +30,25 @@ async function CoverContent() {
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
   const view = await loadBudgetView(supabase, today);
   if (!view.summary) redirect("/onboarding");
-  const overPence = overBudgetPence(view.summary);
-  // Only an overspent budget has anything to cover.
-  if (overPence <= 0) redirect("/budget");
+  const figures = view.summary.categories;
+  // Only a budget with a category over its limit has anything to cover.
+  if (!figures.some((f) => f.overPence > 0)) redirect("/budget");
   const saving = await loadSavingView(supabase, today);
-  const names = new Map(view.categories.map((c) => [c.id, c.name]));
-  const over = view.summary.categories
+  const byId = new Map(view.categories.map((c) => [c.id, c]));
+  const tones = categorySeries(view.categories);
+  const over = figures
     .filter((f) => f.overPence > 0)
     .toSorted((a, b) => b.overPence - a.overPence)
-    .map((f) => ({ name: names.get(f.categoryId) ?? "", overPence: f.overPence }));
+    .map((f) => ({ name: byId.get(f.categoryId)?.name ?? "", overPence: f.overPence }));
+  const categories = figures
+    .filter((f) => !f.noBudget && f.leftPence > 0 && byId.has(f.categoryId))
+    .toSorted((a, b) => b.leftPence - a.leftPence)
+    .map((f) => {
+      const c = byId.get(f.categoryId)!;
+      return { id: c.id, name: c.name, icon: categoryIcon(c), tone: tones.get(c.id) ?? 1, leftPence: f.leftPence };
+    });
   const funds = saving.funds
     .filter((f) => f.kind === "saving" && f.balancePence > 0)
     .map(({ id, name, balancePence, icon, colour, kind }) => ({ id, name, balancePence, icon, colour, kind }));
-  return <CoverOverspend overPence={overPence} over={over} funds={funds} />;
+  return <CoverOverspend over={over} categories={categories} funds={funds} />;
 }
