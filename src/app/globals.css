@@ -14,15 +14,19 @@
   --color-pill: var(--pill);
   --color-text: var(--text);
   --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-inverse: var(--accent-inverse);
   --color-accent-ink: var(--accent-ink);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-danger-fg: var(--danger-fg);
+  --color-danger-tint: var(--danger-tint);
   --color-warning: var(--warning);
   --color-warning-fg: var(--warning-fg);
+  --color-warning-tint: var(--warning-tint);
   --color-positive: var(--positive);
   --color-positive-fg: var(--positive-fg);
   --color-border: var(--border);
@@ -30,6 +34,9 @@
   --color-scrim: var(--scrim);
   --color-track: var(--track);
   --color-border-field: var(--border-field);
+  --color-border-control: var(--border-control);
+  --color-border-line: var(--border-line);
+  --color-inverse: var(--inverse);
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-ink: var(--accent-tint-ink);
   --color-positive-tint: var(--positive-tint);
@@ -80,14 +87,37 @@
   --text-hero--line-height: var(--leading-display);
   --text-hero-cents: var(--text-hero-cents);
   --text-hero-cents--line-height: var(--leading-display);
+  --text-amount-card: var(--text-amount-card);
+  --text-amount-card--line-height: var(--leading-display);
 
   --spacing: var(--space-1);
+  /* Control, row, circle and bar heights: h-button, min-h-icon-button, size-icon-circle ... */
+  --spacing-button: var(--size-button);
+  --spacing-button-card: var(--size-button-card);
+  --spacing-icon-button: var(--size-icon-button);
+  --spacing-fab: var(--size-fab);
+  --spacing-segment: var(--size-segment);
+  --spacing-segment-card: var(--size-segment-card);
+  --spacing-pill: var(--size-pill);
+  --spacing-chip: var(--size-chip);
+  --spacing-chip-tap: var(--size-chip-tap);
+  --spacing-picker: var(--size-picker);
+  --spacing-input: var(--size-input);
+  --spacing-row: var(--size-row);
+  --spacing-row-tall: var(--size-row-tall);
+  --spacing-icon-circle: var(--size-icon-circle);
+  --spacing-icon-circle-lg: var(--size-icon-circle-lg);
+  --spacing-icon-circle-sm: var(--size-icon-circle-sm);
+  --spacing-bar: var(--size-bar);
+  --spacing-bar-row: var(--size-bar-row);
+  --spacing-bar-cal: var(--size-bar-cal);
 
   --radius-*: initial;
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-field: var(--radius-field);
+  --radius-cell: var(--radius-cell);
   --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);
 

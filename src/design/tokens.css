@@ -33,6 +33,7 @@
   --text-amount: 56px; /* the amount being typed, on Add expense */
   --text-hero: 44px; /* left to spend */
   --text-hero-cents: 26px; /* the pence after it */
+  --text-amount-card: 34px; /* the amount on every card */
   --leading-display: 1.1;
   --leading-title: 1.3;
   --leading-body: 1.5;
@@ -54,7 +55,29 @@
   --radius-lg: 20px; /* summary card and grouped lists */
   --radius-field: 12px; /* text fields and form rows */
   --radius-sheet: 24px; /* top corners of a bottom sheet */
+  --radius-cell: 10px; /* calendar day cells */
   --radius-pill: 999px;
+
+  /* Sizes (DS1-DS3): heights of controls, rows, circles and bars */
+  --size-button: 52px; /* bottom of a screen */
+  --size-button-card: 48px; /* in a card or an empty state */
+  --size-icon-button: 44px;
+  --size-fab: 64px; /* the + button */
+  --size-segment: 44px; /* top of a screen */
+  --size-segment-card: 40px; /* inside a card */
+  --size-pill: 40px; /* category pills */
+  --size-chip: 24px; /* to read */
+  --size-chip-tap: 28px; /* to tap */
+  --size-picker: 52px;
+  --size-input: 44px;
+  --size-row: 64px;
+  --size-row-tall: 72px;
+  --size-icon-circle: 40px;
+  --size-icon-circle-lg: 48px; /* detail header */
+  --size-icon-circle-sm: 28px; /* trip-money cards */
+  --size-bar: 8px; /* summary */
+  --size-bar-row: 6px;
+  --size-bar-cal: 3px; /* calendar */
 
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */
@@ -85,24 +108,31 @@
   --pill: #FFFFFF; /* the selected option in a switch, on a card-raised track */
   --text: #1E1F2B;
   --muted: #5D5F6B;
+  --muted-2: #6E7080; /* ink 3: placeholders, small captions, chevrons */
   --accent: #4A5BD9; /* fill: primary button, selected chip, + button */
   --accent-2: #8B7BEA; /* where the accent gradient ends: left-to-spend bar and + button only */
-  --accent-inverse: #A99BF5; /* accent text on an inverse (bg-text) surface: toast, info note */
+  --accent-inverse: #8B9BFF; /* accent text on an inverse (bg-text) surface: toast, info note */
+  --inverse: #1E1F2B; /* toast and tooltip background */
   --accent-ink: #FFFFFF; /* text on accent (and on danger) */
   --accent-fg: #4A5BD9; /* periwinkle text, icons, strokes and focus rings on bg and card */
   --danger: #C8233A;
   --danger-fg: #C0262D;
+  --danger-tint: #FDECEC; /* over-budget tip */
   --warning: #FFB020;
-  --warning-fg: #8A5800;
+  --warning-fg: #8F5B00;
+  --warning-tint: #FBF1DD; /* amber tip, Behind chip, Action required pill */
   --positive: #34C29A;
   --positive-fg: #1C6B52;
   --border: #ECECF2; /* dividers and decorative outlines */
   --border-strong: #787A88; /* form control boundaries: >= 3:1 on card and card-raised */
-  --scrim: rgb(30 31 43 / 0.4); /* behind sheets and dialogs */
+  --scrim: rgb(30 31 43 / 0.45); /* behind sheets and dialogs */
   --track: #E6E8F5; /* empty part of a progress bar */
-  --border-field: #DEDFE7; /* text field and form row outlines */
+  --border-field: #8A8C99; /* text field and form row outlines */
+  --border-control: #C9CBD6; /* category pills and choice boxes (labelled, so lighter) */
+  --border-line: #DEDFE7; /* calendar day cells, card outlines */
   --accent-tint: #EAECFB; /* selected chip, date chip, active nav tab */
   --accent-tint-ink: #3D4FC7; /* text on accent-tint */
+  --accent-soft: #B9C0F2; /* brand soft: calendar fills (banner-card border #C9CEF4 comes with the banner) */
   --positive-tint: #E3F3EE; /* on-track badge */
   --bar-from: #4A5BD9; /* left-to-spend bar gradient */
   --bar-to: #8B7BEA;
@@ -133,33 +163,40 @@
   color-scheme: dark;
 
   /* Colour */
-  --bg: #121318;
-  --card: #1C1D24;
-  --card-raised: #24252E;
-  --pill: #33354A;
-  --text: #ECECF2;
-  --muted: #9A9CAB;
+  --bg: #101116;
+  --card: #1B1C23;
+  --card-raised: #2A2B35;
+  --pill: #1B1C23;
+  --text: #F1F1F6;
+  --muted: #A8AAB8;
+  --muted-2: #868898;
   --accent: #4A5BD9;
   --accent-2: #A693F5;
-  --accent-inverse: #5140C2;
+  --accent-inverse: #8B9BFF;
+  --inverse: #2E3040;
   --accent-ink: #FFFFFF;
-  --accent-fg: #8E9BFF;
+  --accent-fg: #97A3FF;
   --danger: #C8233A;
-  --danger-fg: #FF7A85;
+  --danger-fg: #FF8A8E;
+  --danger-tint: #45191D;
   --warning: #FFB020;
-  --warning-fg: #FFB020;
+  --warning-fg: #F0C060;
+  --warning-tint: #3A2E15;
   --positive: #34C29A;
-  --positive-fg: #7FD9B5;
-  --border: #262732;
+  --positive-fg: #5FD0A3;
+  --border: #25262E;
   --border-strong: #6E7182;
-  --scrim: rgb(0 0 0 / 0.64);
-  --track: #2A2B36;
-  --border-field: #33354A;
-  --accent-tint: #272A45;
-  --accent-tint-ink: #B4BDFF;
-  --positive-tint: #16362D;
-  --bar-from: #6B7BF0;
-  --bar-to: #A693F5;
+  --scrim: rgb(0 0 0 / 0.6);
+  --track: #2E3040;
+  --border-field: #6B6D7D;
+  --border-control: #3E4050;
+  --border-line: #2E3040;
+  --accent-tint: #252948;
+  --accent-tint-ink: #AEB7FF;
+  --accent-soft: #4E58A8;
+  --positive-tint: #16352A;
+  --bar-from: #6E7CF0;
+  --bar-to: #8B7BEA;
   --fab-from: #6B7BF0;
   --fab-via: #5B6BE6;
   --fab-to: #7A63E0;
@@ -190,33 +227,40 @@
     color-scheme: dark;
 
     /* Colour */
-    --bg: #121318;
-    --card: #1C1D24;
-    --card-raised: #24252E;
-    --pill: #33354A;
-    --text: #ECECF2;
-    --muted: #9A9CAB;
+    --bg: #101116;
+    --card: #1B1C23;
+    --card-raised: #2A2B35;
+    --pill: #1B1C23;
+    --text: #F1F1F6;
+    --muted: #A8AAB8;
+    --muted-2: #868898;
     --accent: #4A5BD9;
     --accent-2: #A693F5;
-    --accent-inverse: #5140C2;
+    --accent-inverse: #8B9BFF;
+    --inverse: #2E3040;
     --accent-ink: #FFFFFF;
-    --accent-fg: #8E9BFF;
+    --accent-fg: #97A3FF;
     --danger: #C8233A;
-    --danger-fg: #FF7A85;
+    --danger-fg: #FF8A8E;
+    --danger-tint: #45191D;
     --warning: #FFB020;
-    --warning-fg: #FFB020;
+    --warning-fg: #F0C060;
+    --warning-tint: #3A2E15;
     --positive: #34C29A;
-    --positive-fg: #7FD9B5;
-    --border: #262732;
+    --positive-fg: #5FD0A3;
+    --border: #25262E;
     --border-strong: #6E7182;
-    --scrim: rgb(0 0 0 / 0.64);
-    --track: #2A2B36;
-    --border-field: #33354A;
-    --accent-tint: #272A45;
-    --accent-tint-ink: #B4BDFF;
-    --positive-tint: #16362D;
-    --bar-from: #6B7BF0;
-    --bar-to: #A693F5;
+    --scrim: rgb(0 0 0 / 0.6);
+    --track: #2E3040;
+    --border-field: #6B6D7D;
+    --border-control: #3E4050;
+    --border-line: #2E3040;
+    --accent-tint: #252948;
+    --accent-tint-ink: #AEB7FF;
+    --accent-soft: #4E58A8;
+    --positive-tint: #16352A;
+    --bar-from: #6E7CF0;
+    --bar-to: #8B7BEA;
     --fab-from: #6B7BF0;
     --fab-via: #5B6BE6;
     --fab-to: #7A63E0;
