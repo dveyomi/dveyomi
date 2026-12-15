@@ -3,7 +3,7 @@
 Every board on the design canvas, in flow order. Generated from the canvas files; the board images are in `docs/design/boards/<ID>.png` (390 px wide, Geist font, as the canvas renders them).
 
 - **Kind:** `NEW` = no screen for it yet; `redesigned` = the screen exists but must be rebuilt to match; `reference` = design system or dark-mode reference; `do-not-build` = exploration, not chosen, or the canvas index.
-- **Route** is the best guess from the code at commit b2901f9. Task 1 of the plan confirms each one; fix this file where it is wrong.
+- **Route** was walked against `src/app` in Task 2 of the redesign plan (15 Dec). "— new route" marks a route that does not exist yet; those boards are in `e2e/audit/gaps.json` until their flow task builds them.
 - **Taps** are the board’s links: tapping that text opens that board. Build the same navigation.
 - **Design note** text explains behaviour; it is never built as UI (rule 1 in `docs/design-system-rules.md`).
 - **Canvas notes** are what changed and why (green = changed on 15 Dec, purple = new screen, blue = rule, yellow = was an open question).
@@ -55,7 +55,7 @@ Every board on the design canvas, in flow order. Generated from the canvas files
 ### A4 · redesigned
 - Board: `docs/design/boards/A4.png`
 - Title: A4 · EMPTY STATE · First day of a new budget: empty Expenses  (copy of CalE2)
-- Route: /expenses (new user)
+- Route: /expenses (budget starts today, nothing spent; a new user is sent to /onboarding)
 - Taps: “Trips” → H1-2; “Add expense” → C1; “Add a recurring payment” → E5; “Budget” → D1; “Settings” → I1
 - Canvas note: ✓ Audit fix: bottom nav added; frame made taller so the nav covers nothing; empty-state button is the in-card pill; "Add expense".
 
@@ -550,7 +550,7 @@ Every board on the design canvas, in flow order. Generated from the canvas files
 ### D13 · NEW
 - Board: `docs/design/boards/D13.png`
 - Title: D13 · ★ NEW SCREEN · Over budget: cover the overspend (from D10 Move money)
-- Route: /budget (cover the overspend) — OverspendReview
+- Route: /review (cover the overspend) — OverspendReview
 - Taps: “Move £84.20” → D1; “Leave it: take it off the next budget” → D10
 - Canvas note: ♻ Reused (15 Dec): rebuilt from Move money (F6b): the same amount card, the same rows with an amount field and what's left beside it, and the same “All covered” line. Red amount as on D10.
 - Canvas note: ★ NEW SCREEN: was missing, now designed
@@ -790,7 +790,7 @@ Every board on the design canvas, in flow order. Generated from the canvas files
 ### H1-2 · redesigned
 - Board: `docs/design/boards/H1-2.png`
 - Title: H1-2 · Trips list: now, coming up, past  (copy of J03)
-- Route: /expenses/trips/new (and its sheets)
+- Route: /expenses/trips
 - Taps: “Add a trip” → H1-3; “🇹🇼 Taiwan Day 10 of 43 · £312.40 spent £23.17 today” → H3-5; “🇯🇵 Japan 4–18 Apr · saved £800 of £2,000 In 112 days” → H2-2; “🇵🇹 Lisbon 20–23 May · no budget In 158 days” → H2-1; “🇫🇷 Paris Aug 2026 · 5 days · £97 a day £486.20” → H4-5; “🇪🇸 Barcelona May 2026 · 4 days · £88 a day £352.75” → H4-5
 - Canvas note: ✓ Decided (15 Dec): this list (J03), with “Add a trip” beside Now. H4-9 now matches it.
 
@@ -943,7 +943,7 @@ Every board on the design canvas, in flow order. Generated from the canvas files
 ### H3-4 · redesigned
 - Board: `docs/design/boards/H3-4.png`
 - Title: H3-4 · First expense abroad: make a trip?  (copy of T1e)
-- Route: /expenses/new (AbroadPrompt)
+- Route: /expenses (AbroadPrompt)
 - Taps: “Trips” → H1-2; “Not now” → B1; “Add a trip” → H1-3; “Budget” → D1; “Settings” → I1
 - Design note: DESIGN NOTE · NOT PART OF THE SCREEN 1e. Shown once, right after the first expense in another currency (or foreign cash, or a voice entry with NT$). Dismiss with ✕ or Not now and it never returns for that trip.
 - Canvas note: ✓ Audit fix: bottom nav now matches every screen (gear icon for Settings).
@@ -1026,7 +1026,7 @@ Every board on the design canvas, in flow order. Generated from the canvas files
 ### H3-15 · redesigned
 - Board: `docs/design/boards/H3-15.png`
 - Title: H3-15 · New trip: add stops as you go  (copy of FA4)
-- Route: /expenses/trips/[id]
+- Route: /expenses/trips/new
 - Taps: “Add a stop” → H3-17; “Create trip” → H3-16
 - Canvas note: ✓ Audit fix: date ranges written "4–18 Apr" / "4 Dec – 15 Jan".
 

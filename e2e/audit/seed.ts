@@ -70,7 +70,7 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
       p_start_day: startDay,
       p_start: start.toISOString().slice(0, 10),
       p_end: end.toISOString().slice(0, 10),
-      p_income_pence: 250000,
+      p_income_pence: 418623, // £4,186.23 less £300 savings = the boards' £3,886.23 budget
       p_savings_pence: 30000,
       p_categories: categories.map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
       p_funds: [
@@ -94,7 +94,7 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
     await db
       .from("trips")
       .insert([
-        { name: "Taiwan", flag: "🇹🇼", start_date: iso(boardDays.taiwanStart), end_date: iso(boardDays.taiwanEnd), fund_id: fund("Taiwan") },
+        { name: "Taiwan", flag: "🇹🇼", start_date: iso(boardDays.taiwanStart), end_date: iso(boardDays.taiwanEnd), budget_pence: 323000, fund_id: fund("Taiwan") },
         { name: "Japan", flag: "🇯🇵", start_date: iso(boardDays.japanStart), end_date: iso(boardDays.japanEnd), budget_pence: 200000, fund_id: fund("Japan") },
         { name: "Paris", flag: "🇫🇷", start_date: iso(-60), end_date: iso(-56) },
       ])
@@ -102,6 +102,14 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
   ) as { id: string; name: string }[];
   const japan = trips.find((t) => t.name === "Japan")!.id;
   must(await db.from("trip_costs").insert({ trip_id: japan, name: "Flights", planned_pence: 60000, paid_pence: null, booked: false }));
+  // Taiwan's plan on the boards: £3,230 = flights £700 + stay £600 + spending money £1,930.
+  const taiwan = trips.find((t) => t.name === "Taiwan")!.id;
+  must(
+    await db.from("trip_costs").insert([
+      { trip_id: taiwan, name: "Flights", planned_pence: 70000, paid_pence: 70000, booked: true },
+      { trip_id: taiwan, name: "Stay", planned_pence: 60000, paid_pence: 60000, booked: true },
+    ]),
+  );
 
   // Paris: 5 days at £92 a day.
   for (let d = 0; d < 5; d++) {
