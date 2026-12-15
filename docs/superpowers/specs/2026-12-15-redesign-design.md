@@ -24,7 +24,7 @@ says how to bring the code to that design without drifting again.
 3. **The inventory.** `docs/design/inventory.md`: every board in flow order with its route,
    whether it's NEW or redesigned, what each tap opens, and its design notes.
 4. **What changed and why.** `docs/design/changes-2026-12-15.md`.
-5. **Every rule we agreed.** `docs/design/rules.md` (R1–R108, board DS8): money, budgets, leftover,
+5. **Every rule we agreed.** `docs/design/rules.md` (R1–R111, board DS8): money, budgets, leftover,
    trips, recurring, adding, voice, components, look, accessibility, words and process.
 6. **How the flows work.** `docs/design/flows.md` (board DS9): date and event triggers, each flow
    step by step, and the full tap map (what opens what, and what opens each screen).
@@ -34,7 +34,7 @@ Order when they disagree: a board's own design note > the board image > `rules.m
 settled by picking the closest thing.
 
 ## Scope
-- Every board in `docs/design/inventory.md` marked **NEW** (48) or **redesigned** (112).
+- Every board in `docs/design/inventory.md` marked **NEW** (51) or **redesigned** (112).
 - Dark mode for every screen, from the DS7 tokens (the 20 `DK-*` boards are the reference).
 - The Appearance setting (I8) reusing the existing `ThemeChooser` behaviour (`theme` cookie,
   `data-theme` on `<html>`).

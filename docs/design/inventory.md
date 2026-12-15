@@ -1341,6 +1341,27 @@ Every board on the design canvas, in flow order. Generated from the canvas files
 - Route: design system reference
 - Taps: “D1b” → D1b; “D9” → D9; “D9c” → D9c; “D8” → D8; “D1c” → D1c; “D10” → D10; “D13” → D13; “B1” → B1; “B3” → B3; “D1” → D1; “E6” → E6; “E6y” → E6y; “E6n” → E6n; “E3” → E3; “E4” → E4; “H3-4” → H3-4; “H1-3” → H1-3; “H3-1” → H3-1; “H3-2” → H3-2; “H3-3” → H3-3; “CT1” → CT1; “H3-19” → H3-19; “H3-9” → H3-9; “H3-10” → H3-10; “C10” → C10; “H2-3” → H2-3; “C10b” → C10b; “H4-1” → H4-1; “H4-2” → H4-2; “H4-4” → H4-4; “H4-3” → H4-3; “H4-5” → H4-5; “H4-8” → H4-8; “H4-3c” → H4-3c; “C17” → C17; “C11” → C11; “C2” → C2; “A4” → A4; “B11” → B11; “B12” → B12; “B13” → B13; “D11” → D11; “D12” → D12; “E5” → E5; “F7” → F7; “G6” → G6; “H1-1” → H1-1; “H2-4” → H2-4; “H4-9” → H4-9; “A1” → A1; “A2” → A2; “PK1” → PK1; “A3” → A3; “D4” → D4; “A3b” → A3b; “C1” → C1; “I1” → I1; “B2” → B2; “B6” → B6; “B7” → B7; “B7a” → B7a; “B8” → B8; “B9” → B9; “B5” → B5; “B10” → B10; “H1-2” → H1-2; “C16” → C16; “C3” → C3; “C4” → C4; “C5” → C5; “C6” → C6; “C7” → C7; “C8” → C8; “C9” → C9; “F4” → F4; “C12” → C12; “C13” → C13; “C14” → C14; “B1s” → B1s; “PK2” → PK2; “CT2” → CT2; “CT4” → CT4; “CT6” → CT6; “H3-11” → H3-11; “CT11” → CT11; “CT12” → CT12; “CT13” → CT13; “CT14” → CT14; “H3-11s” → H3-11s; “CT2j” → CT2j; “H3-11b” → H3-11b; “D1t” → D1t; “D1i” → D1i; “E1” → E1; “D3” → D3; “D3e” → D3e; “D2” → D2; “D7” → D7; “D5” → D5; “D6” → D6; “F1” → F1; “G1” → G1; “D9s” → D9s; “D9d” → D9d; “D9r” → D9r; “E2” → E2; “E7” → E7; “E8” → E8; “H3-5” → H3-5; “H2-2” → H2-2; “F6” → F6; “F6b” → F6b; “F3” → F3; “F2” → F2; “G3” → G3; “G4” → G4; “G5” → G5; “G2” → G2; “H1-4” → H1-4; “H1-5” → H1-5; “H1-6” → H1-6; “H1-7” → H1-7; “H1-8” → H1-8; “H3-15” → H3-15; “H1-9” → H1-9; “H1-10” → H1-10; “H1-11” → H1-11; “H1-12” → H1-12; “H1-13” → H1-13; “H2-1” → H2-1; “H3-13” → H3-13; “H3-14” → H3-14; “H4-10” → H4-10; “H4-6” → H4-6; “H3-12” → H3-12; “H3-6” → H3-6; “H3-7” → H3-7; “H3-8” → H3-8; “H3-16” → H3-16; “H3-18” → H3-18; “H3-17” → H3-17; “H3-5n” → H3-5n; “H5-1” → H5-1; “H5-6” → H5-6; “H5-2” → H5-2; “H4-5b” → H4-5b; “H4-6b” → H4-6b; “H4-10b” → H4-10b; “H4-7” → H4-7; “I6” → I6; “I2” → I2; “I8” → I8; “I3” → I3; “I4” → I4; “I5” → I5
 
+### SL1 · NEW
+- Board: `docs/design/boards/SL1.png`
+- Title: SL1 · ★ NEW SCREEN · Skeleton: Expenses loading
+- Route: /expenses loading (loading.tsx)
+- Taps: “Trips” → H1-2; “Analytics” → B7; “Budget” → D1; “Settings” → I1
+- Design note: DESIGN NOTE · NOT PART OF THE SCREEN Decided: the header loses its unlabelled recurring icon. The way in is See all in the Coming up header, the same pattern as other sections. The total left to pay sits under the title, so the list has no summary row repeating it.
+- Canvas note: ✓ Decided (15 Dec): skeleton loaders (DS3 “Skeleton loader”). 1) Only data is a skeleton: titles, tabs, card titles, the nav and + are real from the first frame, so nothing jumps when data arrives. 2) Bones have the exact shape of what replaces them: 40 icon circles, 64/72 rows, the 34 amount, the 8 bar, calendar cells. 3) Colour is the Fill token (#EDEDF3 light, #2A2B35 dark) with a slow sweep; no sweep when the phone asks for reduced motion. 4) Shown only after 300 ms, so a fast load doesn’t flash; replaced all at once, not piece by piece. 5) Screen readers hear “Loading” once (aria-busy), not every bone. 6) Never on a form or sheet the user opened to type into, and never for an action (Save uses the button’s own spinner).
+
+### SL2 · NEW
+- Board: `docs/design/boards/SL2.png`
+- Title: SL2 · ★ NEW SCREEN · Skeleton: Budget loading
+- Route: /budget loading (loading.tsx)
+- Taps: “Saving” → F1; “Debts” → G1; “Expenses” → B1; “Settings” → I1
+- Design note: DESIGN NOTE · NOT PART OF THE SCREEN Second way in: the Left to spend card ends with what is left to pay this budget; tapping it opens the same Recurring payments screen. Same numbers as the calendar.
+
+### SL3 · NEW
+- Board: `docs/design/boards/SL3.png`
+- Title: SL3 · ★ NEW SCREEN · Skeleton: a trip loading
+- Route: /expenses/trips/[id] loading (loading.tsx)
+- Taps: “Summary” → H3-5; “Expenses” → H3-11
+
 ### DS5 · reference
 - Board: `docs/design/boards/DS5.png`
 - Title: DS5 · Change log (15 Dec): everything updated tonight, linked
