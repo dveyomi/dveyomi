@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All expenses</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+.tnum{font-variant-numeric:tabular-nums}
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+a{color:#4A5BD9}a:hover{color:#1E1F2B}
+.fab{transition:transform 420ms cubic-bezier(.34,1.56,.64,1),background-color 200ms}
+.fab:active{transform:scale(1.22);transition-duration:120ms}
+.scrim{opacity:0;pointer-events:none;transition:opacity 220ms ease}
+.open .scrim{opacity:1;pointer-events:auto}
+.item{opacity:0;pointer-events:none;transform:translateY(18px) scale(.55);transform-origin:right bottom;transition:transform 160ms ease-in,opacity 120ms ease-in}
+.open .item{opacity:1;pointer-events:auto;transform:none;transition:transform 480ms cubic-bezier(.34,1.8,.64,1),opacity 160ms ease-out}
+.open .item2{transition-delay:60ms}
+@media (prefers-reduced-motion: reduce){.fab,.fab:active,.item,.open .item{transform:none;transition:opacity 150ms}}
+.row-dvd:last-child,.row-dvd:has(+ :not(.row-dvd)){border-bottom:0 !important}
+</style>
+</helmet>
+<div class="{{rootCls}}" style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif">
+<div style="position: absolute; inset: 0; overflow-y: auto; padding: 16px 16px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0"><a href="Flow-B1.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0; text-align: center"><h1 style="margin: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">All expenses</h1></div><span style="width: 44px; flex: none"></span></div>
+<div style="background: #FFFFFF; border-radius: 20px; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; flex: none"><div style="margin: 0 -12px; display: flex; align-items: center; justify-content: space-between; gap: 4px">
+<button aria-label="Previous period" style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+<button aria-haspopup="dialog" aria-expanded="{{sheetExpanded}}" onClick="{{openSheet}}" style="height: 44px; border: 1px solid #C9CBD6; border-radius: 999px; background: #F4F4F8; padding: 0 12px 0 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-family: inherit; font-size: 15px; font-weight: 600; color: #1E1F2B">{{periodLabel}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+<button aria-label="Next period" style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9CBD6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+</div></div>
+<label style="height: 44px; border-radius: 999px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; gap: 8px; padding: 0 14px; flex: none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+<input aria-label="Search expenses" placeholder="Search expenses" style="flex: 1; border: 0; outline: 0; background: transparent; font-family: inherit; font-size: 15px; color: #1E1F2B">
+</label>
+<div role="group" aria-label="Filter by category" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; flex: none; scrollbar-width: none">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+<button aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="height: 44px; flex: none; border-radius: 999px; border: {{c.border}}; background: {{c.bg}}; padding: 0 14px; font-family: inherit; font-size: 14px; font-weight: 600; color: {{c.ink}}; white-space: nowrap">{{c.label}}</button>
+</sc-for>
+</div>
+<span class="tnum" style="font-size: 13px; color: #5D5F6B">{{summary}}</span>
+<section aria-label="Expenses by day" style="background: #FFFFFF; border-radius: 20px; padding: 0 16px 8px; flex: none">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 4px; font-size: 13px; font-weight: 600; color: #5D5F6B"><span>{{g.label}}</span><span class="tnum">{{g.total}}</span></div>
+<sc-for list="{{g.items}}" as="e" hint-placeholder-count="2">
+<a href="Flow-C2.dc.html" style="min-height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: {{e.divider}}; text-decoration: none; color: #1E1F2B">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: {{e.tint}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{e.colour}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{e.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.name}}</span><span style="font-size: 13px; color: #5D5F6B">{{e.sub}}</span></span>
+<span style="text-align: right; flex: none"><span class="tnum" style="display: block; font-size: 15px; font-weight: 600">{{e.amt}}</span><span style="display: block; font-size: 13px; color: #5D5F6B">Card</span></span>
+</a>
+</sc-for>
+</sc-for>
+</section>
+</div>
+<nav aria-label="Main" style="position: absolute; left: 16px; bottom: 20px; width: 278px; height: 64px; border-radius: 999px; background: rgba(255,255,255,0.95); box-shadow: 0 4px 20px rgba(30,31,43,0.12); box-sizing: border-box; padding: 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; text-align: center; font-size: 11px; font-weight: 600"><span aria-current="page" style="height: 54px; border-radius: 999px; background: #EAECFB; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #3D4FC7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"></path><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path></svg>Expenses</span><a href="Flow-D1.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #1E1F2B; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>Budget</a><a href="Flow-I1.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #1E1F2B; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>Settings</a></nav>
+<button class="scrim" aria-label="Close" onClick="{{close}}" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30, 31, 43, 0.45)"></button>
+<div style="position: absolute; right: 16px; bottom: 100px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px">
+<a class="item item2" href="Flow-C2.dc.html" style="height: 48px; border-radius: 999px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 0 18px; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 600; color: #1E1F2B; box-shadow: 0 8px 24px rgba(30, 31, 43, 0.18)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+<span>Add manually</span>
+</a>
+<a class="item" href="Flow-C11.dc.html" style="height: 48px; border-radius: 999px; background: #1E1F2B; padding: 0 18px; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 600; color: #FFFFFF; box-shadow: 0 8px 24px rgba(30, 31, 43, 0.25)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5BD9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg>
+<span>Add by voice</span>
+</a>
+</div>
+<button class="fab" aria-label="Add expense" aria-expanded="{{expanded}}" onClick="{{toggle}}" style="position: absolute; left: 310px; bottom: 20px; width: 64px; height: 64px; border-radius: 999px; border: 0; background: {{fabBg}}; box-shadow: 0 6px 18px rgba(74,91,217,0.35); display: flex; align-items: center; justify-content: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+</button>
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close" onClick="{{closeSheet}}" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30, 31, 43, 0.45); z-index: 30"></button>
+<div role="dialog" aria-label="Show spending for" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 31; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 10px 16px 28px; display: flex; flex-direction: column">
+<span style="align-self: center; width: 40px; height: 5px; border-radius: 999px; background: #D9D9D5"></span>
+<h2 style="margin: 14px 0 4px; font-size: 18px; font-weight: 600">Show spending for</h2>
+<sc-for list="{{sheetGroups}}" as="g" hint-placeholder-count="2">
+<span style="margin-top: 12px; font-size: 13px; font-weight: 600; color: #5D5F6B">{{g.name}}</span>
+<sc-for list="{{g.items}}" as="o" hint-placeholder-count="2">
+<button class="row-dvd" role="radio" aria-checked="{{o.sel}}" onClick="{{o.pick}}" style="min-height: 56px; border: 0; border-bottom: 1px solid #ECECF2; background: transparent; padding: 6px 0; display: flex; align-items: center; justify-content: space-between; text-align: left; font-family: inherit; color: #1E1F2B">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: {{o.weight}}">{{o.label}}</span><span style="font-size: 13px; color: #5D5F6B">{{o.sub}}</span></span>
+<span style="width: 24px; height: 24px; border-radius: 999px; border: {{o.ring}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><span style="width: 12px; height: 12px; border-radius: 999px; background: {{o.dot}}"></span></span>
+</button>
+</sc-for>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"day":{"editor":"number","default":0},"page":{"editor":"select","options":["calendar","all"],"default":"all"},"menuOpen":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+// Made-up expenses for December 2026 (1 Dec is a Tuesday; today is Sun 13 Dec).
+const I = {
+  card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM2 10L22 10M6 14h2', cart: 'M2.05 2.05l1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25M16 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+  home: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', bus: 'M4 6 2 7M10 6h4M22 7l-2-1M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM4 11h16M8 15h.01M16 15h.01M6 19v2M18 21v-2',
+  fork: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7',
+  bag: 'M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z', repeat: 'M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3'
+};
+const CAT = { Grocery: ['cart', '#5E9A2E', '#E8F3DC'], 'Eating out & Socialising': ['fork', '#C98A12', '#FBEFD6'], Transport: ['bus', '#1F86AD', '#DCEFF6'],
+  Subscription: ['repeat', '#7E52C7', '#EDE4FA'], Shopping: ['bag', '#C64C85', '#F9E1EC'], Housing: ['home', '#4166CC', '#E2E9FA'] };
+// [day, name, category, pence, cash?]  newest first
+const EXP = [[13, 'Pret A Manger', 'Eating out & Socialising', 640], [12, "Sainsbury's", 'Grocery', 4180], [10, 'Waitrose', 'Grocery', 1250],
+  [9, 'Uniqlo', 'Shopping', 5430], [8, 'Costa Coffee', 'Eating out & Socialising', 960], [7, 'TfL', 'Transport', 1800],
+  [6, 'The Harp', 'Eating out & Socialising', 2160], [6, 'Everyman cinema', 'Eating out & Socialising', 2400], [6, 'Uber', 'Transport', 1860], [6, 'Dishoom', 'Eating out & Socialising', 6420],
+  [5, 'Lidl', 'Grocery', 3200], [4, 'Tesco', 'Grocery', 6500], [2, 'Tesco', 'Grocery', 3100], [1, 'Rent', 'Housing', 95000]];
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const wd = n => WD[(n - 1 + 1) % 7]; // 1 Dec is a Tuesday
+const label = n => (n === 13 ? 'Today · ' : n === 12 ? 'Yesterday · ' : '') + wd(n) + ' ' + n + ' Dec';
+const gbp = p => '£' + (p / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dayTotal = n => EXP.filter(e => e[0] === n).reduce((a, e) => a + e[3], 0);
+const group = list => { const out = []; for (const e of list) { let g = out.find(x => x.n === e[0]); if (!g) { g = { n: e[0], items: [] }; out.push(g); } g.items.push(e); }
+  return out.map(g => ({ label: label(g.n), total: gbp(g.items.reduce((a, e) => a + e[3], 0)),
+    items: g.items.map((e, i) => { const c = CAT[e[2]]; return { name: e[1], sub: e[2] + (e[4] ? ' · Cash' : ''), amt: gbp(e[3]), icon: I[c[0]], colour: c[1], tint: c[2], divider: i ? '1px solid #ECECF2' : '0' }; }) })); };
+class Component extends DCLogic {
+renderVals() {
+  const open = this.state.open ?? (this.props.menuOpen ?? false);
+  const sheetOpen = this.state.sheet ?? false;
+  const period = this.state.period ?? 'dec';
+  const OPTS = [
+    { name: 'Budget periods', items: [['this', 'This budget', '24 Nov – 23 Dec'], ['last', 'Last budget', '24 Oct – 23 Nov']] },
+    { name: 'Calendar months', items: [['dec', 'December 2026', 'This month'], ['nov', 'November 2026', '']] }];
+  const labels = { dec: ['December 2026', 'Spent in December'], nov: ['November 2026', 'Spent in November'], this: ['24 Nov – 23 Dec', 'Spent this budget'], last: ['24 Oct – 23 Nov', 'Spent last budget'] };
+  const base = {
+    viewTabs: ['Calendar', 'Analytics'], periodLabel: labels[period][0], spentLabel: labels[period][1],
+    sheetOpen, sheetExpanded: sheetOpen ? 'true' : 'false',
+    openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+    groups: [], rootCls: open ? 'open' : '', expanded: open ? 'true' : 'false', fabBg: open ? 'linear-gradient(135deg, #3D4FC7, #7A68E0)' : 'linear-gradient(135deg, #4A5BD9, #8B7BEA)',
+    toggle: () => this.setState({ open: !open }), close: () => this.setState({ open: false })
+  };
+  base.groups = OPTS.map(g => ({ name: g.name, items: g.items.map(([k, l, sub]) => ({ label: l, sub, sel: k === period ? 'true' : 'false', weight: k === period ? 600 : 500,
+    ring: k === period ? '2px solid #4A5BD9' : '2px solid #8A8C99', dot: k === period ? '#4A5BD9' : 'transparent',
+    pick: () => this.setState({ period: k, sheet: false }) })) }));
+  const sheetGroups = base.groups;
+  if (this.props.page === 'all') {
+    const f = this.state.f ?? 'All';
+    const list = EXP.filter(e => f === 'All' || e[2] === f);
+    const names = ['All', 'Grocery', 'Eating out & Socialising', 'Transport', 'Shopping', 'Subscription', 'Housing'];
+    return { ...base, groups: group(list), sheetGroups,
+      chips: names.map(n => ({ label: n, pressed: n === f ? 'true' : 'false', bg: n === f ? '#EAECFB' : '#FFFFFF', ink: n === f ? '#3D4FC7' : '#1E1F2B',
+        border: n === f ? '1px solid #4A5BD9' : '1px solid #DEDFE7', pick: () => this.setState({ f: n }) })),
+      summary: list.length + (list.length === 1 ? ' expense · ' : ' expenses · ') + gbp(list.reduce((a, e) => a + e[3], 0)) };
+  }
+  const day = this.state.day ?? (this.props.day ?? 0);
+  const days = [{ n: '', aria: '', pressed: 'false', bg: 'transparent', border: '0', ink: '#1E1F2B', spent: '', spentInk: '#1E1F2B', vis: 'hidden', pick: () => {} }];
+  for (let i = 1; i <= 31; i++) {
+    const t = dayTotal(i), today = i === 13, on = i === day;
+    days.push({ n: String(i), aria: label(i) + (t ? ', ' + gbp(t) + ' spent' : ', nothing spent'), pressed: on ? 'true' : 'false',
+      bg: on ? '#1E1F2B' : today ? '#EAECFB' : '#F4F4F8', border: today && !on ? '2px solid #4A5BD9' : '0',
+      ink: on ? '#FFFFFF' : today ? '#4A5BD9' : (i > 13 ? '#9A9DA3' : '#1E1F2B'), spentInk: on ? '#4A5BD9' : '#1E1F2B',
+      spent: t ? '£' + Math.round(t / 100) : '', vis: 'visible', pick: () => this.setState({ day: on ? 0 : i }) });
+  }
+  const picked = day > 0, list = picked ? EXP.filter(e => e[0] === day) : EXP.slice(0, 5);
+  return { ...base, heads: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], days, spentTotal: gbp(EXP.reduce((a, e) => a + e[3], 0)),
+    listTitle: picked ? label(day) : 'Recent', listLabel: picked ? 'Expenses on ' + label(day) : 'Recent expenses',
+    dayPicked: picked, clearDay: () => this.setState({ day: 0 }),
+    hasItems: list.length > 0, isEmpty: list.length === 0, emptyText: 'Nothing spent on ' + (picked ? label(day) : ''),
+    groups: picked ? group(list).map(g => ({ ...g, label: list.length + (list.length === 1 ? ' expense' : ' expenses') })) : group(list), sheetGroups };
+}
+}
+</script>
+</body>
+</html>

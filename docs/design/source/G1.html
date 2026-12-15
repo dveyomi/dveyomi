@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Budget: Debts tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pop{animation:pop 220ms cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.chip{transition:background-color 180ms,color 180ms,border-color 180ms}
+@media (prefers-reduced-motion: reduce){.grow,.pop{animation:none}.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="padding: 20px 16px 120px; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Budget</h1>
+<div role="tablist" aria-label="Budget view" style="height: 44px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: #EDEDF3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))"><a role="tab" aria-selected="false" href="Flow-D1.dc.html" style="border-radius: 999px; font-size: 14px; font-weight: 500; color: #5D5F6B; display: flex; align-items: center; justify-content: center; text-decoration: none">Spending</a><a role="tab" aria-selected="false" href="Flow-F1.dc.html" style="border-radius: 999px; font-size: 14px; font-weight: 500; color: #5D5F6B; display: flex; align-items: center; justify-content: center; text-decoration: none">Saving</a><span role="tab" aria-selected="true" style="border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(30,31,43,0.14); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">Debts</span></div>
+
+<sc-if value="{{hasDebts}}" hint-placeholder-val="{{ true }}">
+<!-- Summary: what you owe, across every debt -->
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 18px">
+<div style="font-size: 13px; color: #5D5F6B">Left to pay</div>
+<div style="font-size: 34px; font-weight: 600; letter-spacing: -0.9px; margin-top: 2px">£1,360.00</div>
+<div style="font-size: 13px; color: #5D5F6B; margin-top: 2px">£500 paid off · 3 debts</div>
+<div style="height: 8px; border-radius: 999px; background: #E6E8F5; overflow: hidden; margin-top: 12px"><div class="grow" style="height: 100%; width: 28%; border-radius: 999px; background: linear-gradient(90deg, #4A5BD9, #8B7BEA)"></div></div>
+</div>
+
+
+<section style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 4px 16px"><div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px"><span style="font-size: 17px; font-weight: 600">Debts</span><a href="Flow-G5.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 600; color: #4A5BD9; text-decoration: none">Add debt</a></div>
+<ul style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 4px; margin-right: -10px; border-top: {{r.divider}}; position: relative">
+<a href="Flow-G3.dc.html" style="flex: 1; min-width: 0; min-height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 12px 0; color: inherit; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: {{r.tint}}; display: flex; align-items: center; justify-content: center; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{r.colour}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 15px"><span style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="font-weight: 600; white-space: nowrap">{{r.left}}</span></span>
+<span style="height: 6px; border-radius: 999px; background: #E6E8F5; overflow: hidden"><span class="grow" style="display: block; height: 100%; width: {{r.pct}}; border-radius: 999px; background: {{r.colour}}"></span></span>
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #5D5F6B"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.line}}</span><span style="white-space: nowrap">{{r.right}}</span></span>
+</span>
+</a>
+<button onClick="{{r.toggle}}" aria-label="{{r.menuLabel}}" style="width: 44px; height: 44px; border: 0; background: transparent; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+<div class="pop" role="menu" style="position: absolute; right: 8px; top: 52px; z-index: 5; width: 210px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 8px 30px rgba(30,31,43,0.18); padding: 6px; transform-origin: top right">
+<sc-for list="{{menu}}" as="mi" hint-placeholder-count="4">
+<a role="menuitem" href="{{mi.href}}" style="height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 10px; font-size: 15px; color: {{mi.ink}}; text-decoration: none; border-top: {{mi.divider}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{mi.ink}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{mi.icon}}"></path></svg>{{mi.label}}</a>
+</sc-for>
+</div>
+</sc-if>
+</li>
+</sc-for>
+</ul></section>
+
+<!-- Paid-off debts stay, out of the way -->
+<div style="height: 52px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 0 16px; display: flex; align-items: center; gap: 12px">
+<span style="width: 28px; height: 28px; border-radius: 999px; background: #E6F2E8; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C6B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<span style="flex: 1; font-size: 15px; font-weight: 500">Paid off</span><span style="font-size: 15px; color: #5D5F6B">1</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+</div>
+<p style="margin: 0 4px; font-size: 13px; line-height: 1.4; color: #5D5F6B">Log a payment as an expense in your Debts category and pick the debt: it counts in your budget and brings the debt down.</p>
+</sc-if>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span style="width: 56px; height: 56px; border-radius: 999px; background: #EAECFB; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3D4FC7" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line><path d="M6 14h2"></path></svg></span>
+<div style="font-size: 17px; font-weight: 600; margin-top: 4px">No debts</div>
+<div style="font-size: 14px; line-height: 1.4; color: #5D5F6B; max-width: 280px">If you're paying something off, like a card or Clearpay, add it here to see what's left.</div>
+<a href="Flow-G5.dc.html" style="margin-top: 8px; height: 48px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; padding: 0 22px; display: flex; align-items: center; text-decoration: none; font-size: 15px; font-weight: 600">Add debt</a>
+</div>
+</sc-if>
+</div>
+<nav aria-label="Main" style="position: absolute; left: 16px; bottom: 20px; width: 278px; height: 64px; border-radius: 999px; background: rgba(255,255,255,0.95); box-shadow: 0 4px 20px rgba(30,31,43,0.12); box-sizing: border-box; padding: 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; text-align: center; font-size: 11px; font-weight: 600"><a href="Flow-B1.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #1E1F2B; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"></path><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path></svg>Expenses</a><span aria-current="page" style="height: 54px; border-radius: 999px; background: #EAECFB; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #3D4FC7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>Budget</span><a href="Flow-I1.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #1E1F2B; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>Settings</a></nav>
+<a href="Flow-C1.dc.html" aria-label="Add" style="position: absolute; left: 310px; bottom: 20px; width: 64px; height: 64px; border-radius: 999px; background: linear-gradient(135deg, #4A5BD9, #8B7BEA); box-shadow: 0 6px 18px rgba(74,91,217,0.35); display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"menuFor":{"editor":"select","options":["none","Credit card"],"default":"none"},"empty":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+const I = {
+  bag: 'M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z',
+  card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM2 10L22 10M6 14h2',
+  hand: 'M11 17l2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8',
+  pay: 'M17 18a2 2 0 0 1-2 2H5a3 3 0 0 0 3-3V8a4 4 0 0 1 8 0M6 12h7',
+  adjust: 'M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3',
+  edit: 'M13 21h8M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z',
+  trash: 'M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'
+};
+// The Debts tab: what you owe in total, each debt as a row like a category, ⋯ for actions, paid-off ones tucked away.
+class Component extends DCLogic {
+renderVals() {
+  const open = this.state.menuFor ?? this.props.menuFor ?? 'none';
+  const empty = this.props.empty ?? false;
+  const row = (name, icon, colour, tint, left, pct, line, right) => ({ name, icon, colour, tint, left, pct, line, right,
+    open: open === name, menuLabel: 'More for ' + name, toggle: () => this.setState({ menuFor: open === name ? 'none' : name }) });
+  const rows = [
+    row('Clearpay · Zara', I.bag, '#C9577A', '#F9E6EC', '£80.00 left', '50%', '£80 of £160 paid', 'last one 23 Dec'),
+    row('Credit card', I.card, '#7A68E0', '#EEEBFC', '£980.00 left', '18%', '£220 of £1,200 paid', '£100 a month'),
+    row('Owe Mum', I.hand, '#2F8A9B', '#E1F2F4', '£300.00 left', '40%', '£200 of £500 paid', 'No date')
+  ].map((r, i) => ({ ...r, divider: i ? '1px solid #ECECF2' : 'none' }));
+  const menu = [['Log a payment', I.pay, '#1E1F2B', 'Flow-G4.dc.html'], ['Adjust balance', I.adjust, '#1E1F2B', 'Flow-G3.dc.html'], ['Edit', I.edit, '#1E1F2B', 'Flow-G5.dc.html'], ['Delete debt', I.trash, '#C0262D', 'Flow-G1.dc.html']]
+    .map(([label, icon, ink, href], i) => ({ label, icon, ink, href, divider: i === 3 ? '1px solid #ECECF2' : 'none' }));
+  return { rows, menu, hasDebts: !empty, isEmpty: empty };
+}
+}
+</script>
+</body>
+</html>

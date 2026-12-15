@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add manually: saving</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.seg,.chip{transition:background-color 180ms,color 180ms,box-shadow 180ms,border-color 180ms}
+.caret{display:inline-block;width:2px;height:44px;background:#4A5BD9;margin-left:3px;vertical-align:-6px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.caret{animation:none}.seg,.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+
+<!-- Close, then the Expense / Saving switch (Income is parked) -->
+<div style="padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<a href="Flow-B1.dc.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+</a>
+<div role="tablist" aria-label="What are you adding" style="height: 44px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: #EDEDF3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<a class="seg" role="tab" aria-selected="{{t.sel}}" href="{{t.href}}" style="border-radius: 999px; background: {{t.bg}}; box-shadow: {{t.shadow}}; font-size: 14px; font-weight: {{t.weight}}; color: {{t.ink}}; display: flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap">{{t.label}}</a>
+</sc-for>
+</div>
+</div>
+
+<div style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 16px">
+
+<!-- Amount: the phone's own number pad opens on tap -->
+<button onClick="{{focusAmount}}" aria-label="Amount" style="display: block; width: 100%; border: 0; background: transparent; padding: 8px 0 0; text-align: center">
+<span style="font-size: 56px; font-weight: 600; letter-spacing: -1.5px; color: {{amountInk}}">{{amountText}}</span><sc-if value="{{typing}}" hint-placeholder-val="{{ false }}"><span class="caret"></span></sc-if>
+<span style="display: block; margin-top: 4px; font-size: 13px; color: #5D5F6B">{{amountHint}}</span>
+</button>
+
+<!-- Funds -->
+<div role="radiogroup" aria-label="Where it goes">
+<div style="font-size: 13px; font-weight: 600; color: #5D5F6B; margin-bottom: 8px">Into which fund?</div>
+<div style="display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 10px">
+<sc-for list="{{funds}}" as="c" hint-placeholder-count="4">
+<button class="chip" role="radio" aria-checked="{{c.sel}}" onClick="{{c.pick}}" style="height: 36px; border-radius: 999px; border: 1px solid {{c.border}}; background: {{c.bg}}; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: {{c.weight}}; color: {{c.ink}}; white-space: nowrap">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.ink}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"></path><path d="M16 10h.01"></path><path d="M2 8v1a2 2 0 0 0 2 2h1"></path></svg>{{c.label}}</button>
+</sc-for>
+<a href="Flow-F4.dc.html" style="height: 36px; border-radius: 999px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #1E1F2B; text-decoration: none; white-space: nowrap">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New fund</a>
+</div>
+<div style="font-size: 13px; font-weight: 600; color: #5D5F6B; margin: 16px 0 8px">Or towards a trip</div>
+<div style="display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 10px">
+<sc-for list="{{trips}}" as="c" hint-placeholder-count="1">
+<button class="chip" role="radio" aria-checked="{{c.sel}}" onClick="{{c.pick}}" style="height: 36px; border-radius: 999px; border: 1px solid {{c.border}}; background: {{c.bg}}; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: {{c.weight}}; color: {{c.ink}}; white-space: nowrap"><span aria-hidden="true" style="font-size: 15px; line-height: 1">{{c.flag}}</span>{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<!-- Date row (same as the Expense tab) -->
+<a href="Flow-PK1.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px; color: inherit; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 8px; color: #5D5F6B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path></svg>Date</span>
+<span style="display: flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap">Today, 13 Dec<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+</a>
+
+<!-- Note + Repeat, as on the Expense tab -->
+<div style="display: flex; gap: 8px"><div style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; padding: 0 14px; font-size: 15px; color: #5D5F6B">Note (optional)</div><span style="height: 44px; box-sizing: border-box; border-radius: 999px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 0 14px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>Repeat</span></div>
+
+<!-- What this does -->
+<p style="margin: 0; border-radius: 12px; background: #EAECFB; border: 1px solid rgba(74, 91, 217, 0.2); padding: 12px 14px; font-size: 14px; line-height: 1.4; color: #3D4FC7">{{hint}}</p>
+</div>
+
+<!-- Set aside: pinned to the bottom, or just above the phone's number pad -->
+<div style="position: absolute; left: 16px; right: 16px; bottom: {{buttonBottom}}">
+<a href="{{saveHref}}" aria-disabled="{{saveDisabled}}" style="height: 52px; border-radius: 999px; background: {{saveBg}}; color: {{saveInk}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 600">Set aside</a>
+</div>
+
+<!-- The phone's own number pad (inputmode="decimal") -->
+<sc-if value="{{typing}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; background: #D1D3D9; padding: 6px 6px 30px">
+<div style="display: flex; justify-content: flex-end; padding: 2px 8px 8px"><button onClick="{{blurAmount}}" style="border: 0; background: transparent; font-size: 16px; font-weight: 600; color: #0A60FF; padding: 4px">Done</button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+<div style="height: 52px; border-radius: 6px; background: {{k.bg}}; box-shadow: {{k.shadow}}; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1">
+<span style="font-size: 24px; font-weight: 400; color: #000">{{k.n}}</span><span style="font-size: 9px; font-weight: 600; letter-spacing: 1.5px; color: #000; margin-top: 1px">{{k.sub}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fund":{"editor":"select","options":["none","Investment","Debts repayment","Emergency savings","Japan"],"default":"Emergency savings"},"typing":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+// The Saving tab of Add manually, as built: amount, fund chips (+ New fund), Date, Note,
+// a tinted line saying what it does, and one full-width Set aside button. No Income tab (parked).
+class Component extends DCLogic {
+renderVals() {
+  const p = this.props, s = this.state;
+  const fund = s.fund ?? p.fund ?? 'Emergency savings';
+  const typing = s.typing ?? p.typing ?? false;
+  const amount = s.amount ?? (typing ? '50' : '');
+  const has = amount !== '';
+  const chosen = fund !== 'none';
+  const ready = has && chosen;
+  const tabs = [['Expense', 'Flow-C2.dc.html', false], ['Saving', 'Flow-C10.dc.html', true]].map(([label, href, on]) => ({
+    label, href, sel: on ? 'true' : 'false',
+    bg: on ? '#FFFFFF' : 'transparent', shadow: on ? '0 1px 3px rgba(30,31,43,0.14)' : 'none',
+    ink: on ? '#1E1F2B' : '#5D5F6B', weight: on ? '600' : '500'
+  }));
+  const funds = ['Emergency savings', 'Investment', 'Debts repayment'].map(name => {
+    const on = name === fund;
+    return { label: name, sel: on ? 'true' : 'false',
+      bg: on ? '#EAECFB' : '#FFFFFF', border: on ? '#4A5BD9' : '#C9CBD6',
+      ink: on ? '#3D4FC7' : '#1E1F2B', weight: on ? '600' : '500',
+      pick: () => this.setState({ fund: name }) };
+  });
+  // Trips with a budget are savings goals too: they sit beside the funds
+  const tripList = [['Japan', '🇯🇵', '4–18 Apr']];
+  const isTrip = tripList.some(t => t[0] === fund);
+  const trips = tripList.map(([name, flag, when]) => {
+    const on = name === fund;
+    return { label: name, flag, when, sel: on ? 'true' : 'false',
+      bg: on ? '#EAECFB' : '#FFFFFF', border: on ? '#4A5BD9' : '#C9CBD6',
+      ink: on ? '#3D4FC7' : '#1E1F2B', weight: on ? '600' : '500',
+      pick: () => this.setState({ fund: name }) };
+  });
+  const keys = ['1','2','3','4','5','6','7','8','9','.','0','⌫'].map((n, i) => ({
+    n, sub: ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ', '', '', ''][i],
+    bg: (n === '.' || n === '⌫') ? 'transparent' : '#FFFFFF',
+    shadow: (n === '.' || n === '⌫') ? 'none' : '0 1px 0 rgba(0,0,0,0.3)'
+  }));
+  return {
+    tabs, funds, trips, keys, typing,
+    saveHref: isTrip ? 'Flow-H2-2.dc.html' : 'Flow-F1.dc.html',
+    amountText: '£' + (has ? amount : '0'),
+    amountInk: has ? '#1E1F2B' : '#6E7080',
+    amountHint: typing ? 'Type the amount' : 'Tap to type an amount',
+    focusAmount: () => this.setState({ typing: true }),
+    blurAmount: () => this.setState({ typing: false, amount }),
+    hint: isTrip ? 'Puts money aside for your ' + fund + ' trip. Your budget stays as it is.'
+        : chosen ? 'Moves money into your ' + fund + ' fund. Your budget stays as it is.'
+                 : 'Moves money into the fund. Your budget stays as it is.',
+    buttonBottom: typing ? '284px' : '34px',
+    saveBg: ready ? '#4A5BD9' : '#DDDFEA',
+    saveInk: ready ? '#FFFFFF' : '#6E7080',
+    saveDisabled: ready ? 'false' : 'true'
+  };
+}
+}
+</script>
+</body>
+</html>
