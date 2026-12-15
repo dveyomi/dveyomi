@@ -1,0 +1,36 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { AddMenu } from "./AddMenu";
+
+describe("AddMenu", () => {
+  it("is nothing when closed", () => {
+    render(<AddMenu open={false} onClose={() => {}} />);
+    expect(screen.queryByRole("group")).toBeNull();
+  });
+
+  it("stacks Import from a file, Add manually, Add by voice (longest at the top) over a scrim that covers the nav", () => {
+    render(<AddMenu open onClose={() => {}} />);
+    const menu = screen.getByRole("group", { name: "Add" });
+    const links = within(menu).getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual(["Import from a file", "Add manually", "Add by voice"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/settings/import", "/expenses/new", "/expenses/voice"]);
+    for (const a of links) expect(a).toHaveClass("h-picker", "rounded-pill", "bg-card", "whitespace-nowrap");
+    const scrim = document.querySelector("[data-scrim]")!;
+    expect(scrim).toHaveClass("fixed", "inset-0", "bg-scrim");
+    expect(document.body.contains(menu)).toBe(true);
+  });
+
+  it("on a trip shows the same three (CT1)", () => {
+    render(<AddMenu open onClose={() => {}} onTrip />);
+    expect(within(screen.getByRole("group", { name: "Add" })).getAllByRole("link")).toHaveLength(3);
+  });
+
+  it("the scrim, the × and Escape close it", () => {
+    const onClose = vi.fn();
+    render(<AddMenu open onClose={onClose} />);
+    fireEvent.click(document.querySelector("[data-scrim]")!);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+});

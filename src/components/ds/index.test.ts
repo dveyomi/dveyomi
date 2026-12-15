@@ -11,6 +11,12 @@ describe("ds index", () => {
     }
   });
 
+  it("exports the part 2 set", () => {
+    for (const name of ["SummaryCard", "ListRow", "ExpenseRow", "DayHeader", "PickerRow", "TextInput", "ProgressBar", "QuestionCard", "LeftoverLine", "LeftoverRow", "TripTag", "BannerCard", "ScreenHeader", "BottomNav", "BottomSheet", "DatePickerSheet", "ListPickerSheet", "AddMenu", "IconCircle"]) {
+      expect(ds, name).toHaveProperty(name);
+    }
+  });
+
   it("ui re-exports the moved Icon and Money from ds until Task 14", () => {
     expect(ui.Icon).toBe(ds.Icon);
     expect(ui.Money).toBe(ds.Money);

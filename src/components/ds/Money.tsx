@@ -9,6 +9,8 @@ const sizes = {
   /** Left to spend: large pounds with smaller pence after them. */
   hero: "text-hero font-bold tracking-tight",
   title: "text-title font-semibold",
+  /** 34, the amount on every card (R83). */
+  card: "text-amount-card font-semibold tracking-tight",
   body: "text-body",
   caption: "text-caption",
   /** Display size, made smaller for longer amounts so it fits the nearest `@container` (e.g. a chart's centre). */

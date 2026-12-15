@@ -182,6 +182,8 @@ Names on the left are the names in `src/design/tokens.css`. **Bold** = a value t
 | `--accent-tint` | Selected pill and box, info tip, icon circles | #EAECFB | **#252948** |
 | `--accent-tint-ink` | Brand dark: text on brand tint, “See all” | #3D4FC7 | **#AEB7FF** |
 | **`--accent-soft`** | Brand soft: calendar fills, banner-card border | **#B9C0F2** (fills) / **#C9CEF4** (banner border) | **#4E58A8** / **#3A4180** |
+| **`--accent-banner-border`** | Banner card border (the second brand-soft value) | **#C9CEF4** | **#3A4180** |
+| **`--sky-tint`** / **`--sky-ink`** | Trip tag and trip icon circles (ink darkened from #2F7FC0, 3.7:1, to pass 4.5:1) | **#E4F0FB** / **#1F6AA5** | **#18304A** / **#6FB2EE** |
 | `--bar-from` / `--bar-to` | Progress bar and + gradient | #4A5BD9 → #8B7BEA | **#6E7CF0** → #8B7BEA |
 | `--track` | Empty part of a bar | #E6E8F5 | **#2E3040** |
 | `--border` | Divider between rows inside a card | #ECECF2 | **#25262E** |

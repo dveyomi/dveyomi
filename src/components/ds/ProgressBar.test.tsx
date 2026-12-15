@@ -1,0 +1,46 @@
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { ProgressBar } from "./ProgressBar";
+
+const parts = (c: HTMLElement) => {
+  const bar = c.querySelector("[data-progress]")!;
+  return { bar, fill: bar.querySelector("[data-fill]")!, before: bar.querySelector("[data-before]") };
+};
+
+describe("ProgressBar", () => {
+  it("is 8 in summary cards, 6 in rows, 3 on calendar cells, on the soft track", () => {
+    const { container, rerender } = render(<ProgressBar valuePercent={40} size="summary" />);
+    expect(parts(container).bar).toHaveClass("h-bar", "bg-track", "rounded-pill");
+    rerender(<ProgressBar valuePercent={40} size="row" />);
+    expect(parts(container).bar).toHaveClass("h-bar-row");
+    rerender(<ProgressBar valuePercent={40} size="calendar" />);
+    expect(parts(container).bar).toHaveClass("h-bar-cal");
+  });
+
+  it("default is the periwinkle gradient; amber when fast; red when over", () => {
+    const { container, rerender } = render(<ProgressBar valuePercent={40} size="summary" />);
+    expect(parts(container).fill).toHaveClass("from-bar-from", "to-bar-to");
+    expect(parts(container).fill.getAttribute("style")).toContain("width: 40%");
+    rerender(<ProgressBar valuePercent={90} size="summary" tone="fast" />);
+    expect(parts(container).fill).toHaveClass("bg-warning-fg");
+    rerender(<ProgressBar valuePercent={100} size="summary" tone="over" />);
+    expect(parts(container).fill).toHaveClass("bg-danger-fg");
+  });
+
+  it("clamps to 0–100", () => {
+    const { container } = render(<ProgressBar valuePercent={140} size="row" />);
+    expect(parts(container).fill.getAttribute("style")).toContain("width: 100%");
+  });
+
+  it("takes a category colour in rows", () => {
+    const { container } = render(<ProgressBar valuePercent={40} size="row" colour={3} />);
+    expect(parts(container).fill).toHaveClass("bg-chart-3");
+  });
+
+  it("two-tone shows before → after", () => {
+    const { container } = render(<ProgressBar valuePercent={38} beforePercent={45} size="row" />);
+    const { before } = parts(container);
+    expect(before).toHaveClass("bg-accent-soft");
+    expect(before!.getAttribute("style")).toContain("width: 45%");
+  });
+});

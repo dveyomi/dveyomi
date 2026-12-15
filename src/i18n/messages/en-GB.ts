@@ -99,6 +99,28 @@ export const enGB = {
   /** Words the design system components (src/components/ds) say themselves. */
   ds: {
     undo: "Undo",
+    seeAll: "See all",
+    showLess: "Show less",
+    decideLater: "Decide later",
+    /** The tag on a recommended choice in a question card (R18). */
+    tags: { Default: "Default", Suggested: "Suggested" },
+    /** The summary bar's tooltip: "£1,529.25 spent of £3,886.23". */
+    spentOf: (spent: string, total: string) => `${spent} spent of ${total}`,
+    showSpent: "Show amount spent",
+    /** The summary card's bills row: "£122.98 in bills by 23 Dec". */
+    billsBy: (amount: string, date: string) => `${amount} in bills by ${date}`,
+    payments: (n: number) => `${n} ${n === 1 ? "payment" : "payments"}`,
+    /** A day header: "Today · Sun 13 Dec". */
+    dayHeader: (day: string, date: string) => `${day} · ${date}`,
+    /** A quiet leftover row: "£158.20 left over". */
+    amountLabel: (amount: string, label: string) => `${amount} ${label}`,
+    trip: "Trip",
+    atHome: "At home",
+    moveToHome: "Counts toward the trip. Move it to At home",
+    moveToTrip: "Counts at home. Move it to the trip",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    planHint: "Dates after today are for things you plan, like a payment that is coming up.",
   },
   notices: { saved: "Budget saved.", deleted: "Category deleted.", reviewed: "Review done." },
   kinds: {

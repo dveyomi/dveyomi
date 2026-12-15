@@ -15,13 +15,20 @@ export function Radio<T extends string>({ name, value, label, hideLabel = false,
   return (
     <label className={`${hitArea} inline-flex cursor-pointer items-center gap-3 has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-fg rounded-pill`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} className="peer sr-only" />
-      <span
-        aria-hidden="true"
-        className={`flex size-radio shrink-0 items-center justify-center rounded-pill ${checked ? "bg-accent" : "border-2 border-border-field bg-card"}`}
-      >
-        {checked ? <span className="size-2 rounded-pill bg-card" /> : null}
-      </span>
+      <RadioMark checked={checked} />
       <span className={hideLabel ? "sr-only" : "text-row"}>{label}</span>
     </label>
+  );
+}
+
+/** The radio's ring on its own, for a row that is itself the radio (the list picker, PK2). */
+export function RadioMark({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex size-radio shrink-0 items-center justify-center rounded-pill ${checked ? "bg-accent" : "border-2 border-border-field bg-card"}`}
+    >
+      {checked ? <span className="size-2 rounded-pill bg-card" /> : null}
+    </span>
   );
 }

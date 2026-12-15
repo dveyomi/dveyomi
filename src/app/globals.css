@@ -21,6 +21,9 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-banner-border: var(--accent-banner-border);
+  --color-sky-tint: var(--sky-tint);
+  --color-sky-ink: var(--sky-ink);
   --color-danger: var(--danger);
   --color-danger-fg: var(--danger-fg);
   --color-danger-tint: var(--danger-tint);
@@ -89,6 +92,8 @@
   --text-hero-cents--line-height: var(--leading-display);
   --text-amount-card: var(--text-amount-card);
   --text-amount-card--line-height: var(--leading-display);
+  --text-page: var(--text-page);
+  --text-page--line-height: var(--leading-title);
 
   --spacing: var(--space-1);
   /* Control, row, circle and bar heights: h-button, min-h-icon-button, size-icon-circle ... */
@@ -116,6 +121,8 @@
   --spacing-switch-thumb: var(--size-switch-thumb);
   --spacing-radio: var(--size-radio);
   --spacing-checkbox: var(--size-checkbox);
+  --spacing-label: var(--size-label);
+  --spacing-nav: var(--size-nav);
 
   --radius-*: initial;
   --radius-sm: var(--radius-sm);
@@ -133,6 +140,7 @@
   --shadow-sheet: var(--shadow-sheet);
   --shadow-float: var(--shadow-float);
   --shadow-pill: var(--shadow-pill);
+  --shadow-card: var(--shadow-card);
 
   /* The pace bar grows from empty, overshoots a touch, then settles. */
   --animate-pop: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -148,6 +156,11 @@
       width: 0;
     }
   }
+}
+
+/* A selected choice box, a focused input and the banner card: a 1.5 border (DS3). */
+@utility border-selected {
+  border-width: var(--border-selected);
 }
 
 /* The phone nav floats a --space-4 gap above the bottom edge, clear of the home indicator. */

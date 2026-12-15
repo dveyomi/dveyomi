@@ -296,6 +296,11 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
     expect(on("--bar-from", "--track")).toBeGreaterThanOrEqual(3);
   });
 
+  // The Trip tag's words sit on the sky tint (DS3 "Trip / At home tag").
+  it("--sky-ink is at least 4.5:1 on --sky-tint", () => {
+    expect(on("--sky-ink", "--sky-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("--accent-tint-ink (selected chips) is at least 4.5:1 on --accent-tint", () => {
     expect(on("--accent-tint-ink", "--accent-tint")).toBeGreaterThanOrEqual(4.5);
   });

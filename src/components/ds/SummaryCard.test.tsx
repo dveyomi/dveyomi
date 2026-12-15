@@ -1,0 +1,70 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { SummaryCard } from "./SummaryCard";
+import { has44Target } from "./testing";
+
+const bills = { duePence: 12298, byDate: "2026-12-23", count: 5, href: "/expenses/recurring" };
+
+describe("SummaryCard", () => {
+  it("is a white card, radius 20, with the label and the amount at card size", () => {
+    const { container } = render(<SummaryCard label="Left to spend" amountPence={235698} />);
+    expect(container.firstElementChild).toHaveClass("bg-card", "rounded-lg");
+    expect(screen.getByText("Left to spend")).toHaveClass("text-caption", "text-muted");
+    expect(screen.getByText("£2,356.98")).toHaveClass("text-amount-card");
+  });
+
+  it("with bills, shows '£122.98 in bills by 23 Dec' and '5 payments', linking to href", () => {
+    render(<SummaryCard label="Left to spend" amountPence={235698} bills={bills} />);
+    const link = screen.getByRole("link", { name: /in bills by/ });
+    expect(link).toHaveAttribute("href", "/expenses/recurring");
+    expect(link).toHaveTextContent("£122.98 in bills by 23 Dec");
+    expect(link).toHaveTextContent("5 payments");
+  });
+
+  it("says 1 payment for one", () => {
+    render(<SummaryCard label="Left to spend" amountPence={1} bills={{ ...bills, count: 1 }} />);
+    expect(screen.getByRole("link", { name: /in bills by/ })).toHaveTextContent("1 payment");
+    expect(screen.getByRole("link", { name: /in bills by/ })).not.toHaveTextContent("1 payments");
+  });
+
+  it("has no bills row without bills", () => {
+    render(<SummaryCard label="Left to spend" amountPence={235698} />);
+    expect(screen.queryByText(/in bills by/)).toBeNull();
+  });
+
+  it("tapping the bar shows '£1,529.25 spent of £3,886.23'; tapping again closes it", () => {
+    render(
+      <SummaryCard
+        label="Left to spend"
+        amountPence={235698}
+        bar={{ spentPence: 152925, totalPence: 388623, elapsedShare: 0.66 }}
+      />,
+    );
+    const bar = screen.getByRole("button", { name: "Show amount spent" });
+    expect(has44Target(bar)).toBe(true);
+    expect(bar).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(bar);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("£1,529.25 spent of £3,886.23");
+    expect(bar).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(document.querySelector("[data-tooltip-backdrop]")!);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("marks how much of the budget has gone by on the bar", () => {
+    const { container } = render(
+      <SummaryCard label="Left to spend" amountPence={1} bar={{ spentPence: 36, totalPence: 100, elapsedShare: 0.66 }} />,
+    );
+    expect(container.querySelector("[data-elapsed]")?.getAttribute("style")).toContain("66%");
+  });
+
+  it("shows the one line, a status and children", () => {
+    render(
+      <SummaryCard label="Left to spend" amountPence={1} line={<span>£189.86 a day · 11 days left</span>} status={<span>On track</span>}>
+        <p>child</p>
+      </SummaryCard>,
+    );
+    expect(screen.getByText("£189.86 a day · 11 days left")).toBeInTheDocument();
+    expect(screen.getByText("On track")).toBeInTheDocument();
+    expect(screen.getByText("child")).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,48 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { PickerRow } from "./PickerRow";
+import { TextInput } from "./TextInput";
+
+describe("PickerRow", () => {
+  it("is 52, white, Field border, radius 12; label 124 wide; chevron Ink 3", () => {
+    const onOpen = vi.fn();
+    render(<PickerRow icon="calendar" label="Date" value="Today, 13 Dec" onOpen={onOpen} />);
+    const row = screen.getByRole("button", { name: "Date Today, 13 Dec" });
+    expect(row).toHaveClass("h-picker", "bg-card", "border", "border-border-field", "rounded-field");
+    expect(screen.getByText("Date").closest("[data-row-label]")).toHaveClass("w-label", "shrink-0");
+    expect(row.querySelector("[data-chevron]")).toHaveClass("text-muted-2");
+    fireEvent.click(row);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("truncates a long value instead of wrapping the label", () => {
+    render(<PickerRow label="Paid from" value="A very long trip name to somewhere far away" onOpen={() => {}} />);
+    expect(screen.getByText("A very long trip name to somewhere far away")).toHaveClass("truncate");
+    expect(screen.getByText("Paid from").closest("[data-row-label]")).toHaveClass("whitespace-nowrap");
+  });
+});
+
+describe("TextInput", () => {
+  it("is 44, Field border, radius 12; focus is a 1.5 brand border", () => {
+    render(<TextInput label="Name" placeholder="e.g. Rent" />);
+    const input = screen.getByRole("textbox", { name: "Name" });
+    expect(input).toHaveClass("h-input", "border", "border-border-field", "rounded-field", "bg-card");
+    expect(input).toHaveClass("focus:border-accent-fg", "focus:border-selected");
+    expect(input).toHaveClass("placeholder:text-muted-2");
+  });
+
+  it("passes value and onChange through", () => {
+    const onChange = vi.fn();
+    render(<TextInput label="Amount" value="120.00" onChange={onChange} inputMode="decimal" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveValue("120.00");
+    expect(input).toHaveAttribute("inputmode", "decimal");
+    fireEvent.change(input, { target: { value: "121" } });
+    expect(onChange).toHaveBeenCalled();
+  });
+
+  it("shows an aside 124 wide beside it", () => {
+    render(<TextInput label="Amount" defaultValue="120.00" aside="32% of £373.83" />);
+    expect(screen.getByText("32% of £373.83")).toHaveClass("w-label", "text-right");
+  });
+});

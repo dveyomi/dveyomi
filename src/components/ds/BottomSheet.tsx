@@ -1,0 +1,85 @@
+"use client";
+
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useI18n } from "@/i18n/client";
+import { Button } from "./Button";
+import { useClientReady } from "./usePortal";
+
+type Props = {
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  /**
+   * The header button: "done" when choices apply at once, "cancel" when the sheet has its own save,
+   * "none" when the body already has its buttons (the pickers' Done) or it is a confirmation.
+   */
+  dismiss: "done" | "cancel" | "none";
+  /** Beside the title on the right, in place of a header button: the date picker's picked date (PK1). */
+  aside?: ReactNode;
+  children: ReactNode;
+};
+
+/**
+ * DS4 Bottom sheet. Renders into document.body so no parent's styles reach it. Dims the screen
+ * (scrim), white, radius 24 on top, a grab handle, the title (20/600), then the content (R76). The
+ * scrim and Escape close it; focus moves into it and back to where it was.
+ */
+export function BottomSheet({ title, open, onClose, dismiss, aside, children }: Props) {
+  const { m } = useI18n();
+  const ready = useClientReady();
+  const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    panel.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      before?.focus?.();
+    };
+  }, [open]);
+
+  if (!open || !ready) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex flex-col justify-end">
+      <div data-scrim aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-scrim" />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative mx-auto mt-12 flex max-h-full w-full max-w-phone flex-col gap-3.5 overflow-y-auto rounded-t-sheet bg-card px-5 pt-3 pb-safe shadow-sheet outline-none"
+      >
+        <span data-handle aria-hidden="true" className="h-1 w-10 shrink-0 self-center rounded-pill bg-border-line" />
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={titleId} className="min-w-0 text-title font-semibold">
+            {title}
+          </h2>
+          {dismiss !== "none" ? (
+            <Button size="card" variant="text" onClick={onClose} className="-mr-4">
+              {dismiss === "done" ? m.common.done : m.common.cancel}
+            </Button>
+          ) : (
+            aside
+          )}
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}

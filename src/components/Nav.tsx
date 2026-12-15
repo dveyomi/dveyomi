@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { useI18n } from "@/i18n/client";
+import { isFocusedRoute } from "./ds/focusedRoutes";
 
 const ADD_HREF = "/expenses/new";
 const VOICE_HREF = "/expenses/voice";
@@ -16,17 +17,8 @@ const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconN
   { href: "/settings", key: "settings", icon: "settings" },
 ];
 
-/**
- * Focused screens with their own close: the add/edit expense form
- * (/expenses/new, /expenses/<uuid>), new and edit category (/budget/categories/new,
- * /budget/<uuid>/edit), new and edit fund or debt (/budget/funds|debts/new, …/<uuid>/edit), new trip and take out / edit cash, the period-end review (/review) and the CSV import (/settings/import). Other /expenses/* pages keep the nav.
- */
-const FOCUSED = /^\/(?:expenses\/(?:new|voice|trips\/new|cash\/(?:new|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|budget\/(?:categories\/new|(?:funds|debts)\/(?:new|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit)|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/edit)|review|settings\/(?:import|feedback))$/i;
-
-/** Whether `pathname` is a focused screen (no phone nav; TimezoneSync's prompt stays away too). */
-export function isFocusedRoute(pathname: string): boolean {
-  return FOCUSED.test(pathname);
-}
+/** The focused routes live with the ds BottomNav; re-exported here until this nav is deleted. */
+export { isFocusedRoute };
 
 function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
