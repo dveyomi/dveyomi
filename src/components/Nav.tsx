@@ -101,7 +101,7 @@ function AddMenu({ active, trip }: { active: boolean; trip: string | null }) {
   };
   const option = (primary: boolean) =>
     `flex h-12 items-center gap-2.5 rounded-pill px-4.5 text-row font-semibold whitespace-nowrap shadow-float motion-safe:animate-pop ${focusRing} ${
-      primary ? "bg-text text-card" : "border border-border bg-card text-text"
+      primary ? "bg-inverse text-accent-ink" : "border border-border bg-card text-text"
     }`;
   return (
     <div className="relative flex shrink-0 self-center md:w-full">

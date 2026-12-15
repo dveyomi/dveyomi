@@ -371,6 +371,23 @@ describe("no styling outside the design system", () => {
   });
 });
 
+describe("inverse surfaces", () => {
+  // --accent-inverse is brand text for the dark --inverse surface. On bg-text (near-white in dark)
+  // it is about 2.3:1, so a file that uses it must put it on bg-inverse, not bg-text.
+  it("no file pairs bg-text with text-accent-inverse or border-accent-inverse", () => {
+    const found = scanned
+      .filter((f) => f.endsWith(".tsx") && /(?<![\w-])bg-text(?![\w/-])/.test(read(f)) && /(?:text|border)-accent-inverse/.test(read(f)))
+      .map(rel);
+    expect(found).toEqual([]);
+  });
+
+  it("the guard itself matches the offending classes", () => {
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-text text-card"')).toBe(true);
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-text/40"')).toBe(false);
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-inverse text-accent-ink"')).toBe(false);
+  });
+});
+
 describe("focus rings", () => {
   // Tailwind v4's `outline-none` (also inside shared classes such as
   // buttonClasses) sets --tw-outline-style to none, and `focus-visible:outline-2`

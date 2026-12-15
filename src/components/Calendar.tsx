@@ -103,7 +103,7 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
                 onClick={() => onSelect(day)}
                 className={`relative flex h-12 min-w-0 flex-col items-center justify-start gap-px rounded-field px-0 pt-1.25 transition-colors md:h-20 md:items-start md:px-2.5 md:py-2 ${focusRing} ${
                   isSelected
-                    ? "bg-text"
+                    ? "bg-inverse"
                     : isToday
                       ? "border-2 border-accent-fg bg-accent-tint"
                       : dueHere
@@ -112,12 +112,12 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
                 }`}
               >
                 {trip ? (
-                  <span data-trip="true" aria-hidden="true" className={`absolute top-0.5 right-1 text-nano leading-none md:top-1.5 md:right-2 md:text-caption ${isSelected ? "text-card" : "text-accent-fg"}`}>
+                  <span data-trip="true" aria-hidden="true" className={`absolute top-0.5 right-1 text-nano leading-none md:top-1.5 md:right-2 md:text-caption ${isSelected ? "text-accent-ink" : "text-accent-fg"}`}>
                     {"✈"}
                   </span>
                 ) : null}
                 <span
-                  className={`text-caption font-semibold ${isSelected ? "text-card" : isToday ? "text-accent-fg" : future ? "text-muted/60" : "text-text"}`}
+                  className={`text-caption font-semibold ${isSelected ? "text-accent-ink" : isToday ? "text-accent-fg" : future ? "text-muted/60" : "text-text"}`}
                 >
                   {Number(day.slice(8))}
                 </span>

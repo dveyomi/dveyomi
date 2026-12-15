@@ -14,7 +14,7 @@ type ToastProps = {
 /** A short confirmation that something happened, read out politely, with an optional action such as Undo. */
 export function Toast({ title, detail, action }: ToastProps) {
   return (
-    <div role="status" className="flex items-center gap-3 rounded-lg bg-text py-2.5 pr-1.5 pl-3.5 text-card shadow-float motion-safe:animate-pop">
+    <div role="status" className="flex items-center gap-3 rounded-lg bg-inverse py-2.5 pr-1.5 pl-3.5 text-accent-ink shadow-float motion-safe:animate-pop">
       <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-pill border-2 border-accent-inverse text-accent-inverse">
         <Icon name="check" size="xs" />
       </span>
