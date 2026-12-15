@@ -19,6 +19,11 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - Boards drawn before the colour change use lime. Map lime to the periwinkle
   tokens (`accent`, `accent-fg`, `accent-tint`, `accent-tint-ink`, the bar and
   + gradients). Never bring lime back.
+- When an option is chosen on the canvas, every board that still shows the old
+  direction changes with it in the same pass, and the losing options are
+  labelled "not chosen, kept to compare". (B7a was chosen for needs and wants,
+  but B7, B8 and B9 kept the old bar until they were spotted.) Search the
+  boards for the old pattern before calling the choice done.
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.
@@ -27,6 +32,19 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   (or `npm run test:e2e`). It fails if any text leaves its card, sheet or pill,
   or goes past the screen edge, at phone width with long names. Add every new
   screen and sheet to it. Unit tests can't see layout; this is what catches it.
+
+- The open + menu: the dark overlay covers the whole screen, the bottom nav and
+  the + button included. Only the menu's actions sit above it. Tapping the
+  overlay closes the menu. Its actions stack longest at the top to shortest
+  just above the +, so the right-aligned pills form a clean staircase.
+
+- Expense forms (add, edit, voice check, add during a trip): the detail rows sit right
+  after Date and look exactly like the Date row (white, 1px border, no shadow, icon and
+  grey label on the left, value and chevron on the right). Only rows that apply show:
+  Trip (only with a current or coming trip), Paid with (only when the expense counts
+  toward a trip with cash), and Paid from (always; "Spending money", or a saving fund
+  such as Emergency savings or a trip). There is no Account row. Then Note + Repeat.
+  The Saving tab has none of these rows, but has Repeat next to Note like the Expense tab.
 
 ## 2. Reuse before you build
 - Add category and Add fund share `IconPreviewPicker` and `ColourSwatches`
@@ -208,6 +226,17 @@ The Add expense form is the standard for every form (audit:
 - Deleting an expense happens in its edit screen, not from list rows.
 - A total row under a list shows only when the list has two or more items.
   With one item, that item already is the total.
+- Every list section is one card, whatever the tab: Categories, Funds,
+  Debts and Coming up all look the same. The title (17px, semibold) and
+  its action ("Add category", "Add fund", "Add debt") sit inside the card's
+  top row, never above the card. There are no extra uppercase group labels
+  ("YOUR FUNDS"). Rows share one shape: 40px icon circle, name and amount
+  on one line (the name truncates, the amount never wraps), a 6px bar,
+  then a muted line, with ⋯ at the end when the item can be edited.
+- The screen title is the same size on every tab of a screen (22px):
+  switching Spending, Saving and Debts must not make "Budget" jump.
+- Every list has an empty state, designed with the list: the card stays,
+  with a centred message and the list's add action inside it.
 
 ## 10. Words
 - Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.
