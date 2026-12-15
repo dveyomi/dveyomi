@@ -225,3 +225,12 @@ export function pace(summary: BudgetSummary, period: Period): { elapsedShare: nu
   const elapsedShare = Math.min(1, Math.max(0, (periodDays - summary.daysLeft + 1) / periodDays));
   return { elapsedShare, underPacePence: Math.round(summary.poolPence * elapsedShare) - summary.spentPence };
 }
+
+/**
+ * The carry in a budget's figures (D8's "Left over · From your last budget"): left to spend less
+ * income − savings, with spending added back. It is the period's carry, so money moved in from a
+ * fund this budget (D13) is in it too.
+ */
+export function carriedPence(summary: BudgetSummary): number {
+  return summary.leftToSpendPence + summary.spentPence - summary.poolPence;
+}

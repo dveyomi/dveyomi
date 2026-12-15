@@ -217,5 +217,12 @@ describe("Budget: Spending, other states", () => {
     expect(screen.getByText("Nothing spent yet · 31 days left")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No categories yet" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add category" })).toHaveAttribute("href", "/budget/categories/new");
+    expect(screen.queryByText("New budget")).toBeNull();
+  });
+
+  it("D11: with no categories there is nothing to be on track with, so no status chip", () => {
+    render(<BudgetOverview {...base} categories={[]} summary={{ ...d1c, categories: [], essentials: [] }} period={newPeriod} today="2027-01-02" />);
+    expect(screen.queryByText("On track")).toBeNull();
+    expect(screen.queryByText("New budget")).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { BudgetPlan } from "@/components/BudgetPlan";
+import { carriedPence } from "@/lib/calc/budget";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadBudgetEditor } from "@/lib/data/budgetEdit";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -42,7 +43,7 @@ export async function EditContent({ searchParams }: EditContentProps) {
       fromReview={one(params.from) === "review"}
       incomePence={budget.incomePence}
       savingsPence={budget.savingsPence}
-      leftoverPence={view.summary.poolPence - (budget.incomePence - budget.savingsPence)}
+      leftoverPence={carriedPence(view.summary)}
       rows={rows}
       prefill={prefill}
     />

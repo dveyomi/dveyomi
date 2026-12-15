@@ -77,7 +77,7 @@ describe("SummaryCard", () => {
     render(<SummaryCard label="Left to spend" amountPence={1} invite={{ label: "Add your bills and subscriptions", href: "/expenses/recurring" }} />);
     const link = screen.getByRole("link", { name: "Add your bills and subscriptions" });
     expect(link).toHaveAttribute("href", "/expenses/recurring");
-    expect(link).toHaveClass("min-h-picker", "border-t");
+    expect(link).toHaveClass("min-h-picker", "border-t", "text-accent-fg", "font-semibold");
     expect(link.querySelector("svg")).not.toBeNull();
   });
 

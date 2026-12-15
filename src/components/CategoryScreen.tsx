@@ -80,7 +80,7 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
         line={<span className="text-caption text-muted">{b.spentOfLine(fmt.money(spent), fmt.money(allocated), fmt.daysLeft(daysLeft))}</span>}
       />
 
-      <section aria-labelledby="expenses-heading" className="rounded-lg bg-card px-4 py-1 shadow-card">
+      <section aria-labelledby={transactions.length > 0 ? "expenses-heading" : undefined} className={`rounded-lg bg-card px-4 shadow-card ${transactions.length === 0 ? "py-7" : "py-1"}`}>
         {transactions.length === 0 ? (
           <EmptyState icon={icon} title={c.nothingHereTitle} body={c.nothingHereBody(category.name)} action={{ label: c.addExpense, href: addHref }} />
         ) : (

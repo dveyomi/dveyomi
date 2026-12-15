@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyAllowance, heldBack, pace, summarise, type Bill, type PeriodBudget, type Txn } from "./budget";
+import { carriedPence, dailyAllowance, heldBack, pace, summarise, type Bill, type PeriodBudget, type Txn } from "./budget";
 import type { Period } from "./periods";
 
 const period: Period = { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" };
@@ -335,5 +335,17 @@ describe("summarise with bills (D1)", () => {
     expect(s.freeToSpendPence).toBe(-3000);
     expect(s.safeToSpendPerDayPence).toBe(0);
     expect(s.status).toBe("out_of_budget");
+  });
+});
+
+describe("carriedPence (D8's Left over row)", () => {
+  it("is what came into this budget besides income less savings: the £373.83 carried over", () => {
+    const s = summarise(budget({ incomePence: 428623, savingsPence: 40000, unassignedCarryPence: 37383 }), [txn({ amountPence: 5000 })], period, "2026-11-10")!;
+    expect(carriedPence(s)).toBe(37383);
+  });
+
+  it("is nothing when nothing was carried, and below zero after an overspend came off it", () => {
+    expect(carriedPence(summarise(budget(), [txn()], period, "2026-11-10")!)).toBe(0);
+    expect(carriedPence(summarise(budget({ unassignedCarryPence: -2000 }), [], period, "2026-11-10")!)).toBe(-2000);
   });
 });

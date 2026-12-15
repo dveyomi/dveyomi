@@ -35,6 +35,12 @@ describe("QuestionCard", () => {
     expect(screen.getByRole("heading", { name: "Where should the rest go?" })).toHaveClass("text-heading", "font-semibold");
   });
 
+  it("keeps Default in brand ink when another choice is picked, and Suggested grey (D9s)", () => {
+    card({ value: "split" });
+    expect(screen.getByText("Default")).toHaveClass("text-accent-tint-ink");
+    expect(screen.getByText("Suggested")).toHaveClass("text-muted");
+  });
+
   it("shows a Suggested tag when a choice has one", () => {
     card();
     expect(screen.getByRole("radio", { name: /Emergency savings/ })).toHaveTextContent("Suggested");

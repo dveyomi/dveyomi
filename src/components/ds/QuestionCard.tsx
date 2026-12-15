@@ -54,7 +54,7 @@ export function QuestionCard({ label, amountPence, context, question, choices, v
               >
                 <span className="min-w-0">{choice.label}</span>
                 {choice.tag ? (
-                  <span className={`shrink-0 text-caption font-medium ${picked ? "text-accent-tint-ink" : "text-muted"}`}>{m.ds.tags[choice.tag]}</span>
+                  <span className={`shrink-0 text-caption font-medium ${picked || choice.tag === "Default" ? "text-accent-tint-ink" : "text-muted"}`}>{m.ds.tags[choice.tag]}</span>
                 ) : null}
               </button>
             );

@@ -107,7 +107,7 @@ export function SummaryCard({ label, amountPence, amountTone = "default", icon, 
       ) : invite ? (
         <Link
           href={invite.href}
-          className={`-mx-4 mt-1 -mb-4 flex min-h-picker items-center justify-between gap-2 rounded-b-lg border-t border-border-line px-4 text-label ${focusRing}`}
+          className={`-mx-4 mt-1 -mb-4 flex min-h-picker items-center justify-between gap-2 rounded-b-lg border-t border-border-line px-4 text-label font-semibold text-accent-fg ${focusRing}`}
         >
           <span className="min-w-0">{invite.label}</span>
           <Icon name="chevron-right" size="sm" />

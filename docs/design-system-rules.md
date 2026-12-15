@@ -119,6 +119,9 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   **(tested)**
 
 - An empty state inside a card is centred on one axis: icon (48px tint circle), a short title, one sentence, one button that hugs its label, all centred. Never an icon on the left with text beside it and a button left-aligned underneath: the three pieces line up on different edges and read as unbalanced. The card keeps its normal left-aligned heading above.
+- A row that invites you to do something (the summary card's "Add your bills and subscriptions ›", E4) is a link: brand text, semibold, with the chevron. Never ink like a figure row. **(tested, SummaryCard)**
+- In a choice card, "Default" stays in brand ink whichever choice is picked; "Suggested" is grey until picked (D9s). **(tested, QuestionCard)**
+- A status chip ("On track", "New budget") says something about the categories; with no categories yet, Budget shows no good-news chip (D11). **(tested, budgetSpending)**
 - Dividers go only between rows. The last row in a list or card has no divider under it, and a list with one row has none at all. Shared list components drop the last row's divider themselves; never add one by hand.
 
 ## 3b. Forms

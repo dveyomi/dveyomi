@@ -101,7 +101,7 @@ export function BudgetTabsControl({ value, onChange }: { value: BudgetTab; onCha
   );
 }
 
-/** "✓ On track", "Spending fast", "Over budget", or "New budget" on a budget's first day. */
+/** "✓ On track", "Spending fast", "Over budget", or "New budget" on a budget's first day; nothing good to say with no categories yet. */
 function StatusChip({ summary, period, today }: { summary: BudgetSummary; period: Period; today: IsoDate }) {
   const { m } = useI18n();
   if (summary.status === "out_of_budget") {
@@ -118,6 +118,8 @@ function StatusChip({ summary, period, today }: { summary: BudgetSummary; period
       </Chip>
     );
   }
+  // With no categories yet there is nothing to be on track with (D11).
+  if (summary.categories.length === 0) return null;
   if (today === period.start) {
     return (
       <Chip size="header" tone="positive">
