@@ -63,7 +63,7 @@ Where the current `zh-TW.ts` uses two words for one term, this list wins; the fl
 | Action required | 待處理 | new pill |
 | Review | 查看 | banner action; the screen title stays 回顧 |
 | Confirm · Undo · Done | 確認 · 復原 · 完成 | existing |
-| Over budget · On track | 超出預算 · 進度正常 | existing |
+| Over budget · On track · Tight | 超出預算 · 進度正常 · 有點吃緊 | Tight is new (amber, R12) |
 | Trip · At home (tag) | 旅程 · 日常 | new; "At home" = not part of a trip |
 | Not in a trip | 不算旅程 | new |
 | Home currency | 主要幣別 | new; 幣別 alone stays for the field label |
@@ -154,7 +154,7 @@ Default category names (seeded, not in the dictionary): Housing 居住 · Grocer
 | Set up budget | 設定預算 |
 | Appearance · System · Follows your phone · Light · Always light · Dark · Always dark | 外觀 · 跟隨系統 · 跟手機一樣 · 淺色 · 一直用淺色 · 深色 · 一直用深色 |
 
-Currencies: the app stores GBP and TWD today (`currencyNames`). The A2a board also shows Euro, US dollar and Japanese yen; adding them is a data change, so Task 7 logs it in `decisions-for-david.md` rather than adding currencies on its own. Names: 英鎊 · 新台幣 · 歐元 · 美元 · 日圓.
+Currencies (decided 16 Dec): Pound sterling £ GBP, Euro € EUR, US dollar $ USD, New Taiwan dollar NT$ TWD, Japanese yen ¥ JPY and Nigerian naira ₦ NGN. The app stores GBP and TWD today, so adding the other four is a data change (allowed values, formatting, `currencyNames`, the trip exchange rates); Task 7 makes it. Names: 英鎊 · 歐元 · 美元 · 新台幣 · 日圓 · 奈及利亞奈拉.
 
 ## Checking the fit and the feel
 

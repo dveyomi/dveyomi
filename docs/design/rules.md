@@ -28,7 +28,7 @@ Each rule has an ID (R1, R2 …) so code comments, tests and PRs can point at it
 - **R9 · A budget runs payday to payday** (24 Nov – 23 Dec in the example). Budget dates are set in Settings › Budget dates. *(I6)*
 - **R10 · The budget card says one line.** Label, big amount (34), bar, then one tappable line: "£189.86 a day · 11 days left". There is no "spent of" line and no "Safe to spend". The bar shows how much is spent; tapping the bar shows the tooltip "£1,529.25 spent of £3,886.23". Nothing important lives only in the tooltip. *(D1, D1t)*
 - **R11 · Bills row.** The card ends with "£122.98 in bills by 23 Dec · 5 payments ›", which opens Recurring payments (E1). It is the second way into Recurring. *(D1, E1)*
-- **R12 · Over budget.** A category over its limit shows red "£X over", with an icon and a word, never colour alone. Move money opens Cover the overspend (D13). *(D10, D13)*
+- **R12 · Over budget.** A category over its limit shows red "£X over", with an icon and a word, never colour alone. Move money opens Cover the overspend (D13). Red means money actually spent past a limit. When nothing is overspent but essentials and bills still due come to more than is left to spend, the status is amber "Tight" (a heads-up), not red (decided 16 Dec). *(D10, D13)*
 - **R13 · Category screens are one template.** D3 is one layout for every category, fed with data (the data list is the blue note under D3). E7 (recurring payment) and F3 (fund) work the same way. *(D3, E7, F3)*
 - **R14 · Category list: 5, then expand in place.** A category shows 5 expenses, then "See all 9 expenses ⌄", which expands the same card (D3e). "Show less ⌃" folds it back. It doesn't open another screen, and the summary line doesn't repeat the count. *(D3, D3e)*
 - **R15 · One category set everywhere.** The 7 from setup: Housing, Grocery, Eating out & Socialising, Transport, Subscription, Shopping, Health and fitness. Debts is added on top. Grooming & personal care and Miscellaneous are gone from Add expense.
@@ -44,7 +44,7 @@ This covers money left in a budget and money left in a trip's pot.
 - **R18 · "Suggested" only when we recommend.** "Default" or "Suggested" appears only when we recommend a choice. It never appears on a question about what already happened ("What happened to it?": I still have it / I changed it back / I spent it). *(H4-8)*
 - **R19 · Right after you choose.** A green line with a tick appears in the card, plus a toast with Undo. *(D9c, H4-3c)*
 - **R20 · Coming back later.** A quiet row: the amount on the left in Ink 2, where it went on the right. *(D9r, H4-5b)*
-- **R21 · Not decided yet.** An amber "Action required" pill shows on the banner card. On payday that card reads "Last budget ended · £373.83 left over", and Review (no arrow) opens D9. *(D1b)*
+- **R21 · Not decided yet.** An amber "Action required" pill shows on the banner card. On payday that card reads "Last budget ended · £373.83 left over", and Review (no arrow) opens D9. Only the most recent ended budget waits for a decision and counts in Left to spend; older budgets that were never reviewed are closed as they were and don't change today's figures (decided 16 Dec). *(D1b)*
 - **R22 · No "Change" link.** Undo is the way back. After that, Move money. (The user can move money into a fund by hand.)
 - **R23 · In a new budget the leftover shows once, in the plan.** D8 has a read-only row "Left over · From your last budget £373.83" under Savings. The new budget screen (D1c) shows nothing about it. *(D8, D1c)*
 
@@ -59,7 +59,7 @@ This covers money left in a budget and money left in a trip's pot.
 - **R27 · Adding at home (C row).** No Trip row and no Paid with. Everything is in pounds, paid by card unless you say cash. Paid from is "Spending money" or a fund. *(C2–C9)*
 - **R28 · Adding on a trip (CT row).** This applies only between a trip's start and end dates. The Trip row shows with the trip picked; tap it for "Not in a trip" to log something at home. With the Trip row set, "Paid with" (Card/Cash) shows and Paid from becomes the trip's pot. *(CT1–CT6)*
 - **R29 · Costs before a trip.** A coming trip's "Add expense" opens the form with Trip set to that trip and Paid from = its pot (flights, a hotel). *(H2-4 → CT2j)*
-- **R30 · Trip banners.** While a trip runs, a banner sits on Expenses and on Budget: where you are, trip money left and what that means a day. Tap it to open the trip. It disappears the day after the trip ends. *(H3-1, H3-2)*
+- **R30 · Trip banners.** While a trip runs, a banner sits on Expenses and on Budget: where you are, trip money left and what that means a day. Tap it to open the trip. It disappears the day after the trip ends. A trip is running low (H3-9, amber "Spending fast") when, from day 3, the average spent per day so far would use up the pot before the trip ends; it clears when the pace is back under the pot or money is added. "Used up" (H3-10) stays red (decided 16 Dec, RL1). *(H3-1, H3-2, H3-9, H3-10)*
 - **R31 · + menu during a trip.** "Add manually" becomes "Add to Taiwan trip". *(H3-3)*
 - **R32 · Flag from the name.** The flag is picked from the trip name (search matches countries and big cities: "Lisbon" → Portugal). Two or more countries, or no place in the name, give the plane, with no message. The flag can be changed any time. *(H1-4–H1-7)*
 - **R33 · Trip spending chart.** The trip's length sets the bars: per day up to about 6 weeks, per week up to about 4 months (each bar is that week's average per day), per month after that. The scale stops at about 3× the average; a taller bar gets a break mark and its amount. Days with £0 get a stub. Refunds net into their day. Costs paid before the trip are not in the chart. The full rules are in `docs/design-system-rules.md` §3 (tested). *(H5-1–H5-6)*
@@ -82,7 +82,7 @@ This covers money left in a budget and money left in a trip's pot.
 
 ## 6. Adding expenses
 
-- **R41 · The + button means "add an expense".** It is always bottom right next to the nav. Its menu, from top to bottom: Import from a file, Add by voice, Add manually. The overlay covers everything, including the nav and the +; tapping it closes the menu. *(C1)*
+- **R41 · The + button means "add an expense".** It is always bottom right next to the nav. Its menu, from top to bottom: Import from a file, Add manually, Add by voice (as drawn on C1; confirmed 16 Dec). The overlay covers everything, including the nav and the +; tapping it closes the menu. *(C1)*
 - **R42 · Form order.** Amount (hero), name, category pills, then detail rows right under Date, in this order: Trip (only on a trip's dates), Paid with (only when Trip is set), Paid from (always). Then Note + Repeat. There is no Account row and no Income tab: the tabs are Expense / Saving only. *(C2, CT2, B10)*
 - **R43 · Category pills: two lines at most.** Order: suggestion first, then most used, then "More" last on line 2. *(C2, C7)*
 - **R44 · Smart category.** A name used before picks its category. A known word ("Tesco") picks a category. No match picks nothing. *(C4–C6, CT4–CT6)*
@@ -132,13 +132,13 @@ This covers money left in a budget and money left in a trip's pot.
 - **R71 · Tips have no icon.** *(D10, H3-10)*
 - **R72 · Chips.** 24 tall for chips you read (status, tags, "🇹🇼 Trip"); 28 for chips you tap ("£122.98 in bills by 23 Dec"); 40 for category pills.
 - **R73 · Pickers and inputs.** Picker rows are 52 everywhere and typed inputs 44. Labels next to inputs are a fixed 124 wide. Every Date row opens the date picker (PK1) and every pick-one row opens the list picker (PK2). There are no browser date boxes.
-- **R74 · Switch, radio and checkbox.** Switch 51×31 for on/off. Radio 22: a filled brand ring when picked, a 2px #8A8C99 ring when empty. Checkbox 24 (radius 6) for picking many.
+- **R74 · Switch, radio and checkbox.** Switch 51×31 for on/off; its off track is the Field grey #8A8C99 (16 Dec). Radio 22: a filled brand ring when picked, a 2px #8A8C99 ring when empty. Checkbox 24 (radius 6) for picking many; empty, it has the 2px #8A8C99 edge (16 Dec).
 - **R75 · Segmented control.** 44 at the top of a screen and 40 inside a card. It sits next to what it changes.
-- **R76 · Bottom sheets.** Radius 24 on the top corners, a grab handle, title 20/600, and the screen behind dimmed. Anything longer than one sentence opens in a sheet.
+- **R76 · Bottom sheets.** Radius 24 on the top corners, a grab handle, title 20/600, and the screen behind dimmed. Anything longer than one sentence opens in a sheet. Done at the top right is a text action (15/600, brand) with a 44 × 64 tap area. The icon picker offers every category icon the app has (45).
 - **R77 · Toast.** Ink background, radius 16, at the bottom just above the nav (24 from the bottom without a nav). Undo is in brand.
 - **R78 · Tooltip.** Ink background, white 13 text, radius 12, with a point at the end of the filled bar. Tap again or anywhere to close.
-- **R79 · Headers.** A pushed screen has a round Back, the title centred (17/600), and an optional ⋯ on the right. Options live in the ⋯ sheet, never in a row of Edit/Delete buttons. Forms use ✕ on the left.
-- **R80 · Bottom nav.** Three tabs (Expenses, Budget, Settings, with a gear icon for Settings) in a floating pill, with the + to its right on every tab screen. Focused screens (forms) hide the nav so nothing covers Save.
+- **R79 · Headers.** A pushed screen has a round Back, the title centred (17/600), and an optional ⋯ on the right. Options live in the ⋯ sheet, never in a row of Edit/Delete buttons. Rows in a ⋯ menu are 44 tall (D2; confirmed 16 Dec). Forms use ✕ on the left.
+- **R80 · Bottom nav.** Three tabs (Expenses, Budget, Settings, with a gear icon for Settings) in a floating pill, with the + to its right on every tab screen. Focused screens (forms) hide the nav so nothing covers Save. The selected tab’s icon is filled (Expenses fills only the pie slice; the others stay outlined). Changing tab: the tint pill slides across (0.28 s, ease-out), the filled icon pops in (to 115% and settles, 0.32 s), and a tab shrinks to 96% while pressed; none of it with reduced motion (MX7, decided 16 Dec).
 - **R81 · Icons** come from Lucide only.
 
 ## 12. Look: colour, type, shape
