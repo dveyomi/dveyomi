@@ -212,6 +212,20 @@ describe("Budget: Spending, other states", () => {
     expect(eating).toHaveTextContent("£60.00 over");
   });
 
+  it("D10: over only through spending with no budget, there's nothing Move money could cover, so no button", () => {
+    const gifts: CategoryFigure = { categoryId: "gifts", kind: null, allocatedPence: 0, spentPence: 9000, leftPence: 0, overPence: 9000, noBudget: true };
+    const over: BudgetSummary = {
+      ...d1,
+      spentPence: 397043,
+      leftToSpendPence: -8420,
+      status: "out_of_budget",
+      categories: [fig("grocery", "need", 40000, 38840), gifts],
+    };
+    render(<BudgetOverview {...base} summary={over} />);
+    expect(screen.getByText("Over budget by")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Move money" })).toBeNull();
+  });
+
   it("D11: no categories yet, with Add category", () => {
     render(<BudgetOverview {...base} categories={[]} summary={{ ...d1c, categories: [], essentials: [] }} period={newPeriod} today="2026-12-24" />);
     expect(screen.getByText("Nothing spent yet · 31 days left")).toBeInTheDocument();

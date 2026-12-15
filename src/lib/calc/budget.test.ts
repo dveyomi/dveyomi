@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carriedPence, dailyAllowance, heldBack, pace, summarise, type Bill, type PeriodBudget, type Txn } from "./budget";
+import { carriedPence, dailyAllowance, leftOverFromLast, heldBack, pace, summarise, type Bill, type PeriodBudget, type Txn } from "./budget";
 import type { Period } from "./periods";
 
 const period: Period = { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" };
@@ -347,5 +347,17 @@ describe("carriedPence (D8's Left over row)", () => {
   it("is nothing when nothing was carried, and below zero after an overspend came off it", () => {
     expect(carriedPence(summarise(budget(), [txn()], period, "2026-11-10")!)).toBe(0);
     expect(carriedPence(summarise(budget({ unassignedCarryPence: -2000 }), [], period, "2026-11-10")!)).toBe(-2000);
+  });
+});
+
+describe("leftOverFromLast (D8's From your last budget)", () => {
+  it("leaves out money moved in from savings: £70.60 from savings is not left over from the last budget", () => {
+    const s = summarise(budget({ unassignedCarryPence: 7060 }), [], period, "2026-11-10")!;
+    expect(leftOverFromLast(s, 7060)).toBe(0);
+  });
+
+  it("keeps a real carry beside it", () => {
+    const s = summarise(budget({ unassignedCarryPence: 37383 + 7060 }), [], period, "2026-11-10")!;
+    expect(leftOverFromLast(s, 7060)).toBe(37383);
   });
 });

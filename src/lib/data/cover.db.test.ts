@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { datesFrom } from "@/db/testDates";
-import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
+import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { loadBudgetView } from "./budget";
+import { loadBudgetEditor } from "./budgetEdit";
 import { createCategory } from "./category";
 import { CategoryShortError, CoverChangedError, coverOverspend } from "./cover";
-import { balanceOf, createFund, InsufficientFundsError } from "./funds";
+import { balanceOf, createFund, FundNotFoundError, InsufficientFundsError } from "./funds";
 import { createTransaction } from "./transactions";
 import type { Db } from "./types";
 
@@ -82,6 +83,8 @@ describe("cover_overspend (D13)", () => {
     expect(after.of(eating).allocatedPence).toBe(16000 + 8420);
     expect(after.summary.leftToSpendPence).toBe(before + 1850);
     expect(await balanceOf(db(u), emergency)).toBe(190000 - 1850);
+    // D8 shows it as From savings, never as left over from the last budget.
+    expect((await loadBudgetEditor(db(u), TODAY))!.fromSavingsPence).toBe(1850);
   });
 
   it("refuses all of it, changing nothing, when one source is short", async () => {
@@ -114,5 +117,43 @@ describe("cover_overspend (D13)", () => {
   it("refuses a today more than a day from the database's", async () => {
     const { u, shopping } = await seed();
     await expect(coverOverspend(db(u), at("2026-11-01"), [{ categoryId: shopping, amountPence: 100 }])).rejects.toThrow();
+  });
+  it("refuses a trip's own money: only savings can cover an overspend", async () => {
+    const { u, emergency } = await seed();
+    const k = await u.client.from("funds").update({ kind: "trip" }).eq("id", emergency);
+    if (k.error) throw k.error;
+    await expect(coverOverspend(db(u), TODAY, [{ fundId: emergency, amountPence: 100 }])).rejects.toBeInstanceOf(FundNotFoundError);
+    expect(await balanceOf(db(u), emergency)).toBe(190000);
+  });
+
+  it("treats another user's category as a category with nothing left, and another user's fund as unknown", async () => {
+    const mine = await seed();
+    const theirs = await seed();
+    await expect(coverOverspend(db(mine.u), TODAY, [{ categoryId: theirs.shopping, amountPence: 100 }])).rejects.toEqual(new CategoryShortError(0));
+    await expect(coverOverspend(db(mine.u), TODAY, [{ fundId: theirs.emergency, amountPence: 100 }])).rejects.toBeInstanceOf(FundNotFoundError);
+    expect(await balanceOf(db(theirs.u), theirs.emergency)).toBe(190000);
+  });
+
+  it("refuses a caller who isn't signed in", async () => {
+    const { periodId, shopping } = await seed();
+    const { error } = await admin.rpc("cover_overspend", {
+      p_period_id: periodId,
+      p_today: TODAY,
+      p_parts: [{ category_id: shopping, amount_pence: 100 }],
+    });
+    expect(error?.code).toBe("42501");
+  });
+
+  it("runs as the caller (RLS applies) and only signed-in users may call it", () => {
+    const rows = queryAsPostgres<{ anon: boolean; authenticated: boolean; public: boolean; definer: boolean; config: string[] }>(
+      `select has_function_privilege('anon', p.oid, 'execute') as anon,
+              has_function_privilege('authenticated', p.oid, 'execute') as authenticated,
+              exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0) as public,
+              p.prosecdef as definer,
+              p.proconfig as config
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname = 'cover_overspend'`,
+    );
+    expect(rows).toEqual([{ anon: false, authenticated: true, public: false, definer: false, config: ['search_path=""'] }]);
   });
 });

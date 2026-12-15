@@ -227,10 +227,19 @@ export function pace(summary: BudgetSummary, period: Period): { elapsedShare: nu
 }
 
 /**
- * The carry in a budget's figures (D8's "Left over · From your last budget"): left to spend less
- * income − savings, with spending added back. It is the period's carry, so money moved in from a
- * fund this budget (D13) is in it too.
+ * The carry in a budget's figures: left to spend less income − savings, with spending added back.
+ * It is the period's whole carry, so money moved in from a fund this budget (D13, the Saving tab) is
+ * in it too; D8 takes that out (BudgetEditor.fromSavingsPence) and shows it as "From savings".
  */
 export function carriedPence(summary: BudgetSummary): number {
   return summary.leftToSpendPence + summary.spentPence - summary.poolPence;
+}
+
+/**
+ * D8's "Left over · From your last budget": the carry less money moved in from savings this budget
+ * (carry_adjustments 'from_fund', shown on its own as "From savings"). Below zero, the last budget
+ * went over.
+ */
+export function leftOverFromLast(summary: BudgetSummary, fromSavingsPence: number): number {
+  return carriedPence(summary) - fromSavingsPence;
 }

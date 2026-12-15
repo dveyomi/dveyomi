@@ -36,6 +36,8 @@ export function SpendingTab({ period, summary, categories, today, review, upcomi
   const b = m.budget;
   const [sheet, setSheet] = useState(false);
   const over = overBudgetPence(summary);
+  // D13 fills budgeted categories only (cover_overspend), so Move money needs one of them over.
+  const canCover = summary.categories.some((f) => !f.noBudget && f.overPence > 0);
   const { perDayPence } = displaySafeToSpend(summary);
   const { elapsedShare } = pace(summary, period);
   const days = fmt.daysLeft(summary.daysLeft);
@@ -89,7 +91,7 @@ export function SpendingTab({ period, summary, categories, today, review, upcomi
         bills={over === 0 && bills.count > 0 ? { duePence: bills.totalPence, byDate: period.end, count: bills.count, href: RECURRING } : undefined}
         invite={over === 0 && categories.length > 0 && !upcoming.hasRules ? { label: b.addBills, href: RECURRING } : undefined}
       >
-        {over > 0 ? (
+        {over > 0 && canCover ? (
           <>
             <Tip tone="danger">{b.coverTip}</Tip>
             <Button size="bottom" variant="primary" href="/budget/cover">

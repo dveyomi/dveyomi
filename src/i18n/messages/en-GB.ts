@@ -604,6 +604,8 @@ export const enGB = {
     leftOver: "Left over",
     wentOver: "Went over",
     fromLast: "From your last budget",
+    fromSavings: "From savings",
+    movedIn: "Moved into this budget",
     spendingMoney: "Spending money",
     stillToGive: (amount: string) => `${amount} still to give out`,
     ofSpending: (given: string, total: string) => `${given} of ${total}`,

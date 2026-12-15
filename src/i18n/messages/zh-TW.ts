@@ -560,7 +560,7 @@ export const zhTW: Messages = {
     allSplit: "已全部分配",
     allSplitFigure: (total: string) => `100% · ${total}`,
     staysInNext: (amount: string) => `${amount} 會留在下期預算`,
-    tooMuch: (amount: string) => `比還剩的錢多了 ${amount}`,
+    tooMuch: (amount: string) => `比剩下的錢多了 ${amount}`,
     undone: "已復原，沒有留給下期。",
   },
   editor: {
@@ -577,6 +577,8 @@ export const zhTW: Messages = {
     leftOver: "還剩",
     wentOver: "超支",
     fromLast: "來自上期預算",
+    fromSavings: "來自儲蓄",
+    movedIn: "已轉入這期預算",
     spendingMoney: "可花用的錢",
     stillToGive: (amount: string) => `還有 ${amount} 未分配`,
     ofSpending: (given: string, total: string) => `${given}／${total}`,

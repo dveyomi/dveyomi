@@ -20,6 +20,8 @@ type Props = {
   savingsPence: number;
   /** What the last budget left (or, below zero, went over), carried into this one. Read-only here. */
   leftoverPence: number;
+  /** Money moved into this budget from savings (D13, the Saving tab): its own read-only row. */
+  fromSavingsPence?: number;
   rows: Row[];
   /** A tip's "Use £180": that category's amount, filled in. */
   prefill?: { categoryId: string; amountPence: number };
@@ -31,7 +33,7 @@ type Props = {
  * the button reads "Start on Thu 24 Dec"; later, Save budget. It saves this budget (and the next, if
  * planned) as save_budget does.
  */
-export function BudgetPlan({ period, today, fromReview, incomePence, savingsPence, leftoverPence, rows, prefill }: Props) {
+export function BudgetPlan({ period, today, fromReview, incomePence, savingsPence, leftoverPence, fromSavingsPence = 0, rows, prefill }: Props) {
   const { m, fmt } = useI18n();
   const e = m.editor;
   const [income, setIncome] = useState(fmt.money(incomePence));
@@ -50,7 +52,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
 
   const incomeP = fmt.parse(income);
   const savingsP = fmt.parseOptional(savings);
-  const spending = (incomeP ?? 0) - (savingsP ?? 0) + leftoverPence;
+  const spending = (incomeP ?? 0) - (savingsP ?? 0) + leftoverPence + fromSavingsPence;
   const parsed = rows.map((r) => {
     const t = (amounts[r.category.id] ?? "").trim();
     const pence = t === "" ? null : fmt.parseOptional(t);
@@ -93,23 +95,21 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
           <span className="min-w-0 flex-1 truncate text-row">{e.income}</span>
           <TextInput {...amountField} label={e.income} value={income} error={incomeP === null || incomeP <= 0 ? required : undefined} onChange={(ev) => setIncome(ev.target.value)} />
         </div>
-        <div className={`flex min-h-row flex-wrap items-center gap-x-3 py-2.5 ${leftoverPence !== 0 ? "border-b border-border" : ""}`}>
+        <div className={`flex min-h-row flex-wrap items-center gap-x-3 py-2.5 ${leftoverPence !== 0 || fromSavingsPence > 0 ? "border-b border-border" : ""}`}>
           <IconCircle icon="savings" tone="brand" />
           <span className="min-w-0 flex-1 truncate text-row">{e.savings}</span>
           <TextInput {...amountField} label={e.savings} value={savings} error={savingsP === null ? optional : undefined} onChange={(ev) => setSavings(ev.target.value)} />
         </div>
         {leftoverPence !== 0 ? (
-          <div className="flex min-h-row items-center gap-3">
-            <IconCircle icon="wallet" tone={6} />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-row">{leftoverPence > 0 ? e.leftOver : e.wentOver}</span>
-              <span className="text-caption text-muted">{e.fromLast}</span>
-            </div>
-            <span className="w-28 shrink-0 px-3 text-right text-body tabular-nums">
-              {leftoverPence > 0 ? fmt.money(leftoverPence) : `−${fmt.money(-leftoverPence)}`}
-            </span>
-          </div>
+          <ReadOnlyRow
+            icon="wallet"
+            title={leftoverPence > 0 ? e.leftOver : e.wentOver}
+            caption={e.fromLast}
+            amount={leftoverPence > 0 ? fmt.money(leftoverPence) : `−${fmt.money(-leftoverPence)}`}
+            divider={fromSavingsPence > 0}
+          />
         ) : null}
+        {fromSavingsPence > 0 ? <ReadOnlyRow icon="savings" title={e.fromSavings} caption={e.movedIn} amount={fmt.money(fromSavingsPence)} divider={false} /> : null}
       </section>
 
       <p className="flex items-center justify-between px-1 text-row">
@@ -167,6 +167,20 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
           {today === period.start ? e.startOn(fmt.shortDate(period.start)) : e.saveBudget}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** A figure D8 shows but doesn't edit: Left over from the last budget, or money in from savings. */
+function ReadOnlyRow({ icon, title, caption, amount, divider }: { icon: "wallet" | "savings"; title: string; caption: string; amount: string; divider: boolean }) {
+  return (
+    <div className={`flex min-h-row items-center gap-3 ${divider ? "border-b border-border" : ""}`}>
+      <IconCircle icon={icon} tone={6} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="text-row">{title}</span>
+        <span className="text-caption text-muted">{caption}</span>
+      </div>
+      <span className="w-28 shrink-0 px-3 text-right text-body tabular-nums">{amount}</span>
     </div>
   );
 }

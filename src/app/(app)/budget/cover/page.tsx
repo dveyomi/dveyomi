@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoverOverspend } from "@/components/CoverOverspend";
 import { categoryIcon, categorySeries } from "@/components/categoryIcon";
+import { coverPlan } from "@/lib/calc/cover";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadSavingView } from "@/lib/data/funds";
+import { loadBillsDue } from "@/lib/data/recurring";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -30,22 +32,23 @@ async function CoverContent() {
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
   const view = await loadBudgetView(supabase, today);
   if (!view.summary) redirect("/onboarding");
-  const figures = view.summary.categories;
-  // Only a budget with a category over its limit has anything to cover.
-  if (!figures.some((f) => f.overPence > 0)) redirect("/budget");
-  const saving = await loadSavingView(supabase, today);
+  const [saving, bills, debtRules] = await Promise.all([
+    loadSavingView(supabase, today),
+    loadBillsDue(supabase, today, view.period.end),
+    supabase.from("recurring_rules").select("category_id").not("debt_id", "is", null),
+  ]);
+  if (debtRules.error) throw debtRules.error;
+  const plan = coverPlan(view.summary.categories, bills, new Set(debtRules.data.map((r) => r.category_id)));
+  // Only a budget with a budgeted category over its amount has anything to cover.
+  if (plan.over.length === 0) redirect("/budget");
   const byId = new Map(view.categories.map((c) => [c.id, c]));
   const tones = categorySeries(view.categories);
-  const over = figures
-    .filter((f) => f.overPence > 0)
-    .toSorted((a, b) => b.overPence - a.overPence)
-    .map((f) => ({ name: byId.get(f.categoryId)?.name ?? "", overPence: f.overPence }));
-  const categories = figures
-    .filter((f) => !f.noBudget && f.leftPence > 0 && byId.has(f.categoryId))
-    .toSorted((a, b) => b.leftPence - a.leftPence)
+  const over = plan.over.map((f) => ({ name: byId.get(f.categoryId)?.name ?? "", overPence: f.overPence }));
+  const categories = plan.sources
+    .filter((f) => byId.has(f.categoryId))
     .map((f) => {
       const c = byId.get(f.categoryId)!;
-      return { id: c.id, name: c.name, icon: categoryIcon(c), tone: tones.get(c.id) ?? 1, leftPence: f.leftPence };
+      return { id: c.id, name: c.name, icon: categoryIcon(c), tone: tones.get(c.id) ?? 1, leftPence: f.freePence };
     });
   const funds = saving.funds
     .filter((f) => f.kind === "saving" && f.balancePence > 0)

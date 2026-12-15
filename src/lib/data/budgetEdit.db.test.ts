@@ -171,6 +171,7 @@ describe("loadBudgetEditor", () => {
     expect(editor?.nextBudget).toBeNull();
     expect(editor?.nextDiffers).toBe(false);
     expect(editor?.outside).toEqual([{ id: gifts, name: "Gifts", kind: "want" }]);
+    expect(editor?.fromSavingsPence).toBe(0);
   });
 
   it("returns a pre-created next period's own figures and whether they differ", async () => {
