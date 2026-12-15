@@ -28,6 +28,7 @@ export { ProgressBar, type ProgressBarProps } from "./ProgressBar";
 export { QuestionCard } from "./QuestionCard";
 export { Radio, RadioMark } from "./Radio";
 export { SERIES, type Series } from "./series";
+export { Skeleton, SkeletonGroup } from "./Skeleton";
 export { ScreenHeader } from "./ScreenHeader";
 export { SegmentedControl } from "./SegmentedControl";
 export { SummaryCard } from "./SummaryCard";

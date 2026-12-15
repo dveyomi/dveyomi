@@ -31,6 +31,11 @@ describe("TextInput", () => {
     expect(input).toHaveClass("placeholder:text-muted-2");
   });
 
+  it("never takes flex-1 itself: in a column of fields it would collapse to no height", () => {
+    render(<TextInput label="Name" />);
+    expect(screen.getByRole("textbox", { name: "Name" })).not.toHaveClass("flex-1");
+  });
+
   it("passes value and onChange through", () => {
     const onChange = vi.fn();
     render(<TextInput label="Amount" value="120.00" onChange={onChange} inputMode="decimal" />);

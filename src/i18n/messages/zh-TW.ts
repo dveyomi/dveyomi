@@ -89,6 +89,7 @@ export const zhTW: Messages = {
     seeAll: "查看全部",
     showLess: "收合",
     decideLater: "稍後再決定",
+    loading: "載入中",
     tags: { Default: "預設", Suggested: "建議" },
     spentOf: (spent: string, total: string) => `已花 ${spent}，共 ${total}`,
     showSpent: "顯示已花金額",

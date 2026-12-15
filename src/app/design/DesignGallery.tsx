@@ -37,6 +37,7 @@ import {
 import { Calendar } from "@/components/Calendar";
 import { periodStartingInMonth } from "@/lib/calc";
 import { DsGallery } from "./DsGallery";
+import { DsGallery2 } from "./DsGallery2";
 
 const colours = [
   ["--bg", "bg-bg"],
@@ -191,6 +192,7 @@ export function DesignGallery({ themeSwitch }: { themeSwitch: ReactNode }) {
 
       <Section title="Design system (src/components/ds)">
         <DsGallery />
+        <DsGallery2 />
       </Section>
 
       <h2 className="text-title font-semibold text-muted">Old components (src/components/ui, deleted in Task 14)</h2>

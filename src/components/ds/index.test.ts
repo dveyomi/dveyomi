@@ -12,7 +12,7 @@ describe("ds index", () => {
   });
 
   it("exports the part 2 set", () => {
-    for (const name of ["SummaryCard", "ListRow", "ExpenseRow", "DayHeader", "PickerRow", "TextInput", "ProgressBar", "QuestionCard", "LeftoverLine", "LeftoverRow", "TripTag", "BannerCard", "ScreenHeader", "BottomNav", "BottomSheet", "DatePickerSheet", "ListPickerSheet", "AddMenu", "IconCircle"]) {
+    for (const name of ["SummaryCard", "ListRow", "ExpenseRow", "DayHeader", "PickerRow", "TextInput", "ProgressBar", "QuestionCard", "LeftoverLine", "LeftoverRow", "TripTag", "BannerCard", "ScreenHeader", "BottomNav", "BottomSheet", "DatePickerSheet", "ListPickerSheet", "AddMenu", "IconCircle", "Skeleton", "SkeletonGroup"]) {
       expect(ds, name).toHaveProperty(name);
     }
   });

@@ -215,6 +215,11 @@ The Add expense form is the standard for every form (audit:
 - `src/components/ds` has no arbitrary Tailwind values (`w-[…]`, `grid-cols-[…]`) at all; a size the
   tokens lack is added to `tokens.css` first (switch, radio, checkbox and `rounded-check` were).
   **(tested)**
+- A field or control never carries `flex-1` on itself. In a column (`flex-col`) its basis becomes 0
+  and an `h-input` field collapses to a sliver (the ds `TextInput` did, in the gallery's Picker
+  block). When it shares a row with something, wrap it in a `min-w-0 flex-1` box. **(tested: TextInput)**
+- A choice box or field shows its 1.5 selected border with `border-selected` (a `@utility` over the
+  `--border-selected` token), never `border-[1.5px]`.
 - A `Badge` never wraps: it is `whitespace-nowrap` and doesn't shrink, so the text beside it gives way
   ("£3 a day more" once broke over two lines). **(tested: `wrappedButtons` checks every badge)**
 - Labels on floating pills and one-line messages use `whitespace-nowrap`, and

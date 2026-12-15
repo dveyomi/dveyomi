@@ -102,6 +102,8 @@ export const enGB = {
     seeAll: "See all",
     showLess: "Show less",
     decideLater: "Decide later",
+    /** Said once by a skeleton group while data loads (R110). */
+    loading: "Loading",
     /** The tag on a recommended choice in a question card (R18). */
     tags: { Default: "Default", Suggested: "Suggested" },
     /** The summary bar's tooltip: "£1,529.25 spent of £3,886.23". */

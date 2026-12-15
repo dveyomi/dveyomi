@@ -22,7 +22,7 @@ const isCurrent = (pathname: string, href: string) => pathname === href || pathn
  * DS4 Bottom nav (R80): three tabs in a floating pill, 278 × 64, the selected tab in brand tint, and the
  * + to its right. Hidden on focused screens (forms) so nothing covers Save.
  */
-export function BottomNav({ onTrip = false }: { onTrip?: boolean }) {
+export function BottomNav({ onTrip = false, inline = false }: { onTrip?: boolean; /** In the flow, for the design gallery. */ inline?: boolean }) {
   const { m } = useI18n();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -35,7 +35,10 @@ export function BottomNav({ onTrip = false }: { onTrip?: boolean }) {
   };
 
   return (
-    <nav aria-label={m.shell.mainNav} className="fixed inset-x-4 bottom-safe z-30 mx-auto flex max-w-phone items-center justify-between gap-3">
+    <nav
+      aria-label={m.shell.mainNav}
+      className={`${inline ? "" : "fixed inset-x-4 bottom-safe z-30 mx-auto"} flex max-w-phone items-center justify-between gap-3`}
+    >
       <div className="grid h-fab w-nav min-w-0 grid-cols-3 items-center rounded-pill bg-card p-1 shadow-float">
         {tabs.map((tab) => {
           const current = pathname !== null && isCurrent(pathname, tab.href);

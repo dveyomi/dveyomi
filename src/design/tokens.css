@@ -58,6 +58,7 @@
   --radius-sheet: 24px; /* top corners of a bottom sheet */
   --radius-cell: 10px; /* calendar day cells */
   --radius-check: 6px; /* checkbox */
+  --radius-skeleton: 6px; /* a skeleton line */
   --radius-pill: 999px;
 
   /* Sizes (DS1-DS3): heights of controls, rows, circles and bars */
