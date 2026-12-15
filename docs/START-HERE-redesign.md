@@ -12,7 +12,7 @@ from.
 | `docs/superpowers/plans/2026-12-15-redesign.md` | The plan: 14 tasks, one PR each |
 | `docs/design/inventory.md` | Every board in flow order: route, NEW or redesigned, what each tap opens, design notes |
 | `docs/design/design-system.md` | The design system in words, with the light and dark token table |
-| `docs/design/rules.md` | Every rule we agreed, numbered R1–R108 (board DS8) |
+| `docs/design/rules.md` | Every rule we agreed, numbered R1–R111 (board DS8) |
 | `docs/design/flows.md` | How the flows work: date and event triggers, each flow step by step, the full tap map (board DS9) |
 | `docs/design/changes-2026-12-15.md` | What changed on 15 Dec and why |
 | `docs/design/boards/<ID>.png` | Every board as the canvas shows it, 390 px wide |

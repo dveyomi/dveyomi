@@ -188,3 +188,9 @@ This covers money left in a budget and money left in a trip's pot.
 - **R106 · Flag every change** and log it on DS5 (and `changes-2026-12-15.md`).
 - **R107 · When an option is chosen, every board that shows the old direction changes in the same pass.** Losing options are labelled "not chosen, kept to compare" or removed.
 - **R108 · Keep everything on a redesigned screen** unless removing it was agreed.
+
+## 16. Loading (decided 15 Dec, evening)
+
+- **R109 · Skeletons show only data loading.** Titles, tabs, card titles, the nav and + are real from the first frame; each placeholder has the exact shape of what replaces it (40 circles, 64/72 rows, the 34 amount, the 8 bar, calendar cells). *(SL1, SL2, SL3, DS3)*
+- **R110 · How skeletons behave.** Fill colour (#EDEDF3, dark #2A2B35) with a slow sweep, none with reduced motion. Shown only after 300 ms; replaced all at once. Screen readers hear "Loading" once (`aria-busy`). *(DS3)*
+- **R111 · Where skeletons never go.** Not on a form or a sheet the user opened to type into, and never for an action: Save keeps the button's own spinner.

@@ -12,15 +12,15 @@ const boards = [...read(path.join(DESIGN, "inventory.md")).matchAll(/^### (\S+) 
 
 describe("the 15 Dec design snapshot", () => {
   it("every board in the inventory has its image and its source", () => {
-    expect(boards.length).toBeGreaterThanOrEqual(192);
+    expect(boards.length).toBeGreaterThanOrEqual(195);
     const missing = boards.flatMap(({ id }) =>
       [`boards/${id}.png`, `source/${id}.html`].filter((f) => !existsSync(path.join(DESIGN, f))),
     );
     expect(missing).toEqual([]);
   });
 
-  it("counts 48 NEW and 112 redesigned boards", () => {
-    expect(boards.filter((b) => b.kind === "NEW")).toHaveLength(48);
+  it("counts 51 NEW and 112 redesigned boards", () => {
+    expect(boards.filter((b) => b.kind === "NEW")).toHaveLength(51);
     expect(boards.filter((b) => b.kind === "redesigned")).toHaveLength(112);
   });
 
@@ -29,7 +29,7 @@ describe("the 15 Dec design snapshot", () => {
       Number(m[1]),
     );
     expect([...numbers].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 108 }, (_, i) => i + 1),
+      Array.from({ length: 111 }, (_, i) => i + 1),
     );
   });
 

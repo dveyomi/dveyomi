@@ -51,6 +51,9 @@ From A4, the + opens C1, "Add a recurring payment" opens E5, and the tabs go to 
 
 *On purpose:* onboarding ends on 24 Dec, while the rest of the prototype is mid-budget on 13 Dec.
 
+### Loading
+Every tab screen and trip has a skeleton (SL1 Expenses, SL2 Budget, SL3 a trip) shown only if loading takes over 300 ms (R109–R111).
+
 ### B · Expenses (home tab)
 - **B1** is the home: the calendar grid of amounts, "£122.98 in bills by 23 Dec", Coming up, and Recent.
 - A past day with spending → **B2**, that day's list; tap the day again or "Show recent" to go back. A past day with nothing → **B13**.
@@ -852,3 +855,16 @@ Opened from: A2, B10, C10, C10b, C2, C3, C4, C5, C6, C7, C8, C9, CT2, CT2j, CT4,
 Taps: —  
 Opened from: B10, C16, C2, C3, C4, C5, C6, C7, C8, C9, CT2, CT2j, CT4, CT5, CT6, E7, H3-12, H3-13, I2
 
+### Loading states
+
+**SL1** · ★ NEW SCREEN · Skeleton: Expenses loading  
+Taps: Trips → H1-2 · Analytics → B7 · Budget → D1 · Settings → I1 · + → C1  
+Opened from: — (loading state of B1)
+
+**SL2** · ★ NEW SCREEN · Skeleton: Budget loading  
+Taps: Saving → F1 · Debts → G1 · Expenses → B1 · Settings → I1 · + → C1  
+Opened from: — (loading state of D1)
+
+**SL3** · ★ NEW SCREEN · Skeleton: a trip loading  
+Taps: Icon button → H1-2 · Icon button → H4-6 · Summary → H3-5 · Expenses → H3-11  
+Opened from: — (loading state of a trip)

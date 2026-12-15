@@ -89,6 +89,11 @@ Used on: D9c, D9r, D1b, D8, H4-3, H4-3c, H4-5, H4-5b
 New (15 Dec). Tap the summary bar to see what’s spent: Ink background, white 13 text, radius 12, a small point at the end of the filled bar, under the bar. Tap again or anywhere to close. An extra for people who look for it; nothing important lives only here.
 Used on: D1, D1t
 
+### Skeleton loader
+
+New (15 Dec). Only data loads in: titles, tabs, card titles, the nav and + are real from the first frame. Each placeholder has the shape of what replaces it (40 circles, 64/72 rows, the 34 amount, the 8 bar, calendar cells), in Fill (`--card-raised`: #EDEDF3, dark #2A2B35) with a slow sweep, none with reduced motion. Shown after 300 ms, replaced all at once; screen readers hear “Loading” once (`aria-busy`). Never on a form or sheet, never for an action (Save keeps its spinner). Rules R109–R111.
+Used on: SL1, SL2, SL3
+
 ### List row
 
 Two heights (15 Dec): 64 for a name and one line of detail, 72 when the row has a bar or a two-line detail; padding 10–12 top and bottom, counted inside the height. 40 icon circle in every list (48 only in a detail header, 28 only inside the small trip-money cards). Name 15/500 over detail 13 Ink 2, amount right 15/600. Green “left”, red “over”.
