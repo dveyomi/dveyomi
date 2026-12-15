@@ -46,7 +46,7 @@ describe("the Budget tab in Traditional Chinese with NT$", () => {
     expect(screen.getByRole("heading", { level: 1, name: "預算" })).toBeInTheDocument();
     expect(screen.getByText("進度正常")).toBeInTheDocument();
     expect(screen.getByText("還能花")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^每天 NT\$[\d,]+ 是怎麼算的$/ })).toHaveTextContent(/^每天 NT\$[\d,]+ · 剩 3 天$/);
+    expect(screen.getByRole("button", { name: /^每天可花 NT\$[\d,]+ 是怎麼算的$/ })).toHaveTextContent(/^每天可花 NT\$[\d,]+ · 還有 3 天$/);
     expect(screen.getByRole("heading", { name: "類別" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "新增類別" })).toBeInTheDocument();
   });
@@ -65,14 +65,14 @@ describe("the Budget tab in Traditional Chinese with NT$", () => {
       </I18nProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: /是怎麼算的$/ }));
-    const sheet = screen.getByRole("dialog", { name: /^每天 NT\$/ });
+    const sheet = screen.getByRole("dialog", { name: /^每天可花 NT\$/ });
     const items = within(sheet).getAllByRole("listitem").map((li) => li.textContent);
     expect(items[0]).toMatch(/^還能花/);
-    expect(items[1]).toMatch(/^還要花的必要支出/);
-    expect(items[2]).toMatch(/^(其他)?還要付的帳單/);
-    expect(items[3]).toMatch(/^可自由花用/);
-    expect(items[4]).toMatch(/^剩餘天數今天到 11月24日÷ 3$/);
-    expect(sheet).toHaveTextContent("今天少花一點，明天每天能花的就會變多。");
+    expect(items[1]).toMatch(/^預留給必要開銷/);
+    expect(items[2]).toMatch(/^預留給(其他)?帳單/);
+    expect(items[3]).toMatch(/^可自由運用/);
+    expect(items[4]).toMatch(/^剩下天數今天到 11月24日÷ 3$/);
+    expect(sheet).toHaveTextContent("今天少花一點，明天就能多花一點。");
     expect(within(sheet).getByRole("button", { name: "完成" })).toBeInTheDocument();
   });
 });

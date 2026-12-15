@@ -39,7 +39,7 @@ describe("useI18n", () => {
         <Probe />
       </I18nProvider>,
     );
-    expect(screen.getByText("zh-TW|儲存|NT$1,250|剩 1 天")).toBeInTheDocument();
+    expect(screen.getByText("zh-TW|儲存|NT$1,250|還有 1 天")).toBeInTheDocument();
   });
 });
 
