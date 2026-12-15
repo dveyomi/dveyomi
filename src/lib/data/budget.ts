@@ -2,6 +2,7 @@ import {
   addDays,
   periodContaining,
   summarise,
+  sumPence,
   type Allocation,
   type BudgetSummary,
   type IsoDate,
@@ -13,7 +14,16 @@ import { allRows } from "./paging";
 import { loadBillsDue } from "./recurring";
 import type { CategoryRow, Db, PeriodRow } from "./types";
 
-export type BudgetView = { period: Period; summary: BudgetSummary | null; categories: CategoryRow[] };
+export type BudgetView = {
+  period: Period;
+  summary: BudgetSummary | null;
+  categories: CategoryRow[];
+  /**
+   * Ended budgets' results still waiting for their review, counted in this budget until decided
+   * ("Decide later" keeps the leftover in the new budget, D1b). Included in `summary`; 0 with none.
+   */
+  pendingLeftoverPence: number;
+};
 
 /**
  * Everything the Budget tab and category detail show, for the period
@@ -32,11 +42,24 @@ export async function loadBudgetView(supabase: Db, today: IsoDate): Promise<Budg
   if (!row) {
     const profile = await supabase.from("profiles").select("budget_start_day").single();
     if (profile.error) throw profile.error;
-    return { period: periodContaining(today, profile.data.budget_start_day), summary: null, categories };
+    return { period: periodContaining(today, profile.data.budget_start_day), summary: null, categories, pendingLeftoverPence: 0 };
   }
 
-  const { period, summary } = await summariseRow(supabase, row, categories, today);
-  return { period, summary, categories };
+  const pendingLeftoverPence = await pendingLeftover(supabase, today);
+  const { period, summary } = await summariseRow(supabase, row, categories, today, pendingLeftoverPence);
+  return { period, summary, categories, pendingLeftoverPence };
+}
+
+/** The sum of every ended, unreviewed period's result (periodResult): what Decide later keeps in the budget. */
+async function pendingLeftover(supabase: Db, today: IsoDate): Promise<number> {
+  const { data, error } = await supabase
+    .from("budget_periods")
+    .select("start_date, end_date, income_pence, savings_pence, unassigned_carry_pence")
+    .lt("end_date", today)
+    .is("reviewed_at", null);
+  if (error) throw error;
+  const results = await Promise.all(data.map((row) => periodResult(supabase, row)));
+  return results.reduce((sum, r) => sum + r, 0);
 }
 
 /**
@@ -48,6 +71,8 @@ export async function summariseRow(
   row: PeriodRow,
   categories: Pick<CategoryRow, "id" | "kind">[],
   today: IsoDate,
+  /** Money counted in this period on top of its stored carry (pendingLeftover). */
+  extraCarryPence = 0,
 ): Promise<{ period: Period; summary: BudgetSummary }> {
   const period: Period = { start: row.start_date, end: row.end_date, nextStart: addDays(row.end_date, 1) };
 
@@ -84,7 +109,7 @@ export async function summariseRow(
     {
       incomePence: row.income_pence,
       savingsPence: row.savings_pence,
-      unassignedCarryPence: row.unassigned_carry_pence,
+      unassignedCarryPence: row.unassigned_carry_pence + extraCarryPence,
       allocations,
     },
     txns,
@@ -111,4 +136,24 @@ export async function loadPeriodSummary(supabase: Db, periodId: string, today: I
   if (categoriesRes.error) throw categoriesRes.error;
   const categories = categoriesRes.data.map((c) => ({ id: c.id, kind: c.kind as CategoryRow["kind"] }));
   return { row: rowRes.data, ...(await summariseRow(supabase, rowRes.data, categories, today)) };
+}
+
+/**
+ * An ended period's whole result, as `record_leftover` works it out: income − savings + carry − its
+ * spending not paid from a fund. Signed: below zero is an overspend.
+ */
+export async function periodResult(
+  supabase: Db,
+  row: Pick<PeriodRow, "start_date" | "end_date" | "income_pence" | "savings_pence" | "unassigned_carry_pence">,
+): Promise<number> {
+  const spent = await allRows((count) =>
+    supabase
+      .from("transactions")
+      .select("id, amount_pence", count)
+      .is("fund_id", null)
+      .gte("date", row.start_date)
+      .lte("date", row.end_date)
+      .order("id"),
+  );
+  return row.income_pence - row.savings_pence + row.unassigned_carry_pence - sumPence(spent.map((t) => t.amount_pence));
 }

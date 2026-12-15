@@ -252,7 +252,8 @@ describe("loadBudgetView", () => {
         {
           incomePence: 300000,
           savingsPence: 50000,
-          unassignedCarryPence: 0,
+          // October isn't reviewed: its leftover (£3,000 − £500 − £30) counts here until it is (Decide later, D1b).
+          unassignedCarryPence: 247000,
           allocations: [
             { categoryId: food, kind: "need", amountPence: 45000 },
             { categoryId: fun, kind: "want", amountPence: 12000 },
@@ -270,6 +271,7 @@ describe("loadBudgetView", () => {
     );
     // Sanity: fund-paid and out-of-period spending are excluded by summarise.
     expect(view.summary?.spentPence).toBe(5200);
+    expect(view.pendingLeftoverPence).toBe(247000);
     expect(view.categories.map((c) => c.name).sort()).toEqual(["Eating out", "Gifts", "Groceries"]);
   });
 

@@ -268,7 +268,7 @@ describe("BudgetOverview review states", () => {
   const base = { period, summary, categories: [], saving: noSaving, today: "2026-11-21", tab: "spending" as const };
 
   it("links to the review while an ended period waits for one", () => {
-    render(<BudgetOverview {...base} review={{ pending: { periodId: "p", monthLabel: "October" }, carried: [], nudgePence: null, adjustments: [] }} />);
+    render(<BudgetOverview {...base} review={{ pending: { periodId: "p", monthLabel: "October", resultPence: 37383 }, carried: [], nudgePence: null, adjustments: [] }} />);
     expect(screen.getByText("Your October budget has ended.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Review it" })).toHaveAttribute("href", "/review");
   });

@@ -68,10 +68,11 @@ describe("an overspent month's review", () => {
 
   it("take it from next month: November's spending money goes down by it, with an adjustment line", async () => {
     const { u, october, november } = await seed();
+    // Until the review, October's overspend already counts in November (Decide later, D1b).
     const before = await left(u);
     await recordLeftover(db(u), TODAY, october, { destination: "next_period" });
     expect(await carry(u, november)).toBe(-3000);
-    expect(await left(u)).toBe(before - 3000);
+    expect(await left(u)).toBe(before);
     expect(await reviewedAt(u, october)).not.toBeNull();
     const adj = await u.client.from("carry_adjustments").select("period_id, source_period_id, fund_id, amount_pence, reason");
     expect(adj.data).toEqual([{ period_id: november, source_period_id: october, fund_id: null, amount_pence: -3000, reason: "overspend" }]);
@@ -87,12 +88,12 @@ describe("an overspent month's review", () => {
     });
   });
 
-  it("cover it from a fund: a withdrawal dated today, the budget untouched", async () => {
+  it("cover it from a fund: a withdrawal dated today, and the overspend no longer counts in the budget", async () => {
     const { u, october, november, fundId } = await seed();
     const before = await left(u);
     await recordLeftover(db(u), TODAY, october, { destination: "fund", fundId });
     expect(await carry(u, november)).toBe(0);
-    expect(await left(u)).toBe(before);
+    expect(await left(u)).toBe(before + 3000);
     const m = await u.client.from("fund_movements").select("fund_id, date, kind, amount_pence, note");
     expect(m.data).toEqual([{ fund_id: fundId, date: TODAY, kind: "withdrawal", amount_pence: 3000, note: "Covered October overspend" }]);
     const moves = await u.client.from("leftover_movements").select("kind, destination, fund_id, amount_pence");

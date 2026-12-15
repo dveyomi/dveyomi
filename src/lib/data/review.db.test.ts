@@ -160,11 +160,12 @@ describe("recordLeftover", () => {
     const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 225000 });
     await spend(u, groceries, at("2026-10-03"), 225000);
     expect((await loadReview(db(u), TODAY))!.breakdown.totalPence).toBe(25000);
+    // Decide later (D1b): the £250 already counts in November until the review is recorded.
     const before = await leftToSpend(u);
 
     await recordLeftover(db(u), TODAY, october, { destination: "unassigned" });
 
-    expect(await leftToSpend(u)).toBe(before + 25000);
+    expect(await leftToSpend(u)).toBe(before);
     expect((await periodRow(u, november)).unassigned_carry_pence).toBe(25000);
     expect((await periodRow(u, october)).reviewed_at).not.toBeNull();
     const moves = await u.client.from("leftover_movements").select("destination, amount_pence, fund_id, carried_to_period_id");
@@ -181,7 +182,8 @@ describe("recordLeftover", () => {
     const { u, october } = await seed();
     const before = await leftToSpend(u);
     await recordLeftover(db(u), TODAY, october, { destination: "next_period" });
-    expect(await leftToSpend(u)).toBe(before + 112000);
+    expect(await leftToSpend(u)).toBe(before);
+    expect((await loadBudgetView(db(u), TODAY)).pendingLeftoverPence).toBe(0);
     expect((await periodRow(u, october)).reviewed_at).not.toBeNull();
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
       pending: null,
@@ -191,14 +193,14 @@ describe("recordLeftover", () => {
     });
   });
 
-  it("move to a fund: adds a contribution dated today and leaves the current pool alone", async () => {
+  it("move to a fund: adds a contribution dated today, and the leftover leaves the current budget", async () => {
     const { u, october } = await seed();
     const fund = await createFund(db(u), { name: "Holiday", targetPence: null, targetDate: null });
     const before = await leftToSpend(u);
 
     await recordLeftover(db(u), TODAY, october, { destination: "fund", fundId: fund });
 
-    expect(await leftToSpend(u)).toBe(before);
+    expect(await leftToSpend(u)).toBe(before - 112000);
     const movements = await u.client.from("fund_movements").select("fund_id, date, kind, amount_pence");
     expect(movements.data).toEqual([{ fund_id: fund, date: TODAY, kind: "contribution", amount_pence: 112000 }]);
     const moves = await u.client.from("leftover_movements").select("destination, fund_id, amount_pence, carried_to_period_id");
@@ -342,7 +344,7 @@ describe("loadReviewStatus", () => {
   it("names the ended period waiting for review", async () => {
     const { u, october } = await seed();
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
-      pending: { periodId: october, monthLabel: "October" },
+      pending: { periodId: october, monthLabel: "October", resultPence: 112000 },
       carried: [],
       nudgePence: null,
       adjustments: [],

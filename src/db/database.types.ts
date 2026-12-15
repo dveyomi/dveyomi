@@ -445,6 +445,7 @@ export type Database = {
           carried_to_period_id: string | null;
           destination: string;
           fund_id: string | null;
+          fund_movement_id: string | null;
           id: string;
           kind: string;
           nudge_dismissed_at: string | null;
@@ -457,6 +458,7 @@ export type Database = {
           carried_to_period_id?: string | null;
           destination: string;
           fund_id?: string | null;
+          fund_movement_id?: string | null;
           id?: string;
           kind?: string;
           nudge_dismissed_at?: string | null;
@@ -468,6 +470,7 @@ export type Database = {
           carried_to_period_id?: string | null;
           destination?: string;
           fund_id?: string | null;
+          fund_movement_id?: string | null;
           id?: string;
           kind?: string;
           nudge_dismissed_at?: string | null;
@@ -487,6 +490,13 @@ export type Database = {
             columns: ["fund_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "funds";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "leftover_movements_fund_movement_fkey";
+            columns: ["fund_movement_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "fund_movements";
             referencedColumns: ["id", "user_id"];
           },
           {
@@ -957,6 +967,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_leftover_split: {
+        Args: { p_amount_pence: number; p_parts: Json; p_period_id: string; p_today: string };
+        Returns: undefined;
+      };
       remove_from_budget: {
         Args: { p_category_id: string; p_next_end: string; p_period_id: string; p_scope: string };
         Returns: undefined;
@@ -1038,6 +1052,10 @@ export type Database = {
         };
       };
       undo_import: { Args: { p_batch_id: string }; Returns: number };
+      undo_leftover: {
+        Args: { p_period_id: string; p_today: string };
+        Returns: undefined;
+      };
       withdraw_from_fund: {
         Args: { p_amount_pence: number; p_date: string; p_fund_id: string; p_note?: string; p_to_period_id?: string };
         Returns: undefined;
