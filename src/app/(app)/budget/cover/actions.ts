@@ -24,16 +24,22 @@ export async function coverOverspendAction(raw: unknown): Promise<{ error: strin
   if (!parts) return { error: i18n.m.checks.missing };
 
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
+  let moved = 0;
   try {
     for (const p of parts) {
       await withdrawFromFund(supabase, today, p.fundId, { kind: "withdrawal", amountPence: p.amountPence, date: today, note: null }, "spending");
+      moved += p.amountPence;
     }
   } catch (e) {
     revalidatePath("/", "layout");
-    if (e instanceof InsufficientFundsError) return { error: i18n.m.errors.withdrawTooMuch(i18n.fmt.money(e.balancePence)) };
-    if (e instanceof FundNotFoundError) return { error: localizeError(e, i18n) };
-    console.error("coverOverspend failed", e);
-    return { error: i18n.m.checks.failed };
+    const why =
+      e instanceof InsufficientFundsError
+        ? i18n.m.errors.withdrawTooMuch(i18n.fmt.money(e.balancePence))
+        : e instanceof FundNotFoundError
+          ? localizeError(e, i18n)
+          : (console.error("coverOverspend failed", e), i18n.m.checks.failed);
+    // Each fund's share is its own transaction: say what already moved, so nothing looks lost.
+    return { error: moved > 0 ? `${why} ${i18n.m.budget.coverPartly(i18n.fmt.money(moved))}` : why };
   }
   revalidatePath("/", "layout");
   redirect("/budget");

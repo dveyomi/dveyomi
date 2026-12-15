@@ -291,6 +291,7 @@ export const enGB = {
     moveAmount: (amount: string) => `Move ${amount}`,
     leaveIt: "Leave it: take it off the next budget",
     noSavingsToCover: "No savings to take it from. If you leave it, it comes off your next budget.",
+    coverPartly: (moved: string) => `${moved} from your other funds is already in this budget.`,
     addBills: "Add your bills and subscriptions",
     noCategoriesTitle: "No categories yet",
     noCategoriesBody: "Split your spending money into categories like Grocery or Transport, so you know what each can take.",

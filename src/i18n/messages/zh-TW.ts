@@ -268,6 +268,7 @@ export const zhTW: Messages = {
     moveAmount: (amount: string) => `轉移 ${amount}`,
     leaveIt: "先不處理：從下期預算扣除",
     noSavingsToCover: "沒有儲蓄可以拿來補。如果不處理，會從下期預算扣除。",
+    coverPartly: (moved: string) => `其他基金的 ${moved} 已經轉入本期預算。`,
     addBills: "新增你的帳單和訂閱",
     noCategoriesTitle: "還沒有類別",
     noCategoriesBody: "把可花用的錢分成「買菜」或「交通」等類別，就知道每一類能花多少。",

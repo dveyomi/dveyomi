@@ -49,4 +49,11 @@ describe("coverOverspendAction (D13)", () => {
     withdrawFromFund.mockRejectedValueOnce(new InsufficientFundsError(5000));
     expect(await coverOverspendAction([{ fundId: A, amountPence: 7060 }])).toEqual({ error: "You can't withdraw more than the fund holds (£50.00)." });
   });
+
+  it("after a fund runs short, says what the earlier funds already moved", async () => {
+    withdrawFromFund.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new InsufficientFundsError(1000));
+    expect(await coverOverspendAction([{ fundId: A, amountPence: 7060 }, { fundId: B, amountPence: 1360 }])).toEqual({
+      error: "You can't withdraw more than the fund holds (£10.00). £70.60 from your other funds is already in this budget.",
+    });
+  });
 });

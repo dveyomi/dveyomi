@@ -46,6 +46,31 @@ describe("TextInput", () => {
     expect(onChange).toHaveBeenCalled();
   });
 
+  it("an amount field in a row is 112 wide, right-aligned, and never flex-1", () => {
+    render(<TextInput label="Budget for Grocery" size="amount" align="end" defaultValue="£400.00" />);
+    const input = screen.getByRole("textbox", { name: "Budget for Grocery" });
+    expect(input).toHaveClass("w-28", "shrink-0", "text-right", "h-input", "border-border-field", "focus:border-selected");
+    expect(input).not.toHaveClass("w-full", "flex-1");
+  });
+
+  it("a leading label sits inside the field; the border and focus ring are the field's", () => {
+    render(<TextInput label="Budget each period" leading={<span>Budget each period</span>} align="end" defaultValue="£400" />);
+    const input = screen.getByRole("textbox", { name: "Budget each period" });
+    const box = input.closest("label")!;
+    expect(box).toHaveClass("h-input", "rounded-field", "border", "border-border-field", "focus-within:border-accent-fg", "focus-within:border-selected");
+    expect(box).toHaveTextContent("Budget each period");
+    expect(input).toHaveClass("text-right");
+  });
+
+  it("shows an error under the field, in words and a red border, not by colour alone", () => {
+    render(<TextInput label="Savings" size="amount" error="Enter £0.00 or more, e.g. 12.50" defaultValue="abc" />);
+    const input = screen.getByRole("textbox", { name: "Savings" });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveClass("border-danger-fg");
+    expect(input).toHaveAccessibleDescription("Enter £0.00 or more, e.g. 12.50");
+    expect(screen.getByText("Enter £0.00 or more, e.g. 12.50")).toHaveClass("text-danger-fg");
+  });
+
   it("shows an aside 124 wide beside it", () => {
     render(<TextInput label="Amount" defaultValue="120.00" aside="32% of £373.83" />);
     expect(screen.getByText("32% of £373.83")).toHaveClass("w-label", "text-right");

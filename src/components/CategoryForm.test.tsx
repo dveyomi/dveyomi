@@ -63,6 +63,17 @@ describe("New category (D4–D6)", () => {
 });
 
 describe("Edit category (D7)", () => {
+  it("says what is wrong with a budget it can't read, and won't save it", () => {
+    render(<CategoryForm category={null} suggestedColour="6" />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Pets" } });
+    fireEvent.change(screen.getByLabelText("Budget each period"), { target: { value: "lots" } });
+    const field = screen.getByLabelText("Budget each period");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAccessibleDescription("Enter £0.00 or more, e.g. 12.50");
+    expect(field.closest("label")).toHaveClass("border-danger-fg", "focus-within:border-selected");
+    expect(screen.getByRole("button", { name: "Create category" })).toBeDisabled();
+  });
+
   it("starts from the category and its budget, says what a change applies to, and shows the server's error", async () => {
     actions.saveCategoryAction.mockResolvedValue({ error: "You already have a category called Rent." });
     render(<CategoryForm category={{ id: "c1", name: "Grocery", kind: "need", icon: "cart", colour: "6" }} suggestedColour="5" budgetPence={20000} />);

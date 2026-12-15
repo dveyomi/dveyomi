@@ -115,23 +115,22 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null, cl
       <ColourSwatches label={c.colour} value={colour} onChange={setColour} names={c.colours} />
 
       <div className="flex flex-col gap-1.5">
-        <label
-          className={`flex h-input items-center gap-2 rounded-field border bg-card px-3.5 focus-within:border-selected focus-within:border-accent-fg ${budgetBad ? "border-danger-fg" : "border-border-field"}`}
-        >
-          <span className="text-muted">
-            <Icon name="gauge" size="sm" />
-          </span>
-          <span className="text-row text-muted">{c.budgetEach}</span>
-          <input
-            aria-label={c.budgetEach}
-            inputMode="decimal"
-            autoComplete="off"
-            value={budget}
-            onChange={(e) => setBudget(e.target.value)}
-            placeholder={fmt.moneyTrim(0)}
-            className="ml-auto w-24 min-w-0 bg-transparent text-right text-row font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-2"
-          />
-        </label>
+        <TextInput
+          label={c.budgetEach}
+          leading={
+            <>
+              <Icon name="gauge" size="sm" />
+              {c.budgetEach}
+            </>
+          }
+          align="end"
+          inputMode="decimal"
+          autoComplete="off"
+          value={budget}
+          onChange={(e) => setBudget(e.target.value)}
+          placeholder={fmt.moneyTrim(0)}
+          error={budgetBad ? m.validation.amountOptional[fmt.currency] : undefined}
+        />
         <p className="text-caption text-muted">{category ? c.budgetEachHint : c.budgetOptional}</p>
       </div>
 

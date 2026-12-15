@@ -43,11 +43,12 @@ describe("Cover the overspend (D13)", () => {
     expect(screen.getByText("£34.20 still to cover")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Holiday"), { target: { value: "40" } });
     expect(screen.getByText("£5.80 more than you’re over")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Move £84.20" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move £90.00" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Holiday"), { target: { value: "0" } });
     expect(screen.getByText("£34.20 still to cover")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Emergency savings"), { target: { value: "2000" } });
-    expect(screen.getByRole("button", { name: "Move £84.20" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Move / })).toBeDisabled();
+    expect(screen.getByLabelText("Emergency savings")).toHaveAccessibleDescription("You can't withdraw more than the fund holds (£1,900.00).");
   });
 
   it("moves each fund's share into this budget", async () => {
@@ -59,6 +60,17 @@ describe("Cover the overspend (D13)", () => {
       { fundId: funds[0].id, amountPence: 7060 },
       { fundId: funds[1].id, amountPence: 1360 },
     ]);
+  });
+
+  it("the button says what it will move: less when the funds hold less, or the user lowers an amount", async () => {
+    const small = [{ ...funds[1], balancePence: 5000 }];
+    const { unmount } = render(<CoverOverspend {...base} funds={small} />);
+    expect(screen.getByRole("button", { name: "Move £50.00" })).toBeEnabled();
+    unmount();
+    render(<CoverOverspend {...base} />);
+    fireEvent.change(screen.getByLabelText("Emergency savings"), { target: { value: "40" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Move £40.00" })));
+    expect(action.coverOverspendAction).toHaveBeenCalledWith([{ fundId: funds[0].id, amountPence: 4000 }]);
   });
 
   it("with no savings, says it comes off the next budget", () => {

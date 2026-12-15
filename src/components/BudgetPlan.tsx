@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { saveBudgetAction } from "@/app/(app)/budget/edit/actions";
-import { Button, Icon, IconCircle, ScreenHeader, focusRing } from "@/components/ds";
+import { Button, Icon, IconCircle, ScreenHeader, TextInput, focusRing } from "@/components/ds";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import type { IsoDate, Period } from "@/lib/calc";
 import type { CategoryRow } from "@/lib/data/types";
@@ -74,7 +74,9 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
     });
   }
 
-  const field = "h-input w-28 shrink-0 rounded-field border border-border-field bg-card px-3 text-right text-body tabular-nums outline-none placeholder:font-normal placeholder:text-muted-2 focus:border-accent-fg focus:border-selected";
+  const required = m.validation.amountRequired[fmt.currency](fmt.currency === "GBP" ? "12.50" : "1250");
+  const optional = m.validation.amountOptional[fmt.currency];
+  const amountField = { size: "amount" as const, align: "end" as const, inputMode: "decimal" as const, autoComplete: "off" };
 
   return (
     <div className="flex min-h-dvh flex-col gap-4 pb-6" aria-busy={pending || undefined}>
@@ -86,19 +88,15 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
       />
 
       <section className="rounded-lg bg-card px-4 py-1 shadow-card">
-        <div className="flex min-h-row items-center gap-3 border-b border-border">
+        <div className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border py-2.5">
           <IconCircle icon="wallet" tone={6} />
-          <label htmlFor="plan-income" className="min-w-0 flex-1 truncate text-row">
-            {e.income}
-          </label>
-          <input id="plan-income" inputMode="decimal" autoComplete="off" value={income} onChange={(ev) => setIncome(ev.target.value)} className={field} />
+          <span className="min-w-0 flex-1 truncate text-row">{e.income}</span>
+          <TextInput {...amountField} label={e.income} value={income} error={incomeP === null || incomeP <= 0 ? required : undefined} onChange={(ev) => setIncome(ev.target.value)} />
         </div>
-        <div className={`flex min-h-row items-center gap-3 ${leftoverPence !== 0 ? "border-b border-border" : ""}`}>
+        <div className={`flex min-h-row flex-wrap items-center gap-x-3 py-2.5 ${leftoverPence !== 0 ? "border-b border-border" : ""}`}>
           <IconCircle icon="savings" tone="brand" />
-          <label htmlFor="plan-savings" className="min-w-0 flex-1 truncate text-row">
-            {e.savings}
-          </label>
-          <input id="plan-savings" inputMode="decimal" autoComplete="off" value={savings} onChange={(ev) => setSavings(ev.target.value)} className={field} />
+          <span className="min-w-0 flex-1 truncate text-row">{e.savings}</span>
+          <TextInput {...amountField} label={e.savings} value={savings} error={savingsP === null ? optional : undefined} onChange={(ev) => setSavings(ev.target.value)} />
         </div>
         {leftoverPence !== 0 ? (
           <div className="flex min-h-row items-center gap-3">
@@ -129,19 +127,17 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
           </Link>
         </div>
         {parsed.map(({ row, bad }) => (
-          <div key={row.category.id} className="flex min-h-row items-center gap-3 border-b border-border">
+          <div key={row.category.id} className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border py-2.5">
             <IconCircle icon={categoryIcon(row.category)} tone={colours.get(row.category.id) ?? 1} />
             <span className="min-w-0 flex-1 truncate text-row">{row.category.name}</span>
-            <input
-              aria-label={e.amountFor(row.category.name)}
-              aria-invalid={bad || undefined}
-              inputMode="decimal"
-              autoComplete="off"
+            <TextInput
+              {...amountField}
+              label={e.amountFor(row.category.name)}
+              error={bad ? optional : undefined}
               autoFocus={prefill?.categoryId === row.category.id}
               placeholder={fmt.moneyTrim(0)}
               value={amounts[row.category.id] ?? ""}
               onChange={(ev) => setAmounts((a) => ({ ...a, [row.category.id]: ev.target.value }))}
-              className={field}
             />
           </div>
         ))}

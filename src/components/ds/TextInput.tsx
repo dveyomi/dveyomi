@@ -1,30 +1,62 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "className"> & {
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "size"> & {
   /** Names the field for screen readers; the placeholder shows the hint. */
   label: string;
   /** A note beside the field, in the fixed 124 ("32% of £373.83"). */
   aside?: ReactNode;
+  /** "full" fills its column; "amount" is the 112 field at the end of a row (D8, D13). */
+  size?: "full" | "amount";
+  /** Where the text sits: amounts in a row read from the right. */
+  align?: "start" | "end";
+  /** A label drawn inside the field, before the value ("⌚ Budget each period   £400", D4). */
+  leading?: ReactNode;
+  /** What is wrong with the value: a red border plus these words under the field (never colour alone). */
+  error?: string;
 };
+
+const look = "rounded-field border bg-card";
+const ring = "focus:border-accent-fg focus:border-selected";
+const text = "text-body font-medium text-text tabular-nums placeholder:font-normal placeholder:text-muted-2 outline-none";
 
 /**
  * DS3 Typed input: 44 everywhere, white, Field border, radius 12; focused = a 1.5 brand border (R73).
- * The brand border is the focus ring. Placeholders in Ink 3.
+ * The brand border is the focus ring. Placeholders in Ink 3. An error turns the border red and says
+ * why under the field; in a row (`flex flex-wrap`) the words take a line of their own.
  */
-export function TextInput({ label, aside, type = "text", ...input }: Props) {
-  const field = (
-    <input
-      {...input}
-      type={type}
-      aria-label={label}
-      className={`h-input w-full min-w-0 rounded-field border border-border-field bg-card px-3.5 text-body font-medium text-text tabular-nums placeholder:font-normal placeholder:text-muted-2 outline-none focus:border-accent-fg focus:border-selected`}
-    />
+export function TextInput({ label, aside, size = "full", align = "start", leading, error, type = "text", ...input }: Props) {
+  const errorId = useId();
+  const border = error ? "border-danger-fg" : "border-border-field";
+  const width = size === "amount" ? "w-28 shrink-0 px-3" : "w-full min-w-0 px-3.5";
+  const alignment = align === "end" ? "text-right" : "";
+  const described = [input["aria-describedby"], error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  const props = { ...input, type, "aria-label": label, "aria-invalid": error ? true : input["aria-invalid"], "aria-describedby": described };
+
+  const field = leading ? (
+    <label className={`flex h-input w-full min-w-0 items-center gap-2 px-3.5 ${look} ${border} focus-within:border-accent-fg focus-within:border-selected`}>
+      <span className="flex min-w-0 items-center gap-2 text-row text-muted">{leading}</span>
+      <input {...props} className={`ml-auto w-24 min-w-0 bg-transparent ${text} ${alignment}`} />
+    </label>
+  ) : (
+    <input {...props} className={`h-input ${width} ${look} ${border} ${ring} ${text} ${alignment}`} />
   );
-  if (aside === undefined) return field;
+
+  const withAside =
+    aside === undefined ? (
+      field
+    ) : (
+      <div className="flex items-center gap-2.5">
+        <div className="min-w-0 flex-1">{field}</div>
+        <span className="w-label shrink-0 text-right text-label text-muted tabular-nums">{aside}</span>
+      </div>
+    );
+  if (!error) return withAside;
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="min-w-0 flex-1">{field}</div>
-      <span className="w-label shrink-0 text-right text-label text-muted tabular-nums">{aside}</span>
+    <div className="contents">
+      {withAside}
+      <p id={errorId} className="basis-full pt-1 text-caption text-danger-fg">
+        {error}
+      </p>
     </div>
   );
 }

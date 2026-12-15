@@ -84,6 +84,17 @@ describe("Set the budget (D8)", () => {
     expect(action.saveBudgetAction).toHaveBeenCalledWith(expect.objectContaining({ savingsPence: 0, categories: expect.arrayContaining([expect.objectContaining({ name: "Grocery", amountPence: 0 })]) }));
   });
 
+  it("says what is wrong with an amount it can't read, under that field", () => {
+    render(<BudgetPlan {...base} />);
+    fireEvent.change(screen.getByLabelText("Budget for Grocery"), { target: { value: "lots" } });
+    const grocery = screen.getByLabelText("Budget for Grocery");
+    expect(grocery).toHaveAttribute("aria-invalid", "true");
+    expect(grocery).toHaveAccessibleDescription("Enter £0.00 or more, e.g. 12.50");
+    fireEvent.change(screen.getByLabelText("Income"), { target: { value: "" } });
+    expect(screen.getByLabelText("Income")).toHaveAccessibleDescription("Enter an amount greater than £0.00, e.g. 12.50");
+    expect(screen.getByRole("button", { name: "Start on Thu 24 Dec" })).toBeDisabled();
+  });
+
   it("over-giving is shown in red", () => {
     render(<BudgetPlan {...base} />);
     fireEvent.change(screen.getByLabelText("Budget for Grocery"), { target: { value: "5000" } });

@@ -64,7 +64,7 @@ export function CoverOverspend({ overPence, over, funds }: Props) {
           <h2 id="cover-from" className="text-heading font-semibold">
             {b.takeItFrom}
           </h2>
-          {amounts.map(({ fund, bad }) => (
+          {amounts.map(({ fund, pence, bad }) => (
             <div key={fund.id} className="flex flex-col gap-2.5 border-b border-border py-3">
               <span className="flex items-center gap-3 text-row font-medium">
                 <IconCircle icon={fundIcon(fund)} tone={parseColour(fund.colour) ?? 3} />
@@ -76,7 +76,7 @@ export function CoverOverspend({ overPence, over, funds }: Props) {
                 autoComplete="off"
                 value={texts[fund.id] ?? ""}
                 placeholder={fmt.moneyTrim(0)}
-                aria-invalid={bad || undefined}
+                error={bad ? (pence !== null && pence > fund.balancePence ? m.errors.withdrawTooMuch(fmt.money(fund.balancePence)) : m.validation.amountOptional[fmt.currency]) : undefined}
                 onChange={(e) => setTexts((t) => ({ ...t, [fund.id]: e.target.value }))}
                 aside={b.savedOf(fmt.money(fund.balancePence))}
               />
@@ -109,7 +109,7 @@ export function CoverOverspend({ overPence, over, funds }: Props) {
       <div className="mt-auto flex flex-col items-center gap-1">
         {funds.length > 0 ? (
           <Button size="bottom" variant="primary" disabled={pending || !valid || given <= 0 || remaining < 0} onClick={move}>
-            {b.moveAmount(fmt.money(overPence))}
+            {b.moveAmount(fmt.money(given))}
           </Button>
         ) : null}
         <Link href="/budget" className={`flex min-h-icon-button items-center rounded-pill px-3 text-label font-semibold text-accent-fg ${focusRing}`}>
