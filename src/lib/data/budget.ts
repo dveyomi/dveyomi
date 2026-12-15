@@ -10,6 +10,7 @@ import {
 } from "@/lib/calc";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { allRows } from "./paging";
+import { loadBillsDue } from "./recurring";
 import type { CategoryRow, Db, PeriodRow } from "./types";
 
 export type BudgetView = { period: Period; summary: BudgetSummary | null; categories: CategoryRow[] };
@@ -38,7 +39,10 @@ export async function loadBudgetView(supabase: Db, today: IsoDate): Promise<Budg
   return { period, summary, categories };
 }
 
-/** A stored period's figures, from its row, allocations and in-period transactions (`summarise`). `categories` gives each allocation its kind. */
+/**
+ * A stored period's figures, from its row, allocations, in-period transactions and the bills still
+ * due from `today` to its end (`summarise`). `categories` gives each allocation its kind.
+ */
 export async function summariseRow(
   supabase: Db,
   row: PeriodRow,
@@ -47,7 +51,8 @@ export async function summariseRow(
 ): Promise<{ period: Period; summary: BudgetSummary }> {
   const period: Period = { start: row.start_date, end: row.end_date, nextStart: addDays(row.end_date, 1) };
 
-  const [allocationsRes, txnRows] = await Promise.all([
+  const billsFrom = today > period.start ? today : period.start;
+  const [allocationsRes, txnRows, bills] = await Promise.all([
     supabase.from("allocations").select("category_id, amount_pence").eq("period_id", row.id),
     allRows((count) =>
       supabase
@@ -57,6 +62,7 @@ export async function summariseRow(
         .lte("date", period.end)
         .order("id"),
     ),
+    billsFrom <= period.end ? loadBillsDue(supabase, billsFrom, period.end) : Promise.resolve([]),
   ]);
   if (allocationsRes.error) throw allocationsRes.error;
 
@@ -84,6 +90,7 @@ export async function summariseRow(
     txns,
     period,
     today,
+    bills,
   )!;
   return { period, summary };
 }

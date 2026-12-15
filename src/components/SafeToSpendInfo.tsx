@@ -4,31 +4,46 @@ import { useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { BottomSheet, Icon } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
+import { displaySafeToSpend, type BudgetSummary, type IsoDate } from "@/lib/calc";
 
 type SafeToSpendInfoProps = {
-  leftToSpendPence: number;
-  needsLeftPence: number;
-  daysLeft: number;
-  /** The figure shown on the card (never below zero). */
-  perDayPence: number;
+  summary: BudgetSummary;
+  /** The budget's last day: days left run from today to it. */
+  periodEnd: IsoDate;
+  /** Category names, to list what each need category holds back. */
+  categoryNames: ReadonlyMap<string, string>;
 };
 
+type Row = { label: string; detail?: string; value: string };
+
 /**
- * The ⓘ beside Safe to spend per day: a small icon with a 44px tap area that opens a sheet
- * explaining the figure, then working this budget's own numbers through step by step.
+ * The ⓘ beside the daily figure: a small icon with a 44px tap area that opens the "how it's
+ * worked out" sheet (D1i, R6): left to spend, less essentials still to buy (each need category
+ * listed), less bills still due, is free to spend, divided by the days left (today included).
  */
-export function SafeToSpendInfo({ leftToSpendPence, needsLeftPence, daysLeft, perDayPence }: SafeToSpendInfoProps) {
+export function SafeToSpendInfo({ summary, periodEnd, categoryNames }: SafeToSpendInfoProps) {
   const { m, fmt } = useI18n();
   const b = m.budget;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const free = leftToSpendPence - needsLeftPence;
-  const rows: [string, string, boolean?][] = [
-    [b.totalLeft, fmt.money(leftToSpendPence)],
-    [b.needsLeft, `− ${fmt.money(needsLeftPence)}`],
-    [b.freeToSpend, fmt.money(free)],
-    [b.daysLeftToday, `÷ ${daysLeft}`],
-    [b.safePerDay, fmt.money(perDayPence), true],
+  const { perDayPence, belowZero } = displaySafeToSpend(summary);
+  const essentials = summary.essentials
+    .filter((e) => categoryNames.has(e.categoryId))
+    .map((e) => `${categoryNames.get(e.categoryId)} ${fmt.money(e.pence)}`)
+    .join(" · ");
+  const rows: Row[] = [
+    { label: b.leftToSpend, value: fmt.money(summary.leftToSpendPence) },
+    { label: b.essentialsLeft, detail: essentials || undefined, value: `− ${fmt.money(summary.essentialsPence)}` },
+    {
+      label: b.billsDue,
+      detail:
+        summary.billsDueCount > 0 && summary.billsDueLastDate
+          ? b.billsBy(m.recurring.upcoming.payments(summary.billsDueCount), fmt.dayMonth(summary.billsDueLastDate))
+          : undefined,
+      value: `− ${fmt.money(summary.billsDuePence)}`,
+    },
+    { label: b.freeToSpend, value: fmt.money(Math.max(0, summary.freeToSpendPence)) },
+    { label: b.daysLeftLabel, detail: b.todayTo(fmt.dayMonth(periodEnd)), value: `÷ ${summary.daysLeft}` },
   ];
 
   function close() {
@@ -48,21 +63,21 @@ export function SafeToSpendInfo({ leftToSpendPence, needsLeftPence, daysLeft, pe
       >
         <Icon name="info" size="sm" />
       </button>
-      <BottomSheet open={open} onClose={close} title={b.safePerDay}>
+      <BottomSheet open={open} onClose={close} title={b.perDay(fmt.money(perDayPence))}>
         <div className="flex flex-col gap-4 text-body text-text">
           <p>{b.safeNote}</p>
           <ul aria-label={b.safeHow} className="rounded-md bg-card-raised px-4 py-1 tabular-nums">
-            {rows.map(([label, value, total], i) => (
-              <li
-                key={label}
-                className={`flex items-baseline justify-between gap-4 py-2.5 ${i > 0 ? "border-t border-border" : ""} ${total ? "font-semibold" : ""}`}
-              >
-                <span className={total ? "text-text" : "text-muted"}>{label}</span>
-                <span className="text-right">{value}</span>
+            {rows.map(({ label, detail, value }, i) => (
+              <li key={label} className={`flex items-baseline justify-between gap-4 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-muted">{label}</span>
+                  {detail ? <span className="text-caption text-muted">{detail}</span> : null}
+                </span>
+                <span className="shrink-0 text-right">{value}</span>
               </li>
             ))}
           </ul>
-          <p className="text-caption text-muted">{free <= 0 ? b.safeBelowZero(fmt.money(0)) : b.safeExplain.trim()}</p>
+          <p className="text-caption text-muted">{belowZero ? b.safeBelowZero(fmt.money(0)) : b.safeTip}</p>
         </div>
       </BottomSheet>
     </>

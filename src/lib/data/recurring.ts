@@ -13,6 +13,7 @@ import {
   todayIn,
   withPriceChange,
   type DueItem,
+  type DueRule,
   type Frequency,
   type IsoDate,
   type Period,
@@ -474,6 +475,32 @@ export type UpcomingView = {
   hasRules: boolean;
 };
 
+/** The rules as dueBetween reads them, and their occurrences from `today` already added as expenses. */
+function dueInputs(rows: RuleRow[], today: IsoDate): { logged: Set<string>; dueRules: DueRule[] } {
+  const logged = new Set<string>();
+  for (const r of rows) {
+    if (!r.generated_through) continue;
+    for (const d of dueOccurrences(toRule(r), today, r.generated_through)) logged.add(`${r.id}|${d}`);
+  }
+  const dueRules = rows.map((r) => {
+    const rule = toRule(r);
+    return { id: r.id, name: r.name, categoryId: r.category_id, frequency: rule.frequency, rule, prices: toPrices(r) };
+  });
+  return { logged, dueRules };
+}
+
+/**
+ * The bills the daily figure holds back (R4): payments due from `from` to `to`, both included,
+ * not yet added as expenses, worked out as loadUpcoming does. Payments a fund pays are left out:
+ * fund-paid expenses never come out of left to spend, so they need nothing held back.
+ */
+export async function loadBillsDue(supabase: Db, from: IsoDate, to: IsoDate): Promise<DueItem[]> {
+  const res = await supabase.from("recurring_rules").select(RULE_COLUMNS).is("fund_id", null);
+  if (res.error) throw res.error;
+  const { logged, dueRules } = dueInputs(res.data as RuleRow[], from);
+  return dueBetween(dueRules, from, to, logged);
+}
+
 /**
  * What is due this budget and next, and what was paid so far. An occurrence on
  * or before a rule's generated_through is already an expense, so it is paid,
@@ -499,15 +526,7 @@ export async function loadUpcoming(supabase: Db, today: IsoDate): Promise<Upcomi
     .order("date", { ascending: false });
   if (paidRes.error) throw paidRes.error;
 
-  const logged = new Set<string>();
-  for (const r of rows) {
-    if (!r.generated_through) continue;
-    for (const d of dueOccurrences(toRule(r), today, r.generated_through)) logged.add(`${r.id}|${d}`);
-  }
-  const dueRules = rows.map((r) => {
-    const rule = toRule(r);
-    return { id: r.id, name: r.name, categoryId: r.category_id, frequency: rule.frequency, rule, prices: toPrices(r) };
-  });
+  const { logged, dueRules } = dueInputs(rows, today);
   return {
     period,
     nextPeriod,

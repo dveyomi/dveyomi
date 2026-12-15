@@ -15,7 +15,7 @@ export {
 export type { IsoDate } from "./dates";
 export { periodContaining, periodStartingInMonth, periodStartingOn, daysLeft, previousPeriod, startDayLabel } from "./periods";
 export type { Period } from "./periods";
-export { pace, summarise } from "./budget";
+export { dailyAllowance, heldBack, pace, summarise } from "./budget";
 export { percentLeft, leftToSpendPercent, overBudgetPence, displaySafeToSpend, sharePercent } from "./figures";
 export type {
   Txn,
@@ -24,6 +24,7 @@ export type {
   CategoryFigure,
   BudgetStatus,
   BudgetSummary,
+  Bill,
 } from "./budget";
 export { totalsByDay, totalsByCategory, totalSpent } from "./totals";
 export { compareToPrevious } from "./comparison";

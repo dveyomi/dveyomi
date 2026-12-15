@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pace, summarise, type PeriodBudget, type Txn } from "./budget";
+import { dailyAllowance, heldBack, pace, summarise, type Bill, type PeriodBudget, type Txn } from "./budget";
 import type { Period } from "./periods";
 
 const period: Period = { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" };
@@ -22,12 +22,12 @@ describe("summarise", () => {
     expect(s.poolPence).toBe(600000);
     expect(s.spentPence).toBe(169822);
     expect(s.leftToSpendPence).toBe(430178);
-    expect(s.needsLeftPence).toBe(0);
+    expect(s.essentialsPence).toBe(0);
     expect(s.daysLeft).toBe(5);
     expect(s.safeToSpendPerDayPence).toBe(86036);
   });
 
-  it("floors an overspent need at zero for needs left", () => {
+  it("floors an overspent need at zero for essentials", () => {
     const b = budget({
       incomePence: 200000,
       allocations: [
@@ -36,7 +36,7 @@ describe("summarise", () => {
       ],
     });
     const s = summarise(b, [txn({ categoryId: "rent", amountPence: 120000 })], period, "2026-11-21")!;
-    expect(s.needsLeftPence).toBe(0);
+    expect(s.essentialsPence).toBe(0);
     expect(s.leftToSpendPence).toBe(80000);
     expect(s.safeToSpendPerDayPence).toBe(8000);
     const rent = s.categories.find((c) => c.categoryId === "rent")!;
@@ -120,9 +120,10 @@ describe("summarise", () => {
     expect(s.status).toBe("on_track");
   });
 
-  it("is out of budget when safe to spend is negative", () => {
+  it("is out of budget when free to spend is below zero, and shows £0.00 a day", () => {
     const s = summarise(budget({ incomePence: 10000 }), [txn({ amountPence: 20000 })], period, "2026-11-21")!;
-    expect(s.safeToSpendPerDayPence).toBeLessThan(0);
+    expect(s.freeToSpendPence).toBeLessThan(0);
+    expect(s.safeToSpendPerDayPence).toBe(0);
     expect(s.status).toBe("out_of_budget");
   });
 
@@ -156,10 +157,10 @@ describe("summarise", () => {
       expect(s.status).toBe("on_track");
     });
 
-    it("is out of budget, not spending fast, when safe to spend is negative with an overspent category", () => {
+    it("is out of budget, not spending fast, when free to spend is below zero with an overspent category", () => {
       const b = budget({ incomePence: 10000, allocations: [{ categoryId: "rent", kind: "need", amountPence: 5000 }] });
       const s = summarise(b, [txn({ categoryId: "rent", amountPence: 20000 })], period, "2026-11-21")!;
-      expect(s.safeToSpendPerDayPence).toBeLessThan(0);
+      expect(s.freeToSpendPence).toBeLessThan(0);
       expect(s.status).toBe("out_of_budget");
     });
   });
@@ -185,5 +186,154 @@ describe("pace", () => {
 
   it("handles a £0 pool without dividing by zero", () => {
     expect(pace(s({ poolPence: 0, spentPence: 0 }), p30)).toEqual({ elapsedShare: 19 / 30, underPacePence: 0 });
+  });
+});
+
+describe("heldBack (R4, option 3)", () => {
+  it("holds back what is left in each need category and bills in want categories (D1)", () => {
+    expect(
+      heldBack([
+        { kind: "need", leftPence: 0, billsDuePence: 0 }, // Housing, rent paid
+        { kind: "need", leftPence: 8757, billsDuePence: 0 }, // Grocery
+        { kind: "need", leftPence: 5800, billsDuePence: 0 }, // Transport
+        { kind: "want", leftPence: 4798, billsDuePence: 4798 }, // Subscription
+        { kind: "want", leftPence: 4000, billsDuePence: 7500 },
+        { kind: "want", leftPence: 2150, billsDuePence: 0 },
+      ]),
+    ).toEqual({ essentialsPence: 14557, wantBillsPence: 12298 });
+  });
+
+  it("holds a need bill once: the larger of money left and bills due", () => {
+    expect(heldBack([{ kind: "need", leftPence: 95000, billsDuePence: 95000 }])).toEqual({ essentialsPence: 95000, wantBillsPence: 0 });
+    expect(heldBack([{ kind: "need", leftPence: 20000, billsDuePence: 95000 }])).toEqual({ essentialsPence: 95000, wantBillsPence: 0 });
+  });
+
+  it("never holds back an overspent need's negative money left", () => {
+    expect(heldBack([{ kind: "need", leftPence: -5000, billsDuePence: 0 }])).toEqual({ essentialsPence: 0, wantBillsPence: 0 });
+  });
+
+  it("holds nothing back for a category with no budget, but its bills count as want bills", () => {
+    expect(heldBack([{ kind: null, leftPence: -700, billsDuePence: 1099 }])).toEqual({ essentialsPence: 0, wantBillsPence: 1099 });
+  });
+});
+
+describe("dailyAllowance (R4, option 3)", () => {
+  it("D1, D1i: (£2,356.98 − £145.57 − £122.98) ÷ 11 = £189.86", () => {
+    expect(dailyAllowance(235698, 14557, 12298, 11)).toEqual({ perDayPence: 18986, freePence: 208843, belowZero: false });
+  });
+
+  it("D1b, D1c: (£4,260.06 − £1,470.00 − £122.98) ÷ 31 = £86.03", () => {
+    expect(dailyAllowance(426006, 147000, 12298, 31).perDayPence).toBe(8603);
+  });
+
+  it("E4, no bills: (£2,356.98 − £145.57) ÷ 11 = £201.04", () => {
+    expect(dailyAllowance(235698, 14557, 0, 11).perDayPence).toBe(20104);
+  });
+
+  it("on the last day of a budget, all that is free is for today", () => {
+    expect(dailyAllowance(5000, 0, 0, 1).perDayPence).toBe(5000);
+  });
+
+  it("shows £0.00 a day when essentials and bills are more than left to spend", () => {
+    expect(dailyAllowance(10000, 8000, 5000, 4)).toEqual({ perDayPence: 0, freePence: -3000, belowZero: true });
+  });
+
+  it("is £0.00 and not below zero when exactly nothing is free", () => {
+    expect(dailyAllowance(10000, 10000, 0, 4)).toEqual({ perDayPence: 0, freePence: 0, belowZero: false });
+  });
+});
+
+describe("summarise with bills (D1)", () => {
+  // D1: budget 24 Nov – 23 Dec, today 13 Dec (11 days left, today included); £1,529.25 spent of £3,886.23.
+  const d1: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
+  const today = "2026-12-13";
+  const spent: [string, number][] = [
+    ["housing", 95000],
+    ["grocery", 31243],
+    ["eating", 13850],
+    ["transport", 6200],
+    ["shopping", 5430],
+    ["subs", 1202],
+  ];
+  const d1Budget = (eatingKind: "need" | "want"): PeriodBudget => ({
+    incomePence: 388623,
+    savingsPence: 0,
+    unassignedCarryPence: 0,
+    allocations: [
+      { categoryId: "housing", kind: "need", amountPence: 95000 },
+      { categoryId: "grocery", kind: "need", amountPence: 40000 },
+      { categoryId: "eating", kind: eatingKind, amountPence: 16000 },
+      { categoryId: "transport", kind: "need", amountPence: 12000 },
+      { categoryId: "shopping", kind: "want", amountPence: 12000 },
+      { categoryId: "health", kind: "want", amountPence: 4000 },
+      { categoryId: "subs", kind: "want", amountPence: 6000 },
+    ],
+  });
+  const d1Txns: Txn[] = spent.map(([categoryId, amountPence], i) => ({ id: `t${i}`, amountPence, date: "2026-12-01", categoryId, fundId: null }));
+  const bills: Bill[] = [
+    { categoryId: "subs", date: "2026-12-15", pence: 1199 },
+    { categoryId: "subs", date: "2026-12-20", pence: 1099 },
+    { categoryId: "subs", date: "2026-12-21", pence: 2500 },
+    { categoryId: "health", date: "2026-12-18", pence: 4000 },
+    { categoryId: "shopping", date: "2026-12-23", pence: 3500 },
+  ];
+
+  it("holds back essentials and want bills: £189.86 a day", () => {
+    const s = summarise(d1Budget("want"), d1Txns, d1, today, bills)!;
+    expect(s.leftToSpendPence).toBe(235698);
+    expect(s.essentialsPence).toBe(14557);
+    expect(s.billsDuePence).toBe(12298);
+    expect(s.billsDueCount).toBe(5);
+    expect(s.billsDueLastDate).toBe("2026-12-23");
+    expect(s.freeToSpendPence).toBe(208843);
+    expect(s.daysLeft).toBe(11);
+    expect(s.safeToSpendPerDayPence).toBe(18986);
+    expect(s.essentials).toEqual([
+      { categoryId: "grocery", pence: 8757 },
+      { categoryId: "transport", pence: 5800 },
+      { categoryId: "housing", pence: 0 },
+    ]);
+    expect(s.status).not.toBe("out_of_budget");
+  });
+
+  it("E4, no bills set up: £201.04 a day", () => {
+    const s = summarise(d1Budget("want"), d1Txns, d1, today)!;
+    expect(s.billsDuePence).toBe(0);
+    expect(s.billsDueCount).toBe(0);
+    expect(s.billsDueLastDate).toBeNull();
+    expect(s.safeToSpendPerDayPence).toBe(20104);
+  });
+
+  it("switching a category from want to need moves its money left into essentials", () => {
+    const before = summarise(d1Budget("want"), d1Txns, d1, today, bills)!;
+    const after = summarise(d1Budget("need"), d1Txns, d1, today, bills)!;
+    expect(after.essentialsPence - before.essentialsPence).toBe(2150);
+    expect(after.safeToSpendPerDayPence).toBe(18790); // (235698 − 16707 − 12298) ÷ 11
+  });
+
+  it("holds a need category's rent once (D1b: Housing holds back £950)", () => {
+    const b: PeriodBudget = { incomePence: 500000, savingsPence: 0, unassignedCarryPence: 0, allocations: [{ categoryId: "housing", kind: "need", amountPence: 95000 }] };
+    const s = summarise(b, [], d1, today, [{ categoryId: "housing", date: "2026-12-20", pence: 95000 }])!;
+    expect(s.essentialsPence).toBe(95000);
+    expect(s.billsDuePence).toBe(0);
+    expect(s.freeToSpendPence).toBe(405000);
+  });
+
+  it("only counts bills due from today to the end of the budget", () => {
+    const s = summarise(d1Budget("want"), d1Txns, d1, today, [
+      { categoryId: "subs", date: "2026-12-12", pence: 999 },
+      { categoryId: "subs", date: "2026-12-13", pence: 100 },
+      { categoryId: "subs", date: "2026-12-24", pence: 999 },
+    ])!;
+    expect(s.billsDuePence).toBe(100);
+    expect(s.billsDueCount).toBe(1);
+  });
+
+  it("is out of budget and shows £0.00 a day when essentials and bills are more than left to spend", () => {
+    const b: PeriodBudget = { incomePence: 10000, savingsPence: 0, unassignedCarryPence: 0, allocations: [{ categoryId: "rent", kind: "need", amountPence: 8000 }] };
+    const s = summarise(b, [], d1, "2026-12-20", [{ categoryId: "subs", date: "2026-12-21", pence: 5000 }])!;
+    expect(s.freeToSpendPence).toBe(-3000);
+    expect(s.safeToSpendPerDayPence).toBe(0);
+    expect(s.status).toBe("out_of_budget");
   });
 });

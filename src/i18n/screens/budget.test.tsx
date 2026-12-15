@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/i18n/client";
 import type { BudgetSummary, Period } from "@/lib/calc";
@@ -19,7 +19,12 @@ const summary: BudgetSummary = {
   poolPence: 3000000,
   spentPence: 0,
   leftToSpendPence: 3000000,
-  needsLeftPence: 2000000,
+  essentialsPence: 2000000,
+  essentials: [{ categoryId: "rent", pence: 2000000 }],
+  billsDuePence: 0,
+  billsDueCount: 0,
+  billsDueLastDate: null,
+  freeToSpendPence: 1000000,
   unallocatedPence: 0,
   overAllocatedPence: 0,
   daysLeft: 3,
@@ -49,5 +54,29 @@ describe("the Budget tab in Traditional Chinese with NT$", () => {
     expect(screen.getByText(/ · 剩 3 天$/)).toBeInTheDocument();
     expect(screen.getByText("10月25日")).toBeInTheDocument();
     expect(screen.getByText("11月24日")).toBeInTheDocument();
+  });
+
+  it("works the daily figure through in Chinese (D1i)", () => {
+    render(
+      <I18nProvider locale="zh-TW" currency="TWD">
+        <BudgetOverview
+          period={period}
+          summary={{ ...summary, billsDuePence: 59900, billsDueCount: 2, billsDueLastDate: "2026-11-24", freeToSpendPence: 940100, safeToSpendPerDayPence: 313367 }}
+          categories={categories}
+          saving={{ funds: [], waiting: [] }}
+          today="2026-11-22"
+          tab="spending"
+        />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "每日可安心花用是什麼" }));
+    const sheet = screen.getByRole("dialog", { name: /^每天 NT\$/ });
+    const items = within(within(sheet).getByRole("list", { name: "計算方式" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items[0]).toMatch(/^還能花/);
+    expect(items[1]).toMatch(/^還要花的必要支出房租 NT\$/);
+    expect(items[2]).toMatch(/^還要付的帳單11月24日 前 2 筆付款− NT\$/);
+    expect(items[3]).toMatch(/^可自由花用/);
+    expect(items[4]).toMatch(/^剩餘天數今天到 11月24日÷ 3$/);
+    expect(sheet).toHaveTextContent("今天少花一點，明天每天能花的就會變多。");
   });
 });

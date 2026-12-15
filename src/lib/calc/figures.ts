@@ -40,12 +40,11 @@ export function sharePercent(part: number, whole: number): number {
 }
 
 /**
- * Safe to spend per day as the Budget tab shows it: never below £0.00. When
- * the true figure (kept in the summary, so status and the review use it) is
- * below zero, `belowZero` is set and the screen says why; the status is then
- * Out of Budget.
+ * The daily figure as the Budget tab shows it (R4): never below £0.00. When essentials and bills
+ * are more than left to spend (free to spend below zero), `belowZero` is set and the screen says
+ * why; the status is then Out of Budget.
  */
 export function displaySafeToSpend(summary: BudgetSummary): { perDayPence: number; belowZero: boolean } {
-  const belowZero = summary.safeToSpendPerDayPence < 0;
-  return { perDayPence: belowZero ? 0 : summary.safeToSpendPerDayPence, belowZero };
+  const belowZero = summary.freeToSpendPence < 0;
+  return { perDayPence: belowZero ? 0 : Math.max(0, summary.safeToSpendPerDayPence), belowZero };
 }

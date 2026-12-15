@@ -26,15 +26,27 @@ export type CategoryFigure = {
   overPence: number;
   noBudget: boolean;
 };
+/** A recurring payment due on one date, in a category (an upcoming DueItem is one). */
+export type Bill = { categoryId: string; date: IsoDate; pence: number };
 export type BudgetStatus = "on_track" | "spending_fast" | "out_of_budget";
 export type BudgetSummary = {
   poolPence: number;
   spentPence: number;
   leftToSpendPence: number;
-  needsLeftPence: number;
+  /** Essentials still to buy: each need category's larger of money left and bills still due (R4). */
+  essentialsPence: number;
+  /** What each need category holds back, largest first: the sheet's "Essentials still to buy" line. */
+  essentials: { categoryId: string; pence: number }[];
+  /** Bills still due in want (and no-budget) categories, from today to the end of the budget. */
+  billsDuePence: number;
+  billsDueCount: number;
+  billsDueLastDate: IsoDate | null;
+  /** Left to spend less essentials and want bills; signed, below zero when they are more than left to spend. */
+  freeToSpendPence: number;
   unallocatedPence: number;
   overAllocatedPence: number;
   daysLeft: number;
+  /** The daily figure (R4, option 3): free to spend ÷ days left, never below £0. */
   safeToSpendPerDayPence: number;
   categories: CategoryFigure[];
   status: BudgetStatus;
@@ -61,12 +73,54 @@ function figure(
   };
 }
 
-/** Budget figures for a period. `null` budget means "no budget yet": no figures are invented. */
+type HeldBackCategory = { kind: "need" | "want" | null; leftPence: number; billsDuePence: number };
+
+/** What a need category holds back: the larger of its money left and its bills still due, so a bill in it is held once. */
+function needHeld(c: HeldBackCategory): number {
+  return Math.max(0, c.leftPence, c.billsDuePence);
+}
+
+/**
+ * What the daily figure holds back (R4, decided 15 Dec, option 3): essentials still to buy, each
+ * need category's larger of money left and bills still due, and the bills still due in every other
+ * category. A category with no budget (`kind: null`) holds nothing back but its bills count.
+ */
+export function heldBack(categories: HeldBackCategory[]): { essentialsPence: number; wantBillsPence: number } {
+  let essentialsPence = 0;
+  let wantBillsPence = 0;
+  for (const c of categories) {
+    if (c.kind === "need") essentialsPence += needHeld(c);
+    else wantBillsPence += c.billsDuePence;
+  }
+  return { essentialsPence, wantBillsPence };
+}
+
+/**
+ * The daily figure: (left to spend − essentials − want bills) ÷ days left (today included), to the
+ * penny. Below zero shows £0.00 a day with `belowZero` set, so the screen can say why.
+ */
+export function dailyAllowance(
+  leftToSpendPence: number,
+  essentialsPence: number,
+  wantBillsPence: number,
+  daysLeft: number,
+): { perDayPence: number; freePence: number; belowZero: boolean } {
+  const freePence = leftToSpendPence - essentialsPence - wantBillsPence;
+  const belowZero = freePence < 0;
+  return { perDayPence: belowZero ? 0 : divRound(freePence, daysLeft), freePence, belowZero };
+}
+
+/**
+ * Budget figures for a period. `null` budget means "no budget yet": no figures are invented.
+ * `bills` are the recurring payments still due (not yet added as expenses); only those from today
+ * to the end of the period are held back.
+ */
 export function summarise(
   budget: PeriodBudget | null,
   txns: Txn[],
   period: Period,
   today: IsoDate,
+  bills: readonly Bill[] = [],
 ): BudgetSummary | null {
   if (budget === null) return null;
 
@@ -97,16 +151,37 @@ export function summarise(
   // period), signed since 0012: below zero is an overspend the review settles. Keep the two in step. The carry may be below zero: a late change to a reviewed period, or money
   // moved in from a fund, adjusts it (carry_adjustments, supabase/migrations/0011_final.sql).
   const leftToSpendPence = poolPence + budget.unassignedCarryPence - spentPence;
-  const needsLeftPence = categories
-    .filter((c) => c.kind === "need")
-    .reduce((sum, c) => sum + Math.max(0, c.leftPence), 0);
   const days = daysLeft(period, today);
-  const safeToSpendPerDayPence = divRound(leftToSpendPence - needsLeftPence, days);
+
+  const from = today > period.start ? today : period.start;
+  const billsByCategory = new Map<string, number>();
+  for (const bill of bills) {
+    if (bill.date < from || bill.date > period.end) continue;
+    billsByCategory.set(bill.categoryId, (billsByCategory.get(bill.categoryId) ?? 0) + bill.pence);
+  }
+  const kindOf = new Map(categories.map((c) => [c.categoryId, c.kind]));
+  const held: (HeldBackCategory & { categoryId: string })[] = categories.map((c) => ({
+    categoryId: c.categoryId,
+    kind: c.kind,
+    leftPence: c.leftPence,
+    billsDuePence: billsByCategory.get(c.categoryId) ?? 0,
+  }));
+  // A bill in a category with no allocation and no spending yet holds back like any no-budget bill.
+  for (const [categoryId, billsDuePence] of billsByCategory) {
+    if (!kindOf.has(categoryId)) held.push({ categoryId, kind: null, leftPence: 0, billsDuePence });
+  }
+  const { essentialsPence, wantBillsPence } = heldBack(held);
+  const essentials = held
+    .filter((c) => c.kind === "need")
+    .map((c) => ({ categoryId: c.categoryId, pence: needHeld(c) }))
+    .sort((a, b) => b.pence - a.pence);
+  const wantBills = bills.filter((b) => b.date >= from && b.date <= period.end && kindOf.get(b.categoryId) !== "need");
+  const daily = dailyAllowance(leftToSpendPence, essentialsPence, wantBillsPence, days);
 
   // Out of Budget wins. Spending Fast: a budgeted category is overspent, allocations exceed the
   // spending money, or Wants are ahead of pace. Unbudgeted spending alone never triggers it.
   let status: BudgetStatus = "on_track";
-  if (safeToSpendPerDayPence < 0) {
+  if (daily.belowZero) {
     status = "out_of_budget";
   } else {
     const wants = categories.filter((c) => c.kind === "want");
@@ -125,11 +200,16 @@ export function summarise(
     poolPence,
     spentPence,
     leftToSpendPence,
-    needsLeftPence,
+    essentialsPence,
+    essentials,
+    billsDuePence: wantBillsPence,
+    billsDueCount: wantBills.length,
+    billsDueLastDate: wantBills.reduce<IsoDate | null>((last, b) => (last === null || b.date > last ? b.date : last), null),
+    freeToSpendPence: daily.freePence,
     unallocatedPence,
     overAllocatedPence,
     daysLeft: days,
-    safeToSpendPerDayPence,
+    safeToSpendPerDayPence: daily.perDayPence,
     categories,
     status,
   };

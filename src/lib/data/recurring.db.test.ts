@@ -442,6 +442,56 @@ describe("loadRecurringView", () => {
   });
 });
 
+describe("the Budget tab's daily figure holds back bills (R4)", () => {
+  // Budget 24 Nov – 23 Dec: Housing (need) pays rent on the 1st, Subscriptions (want) pays the gym
+  // on the 18th, and a fund pays for a want on the 20th (it never comes out of left to spend).
+  async function setup() {
+    const u = await signIn();
+    const housing = await createCategory(u.client, { name: "Housing", kind: "need" });
+    const subs = await createCategory(u.client, { name: "Subscriptions", kind: "want" });
+    const prof = await u.client.from("profiles").update({ budget_start_day: 24 }).eq("user_id", u.id);
+    if (prof.error) throw prof.error;
+    const period = await u.client
+      .from("budget_periods")
+      .insert({ start_date: "2026-11-24", end_date: "2026-12-23", income_pence: 300000, savings_pence: 0 })
+      .select("id")
+      .single();
+    if (period.error) throw period.error;
+    const alloc = await u.client.from("allocations").insert([
+      { period_id: period.data.id, category_id: housing, amount_pence: 95000 },
+      { period_id: period.data.id, category_id: subs, amount_pence: 10000 },
+    ]);
+    if (alloc.error) throw alloc.error;
+    const fund = await u.client.from("funds").insert({ name: "Holiday" }).select("id").single();
+    if (fund.error) throw fund.error;
+    await createRule(u.client, { name: "Rent", categoryId: housing, fundId: null, frequency: "monthly", anchorDate: "2026-06-01", amountPence: 95000 });
+    await createRule(u.client, { name: "Gym", categoryId: subs, fundId: null, frequency: "monthly", anchorDate: "2026-06-18", amountPence: 3500 });
+    await createRule(u.client, { name: "Ferry", categoryId: subs, fundId: fund.data.id, frequency: "monthly", anchorDate: "2026-06-20", amountPence: 7000 });
+    return { u, housing };
+  }
+
+  it("holds rent in a need category once, and takes want bills off on top; a fund's bill holds nothing", async () => {
+    const { u, housing } = await setup();
+    const s = (await loadBudgetView(u.client, "2026-11-28")).summary!;
+    expect(s.leftToSpendPence).toBe(300000);
+    expect(s.essentials).toEqual([{ categoryId: housing, pence: 95000 }]);
+    expect(s.essentialsPence).toBe(95000);
+    expect([s.billsDuePence, s.billsDueCount, s.billsDueLastDate]).toEqual([3500, 1, "2026-12-18"]);
+    expect(s.daysLeft).toBe(26);
+    expect(s.safeToSpendPerDayPence).toBe(7750); // (300000 − 95000 − 3500) ÷ 26
+  });
+
+  it("stops holding a bill back once it has been added as an expense", async () => {
+    const { u } = await setup();
+    await generateDue(u.client, u.id, LONDON, noon("2026-12-18"));
+    const s = (await loadBudgetView(u.client, "2026-12-18")).summary!;
+    expect(s.leftToSpendPence).toBe(300000 - 95000 - 3500);
+    expect(s.essentialsPence).toBe(0);
+    expect(s.billsDueCount).toBe(0);
+    expect(s.safeToSpendPerDayPence).toBe(33583); // 201500 ÷ 6
+  });
+});
+
 describe("loadUpcoming", () => {
   async function setup(startDay: number) {
     const { u, categoryId, ruleId } = await withRule({ name: "Rent", frequency: "monthly", anchorDate: "2026-06-01", amountPence: 95000 });

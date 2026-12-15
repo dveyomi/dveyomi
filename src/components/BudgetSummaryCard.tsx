@@ -13,6 +13,8 @@ type BudgetSummaryCardProps = {
   period: Period;
   /** Extra lines under the figures, e.g. money carried in from the last budget. */
   children?: ReactNode;
+  /** Category names, for the daily figure's "how it's worked out" sheet. */
+  categoryNames?: ReadonlyMap<string, string>;
   /** Recurring payments left to pay this budget: a last row linking to Recurring payments. */
   upcoming?: { totalPence: number; count: number; lastDate: IsoDate | null; hasRules: boolean };
 };
@@ -23,12 +25,14 @@ const statusInk: Record<BudgetSummary["status"], string> = {
   out_of_budget: "text-danger-fg",
 };
 
+const noNames: ReadonlyMap<string, string> = new Map();
+
 /**
  * The Budget tab's one summary card: status and Set new budget at the top, what is left
  * (pounds large, pence smaller), a pace bar with Today over its marker and the period's
- * first and last day under it, a pace line, then safe to spend per day and next budget.
+ * first and last day under it, a pace line, then the daily figure (R4) and next budget.
  */
-export function BudgetSummaryCard({ summary, period, children, upcoming }: BudgetSummaryCardProps) {
+export function BudgetSummaryCard({ summary, period, children, categoryNames = noNames, upcoming }: BudgetSummaryCardProps) {
   const { fmt, m } = useI18n();
   const b = m.budget;
   const over = overBudgetPence(summary);
@@ -90,12 +94,7 @@ export function BudgetSummaryCard({ summary, period, children, upcoming }: Budge
         <div className="flex min-w-0 flex-col gap-0.5 pr-3">
           <dt className="flex h-4.5 items-center text-caption whitespace-nowrap text-muted">
             {b.safePerDay}
-            <SafeToSpendInfo
-              leftToSpendPence={summary.leftToSpendPence}
-              needsLeftPence={summary.needsLeftPence}
-              daysLeft={summary.daysLeft}
-              perDayPence={Math.max(0, safe.perDayPence)}
-            />
+            <SafeToSpendInfo summary={summary} periodEnd={period.end} categoryNames={categoryNames} />
           </dt>
           <dd className={`text-stat font-semibold ${safe.perDayPence <= 0 ? "text-danger-fg" : "text-text"}`}>
             <Money pence={safe.perDayPence} tone="neutral" />

@@ -55,6 +55,7 @@ const groups = [
 /** The Budget tab (§5.4). Every figure is read from `summary`; nothing is worked out here. */
 export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, notice, review, upcoming, tripBanner }: BudgetOverviewProps) {
   const debtCategoryId = categories.find((c) => looksLikeDebt(c.name))?.id ?? null;
+  const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
   const { fmt, m } = useI18n();
   const b = m.budget;
   if (!summary) {
@@ -90,7 +91,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, debts
           </Notice>
         ) : null}
         {review?.nudgePence ? <UnassignedNudge amountPence={review.nudgePence} /> : null}
-        <BudgetSummaryCard summary={summary} period={period} upcoming={upcoming}>
+        <BudgetSummaryCard summary={summary} period={period} upcoming={upcoming} categoryNames={categoryNames}>
           {review && (review.carried.length > 0 || review.adjustments.length > 0) ? (
             <div className="flex flex-col gap-1">
               {review.carried.map((c, i) => (

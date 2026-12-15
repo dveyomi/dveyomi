@@ -38,7 +38,12 @@ function summary(over: Partial<BudgetSummary> = {}): BudgetSummary {
     poolPence: 250000,
     spentPence: 0,
     leftToSpendPence: 250000,
-    needsLeftPence: 150000,
+    essentialsPence: 150000,
+    essentials: [{ categoryId: "rent", pence: 150000 }],
+    billsDuePence: 0,
+    billsDueCount: 0,
+    billsDueLastDate: null,
+    freeToSpendPence: 100000,
     unallocatedPence: 0,
     overAllocatedPence: 0,
     daysLeft: 10,
@@ -126,7 +131,9 @@ describe("BudgetOverview", () => {
       poolPence: 600000,
       spentPence: 169822,
       leftToSpendPence: 430178,
-      needsLeftPence: 0,
+      essentialsPence: 0,
+      essentials: [],
+      freeToSpendPence: 430178,
       daysLeft: 5,
       safeToSpendPerDayPence: 86036,
       categories: [],
@@ -140,29 +147,55 @@ describe("BudgetOverview", () => {
     expect(within(card).getByText("£860.36")).toBeInTheDocument();
   });
 
-  it("explains safe to spend in a sheet, working this budget's figures through step by step", () => {
-    render(<BudgetOverview period={period} summary={summary()} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
+  it("explains the daily figure in a sheet: left to spend less essentials and bills, over the days left (D1i)", () => {
+    const d1 = summary({
+      leftToSpendPence: 235698,
+      essentialsPence: 14557,
+      essentials: [
+        { categoryId: "food", pence: 8757 },
+        { categoryId: "rent", pence: 5800 },
+      ],
+      billsDuePence: 12298,
+      billsDueCount: 5,
+      billsDueLastDate: "2026-11-30",
+      freeToSpendPence: 208843,
+      daysLeft: 11,
+      safeToSpendPerDayPence: 18986,
+    });
+    render(<BudgetOverview period={period} summary={d1} categories={categories} saving={noSaving} today="2026-11-20" tab="spending" />);
     const info = screen.getByRole("button", { name: "What safe to spend means" });
     fireEvent.click(info);
-    const sheet = screen.getByRole("dialog", { name: "Safe to spend per day" });
-    expect(sheet).toHaveTextContent("without touching the money set aside for your Needs");
+    const sheet = screen.getByRole("dialog", { name: "£189.86 a day" });
+    expect(sheet).toHaveTextContent("What you can spend each day and still have your essentials and bills covered.");
     const rows = within(sheet).getByRole("list", { name: "How it's worked out" });
-    expect(rows).toHaveTextContent("Total left£2,500.00");
-    expect(rows).toHaveTextContent("Needs left− £1,500.00");
-    expect(rows).toHaveTextContent("Free to spend£1,000.00");
-    expect(rows).toHaveTextContent("Days left, counting today÷ 10");
-    expect(rows).toHaveTextContent("Safe to spend per day£100.00");
-    expect(sheet).toHaveTextContent("Unspent Needs stay reserved");
+    const items = within(rows).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual([
+      "Left to spend£2,356.98",
+      "Essentials still to buyGroceries £87.57 · Rent £58.00− £145.57",
+      "Bills still due5 payments by 30 Nov− £122.98",
+      "Free to spend£2,088.43",
+      "Days leftToday to 30 Nov÷ 11",
+    ]);
+    expect(sheet).toHaveTextContent("Spend less today and tomorrow’s amount goes up.");
     fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(info).toHaveFocus();
+  });
+
+  it("shows no bills as £0.00 with no payments line (E4)", () => {
+    render(<BudgetOverview period={period} summary={summary()} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
+    fireEvent.click(screen.getByRole("button", { name: "What safe to spend means" }));
+    const rows = within(screen.getByRole("dialog")).getByRole("list", { name: "How it's worked out" });
+    expect(within(rows).getAllByRole("listitem")[2]).toHaveTextContent(/^Bills still due− £0\.00$/);
   });
 
   it("shows an overspent need as £X over in red with a red, full bar", () => {
     const s = summary({
       spentPence: 170000,
       leftToSpendPence: 80000,
-      needsLeftPence: 0,
+      essentialsPence: 0,
+      essentials: [{ categoryId: "rent", pence: 0 }],
+      freeToSpendPence: 80000,
       categories: [
         fig({ categoryId: "rent", kind: "need", allocatedPence: 150000, spentPence: 170000, leftPence: -20000, overPence: 20000 }),
         fig({ categoryId: "fun", kind: "want", allocatedPence: 100000, leftPence: 100000 }),
@@ -196,9 +229,10 @@ describe("BudgetOverview", () => {
       poolPence: 250000,
       spentPence: 255000,
       leftToSpendPence: -5000,
-      needsLeftPence: 499500,
+      essentialsPence: 499500,
+      freeToSpendPence: -504500,
       overAllocatedPence: 400000,
-      safeToSpendPerDayPence: -50450,
+      safeToSpendPerDayPence: 0,
       status: "out_of_budget",
       categories: [
         fig({ categoryId: "rent", kind: "need", allocatedPence: 500000, spentPence: 500, leftPence: 499500 }),
@@ -218,12 +252,13 @@ describe("BudgetOverview", () => {
     expect(screen.getByText("Out of budget")).toBeInTheDocument();
   });
 
-  it("shows £0.00 a day when safe to spend is below zero, with the gauge over budget and Out of Budget", () => {
+  it("shows £0.00 a day when free to spend is below zero, with the gauge over budget and Out of Budget", () => {
     const s = summary({
       spentPence: 255000,
       leftToSpendPence: -5000,
-      needsLeftPence: 150000,
-      safeToSpendPerDayPence: -15500,
+      essentialsPence: 150000,
+      freeToSpendPence: -155000,
+      safeToSpendPerDayPence: 0,
       status: "out_of_budget",
     });
     render(<BudgetOverview period={period} summary={s} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
@@ -232,20 +267,25 @@ describe("BudgetOverview", () => {
     expect(byText("£50.00")).toBeInTheDocument();
     expect(screen.getByText("Out of budget")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "What safe to spend means" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent("Your Needs left is more than your total left");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Your essentials and bills come to more than you have left to spend");
   });
 
-  it("shows £0.00 a day even while money is left, when Needs left is more than it", () => {
-    const s = summary({ leftToSpendPence: 100000, needsLeftPence: 150000, safeToSpendPerDayPence: -5000, status: "out_of_budget" });
+  it("shows £0.00 a day even while money is left, when essentials and bills are more than it", () => {
+    const s = summary({ leftToSpendPence: 100000, essentialsPence: 80000, billsDuePence: 50000, billsDueCount: 2, billsDueLastDate: "2026-11-28", freeToSpendPence: -30000, safeToSpendPerDayPence: 0, status: "out_of_budget" });
     render(<BudgetOverview period={period} summary={s} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
     expect(byText("Safe to spend per day£0.00")).toBeInTheDocument();
     expect(screen.getByText("Out of budget")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "What safe to spend means" }));
+    const sheet = screen.getByRole("dialog", { name: "£0.00 a day" });
+    expect(within(sheet).getByRole("list", { name: "How it's worked out" })).toHaveTextContent("Free to spend£0.00");
+    expect(sheet).toHaveTextContent("Your essentials and bills come to more than you have left to spend");
+    expect(sheet).not.toHaveTextContent("Spend less today");
   });
 
-  it("doesn't explain £0.00 a day while safe to spend is positive", () => {
+  it("doesn't explain £0.00 a day while free to spend is positive", () => {
     render(<BudgetOverview period={period} summary={summary()} categories={categories} saving={noSaving} today="2026-11-21" tab="spending" />);
     fireEvent.click(screen.getByRole("button", { name: "What safe to spend means" }));
-    expect(screen.getByRole("dialog")).not.toHaveTextContent(/Your Needs left is more/);
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/Your essentials and bills come to more/);
   });
 
   it("lists later changes to this period's money under the gauge", () => {
