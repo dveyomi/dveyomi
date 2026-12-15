@@ -14,6 +14,7 @@ from.
 | `docs/design/design-system.md` | The design system in words, with the light and dark token table |
 | `docs/design/rules.md` | Every rule we agreed, numbered R1–R111 (board DS8) |
 | `docs/design/flows.md` | How the flows work: date and event triggers, each flow step by step, the full tap map (board DS9) |
+| `docs/design/language.md` | Taiwan Chinese term list, tone rules and the new copy in both languages |
 | `docs/design/changes-2026-12-15.md` | What changed on 15 Dec and why |
 | `docs/design/boards/<ID>.png` | Every board as the canvas shows it, 390 px wide |
 | `docs/design/source/<ID>.html` | Each board's markup, for exact sizes, colours and words (read as text; it needs the canvas runtime to run) |
