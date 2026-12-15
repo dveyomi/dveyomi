@@ -62,8 +62,8 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 
 - The open + menu: the dark overlay covers the whole screen, the bottom nav and
   the + button included. Only the menu's actions sit above it. Tapping the
-  overlay closes the menu. Its actions stack longest at the top to shortest
-  just above the +, so the right-aligned pills form a clean staircase.
+  overlay closes the menu. Its actions stack, top to bottom: Import from a
+  file, Add by voice, Add manually (R41). **(tested: ds AddMenu)**
 
 - Expense forms (add, edit, voice check, add during a trip): the detail rows sit right
   after Date and look exactly like the Date row (white, 1px border, no shadow, icon and

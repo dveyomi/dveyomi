@@ -29,8 +29,9 @@ type GroupProps = { label?: string; delayMs?: number; children: ReactNode };
 
 /**
  * DS3 Skeleton group: what a screen shows while its data loads (R109–R111). Nothing for the first
- * `delayMs` (a fast load never flashes), then every shape at once. One `aria-busy` region; screen readers
- * hear "Loading" once. Titles, tabs, the nav and + stay real around it. Never on a form or a sheet.
+ * `delayMs` (a fast load never flashes), then every shape at once. The shapes sit in one `aria-busy`
+ * region; beside it, a live region mounted empty is filled with "Loading" at the same moment, so screen
+ * readers hear it once. Titles, tabs, the nav and + stay real around it. Never on a form or a sheet.
  */
 export function SkeletonGroup({ label, delayMs = 300, children }: GroupProps) {
   const { m } = useI18n();
@@ -40,15 +41,12 @@ export function SkeletonGroup({ label, delayMs = 300, children }: GroupProps) {
     return () => clearTimeout(t);
   }, [delayMs]);
   return (
-    <div aria-busy="true">
-      {shown ? (
-        <>
-          <span role="status" className="sr-only">
-            {label ?? m.ds.loading}
-          </span>
-          {children}
-        </>
-      ) : null}
+    <div>
+      {/* Mounted empty from the first render and outside the busy region, so "Loading" is announced when it arrives. */}
+      <span role="status" className="sr-only">
+        {shown ? (label ?? m.ds.loading) : null}
+      </span>
+      <div aria-busy="true">{shown ? children : null}</div>
     </div>
   );
 }

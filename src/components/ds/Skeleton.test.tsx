@@ -55,6 +55,16 @@ describe("SkeletonGroup", () => {
     expect(screen.getAllByText("Loading")).toHaveLength(1);
   });
 
+  it("mounts its live region empty and outside the busy region, and fills it with Loading when the shapes appear", () => {
+    group();
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    expect(status.closest("[aria-busy]")).toBeNull();
+    act(() => vi.advanceTimersByTime(300));
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Loading");
+  });
+
   it("takes its own label and delay", () => {
     group({ delayMs: 1000, label: "Loading expenses" });
     act(() => vi.advanceTimersByTime(999));

@@ -8,12 +8,12 @@ describe("AddMenu", () => {
     expect(screen.queryByRole("group")).toBeNull();
   });
 
-  it("stacks Import from a file, Add manually, Add by voice (longest at the top) over a scrim that covers the nav", () => {
+  it("stacks Import from a file, Add by voice, Add manually, top to bottom (R41), over a scrim that covers the nav", () => {
     render(<AddMenu open onClose={() => {}} />);
     const menu = screen.getByRole("group", { name: "Add" });
     const links = within(menu).getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Import from a file", "Add manually", "Add by voice"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/settings/import", "/expenses/new", "/expenses/voice"]);
+    expect(links.map((a) => a.textContent)).toEqual(["Import from a file", "Add by voice", "Add manually"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/settings/import", "/expenses/voice", "/expenses/new"]);
     for (const a of links) expect(a).toHaveClass("h-picker", "rounded-pill", "bg-card", "whitespace-nowrap");
     const scrim = document.querySelector("[data-scrim]")!;
     expect(scrim).toHaveClass("fixed", "inset-0", "bg-scrim");
