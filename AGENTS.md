@@ -11,7 +11,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Design system
 
 Before changing any screen, component or style, read `docs/design-system-rules.md`
-and follow it. When you fix a design or component mistake, add a rule there (and a
+and follow it. The agreed rules are in `docs/design/rules.md`, the boards to build are in
+`docs/design/boards` (with exact values in `docs/design/source` and the component and token spec in
+`docs/design/design-system.md`), and what wins when sources disagree is in
+`docs/superpowers/specs/2026-12-15-redesign-design.md`. When you fix a design or component mistake, add a rule there (and a
 test if it can be checked automatically) so it doesn't happen again.
 
 ## Tests

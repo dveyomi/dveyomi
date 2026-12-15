@@ -4,8 +4,33 @@ Read this before changing any screen or component. Each rule comes from a
 mistake that was made and fixed. Rules marked **(tested)** fail the test
 suite if broken; the rest are for you to check.
 
-The source of truth for how screens look is the design canvas:
-https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
+The full list of agreed rules is `docs/design/rules.md` (R-numbers); it wins where the two differ.
+
+The source of truth for how screens look is the 15 Dec design snapshot in the repo:
+`docs/design/boards/<ID>.png` (the board), `docs/design/source/<ID>.html` (exact values),
+`docs/design/inventory.md` (which boards are NEW, redesigned, reference or do-not-build) and
+`docs/design/design-system.md` (components and tokens). The decisions and what wins when sources
+disagree are in `docs/superpowers/specs/2026-12-15-redesign-design.md`. The live canvas is
+https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the build follows.
+
+## 0. How this build is done
+- **One to one, never "closest".** If a board shows a component, build that component from
+  `docs/design/design-system.md` in `src/components/ds/`. Do not restyle or reuse a component from
+  `src/components/ui/` for it.
+- **New components only from the spec.** `src/components/ds/` is written from `design-system.md`
+  and the boards alone. Behaviour that isn't about looks (money and date formatting, currency,
+  focus, screen-reader labels, translations, `Icon.tsx`) moves over unchanged with its tests.
+- **Old goes when new lands.** When a screen moves to `ds/`, delete the old component it used in the
+  same PR if nothing else uses it.
+- **Proved side by side.** A screen is done when its structure check passes (`e2e/boards.spec.ts`),
+  the layout check passes, and its side-by-side image (app at 390px next to the board PNG, light
+  and dark) is attached to the PR and David has looked at it.
+- **Borders by need.** Field border #8A8C99, control border #C9CBD6, line #DEDFE7. Ink 3 is #6E7080.
+- **Tips have no icons.**
+- **No arrow after an inline text action.** ("Edit", not "Edit ›".)
+- **A button's tense follows the question.** The label answers the question asked, in the same tense.
+- **"Default" and "Suggested" never sit on a past question.** Once answered, the choice is shown
+  as made, not as a suggestion.
 
 ## 1. Match the design, then prove it
 - Design notes on the canvas are never built. On a board, a dashed yellow box labelled "DESIGN NOTE · NOT PART OF THE SCREEN" (marked `data-design-note` in the board's HTML) explains the screen; it is not UI. The same goes for the canvas's row titles, board titles and sticky notes. Build only what sits outside those notes, and when comparing a screenshot with a board, ignore them.
@@ -16,9 +41,6 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - Build from the board, not from memory. Before calling a screen done, run
   the app, screenshot it at phone width, and compare it **side by side** with
   its board: spacing, sizes, font weights, borders, colours, wording.
-- Boards drawn before the colour change use lime. Map lime to the periwinkle
-  tokens (`accent`, `accent-fg`, `accent-tint`, `accent-tint-ink`, the bar and
-  + gradients). Never bring lime back.
 - When an option is chosen on the canvas, every board that still shows the old
   direction changes with it in the same pass, and the losing options are
   labelled "not chosen, kept to compare". (B7a was chosen for needs and wants,
