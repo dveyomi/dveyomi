@@ -50,14 +50,15 @@ export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Pro
 
 async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUser): Promise<void> {
   const db = await clientFor(stack, u);
+  // The seven categories from setup (R15) plus Debts; allocations leave the budget the boards' £3,886.23.
   const categories: [string, "need" | "want", number][] = [
-    ["Rent", "need", 95000],
-    ["Grocery", "need", 30000],
+    ["Housing", "need", 95000],
+    ["Grocery", "need", 40000],
     ["Transport", "need", 12000],
-    ["Bills", "need", 8300],
-    ["Eating out & Socialising", "want", 25000],
-    ["Shopping", "want", 15000],
-    ["Health & fitness", "want", 3500],
+    ["Subscription", "need", 7096],
+    ["Eating out & Socialising", "want", 16000],
+    ["Shopping", "want", 12000],
+    ["Health and fitness", "want", 4000],
     ["Debts", "need", 22000],
   ];
   // The budget runs from the start day 19 days ago to the day before it next month (24 Nov – 23 Dec on the boards).
@@ -150,6 +151,9 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
   // Everyday spending in the budget before the trip, so the calendar is full.
   const home: [string, string, number, number][] = [
     ["Waitrose", "Grocery", 3650, -18],
+    ["Sainsbury's", "Grocery", 14210, -16],
+    ["Costa Coffee", "Eating out & Socialising", 4800, -12],
+    ["Boots", "Health and fitness", 6200, -11],
     ["TfL", "Transport", 850, -17],
     ["Dishoom", "Eating out & Socialising", 4200, -15],
     ["Uniqlo", "Shopping", 3999, -14],
@@ -160,18 +164,22 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
 
   // Recurring payments (1a–1h): Rent paid on the 1st; £122.98 left to pay by 23 Dec.
   const recurring: [string, string, number, number, "monthly"][] = [
-    ["Rent", "Rent", 95000, -12, "monthly"],
-    ["Spotify", "Bills", 1199, 2, "monthly"],
-    ["Gym", "Health & fitness", 3500, 5, "monthly"],
-    ["Netflix", "Bills", 1099, 7, "monthly"],
-    ["Phone", "Bills", 2500, 9, "monthly"],
+    ["Rent", "Housing", 95000, -12, "monthly"],
+    ["Spotify", "Subscription", 1199, 2, "monthly"],
+    ["Gym", "Health and fitness", 3500, 5, "monthly"],
+    ["Netflix", "Subscription", 1099, 7, "monthly"],
+    ["Phone", "Subscription", 2500, 9, "monthly"],
     ["Clearpay · Zara", "Debts", 4000, 10, "monthly"],
   ];
   for (const [name, c, amount_pence, day, frequency] of recurring) {
     const rule = must(await db.from("recurring_rules").insert({ name, category_id: cat(c), frequency, anchor_date: iso(day) }).select("id").single()) as { id: string };
     must(await db.from("recurring_prices").insert({ rule_id: rule.id, effective_from: iso(day), amount_pence }));
+    if (day < 0) {
+      // Already paid: the payment is written now (the app would add it on the first visit), so the figures read back at once.
+      must(await db.from("transactions").insert({ name, category_id: cat(c), amount_pence, date: iso(day), recurring_rule_id: rule.id }));
+      must(await db.from("recurring_rules").update({ generated_through: iso(day) }).eq("id", rule.id));
+    }
   }
-  // Rent's rule adds the 1 Dec payment by itself (anchor in the past), so it isn't added again here.
 
   // Debts (14–14f): £1,400 left, £540 paid off, 3 debts.
   const debts = must(
@@ -185,9 +193,10 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
       .select("id,name"),
   ) as { id: string; name: string }[];
   const paid: [string, number, number][] = [
-    ["Clearpay · Zara", 8000, -10],
-    ["Credit card", 40000, -16],
-    ["Owe Mum", 6000, -15],
+    // Paid before this budget began, so they stay out of its £1,529.25 spent.
+    ["Clearpay · Zara", 8000, -30],
+    ["Credit card", 40000, -26],
+    ["Owe Mum", 6000, -25],
   ];
   for (const [name, amount_pence, day] of paid) {
     const debt = debts.find((d) => d.name === name)!.id;

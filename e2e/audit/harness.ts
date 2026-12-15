@@ -55,7 +55,9 @@ export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v
     await page.waitForTimeout(500);
     return null;
   } catch (e) {
-    return `${v.suffix || "light"}: steps failed (${(e as Error).message.split("\n")[0]})`;
+    const lines = (e as Error).message.split("\n").map((l) => l.trim());
+    const waiting = lines.find((l) => l.startsWith("- waiting for"));
+    return `${v.suffix || "light"}: ${lines[0]}${waiting ? ` ${waiting.replace(/^- /, "")}` : ""}`;
   }
 }
 

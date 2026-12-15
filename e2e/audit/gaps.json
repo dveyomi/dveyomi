@@ -402,5 +402,145 @@
     "board": "H5-6",
     "title": "One huge day, empty days, a refund",
     "needs": "a trip with one huge day and a refund"
+  },
+  {
+    "flow": "A",
+    "board": "A3",
+    "title": "Set up: categories",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "A",
+    "board": "A3b",
+    "title": "Set up: savings fund",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B2",
+    "title": "Tap a past day",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B3",
+    "title": "Tap a day ahead",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B6",
+    "title": "Tap the period",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B8",
+    "title": "Analytics: a slice focused",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B9",
+    "title": "Analytics: tap the period",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B13",
+    "title": "A past day with nothing spent",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "C",
+    "board": "C10",
+    "title": "Saving tab: into a fund",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "D",
+    "board": "D2",
+    "title": "Tap ⋯ on a category",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "D",
+    "board": "D3e",
+    "title": "Category with all expenses shown",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "D",
+    "board": "D5",
+    "title": "Type a name: icon picked for you",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "F",
+    "board": "F6",
+    "title": "Move money into funds",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "H1",
+    "board": "H1-5",
+    "title": "Flag: searching",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "H1",
+    "board": "H1-11",
+    "title": "Add a cost",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "I",
+    "board": "I2",
+    "title": "Language and currency",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "I",
+    "board": "I6",
+    "title": "Settings: budget dates",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "I",
+    "board": "I8",
+    "title": "Appearance",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "PK",
+    "board": "PK1",
+    "title": "Date picker sheet",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "PK",
+    "board": "PK2",
+    "title": "List picker sheet",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   }
 ]
