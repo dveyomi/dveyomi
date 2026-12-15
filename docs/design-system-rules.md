@@ -25,12 +25,17 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - **Proved side by side.** A screen is done when its structure check passes (`e2e/boards.spec.ts`),
   the layout check passes, and its side-by-side image (app at 390px next to the board PNG, light
   and dark) is attached to the PR and David has looked at it.
-- **Borders by need.** Field border #8A8C99, control border #C9CBD6, line #DEDFE7. Ink 3 is #6E7080.
+- **Borders by need.** Strong #8A8C99 only on empty text fields, picker rows, checkboxes and the
+  empty radio ring (3.3:1). Pills and choice boxes #C9CBD6, because their words identify them.
+  Calendar day cells and card outlines #DEDFE7. Row dividers #ECECF2. Ink 3 is #6E7080.
 - **Tips have no icons.**
 - **No arrow after an inline text action.** ("Edit", not "Edit ›".)
-- **A button's tense follows the question.** The label answers the question asked, in the same tense.
-- **"Default" and "Suggested" never sit on a past question.** Once answered, the choice is shown
-  as made, not as a suggestion.
+- **The button matches the question's tense.** A question about what to do gets an action button
+  with the amount ("Carry over £373.83", "Split £373.83", "Move £158.20"). A question about what
+  already happened gets "Confirm" (H4-8).
+- **"Default" and "Suggested" only when we recommend a choice.** They never appear on a question
+  about what already happened ("What happened to it?": I still have it / I changed it back / I spent
+  it) (H4-8).
 
 ## 1. Match the design, then prove it
 - Design notes on the canvas are never built. On a board, a dashed yellow box labelled "DESIGN NOTE · NOT PART OF THE SCREEN" (marked `data-design-note` in the board's HTML) explains the screen; it is not UI. The same goes for the canvas's row titles, board titles and sticky notes. Build only what sits outside those notes, and when comparing a screenshot with a board, ignore them.
