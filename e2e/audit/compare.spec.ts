@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, localStack, STACK_MISSING } from "../session";
-import { dropAudit, openShot, seedAudit, type Audit, type Variant } from "./harness";
+import { accountsFor, dropAudit, openShot, seedAudit, type Audit, type Variant } from "./harness";
 import { shots } from "./shots";
 
 type Gap = { board: string; reason?: string; needs: string };
@@ -17,6 +17,8 @@ const stepGaps = new Set(gaps.filter((g) => g.reason === "step").map((g) => g.bo
 // The boards a shot can't reach yet are listed in e2e/audit/gaps.json. A board whose step fails (the page is
 // not in the board's state) gets a "STEP FAILED" banner on its image and fails the run unless gaps.json lists it
 // with reason "step"; so a green run means every other image shows the state it says.
+// Each board is shown as the account e2e/audit/scenarios.ts names for it (seeded once, only when asked for).
+// A requested board with no reachable shot, or one whose run writes no compare/<ID>.png, fails the run.
 
 const on = process.env.E2E_AUDIT === "compare";
 const stack = localStack();
@@ -60,10 +62,11 @@ async function compose(page: Page, o: { app: Buffer; board: Buffer; id: string; 
 }
 
 test.beforeAll(async () => {
+  test.setTimeout(600_000);
   test.skip(!on, "Set E2E_AUDIT=compare (npm run boards:compare) to build the side-by-side images");
   test.skip(stack === null, STACK_MISSING);
   admin = adminClient(stack!);
-  audit = await seedAudit(stack!, admin);
+  audit = await seedAudit(stack!, admin, accountsFor(reachable));
   mkdirSync(outDir, { recursive: true });
 });
 
@@ -78,12 +81,19 @@ test("gaps.json lists every board the sample data can't show", async () => {
   for (const b of stepGaps) expect(reachable_ids.has(b), `${b} is listed as a step gap but has no reachable shot`).toBe(true);
 });
 
+test("every requested board has a shot that can reach it", () => {
+  const unknown = (wanted ?? []).filter((b) => !reachable_ids.has(b));
+  expect(unknown, `No reachable shot for ${unknown.join(", ")}: add its path in e2e/audit/shots.ts and its account in e2e/audit/scenarios.ts`).toEqual([]);
+});
+
 for (const s of reachable) {
   test(`writes a side-by-side for ${s.board} in light and dark`, async ({ page, baseURL, context }) => {
     test.setTimeout(120_000);
     page.setDefaultTimeout(4_000);
     const lightBoard = `${boardsDir}/${s.board}.png`;
     expect(existsSync(lightBoard), `${lightBoard} is missing`).toBe(true);
+    // An image left from an earlier run must not pass for this one.
+    for (const suffix of ["", "-dark"]) rmSync(`${outDir}/${s.board}${suffix}.png`, { force: true });
     const sheet = await context.newPage();
     const notes: string[] = [];
     for (const v of variants) {
@@ -104,7 +114,7 @@ for (const s of reachable) {
     }
     for (const suffix of ["", "-dark"]) {
       const file = `${outDir}/${s.board}${suffix}.png`;
-      expect(existsSync(file)).toBe(true);
+      expect(existsSync(file), `${s.board} wrote no ${file}`).toBe(true);
       expect(readFileSync(file).readUInt32BE(16), `${file} width`).toBeGreaterThanOrEqual(780);
     }
   });

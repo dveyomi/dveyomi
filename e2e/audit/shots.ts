@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 
 // One Shot per in-scope board on the 15 Dec canvas (docs/design/inventory.md), keyed by the NEW board ID.
-// A board the sample data or the app can't show yet carries `needs` and is recorded in gaps.json.
+// The account each board is shown as (and the test clock, if any) is in e2e/audit/scenarios.ts.
+// A board the sample data or the app can't show yet carries `needs` and is recorded in gaps.json; only a
+// board of a flow whose task hasn't run yet may (src/design/coverage.test.ts).
 // `route: "new"` marks a board whose route does not exist in src/app yet (its flow task builds it).
 // The "copy of <old ID>" in each inventory title says which shot of the earlier audit it replaces.
 
@@ -9,7 +11,6 @@ export type Shot = {
   flow: string;
   board: string;
   title: string;
-  who?: "existing" | "new" | "signedOut";
   path?: string | ((ids: Record<string, string>) => string);
   steps?: (page: Page) => Promise<void>;
   /** Why the sample data or the app can't show this state: recorded as a gap. */
@@ -35,10 +36,10 @@ const setUp = "a set-up budget with";
 
 export const shots: Shot[] = [
   // A · Getting started
-  { flow: "A", board: "A1", title: "Sign in", who: "signedOut", path: "/login" },
-  { flow: "A", board: "A2", title: "Set up: payday and income", who: "new", path: "/onboarding" },
-  { flow: "A", board: "A3", title: "Set up: categories", who: "new", path: "/onboarding", steps: click(/next|continue/i) },
-  { flow: "A", board: "A3b", title: "Set up: savings fund", who: "new", path: "/onboarding", steps: async (p) => { await click(/next|continue/i)(p); await click(/next|continue/i)(p); } },
+  { flow: "A", board: "A1", title: "Sign in", path: "/login" },
+  { flow: "A", board: "A2", title: "Set up: payday and income", path: "/onboarding" },
+  { flow: "A", board: "A3", title: "Set up: categories", path: "/onboarding", steps: click(/next|continue/i) },
+  { flow: "A", board: "A3b", title: "Set up: savings fund", path: "/onboarding", steps: async (p) => { await click(/next|continue/i)(p); await click(/next|continue/i)(p); } },
   { flow: "A", board: "A4", title: "First day of a new budget: empty Expenses", needs: "a budget that starts today with nothing spent" },
   // B · Expenses
   { flow: "B", board: "B1", title: "Expenses home", path: "/expenses" },
@@ -202,7 +203,7 @@ export const shots: Shot[] = [
   { flow: "I", board: "I1", title: "Settings", path: "/settings" },
   { flow: "I", board: "I2", title: "Language and currency", path: "/settings", steps: clickText(/language/i) },
   { flow: "I", board: "I3", title: "Account: export and delete", path: "/settings", steps: clickText(/account/i) },
-  { flow: "I", board: "I4", title: "Privacy", who: "signedOut", path: "/privacy" },
+  { flow: "I", board: "I4", title: "Privacy", path: "/privacy" },
   { flow: "I", board: "I5", title: "Help and feedback", path: "/settings/feedback" },
   { flow: "I", board: "I6", title: "Settings: budget dates", path: "/settings", steps: clickText(/budget dates|payday/i) },
   { flow: "I", board: "I8", title: "Appearance", path: "/settings", steps: clickText(/appearance/i) },

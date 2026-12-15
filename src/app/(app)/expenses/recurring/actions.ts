@@ -21,7 +21,7 @@ import {
 } from "@/lib/data/recurring";
 import type { Db } from "@/lib/data/types";
 import { createClient, getUserId } from "@/lib/supabase/server";
-import { getTimeZone, getToday } from "@/lib/today";
+import { getNow, getTimeZone, getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
 import type { Messages } from "@/i18n/messages";
 import { getServerI18n } from "@/i18n/server";
@@ -67,8 +67,8 @@ export async function pauseAction(id: unknown, until: unknown): Promise<Recurrin
   if (!isId(id)) return await NOT_RECOGNISED();
   const today = await getToday();
   if (!isIsoDate(until) || until <= today) return { error: (await getServerI18n()).m.recurring.chooseAfterToday };
-  const zone = await getTimeZone();
-  return run("pause", (db) => pauseRule(db, id, until, zone, new Date()));
+  const [zone, now] = await Promise.all([getTimeZone(), getNow()]);
+  return run("pause", (db) => pauseRule(db, id, until, zone, now));
 }
 
 export async function resumeAction(id: unknown): Promise<RecurringActionResult> {
@@ -80,8 +80,8 @@ export async function resumeAction(id: unknown): Promise<RecurringActionResult> 
 export async function skipNextAction(id: unknown): Promise<RecurringActionResult> {
   await signedIn();
   if (!isId(id)) return await NOT_RECOGNISED();
-  const zone = await getTimeZone();
-  return run("skip", (db) => skipNext(db, id, zone, new Date()));
+  const [zone, now] = await Promise.all([getTimeZone(), getNow()]);
+  return run("skip", (db) => skipNext(db, id, zone, now));
 }
 
 /** A rule id and a date from today on, or the words to show. */

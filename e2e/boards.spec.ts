@@ -6,7 +6,7 @@ import { adminClient, localStack, STACK_MISSING } from "./session";
 // Structure checks for the 15 Dec boards, one describe per flow. Each flow task of the redesign plan
 // (Tasks 7-14) fills its own with a test per board; the side-by-side images are `npm run boards:compare`.
 // A flow not done yet holds a single skipped placeholder, so the suite stays green and the list shows
-// which flows are still to do. The checks run as the audit's sample user (e2e/audit/seed.ts).
+// which flows are still to do. The checks run as the audit's mid-budget account (e2e/audit/seed.ts).
 
 const todo = [
   "A · Getting started",
@@ -29,7 +29,7 @@ const stack = localStack();
 let audit: Audit | undefined;
 
 async function open(page: Page, baseURL: string, path: string | ((ids: Record<string, string>) => string)) {
-  const err = await openShot(page, baseURL, audit!, { flow: "D", board: "check", title: "check", path }, { suffix: "", theme: "light", locale: "en-GB" });
+  const err = await openShot(page, baseURL, audit!, { flow: "D", board: "", title: "check", path }, { suffix: "", theme: "light", locale: "en-GB" });
   expect(err).toBeNull();
 }
 
@@ -39,7 +39,7 @@ test.describe("D · Budget and review", () => {
   test.beforeAll(async () => {
     test.skip(stack === null, STACK_MISSING);
     const admin: SupabaseClient = adminClient(stack!);
-    audit = await seedAudit(stack!, admin);
+    audit = await seedAudit(stack!, admin, ["mid-budget"]);
   });
 
   test.afterAll(async () => {

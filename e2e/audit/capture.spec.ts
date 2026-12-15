@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, localStack, STACK_MISSING } from "../session";
-import { dropAudit, openShot, resetLanguage, seedAudit, type Audit, type Variant } from "./harness";
+import { accountsFor, dropAudit, openShot, resetLanguage, seedAudit, type Audit, type Variant } from "./harness";
 import { noBoard, shots } from "./shots";
 
 // The design audit's capture: every in-scope board of the 15 Dec canvas (e2e/audit/shots.ts), plus the
@@ -19,10 +19,11 @@ let audit: Partial<Audit> = {};
 const all = [...shots, ...noBoard];
 
 test.beforeAll(async () => {
+  test.setTimeout(600_000);
   test.skip(!out || out === "compare", "Set E2E_AUDIT=<folder> to capture the audit");
   test.skip(stack === null, STACK_MISSING);
   admin = adminClient(stack!);
-  audit = await seedAudit(stack!, admin);
+  audit = await seedAudit(stack!, admin, accountsFor(all.filter((s) => !s.needs)));
   mkdirSync(out!, { recursive: true });
   writeFileSync(`${out}/gaps.json`, JSON.stringify(all.filter((s) => s.needs).map(({ flow, board, title, needs, route }) => ({ flow, board, title, needs, route })), null, 2));
 });

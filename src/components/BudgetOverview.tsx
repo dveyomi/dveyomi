@@ -64,7 +64,7 @@ export function BudgetOverview({ period, summary, categories, tab, saving, debts
         {current === "saving" ? (
           <SavingTab view={saving} today={today} />
         ) : current === "debts" ? (
-          <DebtsTab view={debts} debtCategoryId={debtCategoryId} />
+          <DebtsTab view={debts} debtCategoryId={debtCategoryId} today={today} />
         ) : (
           <SpendingTab
             period={period}

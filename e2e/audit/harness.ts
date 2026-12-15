@@ -1,43 +1,71 @@
 import type { Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { TEST_TODAY_COOKIE } from "../../src/lib/clock";
 import type { SeededUser, Stack } from "../session";
+import { scenarioFor, type AccountName } from "./scenarios";
+import {
+  idsOf,
+  iso,
+  seedEndedBudget,
+  seedExistingUser,
+  seedNewUser,
+  seedNoCategories,
+  seedOverBudget,
+  seedSkippedSetup,
+  seedTripEnded,
+  type Seeded,
+} from "./seed";
 import type { Shot } from "./shots";
-import { seedExistingUser, seedNewUser } from "./seed";
 
-// What the capture and the side-by-side share: the two seeded users, the ids a shot's path can use,
-// and the steps that put the page in a shot's state in one theme and language.
+// What the capture and the side-by-side share: the audit accounts (seeded once each, only when a board
+// asks for them), and the steps that open a shot's screen as its account in one theme and language.
 
-export type Audit = { admin: SupabaseClient; existing: SeededUser; fresh: SeededUser; ids: Record<string, string> };
+export type Audit = { admin: SupabaseClient; accounts: Partial<Record<AccountName, Seeded>> };
 
 export type Variant = { suffix: string; theme: "light" | "dark"; locale: "en-GB" | "zh-TW" };
 
-export async function seedAudit(stack: Stack, admin: SupabaseClient): Promise<Audit> {
-  const existing = await seedExistingUser(stack, admin);
-  const fresh = await seedNewUser(stack, admin);
-  const one = async (table: string, name: string) =>
-    ((await admin.from(table).select("id").eq("user_id", existing.id).eq("name", name).limit(1).single()).data as { id: string }).id;
-  const ids = {
-    fundEmergency: await one("funds", "Emergency savings"),
-    debtCard: await one("debts", "Credit card"),
-    tripTaiwan: await one("trips", "Taiwan"),
-    tripJapan: await one("trips", "Japan"),
-    tripParis: await one("trips", "Paris"),
-    txnTrip: await one("transactions", "7-Eleven"),
-    txnHome: await one("transactions", "Waitrose"),
-    catGrocery: await one("categories", "Grocery"),
-    catEating: await one("categories", "Eating out & Socialising"),
-  };
-  return { admin, existing, fresh, ids };
+const seeds: Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promise<SeededUser>) | null> = {
+  "signed-out": null,
+  "new-user": seedNewUser,
+  "skipped-setup": seedSkippedSetup,
+  "no-categories": seedNoCategories,
+  "mid-budget": seedExistingUser,
+  "ended-budget": (stack, admin) => seedEndedBudget(stack, admin, { reviewed: false }),
+  "reviewed-budget": (stack, admin) => seedEndedBudget(stack, admin, { reviewed: true }),
+  "over-budget": seedOverBudget,
+  "trip-ended": seedTripEnded,
+};
+
+/** The accounts these shots are shown as. */
+export const accountsFor = (shots: Shot[]): AccountName[] => [...new Set(shots.map((s) => scenarioFor(s.board).account))];
+
+/** Seeds the named accounts, each once. */
+export async function seedAudit(stack: Stack, admin: SupabaseClient, names: AccountName[]): Promise<Audit> {
+  const a: Audit = { admin, accounts: {} };
+  for (const name of new Set(names)) {
+    const seed = seeds[name];
+    const user = seed ? await seed(stack, admin) : null;
+    a.accounts[name] = { user, ids: user ? await idsOf(admin, user.id) : {} };
+  }
+  return a;
 }
 
 export async function dropAudit(a: Partial<Audit>): Promise<void> {
-  for (const u of [a.existing, a.fresh]) if (u && a.admin) await a.admin.auth.admin.deleteUser(u.id);
+  if (!a.admin || !a.accounts) return;
+  for (const s of Object.values(a.accounts)) if (s?.user) await a.admin.auth.admin.deleteUser(s.user.id);
 }
 
-/** Opens the shot's screen as its user, in the variant's theme and language. Returns what went wrong in its steps, if anything. */
+const accountOf = (a: Audit, s: Shot): Seeded => {
+  const name = scenarioFor(s.board).account;
+  const seeded = a.accounts[name];
+  if (!seeded) throw new Error(`The ${name} account wasn't seeded for ${s.board || s.title}`);
+  return seeded;
+};
+
+/** Opens the shot's screen as its account, in the variant's theme and language. Returns what went wrong in its steps, if anything. */
 export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v: Variant): Promise<string | null> {
-  const who = s.who ?? "existing";
-  const user = who === "existing" ? a.existing : who === "new" ? a.fresh : null;
+  const { user, ids } = accountOf(a, s);
+  const { clock } = scenarioFor(s.board);
   await page.context().clearCookies();
   if (user) {
     await a.admin.from("profiles").update({ language: v.locale }).eq("user_id", user.id);
@@ -46,8 +74,9 @@ export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v
   await page.context().addCookies([
     { name: "theme", value: v.theme, url: baseURL },
     { name: "locale", value: v.locale, url: baseURL },
+    ...(clock === undefined ? [] : [{ name: TEST_TODAY_COOKIE, value: iso(clock), url: baseURL }]),
   ]);
-  const path = typeof s.path === "function" ? s.path(a.ids) : s.path!;
+  const path = typeof s.path === "function" ? s.path(ids) : s.path!;
   await page.goto(path, { timeout: 30_000 });
   await page.waitForLoadState("networkidle");
   if (!s.steps) return null;
@@ -63,6 +92,6 @@ export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v
 }
 
 export async function resetLanguage(a: Audit, s: Shot): Promise<void> {
-  const user = (s.who ?? "existing") === "existing" ? a.existing : (s.who ?? "existing") === "new" ? a.fresh : null;
+  const { user } = accountOf(a, s);
   if (user) await a.admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user.id);
 }

@@ -23,7 +23,8 @@ const db = { tag: "db" };
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db, getUserId }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21", getTimeZone: async () => "Europe/London" }));
+const NOW = vi.hoisted(() => new Date("2026-11-21T12:00:00Z"));
+vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21", getTimeZone: async () => "Europe/London", getNow: async () => NOW }));
 vi.mock("@/lib/data/recurring", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/recurring")>()),
   ...data,
@@ -70,13 +71,13 @@ describe("recurring actions", () => {
     expect(await pauseAction(RULE, "2026-02-30")).toEqual({ error: "Choose a date after today." });
     expect(await pauseAction(RULE, "2026-12-01")).toEqual({});
     // Payments already due are added first (in the user's zone, now), then it pauses.
-    expect(data.pauseRule).toHaveBeenCalledWith(db, RULE, "2026-12-01", "Europe/London", expect.any(Date));
+    expect(data.pauseRule).toHaveBeenCalledWith(db, RULE, "2026-12-01", "Europe/London", NOW);
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
   it("skip next, resume and cancel (ends it today)", async () => {
     await skipNextAction(RULE);
-    expect(data.skipNext).toHaveBeenCalledWith(db, RULE, "Europe/London", expect.any(Date));
+    expect(data.skipNext).toHaveBeenCalledWith(db, RULE, "Europe/London", NOW);
     await resumeAction(RULE);
     expect(data.resumeRule).toHaveBeenCalledWith(db, RULE);
     await cancelAction(RULE);
