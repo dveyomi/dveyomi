@@ -1,4 +1,4 @@
-import type { Series } from "@/components/ui/series";
+import type { Series } from "./series";
 import { categoryInk } from "./categoryInk";
 import { focusRing } from "./focus";
 import { hitArea } from "./hitArea";

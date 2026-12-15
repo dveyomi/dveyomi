@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as ds from "./index";
 import * as ui from "@/components/ui";
@@ -13,5 +15,11 @@ describe("ds index", () => {
     expect(ui.Icon).toBe(ds.Icon);
     expect(ui.Money).toBe(ds.Money);
     expect(ui.iconNames).toBe(ds.iconNames);
+  });
+
+  it("no ds component imports from src/components/ui", () => {
+    const files = readdirSync(import.meta.dirname).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+    const found = files.filter((f) => /from "(?:@\/components\/ui|\.\.\/ui)/.test(readFileSync(path.join(import.meta.dirname, f), "utf8")));
+    expect(found).toEqual([]);
   });
 });

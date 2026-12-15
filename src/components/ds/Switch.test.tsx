@@ -15,7 +15,7 @@ describe("Switch", () => {
     const onChange = vi.fn();
     render(<Switch label="Repeat" checked={false} onChange={onChange} />);
     const sw = screen.getByRole("switch", { name: "Repeat" });
-    expect(sw).toHaveClass("bg-border-line");
+    expect(sw).toHaveClass("bg-border-field");
     fireEvent.click(sw);
     expect(onChange).toHaveBeenCalledWith(true);
   });

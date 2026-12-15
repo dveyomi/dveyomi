@@ -13,7 +13,7 @@ export function Switch({ label, checked, onChange }: Props) {
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={`${hitArea} inline-flex h-switch-height w-switch-width shrink-0 items-center rounded-pill p-0.5 transition-colors ${
-        checked ? "bg-accent" : "bg-border-line"
+        checked ? "bg-accent" : "bg-border-field"
       } ${focusRing}`}
     >
       <span

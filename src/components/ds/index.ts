@@ -10,6 +10,7 @@ export { Icon, iconNames, type IconName } from "./Icon";
 export { IconButton } from "./IconButton";
 export { Money } from "./Money";
 export { Radio } from "./Radio";
+export { SERIES, type Series } from "./series";
 export { SegmentedControl } from "./SegmentedControl";
 export { Switch } from "./Switch";
 export { Tip } from "./Tip";

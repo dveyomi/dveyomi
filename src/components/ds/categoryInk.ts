@@ -1,4 +1,4 @@
-import type { Series } from "@/components/ui/series";
+import type { Series } from "./series";
 
 const inks: Record<Series, string> = {
   1: "text-chart-1",
