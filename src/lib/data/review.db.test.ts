@@ -15,6 +15,8 @@ import {
   raiseBudget,
   recordLeftover,
   ReviewNotFoundError,
+  undoLeftover,
+  UndoRefusedError,
 } from "./review";
 import { createTransaction } from "./transactions";
 import type { Db } from "./types";
@@ -185,6 +187,25 @@ describe("older budgets never reviewed (R21, 16 Dec)", () => {
     expect(moves.data).toEqual([]);
     // Closed as it was: September's result isn't recorded anywhere and can't be reviewed now.
     await expect(recordLeftover(db(u), TODAY, september, { destination: "next_period" })).rejects.toBeInstanceOf(AlreadyReviewedError);
+  });
+
+  it("closes an older budget on any load, not only on the one that starts a new budget (a close that failed is retried)", async () => {
+    // November already exists, so this load renews nothing: September was left open by a close
+    // that never ran.
+    const { u, september, october } = await twoUnreviewed();
+    expect((await periodRow(u, september)).closed_unreviewed).toBe(false);
+    await loadBudgetView(db(u), TODAY);
+    expect((await periodRow(u, september)).closed_unreviewed).toBe(true);
+    expect((await periodRow(u, october)).reviewed_at).toBeNull();
+  });
+
+  it("a closed budget can't be undone back into waiting for a review", async () => {
+    const { u, september } = await twoUnreviewed({ november: false });
+    await loadBudgetView(db(u), TODAY);
+    await expect(undoLeftover(db(u), TODAY, september)).rejects.toBeInstanceOf(UndoRefusedError);
+    const sep = await periodRow(u, september);
+    expect(sep.reviewed_at).not.toBeNull();
+    expect(sep.closed_unreviewed).toBe(true);
   });
 
   it("a late change to a closed budget doesn't change today's figures", async () => {

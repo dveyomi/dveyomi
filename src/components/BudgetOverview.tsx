@@ -113,9 +113,12 @@ function StatusChip({ summary, period, today }: { summary: BudgetSummary; period
   }
   // Amber heads-ups: a category over its limit or wants ahead of pace (Spending fast), or essentials
   // and bills that don't fit in what's left (Tight, R12). Red is only for money spent past the budget.
+  // Tight has no board, so it follows the rule that status is never colour alone: a ⚠ and the word.
+  // Spending fast keeps D2's word-only chip.
   if (summary.status === "spending_fast" || summary.status === "tight") {
     return (
       <Chip size="header" tone="warning">
+        {summary.status === "tight" ? <Icon name="alert" size="sm" /> : null}
         {m.ui.status[summary.status]}
       </Chip>
     );

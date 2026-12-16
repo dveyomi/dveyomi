@@ -70,7 +70,7 @@ export type Review = {
 };
 
 export type ReviewStatus = {
-  /** The ended period waiting for review (the oldest), if any, and its whole result (signed: below zero is an overspend). */
+  /** The ended period waiting for review (the most recent one to have ended, R21), if any, and its whole result (signed: below zero is an overspend). */
   pending: { periodId: string; monthLabel: string; resultPence: number } | null;
   /** Leftovers carried into the current period, oldest period first. */
   carried: { fromLabel: string; amountPence: number }[];

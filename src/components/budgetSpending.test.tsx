@@ -221,6 +221,13 @@ describe("Budget: Spending, other states", () => {
     expect(screen.queryByText("Over budget by")).toBeNull();
   });
 
+  it("R12: the Tight chip carries an icon as well as the word, never colour alone", () => {
+    const tight: BudgetSummary = { ...d1, freeToSpendPence: -3000, safeToSpendPerDayPence: 0, status: "tight" };
+    render(<BudgetOverview {...base} summary={tight} />);
+    const chip = screen.getByText("Tight").closest(".bg-warning-tint")!;
+    expect(chip.querySelector("svg.lucide-triangle-alert")).not.toBeNull();
+  });
+
   it("D10: over only through spending with no budget, there's nothing Move money could cover, so no button", () => {
     const gifts: CategoryFigure = { categoryId: "gifts", kind: null, allocatedPence: 0, spentPence: 9000, leftPence: 0, overPence: 9000, noBudget: true };
     const over: BudgetSummary = {
