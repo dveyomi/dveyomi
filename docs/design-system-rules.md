@@ -354,6 +354,12 @@ The Add expense form is the standard for every form (audit:
   Delete last in red after a divider; it never opens a sheet. Its rows are 44 tall (`h-menu-row`), not
   the 52 of a picker row (R79, confirmed 16 Dec). **(tested: ds PopoverMenu)**
 
+- Dates in English say "Sep", never ICU's "Sept": every month is three letters (R38). **(tested, calc/dates)**
+- A group in a list goes largest first unless the board says otherwise (E2), and a group's total is the sum of its own rows, never a figure from another group. **(tested, recurringScreens)**
+- Delete beside Save is the ds `danger` button (grey fill, red label, hugging it). Never colour a tonal button with `className`: className is for layout only. **(tested, ds Button)**
+- A pill that does something (More) is an action pill: `CategoryPill` without `selected`, so it has no pressed state. **(tested, ds CategoryPill)**
+- A confirmation before something that can't be put back is a ds `BottomSheet` with `role="alertdialog"`. **(tested, ds BottomSheet)**
+
 ## 10. Words
 - Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.
 
