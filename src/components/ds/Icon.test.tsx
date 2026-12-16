@@ -28,3 +28,21 @@ describe("feedback icons", () => {
     expect(iconNames).toEqual(expect.arrayContaining(["bug", "idea"]));
   });
 });
+
+describe("filled tab icons (R80)", () => {
+  it("fills only the pie slice of the Expenses icon; the arc stays a line", () => {
+    const { container } = render(<Icon name="pie-filled" />);
+    const [arc, slice] = [...container.querySelectorAll("path")];
+    expect(slice.getAttribute("fill")).toBe("currentColor");
+    expect(arc.getAttribute("fill") ?? "none").toBe("none");
+  });
+
+  it("fills the gauge and the gear, with the needle and the hole cut out in the tint", () => {
+    for (const name of ["gauge-filled", "settings-filled"] as const) {
+      const { container, unmount } = render(<Icon name={name} />);
+      expect(container.querySelector("path")!.getAttribute("fill"), name).toBe("currentColor");
+      expect(container.querySelector(".fill-accent-tint, .stroke-accent-tint"), name).not.toBeNull();
+      unmount();
+    }
+  });
+});

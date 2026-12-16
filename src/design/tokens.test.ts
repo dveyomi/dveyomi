@@ -463,3 +463,26 @@ describe("size, radius and type tokens (15 Dec)", () => {
     expect(themeBlock(globals)).toContain("--text-amount-card: var(--text-amount-card);");
   });
 });
+
+describe("tab motion (R80, MX7)", () => {
+  const globals = read(GLOBALS_FILE);
+  const utility = (name: string) => {
+    const start = globals.indexOf(`@utility ${name} {`);
+    return start === -1 ? "" : globals.slice(start, globals.indexOf("\n}", start));
+  };
+
+  it("keeps the timings in tokens: slide 0.28 s ease-out, pop 0.32 s to 115%, press to 96%", () => {
+    expect(tokensCss).toMatch(/--motion-tab-slide:\s*280ms;/);
+    expect(tokensCss).toMatch(/--motion-tab-pop:\s*320ms;/);
+    expect(tokensCss).toMatch(/--ease-tab-slide:\s*cubic-bezier\(/);
+    expect(tokensCss).toMatch(/--scale-tab-press:\s*0\.96;/);
+    expect(themeBlock(globals)).toMatch(/--animate-tab-pop:\s*tab-pop var\(--motion-tab-pop\)/);
+    expect(globals).toMatch(/@keyframes tab-pop\s*{[^}]*}[^}]*scale\(1\.15\)/);
+  });
+
+  it.each(["tab-slide", "tab-press"])("%s uses the tokens and does nothing with reduced motion", (name) => {
+    const block = utility(name);
+    expect(block).toMatch(/var\(--motion-tab-|var\(--scale-tab-press\)/);
+    expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*(transition|transform): none/);
+  });
+});

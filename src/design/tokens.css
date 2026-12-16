@@ -93,6 +93,14 @@
   /* Border widths */
   --border-selected: 1.5px; /* selected choice box, focused input, banner card */
 
+  /* Motion: the bottom nav's selected tab (R80, MX7). None of it runs with reduced motion. */
+  --motion-tab-slide: 280ms; /* the tint pill slides to the new tab */
+  --ease-tab-slide: cubic-bezier(0.2, 0.8, 0.2, 1); /* ease-out */
+  --motion-tab-pop: 320ms; /* the filled icon pops in, to 115% and back */
+  --ease-tab-pop: cubic-bezier(0.3, 1.6, 0.5, 1); /* a small spring */
+  --motion-tab-press: 150ms;
+  --scale-tab-press: 0.96; /* a tab while pressed */
+
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */
 }

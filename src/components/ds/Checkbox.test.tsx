@@ -16,7 +16,7 @@ describe("Checkbox", () => {
     render(<Checkbox label="Pret A Manger" checked={false} onChange={() => {}} />);
     const edge = box(screen.getByRole("checkbox", { name: "Pret A Manger" })).className;
     expect(edge).toMatch(/\bborder-border-field\b/);
-    expect(edge).not.toMatch(/border-accent|border-border-line|border-border(?![\w-])/);
+    expect(edge).not.toMatch(/border-(?:accent|border-line|border(?![\w-]))/);
   });
 
   it("ticked is brand filled with a white tick", () => {

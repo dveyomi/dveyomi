@@ -18,6 +18,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Coffee,
+  createLucideIcon,
   Download,
   Droplet,
   Dumbbell,
@@ -72,6 +73,28 @@ import {
   Zap,
 } from "lucide-react";
 
+const GEAR =
+  "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915";
+
+/**
+ * The selected bottom-nav tab's icons (R80, the nav boards and MX7): Lucide's own chart-pie, gauge
+ * and settings shapes, filled. Expenses fills only the pie slice; the gauge's needle and the gear's
+ * hole are cut out in the tab's tint.
+ */
+const PieFilled = createLucideIcon("pie-filled", [
+  ["path", { d: "M21.21 15.89A10 10 0 1 1 8 2.83", key: "arc" }],
+  ["path", { d: "M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z", fill: "currentColor", key: "slice" }],
+]);
+const GaugeFilled = createLucideIcon("gauge-filled", [
+  ["path", { d: "M3.34 19a10 10 0 1 1 17.32 0z", fill: "currentColor", key: "dial" }],
+  ["path", { d: "m12 14 4-4", strokeWidth: 2, className: "stroke-accent-tint", key: "needle" }],
+  ["circle", { cx: "12", cy: "14", r: "1.2", stroke: "none", className: "fill-accent-tint", key: "hub" }],
+]);
+const SettingsFilled = createLucideIcon("settings-filled", [
+  ["path", { d: GEAR, fill: "currentColor", key: "gear" }],
+  ["circle", { cx: "12", cy: "12", r: "3", className: "fill-accent-tint stroke-accent-tint", key: "hole" }],
+]);
+
 /**
  * The app's one icon set: Lucide (lucide.dev), drawn with currentColor. Names are
  * ours and stable, because categories save their icon by name; add new ones here.
@@ -96,6 +119,9 @@ const icons = {
   upload: Upload,
   download: Download,
   settings: Settings,
+  "pie-filled": PieFilled,
+  "gauge-filled": GaugeFilled,
+  "settings-filled": SettingsFilled,
   mic: Mic,
   bug: Bug,
   idea: Lightbulb,

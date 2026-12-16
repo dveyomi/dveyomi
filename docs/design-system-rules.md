@@ -145,6 +145,14 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - A status chip ("On track", "New budget") says something about the categories; with no categories yet, Budget shows no good-news chip (D11). **(tested, budgetSpending)**
 - Dividers go only between rows. The last row in a list or card has no divider under it, and a list with one row has none at all. Shared list components drop the last row's divider themselves; never add one by hand.
 
+- The bottom nav's selected tab has its icon filled (`pie-filled`, `gauge-filled`, `settings-filled` in
+  ds `Icon`; Expenses fills only the pie slice) and the others stay outlined. The tint is one pill
+  under the tabs that slides to the new tab (`tab-slide`), the new filled icon pops in
+  (`animate-tab-pop`, only on a change, not on the first paint) and a tab shrinks while pressed
+  (`tab-press`). The timings are tokens (`--motion-tab-*`, `--scale-tab-press`), and each piece has
+  its own reduced-motion branch, so nothing moves with reduced motion (R80, MX7). Never put the tint
+  back on the link itself: it then jumps instead of sliding. **(tested: ds BottomNav, Icon, tokens)**
+
 ## 3b. Forms
 
 The Add expense form is the standard for every form (audit:

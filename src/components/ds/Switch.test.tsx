@@ -20,7 +20,7 @@ describe("Switch", () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
-  it("keeps the Field grey off track (#8A8C99), never the board's lighter line grey (R74, confirmed 16 Dec)", () => {
+  it("keeps the Field grey off track, never the board's lighter line grey (R74, confirmed 16 Dec)", () => {
     render(<Switch label="Repeat" checked={false} onChange={() => {}} />);
     const sw = screen.getByRole("switch", { name: "Repeat" });
     expect(sw).toHaveClass("bg-border-field");
