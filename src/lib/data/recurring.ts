@@ -46,6 +46,8 @@ export type RecurringItem = {
   prices: Price[];
   /** The price today (or the first price, for one that starts later). */
   currentPence: number;
+  /** What the next payment will be (the price on nextDue; currentPence once it has ended): what E2 lists and E7 edits. */
+  nextPence: number;
   /** The next payment still to be added, or null once it has ended. */
   nextDue: IsoDate | null;
   status: RecurringStatus;
@@ -80,6 +82,14 @@ export class RuleNotFoundError extends Error {
   constructor() {
     super("This recurring payment no longer exists. Reload and try again.");
     this.name = "RuleNotFoundError";
+  }
+}
+
+/** Save picked a next payment on or before one already added (E7): pick a later date. */
+export class NextAlreadyAddedError extends Error {
+  constructor() {
+    super("That payment has already been added.");
+    this.name = "NextAlreadyAddedError";
   }
 }
 
@@ -149,7 +159,7 @@ async function loadRule(supabase: Db, id: string): Promise<RuleRow> {
 async function updateRule(
   supabase: Db,
   id: string,
-  patch: { paused_until?: IsoDate | null; end_date?: IsoDate; skipped_dates?: IsoDate[] },
+  patch: { paused_until?: IsoDate | null; end_date?: IsoDate; skipped_dates?: IsoDate[]; made_from_suggestion?: boolean },
 ): Promise<void> {
   const { data, error } = await supabase.from("recurring_rules").update(patch).eq("id", id).select("id");
   if (error) throw error;
@@ -448,6 +458,7 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
   const rules = (rulesRes.data as RuleRow[]).map((r): RecurringItem => {
     const rule = toRule(r);
     const prices = toPrices(r);
+    const next = nextDue(rule, upcomingFrom(r, today));
     return {
       id: r.id,
       name: r.name,
@@ -459,7 +470,8 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
       rule,
       prices,
       currentPence: currentAmount(prices, today),
-      nextDue: nextDue(rule, upcomingFrom(r, today)),
+      nextDue: next,
+      nextPence: next ? amountOn(prices, next) : currentAmount(prices, today),
       status: recurringStatus(rule, today),
       debt: r.debt_id ? (debtById.get(r.debt_id) ?? null) : null,
       debtId: r.debt_id ?? null,
@@ -627,6 +639,10 @@ export async function acceptDetection(supabase: Db, key: string, today: IsoDate)
     anchorDate: latest.date,
     amountPence: latest.amount_pence,
     linkTxnIds: hit.payments.map((p) => p.id),
+  }).then(async (id) => {
+    // Its Undo (E6y) takes back only a payment Yes made.
+    await updateRule(supabase, id, { made_from_suggestion: true });
+    return id;
   });
 }
 
@@ -659,6 +675,9 @@ export async function undoMakeRecurring(supabase: Db, ruleId: string): Promise<v
 export type RuleEdit = {
   id: string;
   today: IsoDate;
+  /** The owner's time zone and now: payments already due are added before the schedule moves. */
+  timezone: string;
+  now: Date;
   name: string;
   categoryId: string;
   fundId: string | null;
@@ -674,9 +693,11 @@ export type RuleEdit = {
  * amount applies from the next payment not yet added.
  */
 export async function saveRule(supabase: Db, edit: RuleEdit): Promise<void> {
-  const row = await loadRule(supabase, edit.id);
+  // Add what was already due first (as pause and skip do), so moving the schedule drops nothing owed.
+  const row = await catchUp(supabase, edit.id, edit.timezone, edit.now);
   const current = nextDue(toRule(row), upcomingFrom(row, edit.today));
   const reschedule = edit.frequency !== row.frequency || edit.nextDate !== current;
+  if (reschedule && row.generated_through !== null && edit.nextDate <= row.generated_through) throw new NextAlreadyAddedError();
   const { error } = await supabase.rpc("save_recurring_rule", {
     p_rule_id: edit.id,
     p_today: edit.today,

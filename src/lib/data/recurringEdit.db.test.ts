@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { datesFrom } from "@/db/testDates";
+import { amountOn } from "@/lib/calc";
+import { groupRules } from "@/components/recurringLines";
 import { createCategory } from "./category";
 import {
   acceptDetection,
@@ -10,6 +12,9 @@ import {
   generateDue,
   loadDetections,
   loadPaymentOptions,
+  loadUpcoming,
+  NextAlreadyAddedError,
+  skipDate,
   loadRecurringView,
   RecurringChangedError,
   RuleNotFoundError,
@@ -161,6 +166,8 @@ describe("Save on a payment (E7)", () => {
     await saveRule(u.client, {
       id: ruleId,
       today: TODAY,
+      timezone: LONDON,
+      now: noon(TODAY),
       name: "Netflix Premium",
       categoryId: other,
       fundId: null,
@@ -178,7 +185,7 @@ describe("Save on a payment (E7)", () => {
     const { u, ruleId } = await withRule(at("2026-11-20"));
     await generateDue(u.client, u.id, LONDON, noon(TODAY));
     const next = (await loadRecurringView(u.client, TODAY)).rules[0].nextDue!;
-    await saveRule(u.client, { id: ruleId, today: TODAY, name: "Netflix", categoryId: (await ruleRow(u, ruleId))!.category_id, fundId: null, debtId: null, frequency: "monthly", nextDate: next, amountPence: 1299 });
+    await saveRule(u.client, { id: ruleId, today: TODAY, timezone: LONDON, now: noon(TODAY), name: "Netflix", categoryId: (await ruleRow(u, ruleId))!.category_id, fundId: null, debtId: null, frequency: "monthly", nextDate: next, amountPence: 1299 });
     const prices = (await ruleRow(u, ruleId))!.recurring_prices.sort((a, b) => a.effective_from.localeCompare(b.effective_from));
     expect(prices).toEqual([
       { effective_from: at("2026-11-20"), amount_pence: 1099 },
@@ -190,7 +197,7 @@ describe("Save on a payment (E7)", () => {
   it("a new next payment date or how often starts the schedule again from that date", async () => {
     const { u, cat, ruleId } = await withRule(at("2026-11-20"));
     await generateDue(u.client, u.id, LONDON, noon(TODAY));
-    await saveRule(u.client, { id: ruleId, today: TODAY, name: "Netflix", categoryId: cat, fundId: null, debtId: null, frequency: "weekly", nextDate: at("2026-12-23"), amountPence: 1099 });
+    await saveRule(u.client, { id: ruleId, today: TODAY, timezone: LONDON, now: noon(TODAY), name: "Netflix", categoryId: cat, fundId: null, debtId: null, frequency: "weekly", nextDate: at("2026-12-23"), amountPence: 1099 });
     const [item] = (await loadRecurringView(u.client, TODAY)).rules;
     expect(item.frequency).toBe("weekly");
     expect(item.nextDue).toBe(at("2026-12-23"));
@@ -201,21 +208,21 @@ describe("Save on a payment (E7)", () => {
   it("refuses a next payment in the past", async () => {
     const { u, cat, ruleId } = await withRule();
     await expect(
-      saveRule(u.client, { id: ruleId, today: TODAY, name: "Netflix", categoryId: cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-10"), amountPence: 1099 }),
+      saveRule(u.client, { id: ruleId, today: TODAY, timezone: LONDON, now: noon(TODAY), name: "Netflix", categoryId: cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-10"), amountPence: 1099 }),
     ).rejects.toMatchObject({ code: "22023" });
   });
 
   it("links it to a debt, and refuses another user's category or debt", async () => {
     const { u, cat, ruleId } = await withRule();
     const debt = (await u.client.from("debts").insert({ name: "Clearpay · Zara", owed_pence: 16000 }).select("id").single()).data!.id;
-    await saveRule(u.client, { id: ruleId, today: TODAY, name: "Netflix", categoryId: cat, fundId: null, debtId: debt, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 });
+    await saveRule(u.client, { id: ruleId, today: TODAY, timezone: LONDON, now: noon(TODAY), name: "Netflix", categoryId: cat, fundId: null, debtId: debt, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 });
     expect((await ruleRow(u, ruleId))!.debt_id).toBe(debt);
     const theirs = await withRule();
     await expect(
-      saveRule(u.client, { id: ruleId, today: TODAY, name: "Netflix", categoryId: theirs.cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 }),
+      saveRule(u.client, { id: ruleId, today: TODAY, timezone: LONDON, now: noon(TODAY), name: "Netflix", categoryId: theirs.cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 }),
     ).rejects.toMatchObject({ code: "23503" });
     await expect(
-      saveRule(theirs.u.client, { id: ruleId, today: TODAY, name: "Mine now", categoryId: theirs.cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 }),
+      saveRule(theirs.u.client, { id: ruleId, today: TODAY, timezone: LONDON, now: noon(TODAY), name: "Mine now", categoryId: theirs.cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 }),
     ).rejects.toBeInstanceOf(RuleNotFoundError);
     expect((await ruleRow(u, ruleId))!.name).toBe("Netflix");
   });
@@ -223,7 +230,7 @@ describe("Save on a payment (E7)", () => {
   it("refuses a today more than a day from the database's, and a caller who isn't signed in", async () => {
     const { u, cat, ruleId } = await withRule();
     await expect(
-      saveRule(u.client, { id: ruleId, today: at("2026-12-01"), name: "Netflix", categoryId: cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 }),
+      saveRule(u.client, { id: ruleId, today: at("2026-12-01"), timezone: LONDON, now: noon(TODAY), name: "Netflix", categoryId: cat, fundId: null, debtId: null, frequency: "monthly", nextDate: at("2026-12-20"), amountPence: 1099 }),
     ).rejects.toMatchObject({ code: "22023" });
     const { error } = await admin.rpc("save_recurring_rule", {
       p_rule_id: ruleId,
@@ -253,6 +260,9 @@ describe("Delete on a payment (E7)", () => {
     expect((await u.client.from("transactions").select("date").eq("recurring_rule_id", ruleId)).data).toEqual([{ date: at("2026-11-20") }]);
     const [item] = (await loadRecurringView(u.client, TODAY)).rules;
     expect(item.nextDue).toBeNull();
+    expect(groupRules([item], TODAY)).toEqual([]);
+    const upcoming = await loadUpcoming(u.client, TODAY);
+    expect([...upcoming.due, ...upcoming.next].filter((d) => d.ruleId === ruleId)).toEqual([]);
     expect(await generateDue(u.client, u.id, LONDON, noon(at("2027-02-01")))).toBe(0);
   });
 
@@ -303,5 +313,79 @@ describe("what a payment's screen chooses from (E7, E8)", () => {
     expect(options.categories).toEqual([{ id: cat, name: "Subscription", kind: "want", icon: "film", colour: "3" }]);
     expect(options.funds).toEqual([{ id: fund.data.id, name: "Emergency savings" }]);
     expect(options.debts).toEqual([{ id: debt.data.id, name: "Clearpay · Zara" }]);
+  });
+});
+
+const edit = (ruleId: string, categoryId: string, over: Partial<Parameters<typeof saveRule>[1]> = {}) => ({
+  id: ruleId,
+  today: TODAY,
+  timezone: LONDON,
+  now: noon(TODAY),
+  name: "Netflix",
+  categoryId,
+  fundId: null,
+  debtId: null,
+  frequency: "monthly" as const,
+  nextDate: at("2026-12-20"),
+  amountPence: 1099,
+  ...over,
+});
+
+describe("Fix round 1: amounts, skips and catching up on Save (E7)", () => {
+  it("a new amount shows as the next payment's after a reload, and Save again keeps it", async () => {
+    const { u, cat, ruleId } = await withRule(at("2026-11-20"));
+    await generateDue(u.client, u.id, LONDON, noon(TODAY));
+    await saveRule(u.client, edit(ruleId, cat, { amountPence: 1200 }));
+    const [item] = (await loadRecurringView(u.client, TODAY)).rules;
+    expect(item.nextDue).toBe(at("2026-12-20"));
+    expect(item.nextPence).toBe(1200);
+    // Save again with what the screen now shows: the £12 stays.
+    await saveRule(u.client, edit(ruleId, cat, { name: "Netflix HD", amountPence: item.nextPence }));
+    const [again] = (await loadRecurringView(u.client, TODAY)).rules;
+    expect(amountOn(again.prices, at("2026-12-20"))).toBe(1200);
+    expect(again.nextPence).toBe(1200);
+  });
+
+  it("moving the schedule drops prices dated after the new start: £150 from 1 Jan moved to 28 Dec at £160 is £160 from then on", async () => {
+    const { u, cat } = await withRule();
+    const ruleId = await createRule(u.client, { name: "Council tax", categoryId: cat, fundId: null, frequency: "monthly", anchorDate: at("2027-01-01"), amountPence: 15000 });
+    await saveRule(u.client, edit(ruleId, cat, { name: "Council tax", nextDate: at("2026-12-28"), amountPence: 16000 }));
+    const item = (await loadRecurringView(u.client, TODAY)).rules.find((r) => r.id === ruleId)!;
+    expect(item.prices).toEqual([{ effectiveFrom: at("2026-12-28"), amountPence: 16000 }]);
+    for (const d of [at("2026-12-28"), at("2027-01-28"), at("2027-02-28")]) expect(amountOn(item.prices, d)).toBe(16000);
+  });
+
+  it("a new amount without moving the schedule also replaces prices dated after it", async () => {
+    const { u, cat, ruleId } = await withRule();
+    await u.client.from("recurring_prices").insert({ rule_id: ruleId, effective_from: at("2027-03-20"), amount_pence: 1399 });
+    await saveRule(u.client, edit(ruleId, cat, { amountPence: 1299 }));
+    const item = (await loadRecurringView(u.client, TODAY)).rules[0];
+    expect(amountOn(item.prices, at("2027-04-20"))).toBe(1299);
+  });
+
+  it("moving the schedule drops skips on or after the new start", async () => {
+    const { u, cat, ruleId } = await withRule();
+    await skipDate(u.client, ruleId, at("2027-01-20"));
+    await saveRule(u.client, edit(ruleId, cat, { nextDate: at("2026-12-22") }));
+    expect((await u.client.from("recurring_rules").select("skipped_dates").eq("id", ruleId).single()).data!.skipped_dates).toEqual([]);
+  });
+
+  it("adds what was already due before moving the schedule, and says so if the date picked was already added", async () => {
+    const { u, cat, ruleId } = await withRule(at("2026-11-20"));
+    // Nothing added yet: the 20 Nov payment is due but not in expenses.
+    await saveRule(u.client, edit(ruleId, cat, { nextDate: at("2026-12-27") }));
+    expect((await u.client.from("transactions").select("date").eq("recurring_rule_id", ruleId)).data).toEqual([{ date: at("2026-11-20") }]);
+
+    const today = await withRule(TODAY);
+    await generateDue(today.u.client, today.u.id, LONDON, noon(TODAY));
+    await expect(saveRule(today.u.client, edit(today.ruleId, today.cat, { nextDate: TODAY, frequency: "weekly" }))).rejects.toBeInstanceOf(NextAlreadyAddedError);
+  });
+});
+
+describe("Fix round 1: Undo only takes back what Yes made (E6y)", () => {
+  it("refuses a payment that wasn't made from a suggestion", async () => {
+    const { u, ruleId } = await withRule();
+    await expect(undoMakeRecurring(u.client, ruleId)).rejects.toBeInstanceOf(RecurringChangedError);
+    expect((await u.client.from("recurring_rules").select("id")).data).toHaveLength(1);
   });
 });

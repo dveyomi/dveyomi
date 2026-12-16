@@ -13,6 +13,7 @@ import {
   createRule,
   deleteRule,
   dismissDetection,
+  NextAlreadyAddedError,
   NotRecurringError,
   pauseRule,
   RecurringChangedError,
@@ -47,13 +48,20 @@ const known = async (e: unknown): Promise<string | null> =>
   e instanceof RuleNotFoundError || e instanceof RecurringChangedError || e instanceof NotRecurringError ? localizeError(e, await getServerI18n()) : null;
 
 /** Signs in, runs `change` with the user's client and today, and turns failures into words. */
-async function run(what: keyof Messages["actions"]["what"], change: (db: Db, today: IsoDate) => Promise<unknown>, keep?: (result: unknown) => RecurringActionResult): Promise<RecurringActionResult> {
+async function run(
+  what: keyof Messages["actions"]["what"],
+  change: (db: Db, today: IsoDate) => Promise<unknown>,
+  keep?: (result: unknown) => RecurringActionResult,
+  /** Errors the caller turns into words itself (thrown on). */
+  passOn: (new () => Error)[] = [],
+): Promise<RecurringActionResult> {
   let done: RecurringActionResult = {};
   try {
     const [db, today] = await Promise.all([createClient(), getToday()]);
     const result = await change(db, today);
     if (keep) done = keep(result);
   } catch (e) {
+    if (passOn.some((k) => e instanceof k)) throw e;
     const message = await known(e);
     if (message) return { error: message };
     console.error(`recurring: ${what} failed`, e);
@@ -205,7 +213,13 @@ export async function saveRuleAction(id: unknown, fields: unknown): Promise<Recu
   if (!isId(id)) return await NOT_RECOGNISED();
   const checked = await paymentFields(fields);
   if ("error" in checked) return checked.error;
-  return run("savePayment", (db, today) => saveRule(db, { id, today, ...checked.ok }));
+  const [timezone, now] = await Promise.all([getTimeZone(), getNow()]);
+  try {
+    return await run("savePayment", (db, today) => saveRule(db, { id, today, timezone, now, ...checked.ok }), () => ({}), [NextAlreadyAddedError]);
+  } catch (e) {
+    if (e instanceof NextAlreadyAddedError) return { error: (await getServerI18n()).m.recurring.form.nextAlreadyAdded, field: "next" };
+    throw e;
+  }
 }
 
 /** Delete on a payment's screen (E7): removed if it never added a payment, else ended; past payments stay. */

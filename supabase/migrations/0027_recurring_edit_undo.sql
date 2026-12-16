@@ -8,6 +8,10 @@
 --
 -- "No" (E6n) needs no function: its undo deletes the caller's own recurring_dismissals row (RLS).
 
+-- made_from_suggestion ---------------------------------------------------------
+-- Set by "Yes, add it" (E6y) on the rule it makes, so its Undo can take back only that.
+alter table public.recurring_rules add column made_from_suggestion boolean not null default false;
+
 -- undo_make_recurring ---------------------------------------------------------
 -- Undo for "Yes, add it": the expenses it linked become plain expenses again (they were the
 -- caller's manual, checked expenses; create_recurring_rule only set their rule), any payment the
@@ -29,6 +33,9 @@ begin
   perform 1 from public.recurring_rules where id = p_rule_id and user_id = uid for update;
   if not found then
     raise exception 'undo_make_recurring: no such recurring payment' using errcode = 'P0002';
+  end if;
+  if not exists (select 1 from public.recurring_rules where id = p_rule_id and user_id = uid and made_from_suggestion) then
+    raise exception 'undo_make_recurring: only a payment made from a suggestion can be undone' using errcode = 'PT409';
   end if;
   if exists (select 1 from public.transactions
              where user_id = uid and recurring_rule_id = p_rule_id and source <> 'manual' and not unchecked) then
@@ -53,7 +60,7 @@ grant execute on function public.undo_make_recurring(uuid) to authenticated;
 --   p_reschedule false: the schedule stays (p_next_date is its next payment). A new amount is a
 --     price from that payment (never on or before the last one added), so nothing added moves.
 --   p_reschedule true (the app sends it when how often or the next payment changed): the schedule
---     starts again from p_next_date (its new anchor, at p_amount_pence), keeping its skips, with nothing
+--     starts again from p_next_date (its new anchor, at p_amount_pence; later prices and skips go), with nothing
 --     generated yet. p_next_date must come after the last payment added and not after its end date.
 -- p_next_date is today or later in either case.
 create function public.save_recurring_rule(
@@ -107,8 +114,12 @@ begin
     end if;
     update public.recurring_rules
     set name = btrim(p_name), category_id = p_category_id, fund_id = p_fund_id, debt_id = p_debt_id,
-        frequency = p_frequency, anchor_date = p_next_date, generated_through = null
+        frequency = p_frequency, anchor_date = p_next_date, generated_through = null,
+        -- Skips on the old schedule from the new start on would catch the new one by chance.
+        skipped_dates = array(select d from unnest(v_rule.skipped_dates) as d where d < p_next_date order by d)
     where id = p_rule_id and user_id = uid;
+    -- The new amount holds from the new start on: later prices belonged to the old schedule.
+    delete from public.recurring_prices where user_id = uid and rule_id = p_rule_id and effective_from > p_next_date;
     insert into public.recurring_prices (user_id, rule_id, effective_from, amount_pence)
     values (uid, p_rule_id, p_next_date, p_amount_pence)
     on conflict (user_id, rule_id, effective_from) do update set amount_pence = excluded.amount_pence;
@@ -124,6 +135,8 @@ begin
   where user_id = uid and rule_id = p_rule_id and effective_from <= v_from
   order by effective_from desc limit 1;
   if v_current is distinct from p_amount_pence then
+    -- "From the next payment on": a later price would take the new amount back.
+    delete from public.recurring_prices where user_id = uid and rule_id = p_rule_id and effective_from > v_from;
     insert into public.recurring_prices (user_id, rule_id, effective_from, amount_pence)
     values (uid, p_rule_id, v_from, p_amount_pence)
     on conflict (user_id, rule_id, effective_from) do update set amount_pence = excluded.amount_pence;

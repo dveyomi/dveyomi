@@ -598,6 +598,7 @@ export type Database = {
           fund_id: string | null;
           generated_through: string | null;
           id: string;
+          made_from_suggestion: boolean;
           name: string;
           paused_until: string | null;
           skipped_dates: string[];
@@ -613,6 +614,7 @@ export type Database = {
           fund_id?: string | null;
           generated_through?: string | null;
           id?: string;
+          made_from_suggestion?: boolean;
           name: string;
           paused_until?: string | null;
           skipped_dates?: string[];
@@ -627,6 +629,7 @@ export type Database = {
           fund_id?: string | null;
           generated_through?: string | null;
           id?: string;
+          made_from_suggestion?: boolean;
           name?: string;
           paused_until?: string | null;
           skipped_dates?: string[];

@@ -35,7 +35,7 @@ vi.mock("@/lib/data/recurring", async (importOriginal) => ({
   ...data,
 }));
 
-import { RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
+import { NextAlreadyAddedError, RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
 import {
   acceptDetectionAction,
   addEarlyAction,
@@ -184,6 +184,8 @@ describe("the payment screens' actions (E7, E8)", () => {
     expect(data.saveRule).toHaveBeenCalledWith(db, {
       id: RULE,
       today: "2026-11-21",
+      timezone: "Europe/London",
+      now: NOW,
       name: "Netflix",
       categoryId: CAT,
       fundId: FUND,
@@ -193,6 +195,11 @@ describe("the payment screens' actions (E7, E8)", () => {
       amountPence: 1099,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("Save says under Next payment when that date's payment was already added", async () => {
+    data.saveRule.mockRejectedValue(new NextAlreadyAddedError());
+    expect(await saveRuleAction(RULE, form())).toEqual({ error: "That payment has already been added. Choose a later date.", field: "next" });
   });
 
   it("Delete ends or removes it as of today", async () => {
