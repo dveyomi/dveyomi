@@ -1061,6 +1061,7 @@ export const enGB = {
     chooseCategory: "Choose a category",
     cash: "Cash",
     card: "Card",
+    cashShort: (left: string) => `Only ${left} cash left`,
     noCashFor: (code: string) => `No ${code} cash taken out yet`,
     total: (amounts: string) => `Total ${amounts}`,
     save: (n: number) => `Save ${n} ${n === 1 ? "expense" : "expenses"}`,

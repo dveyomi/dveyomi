@@ -1029,6 +1029,7 @@ export const zhTW: Messages = {
     chooseCategory: "選擇類別",
     cash: "現金",
     card: "刷卡",
+    cashShort: (left: string) => `現金只剩 ${left}`,
     noCashFor: (code: string) => `還沒有提領 ${code} 現金`,
     total: (amounts: string) => `合計 ${amounts}`,
     save: (n: number) => `儲存 ${n} 筆支出`,

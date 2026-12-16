@@ -227,6 +227,16 @@ describe("VoiceEntry: check the entries on a trip (CT13, CT14)", () => {
     expect(screen.getByText("NT$ is spent abroad, so it always goes to the trip.")).toBeInTheDocument();
   });
 
+  it("says how much cash is left when a row needs more than that, not that none was taken out", async () => {
+    const low = { ...pot, leftLocal: 10000, leftHome: 245 };
+    render(<VoiceEntry {...onTrip} cashSources={{ TWD: [low] }} />);
+    await readText("Yesterday at the night market. Sweet potato 35 Taiwanese dollars");
+    const [p, s] = rows();
+    expect(p).toHaveTextContent("£0.86");
+    expect(s).toHaveTextContent("Only NT$65 cash left");
+    expect(s).not.toHaveTextContent("No TWD cash");
+  });
+
   it("the fix sheet has Cash you paid on the left and the pounds on the right (CT14)", async () => {
     render(<VoiceEntry {...onTrip} />);
     await readText();

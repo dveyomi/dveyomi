@@ -317,8 +317,11 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
             const pence = homeOf(r);
             const trip = tripOn(trips, r.date);
             const category = categories.find((c) => c.id === r.categoryId)?.name ?? v.chooseCategory;
+            const left = cashLeft(cashSources[r.currency] ?? [], rows, prices, r);
             const line = pence === null
-              ? v.noCashFor(r.currency)
+              ? left > 0
+                ? v.cashShort(formatLocal(left, r.currency, locale))
+                : v.noCashFor(r.currency)
               : r.heard
                 ? v.heardLine(r.heard)
                 : [
@@ -524,6 +527,13 @@ function priceRows(rows: VoiceRow[], sources: Record<string, CashSource[]>): Map
     used[r.currency] = { local: before.local + r.amount, home: after.home };
   }
   return out;
+}
+
+/** The cash in this row's currency still free before it: what the pots hold less the rows priced from them. */
+function cashLeft(sources: CashSource[], rows: VoiceRow[], prices: Map<number, number | null>, row: VoiceRow): number {
+  const held = sources.reduce((sum, s) => sum + s.leftLocal, 0);
+  const used = rows.filter((r) => r.paidWith === "cash" && r.currency === row.currency && r.key !== row.key && typeof prices.get(r.key) === "number").reduce((sum, r) => sum + r.amount, 0);
+  return Math.max(0, held - used);
 }
 
 /** Per cash currency: what the ticked rows spend, in local money and pounds, and the cash left after (R51). */
