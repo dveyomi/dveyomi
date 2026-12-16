@@ -874,6 +874,8 @@ export const enGB = {
       pauseUntil: "Pause until",
       nameRequired: "Enter a name for the payment.",
       nameTooLong: (n: number) => `Keep the name to ${n} characters.`,
+      nextAlreadyAdded: "That payment has already been added. Choose a later date.",
+      endedLine: (date: string | null) => `${date ? `Ended ${date}. ` : ""}Payments already added stay in your expenses.`,
       nextFromToday: "Choose today or a later date.",
       chooseCategory: "Choose a category.",
     },

@@ -39,7 +39,7 @@ function rule(name: string, pence: number, frequency: Frequency, anchor: string,
   return {
     id: name, name, categoryId: "subs", categoryName: "Subscription", categoryKind: "want", fundId: null, frequency,
     rule: { frequency, anchorDate: anchor, endDate: null, pausedUntil: null, skippedDates: [] },
-    prices: [{ effectiveFrom: anchor, amountPence: pence }], currentPence: pence, nextDue: "2026-12-18",
+    prices: [{ effectiveFrom: anchor, amountPence: pence }], currentPence: pence, nextPence: pence, nextDue: "2026-12-18",
     status: { kind: "active" }, debt: null, debtId: null, ...over,
   };
 }
@@ -357,5 +357,69 @@ describe("E6 after the page refreshes", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Fix round 1 · E7 and E2 show the next payment's amount", () => {
+  const raised = rule("Netflix", 1099, "monthly", "2026-01-20", {
+    prices: [
+      { effectiveFrom: "2026-01-20", amountPence: 1099 },
+      { effectiveFrom: "2026-12-20", amountPence: 1200 },
+    ],
+    nextPence: 1200,
+    nextDue: "2026-12-20",
+  });
+
+  it("E7 edits £12.00, the price from 20 Dec, and Save sends it back unchanged", async () => {
+    render(<RecurringPayment payment={raised} {...PAY} />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("£12.00");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+    expect(actions.saveRuleAction).toHaveBeenCalledWith("Netflix", expect.objectContaining({ amountPence: 1200 }));
+  });
+
+  it("E2 lists it at £12.00 and counts £12.00 in the month", () => {
+    show([raised], UP, "all");
+    expect(screen.getByRole("link", { name: /^Netflix/ })).toHaveTextContent("£12.00");
+    expect(screen.getByText("£12.00 a month")).toBeInTheDocument();
+  });
+});
+
+describe("Fix round 1 · Pause only on Done", () => {
+  const netflix = rule("Netflix", 1099, "monthly", "2026-01-20", { nextDue: "2026-12-20" });
+
+  it("closing the sheet with Escape or a tap outside pauses nothing; Done pauses", async () => {
+    render(<RecurringPayment payment={netflix} {...PAY} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause this payment" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pause this payment" }));
+    fireEvent.click(document.querySelector("[data-scrim]")!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => {});
+    expect(actions.pauseAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Pause this payment" }));
+    await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done" })));
+    expect(actions.pauseAction).toHaveBeenCalledWith("Netflix", "2027-01-12");
+  });
+});
+
+describe("Fix round 1 · an ended payment", () => {
+  it("is shown read-only: what it was and when it ended, with no Save, Pause or Delete", () => {
+    const ended = rule("Gym", 3500, "monthly", "2026-01-18", { nextDue: null, status: { kind: "ends", on: "2026-12-12" } });
+    render(<RecurringPayment payment={ended} {...PAY} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Recurring payment" })).toBeInTheDocument();
+    expect(screen.getByText("£35.00")).toBeInTheDocument();
+    expect(screen.getByText("Gym")).toBeInTheDocument();
+    expect(screen.getByText("Ended 12 Dec. Payments already added stay in your expenses.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Pause|Delete/ })).toBeNull();
+  });
+});
+
+describe("Fix round 1 · the Delete confirmation", () => {
+  it("announces its body", () => {
+    render(<RecurringPayment payment={rule("Netflix", 1099, "monthly", "2026-01-20")} {...PAY} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription("No more payments will be added. Payments already added stay in your expenses.");
   });
 });

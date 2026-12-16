@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { RecurringActionResult } from "@/app/(app)/expenses/recurring/actions";
-import { DatePickerSheet, ListPickerSheet, PickerRow, TextInput, type IconName } from "@/components/ds";
+import { DatePickerSheet, ListCard, ListPickerSheet, PickerRow, TextInput, type IconName } from "@/components/ds";
 import type { Frequency, IsoDate } from "@/lib/calc";
 import { FREQUENCIES } from "@/lib/validation/expense";
 import { amountRequiredError, MAX_NAME_LENGTH } from "@/lib/validation/common";
@@ -114,7 +114,7 @@ export function PaymentRows({
 
   return (
     <>
-      {look === "grouped" ? <div className="rounded-lg bg-card px-4 shadow-card">{list}</div> : <div className="flex flex-col gap-3">{list}</div>}
+      {look === "grouped" ? <ListCard>{list}</ListCard> : <div className="flex flex-col gap-3">{list}</div>}
       <ListPickerSheet
         title={f.howOften}
         open={open === "often"}

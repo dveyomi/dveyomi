@@ -107,3 +107,10 @@ describe("D13's figure label (16 Dec)", () => {
     expect(zhTW.budget.categoriesOverByTitle).not.toBe(zhTW.budget.overByTitle);
   });
 });
+
+describe("Recurring payments' Paid from (Task 9 fix round 1)", () => {
+  it("says the budget's 可花用的錢 for Spending money, never the trip's 零用錢", () => {
+    expect(zhTW.recurring.form.spendingMoney).toBe("可花用的錢");
+    expect(zhTW.recurring.form.spendingMoney).not.toBe("零用錢");
+  });
+});

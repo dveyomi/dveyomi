@@ -18,8 +18,25 @@ import { NameField, PaymentRows, placeError, useChecked, type Field, type Fields
 export function RecurringPayment({ payment, ...options }: { payment: RecurringItem } & PaymentOptions) {
   return (
     <CategoryLooksProvider categories={options.categories}>
-      <PaymentScreen payment={payment} options={options} />
+      {payment.nextDue === null ? <EndedPayment payment={payment} /> : <PaymentScreen payment={payment} options={options} />}
     </CategoryLooksProvider>
+  );
+}
+
+/** A payment that has ended (deleted, or past its end date): what it was, read-only, since nothing is left to change. */
+function EndedPayment({ payment }: { payment: RecurringItem }) {
+  const { fmt, m } = useI18n();
+  const f = m.recurring.form;
+  const on = payment.status.kind === "ends" ? payment.status.on : payment.rule.endDate;
+  return (
+    <div className="flex flex-col gap-4">
+      <ScreenHeader kind="back" backHref="/expenses/recurring?tab=all" title={f.detailTitle} />
+      <div className="flex flex-col items-center text-center">
+        <span className="text-hero font-semibold tabular-nums">{fmt.money(payment.currentPence)}</span>
+        <span className="text-label text-muted">{payment.name}</span>
+      </div>
+      <p className="text-center text-label text-muted">{f.endedLine(on ? fmt.dayMonth(on) : null)}</p>
+    </div>
   );
 }
 
@@ -29,7 +46,8 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
   const router = useRouter();
   const check = useChecked();
   const [values, setValues] = useState<Fields>({
-    amount: fmt.money(payment.currentPence),
+    // The amount Save applies to: the next payment's, not today's (a raised price shows raised).
+    amount: fmt.money(payment.nextPence),
     name: payment.name,
     frequency: payment.frequency,
     nextDate: payment.nextDue && payment.nextDue >= options.today ? payment.nextDue : options.today,
@@ -129,7 +147,8 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
       <DatePickerSheet
         title={f.pauseUntil}
         open={sheet === "pause"}
-        onClose={() => {
+        onClose={() => setSheet(null)}
+        onDone={() => {
           setSheet(null);
           act(() => pauseAction(payment.id, pauseUntil), () => router.refresh());
         }}
@@ -138,8 +157,7 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
         min={addDays(options.today, 1)}
         onChange={setPauseUntil}
       />
-      <BottomSheet title={f.deleteTitle(payment.name)} open={sheet === "delete"} onClose={() => setSheet(null)} dismiss="none" role="alertdialog">
-        <p className="text-label text-muted">{f.deleteBody}</p>
+      <BottomSheet title={f.deleteTitle(payment.name)} open={sheet === "delete"} onClose={() => setSheet(null)} dismiss="none" role="alertdialog" description={f.deleteBody}>
         <Button
           size="bottom"
           variant="danger"

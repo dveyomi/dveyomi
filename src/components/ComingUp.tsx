@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId } from "react";
-import { Button, EmptyState, ListRow } from "@/components/ds";
+import { Button, EmptyState, ListCard, ListRow } from "@/components/ds";
 import { leftToPay, type DueItem } from "@/lib/calc";
 import { PaymentIcon } from "./RecurringScreen";
 
@@ -19,8 +19,8 @@ export function ComingUp({ items, hasRules }: { items: DueItem[]; hasRules: bool
   const headingId = useId();
   const left = leftToPay(items);
   return (
-    <section aria-labelledby={headingId} className="flex flex-col rounded-lg bg-card px-4 pt-2 pb-1 shadow-card">
-      <div className="flex min-h-icon-button items-center justify-between gap-3">
+    <ListCard labelledBy={headingId}>
+      <div className="flex min-h-icon-button items-center justify-between gap-3 pt-2">
         <div className="flex min-w-0 flex-col">
           <h2 id={headingId} className="text-heading font-semibold">
             {u.comingUp}
@@ -50,6 +50,6 @@ export function ComingUp({ items, hasRules }: { items: DueItem[]; hasRules: bool
           ))}
         </div>
       ) : null}
-    </section>
+    </ListCard>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { CategoryPill, Chip, DayHeader, EmptyState, IconButton, IconCircle, ListRow, ScreenHeader, SegmentedControl, SummaryCard } from "@/components/ds";
+import { CategoryPill, Chip, DayHeader, EmptyState, IconButton, IconCircle, ListCard, ListRow, ScreenHeader, SegmentedControl, SummaryCard } from "@/components/ds";
 import { leftToPay, type DueItem, type IsoDate } from "@/lib/calc";
 import type { RecurringItem, UpcomingView } from "@/lib/data/recurring";
 import type { Kind } from "@/lib/validation/budgetEdit";
@@ -29,10 +29,6 @@ function DebtTag({ rule, short = false }: { rule: RecurringItem | undefined; sho
       {short ? m.recurring.form.paysOffDebt : m.debts.paysOff(fmt.moneyTrim(rule.debt.leftPence))}
     </Chip>
   );
-}
-
-function Card({ children }: { children: ReactNode }) {
-  return <section className="rounded-lg bg-card px-4 pb-1 shadow-card">{children}</section>;
 }
 
 function DueRows({ items, rules }: { items: DueItem[]; rules: Map<string, RecurringItem> }) {
@@ -74,7 +70,7 @@ function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: Recurrin
         ]}
       />
       {upcoming.due.length > 0 || upcoming.next.length > 0 ? (
-        <Card>
+        <ListCard>
           {upcoming.due.length > 0 ? (
             <>
               <DayHeader title={u.leftToPayHeading(fmt.dayMonth(upcoming.period.end))} totalPence={left} />
@@ -91,10 +87,10 @@ function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: Recurrin
               </div>
             </>
           ) : null}
-        </Card>
+        </ListCard>
       ) : null}
       {upcoming.paid.length > 0 ? (
-        <Card>
+        <ListCard>
           <DayHeader title={u.paid} totalPence={paid} />
           <div>
             {upcoming.paid.map((p) => (
@@ -109,7 +105,7 @@ function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: Recurrin
               />
             ))}
           </div>
-        </Card>
+        </ListCard>
       ) : null}
     </>
   );
@@ -122,7 +118,7 @@ function All({ rules, today }: { rules: RecurringItem[]; today: IsoDate }) {
   const { monthPence, yearPence } = monthlyAndYearly(rules);
   return (
     <>
-      <Card>
+      <ListCard>
         {groupRules(rules, today).map((g) => (
           <div key={g.key}>
             <DayHeader title={u.groups[g.key]} totalPence={groupTotal(g.key, g.rules)} />
@@ -134,7 +130,7 @@ function All({ rules, today }: { rules: RecurringItem[]; today: IsoDate }) {
                   title={r.name}
                   detail={scheduleLine(r, g.key, m, fmt, today)}
                   tag={r.debt ? <DebtTag rule={r} short /> : undefined}
-                  amount={fmt.money(r.currentPence)}
+                  amount={fmt.money(r.nextPence)}
                   href={paymentHref(r.id)}
                   paused={g.key === "paused"}
                   chevron
@@ -143,7 +139,7 @@ function All({ rules, today }: { rules: RecurringItem[]; today: IsoDate }) {
             </div>
           </div>
         ))}
-      </Card>
+      </ListCard>
       <p className="text-center text-caption text-muted">{u.totals(fmt.money(monthPence), yearPence > 0 ? fmt.moneyTrim(yearPence) : null)}</p>
     </>
   );

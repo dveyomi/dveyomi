@@ -16,7 +16,7 @@ function groupOf(r: RecurringItem): GroupKey {
 export function groupRules(rules: RecurringItem[], today: IsoDate) {
   const live = rules.filter((r) => !(r.status.kind === "ends" && (r.status.on < today || !r.nextDue)));
   // Largest first within a group (E2).
-  const byAmount = live.toSorted((a, b) => b.currentPence - a.currentPence);
+  const byAmount = live.toSorted((a, b) => b.nextPence - a.nextPence);
   return ORDER.map((key) => ({ key, rules: byAmount.filter((r) => groupOf(r) === key) })).filter((g) => g.rules.length > 0);
 }
 
@@ -58,15 +58,15 @@ export function monthlyAndYearly(rules: RecurringItem[]): { monthPence: number; 
   let year = 0;
   for (const r of rules) {
     if (!live(r)) continue;
-    const p = r.currentPence;
+    const p = r.nextPence;
     if (r.frequency === "annually") year += p;
     else month += r.frequency === "weekly" ? (p * 52) / 12 : r.frequency === "fortnightly" ? (p * 26) / 12 : r.frequency === "quarterly" ? p / 3 : p;
   }
   return { monthPence: Math.round(month), yearPence: year };
 }
 
-/** A group's total on All: what its rows cost each time (none for Paused). */
+/** A group's total on All: what its rows' next payments cost (none for Paused). */
 export function groupTotal(key: GroupKey, rules: RecurringItem[]): number | undefined {
   if (key === "paused") return undefined;
-  return rules.reduce((sum, r) => sum + r.currentPence, 0);
+  return rules.reduce((sum, r) => sum + r.nextPence, 0);
 }
