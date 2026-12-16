@@ -101,6 +101,12 @@ export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v
   }
 }
 
+/** Puts back what a shot's steps wrote (its `after`), for the account it was shown as. */
+export async function afterShot(a: Audit, s: Shot): Promise<void> {
+  const { user } = accountOf(a, s);
+  if (s.after && user) await s.after({ admin: a.admin, userId: user.id });
+}
+
 export async function resetLanguage(a: Audit, s: Shot): Promise<void> {
   const { user } = accountOf(a, s);
   if (user) await a.admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user.id);

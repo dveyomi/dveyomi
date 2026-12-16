@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { expect, test, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, localStack, STACK_MISSING } from "../session";
-import { accountsFor, dropAudit, openShot, seedAudit, type Audit, type Variant } from "./harness";
+import { accountsFor, afterShot, dropAudit, openShot, seedAudit, type Audit, type Variant } from "./harness";
 import { shots } from "./shots";
 
 type Gap = { board: string; reason?: string; needs: string };
@@ -97,18 +97,21 @@ for (const s of reachable) {
     const sheet = await context.newPage();
     const notes: string[] = [];
     for (const v of variants) {
-      const err = await openShot(page, baseURL!, audit as Audit, s, v);
-      if (err) notes.push(err);
-      const stepError = err ?? undefined;
-      const app = await page.screenshot({ fullPage: true });
-      const darkBoard = `${boardsDir}/DK-${s.board}.png`;
-      const useDark = v.theme === "dark" && existsSync(darkBoard);
-      const board = readFileSync(useDark ? darkBoard : lightBoard);
-      const boardNote = v.theme === "dark" && !useDark ? " (light: the canvas has no dark board for this screen)" : useDark ? " (dark)" : "";
-      const image = await compose(sheet, { app, board, id: s.board, title: s.title, theme: v.theme, boardNote, stepError });
-      writeFileSync(`${outDir}/${s.board}${v.suffix}.png`, image);
-      // Put back what the steps changed (E6y, E6n: Undo), so the next variant starts the same.
-      if (s.after) await s.after(page);
+      try {
+        const err = await openShot(page, baseURL!, audit as Audit, s, v);
+        if (err) notes.push(err);
+        const stepError = err ?? undefined;
+        const app = await page.screenshot({ fullPage: true });
+        const darkBoard = `${boardsDir}/DK-${s.board}.png`;
+        const useDark = v.theme === "dark" && existsSync(darkBoard);
+        const board = readFileSync(useDark ? darkBoard : lightBoard);
+        const boardNote = v.theme === "dark" && !useDark ? " (light: the canvas has no dark board for this screen)" : useDark ? " (dark)" : "";
+        const image = await compose(sheet, { app, board, id: s.board, title: s.title, theme: v.theme, boardNote, stepError });
+        writeFileSync(`${outDir}/${s.board}${v.suffix}.png`, image);
+      } finally {
+        // Put back what the steps wrote (E6y, E6n), even when a step failed, so the next variant starts the same.
+        await afterShot(audit as Audit, s);
+      }
     }
     if (notes.length) {
       writeFileSync(`${outDir}/${s.board}.steps.txt`, notes.join("\n"));

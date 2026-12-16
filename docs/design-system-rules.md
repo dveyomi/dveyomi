@@ -359,6 +359,10 @@ The Add expense form is the standard for every form (audit:
 - Delete beside Save is the ds `danger` button (grey fill, red label, hugging it). Never colour a tonal button with `className`: className is for layout only. **(tested, ds Button)**
 - A pill that does something (More) is an action pill: `CategoryPill` without `selected`, so it has no pressed state. **(tested, ds CategoryPill)**
 - A confirmation before something that can't be put back is a ds `BottomSheet` with `role="alertdialog"`. **(tested, ds BottomSheet)**
+- A confirmation sheet says what it will do in its body, passed as the sheet's `description` so it is the dialog's accessible description. **(tested, ds BottomSheet)**
+- A sheet that changes something (Pause until…) acts only on its own Done or confirm button. A tap outside, Escape or the close button only closes it (E7 paused on close). **(tested, ds DatePickerSheet `onDone`, recurringScreens)**
+- A list of rows sits in the ds `ListCard`, and a card that asks a question uses `BannerCard`'s surface (`bannerSurface`). Never rebuild a card from `rounded-lg bg-card shadow-card`. **(tested, ds ListCard)**
+- A recurring payment shows the amount of its next payment (`nextPence`), not today's price. Once a new price is set from a date, the next payment is charged at that price everywhere (E2, E7, Coming up). **(tested, recurringScreens, recurringEdit.db)**
 
 ## 10. Words
 - Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.

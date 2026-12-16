@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // One Shot per in-scope board on the 15 Dec canvas (docs/design/inventory.md), keyed by the NEW board ID.
 // The account each board is shown as (and the test clock, if any) is in e2e/audit/scenarios.ts.
@@ -17,8 +18,11 @@ export type Shot = {
   needs?: string;
   /** "new": the route itself does not exist in src/app yet. */
   route?: "new";
-  /** Run after the screenshot, to put back what `steps` changed so the next variant starts the same (E6y, E6n: Undo). */
-  after?: (page: Page) => Promise<void>;
+  /**
+   * Run after each variant's screenshot, even when its steps failed, to put back what `steps` wrote so the
+   * next variant starts the same (E6y, E6n). It works on the data directly, never through the page.
+   */
+  after?: (ctx: { admin: SupabaseClient; userId: string }) => Promise<void>;
 };
 
 const more = (page: Page) => page.getByRole("button", { name: /options|more|⋯/i }).first();
@@ -54,10 +58,22 @@ const setUp = "a set-up budget with";
 
 /** The suggestion card on Expenses (E6): Yes first, No second, in any language. */
 const askCard = (page: Page) => page.getByRole("region", { name: /Netflix/ });
-/** Undo on the toast (its only button), then wait for the card to come back as it was. */
-const undoToast = async (page: Page) => {
-  await page.getByRole("status").filter({ hasText: "Netflix" }).getByRole("button").click();
-  await askCard(page).waitFor();
+/**
+ * Back to the seeded repeat-payer (e2e/audit/seed.ts) after E6y or E6n, whatever the page did: no recurring
+ * payment, the three Netflix expenses plain again, no "don't ask" answer. Straight on the data, so it never
+ * waits on the toast or its Undo.
+ */
+const resetAsk = async ({ admin, userId }: { admin: SupabaseClient; userId: string }) => {
+  const steps = [
+    () => admin.from("transactions").delete().eq("user_id", userId).neq("source", "manual"),
+    () => admin.from("transactions").update({ recurring_rule_id: null }).eq("user_id", userId),
+    () => admin.from("recurring_rules").delete().eq("user_id", userId),
+    () => admin.from("recurring_dismissals").delete().eq("user_id", userId),
+  ];
+  for (const step of steps) {
+    const { error } = await step();
+    if (error) throw new Error(`Resetting repeat-payer: ${error.message}`);
+  }
 };
 
 export const shots: Shot[] = [
@@ -151,7 +167,7 @@ export const shots: Shot[] = [
       await askCard(page).getByRole("button").nth(0).click();
       await page.getByRole("status").filter({ hasText: "Netflix" }).waitFor();
     },
-    after: undoToast,
+    after: resetAsk,
   },
   {
     flow: "E",
@@ -162,7 +178,7 @@ export const shots: Shot[] = [
       await askCard(page).getByRole("button").nth(1).click();
       await page.getByRole("status").filter({ hasText: "Netflix" }).waitFor();
     },
-    after: undoToast,
+    after: resetAsk,
   },
   { flow: "E", board: "E7", title: "Tap a payment: view and edit it", path: (i) => `/expenses/recurring/${i.ruleNetflix}` },
   {
