@@ -56,6 +56,25 @@ export function tripPlan(
   return { stage, days, dayIndex, daysLeft, knownPence, spendingPence, leftPence, perDayPence, leftoverPence: stage === "after" ? leftPence : 0 };
 }
 
+export type TripPace = "on_track" | "spending_fast" | "used_up";
+
+/** From this day of a trip, the pace so far can call it running low (R30). */
+export const TRIP_PACE_FROM_DAY = 3;
+
+/**
+ * How a running trip's spending money is doing (R30, decided 16 Dec). Used up (H3-10, red) once more
+ * than the pot is spent, on any day. From day 3, Spending fast (H3-9, amber) when the average spent a
+ * day so far, kept up over the whole trip, would come to more than the pot: spent ÷ days so far ×
+ * the trip's days > pot. It clears by itself when the pace drops back under the pot or money is
+ * added (a bigger pot). Days 1 and 2 are never Spending fast: one big first day says little.
+ */
+export function tripPace(p: { potPence: number; spentPence: number; dayIndex: number; days: number }): TripPace {
+  if (p.spentPence > p.potPence) return "used_up";
+  if (p.dayIndex < TRIP_PACE_FROM_DAY) return "on_track";
+  // spent / dayIndex * days > pot, in whole pence.
+  return p.spentPence * p.days > p.potPence * p.dayIndex ? "spending_fast" : "on_track";
+}
+
 /** What each bar of a trip's spending chart is: a day up to about 6 weeks (45 days), a week up to about 4 months (120 days), else a month. */
 export function chartBuckets(start: IsoDate, end: IsoDate): "day" | "week" | "month" {
   const days = daysBetween(start, end) + 1;

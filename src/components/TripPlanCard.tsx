@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { Badge, Button, Card, IconButton, Money, Notice, ProgressBar, Select } from "@/components/ui";
-import { fundProgressPercent, monthlyToSave, tripPlan, type IsoDate } from "@/lib/calc";
+import { fundProgressPercent, monthlyToSave, tripPace, tripPlan, type IsoDate } from "@/lib/calc";
 import type { Trip, TripCostView } from "@/lib/data/trips";
 import type { TripCostInput } from "@/lib/validation/trip";
 import { TripCostSheet } from "./TripPlanParts";
@@ -47,6 +47,8 @@ export function TripPlanCard({ trip, costs, fundBalancePence, funds, spentPence,
   const plan = tripPlan({ budgetPence: trip.budgetPence, costs, start: trip.startDate, end: trip.endDate }, spentPence, today);
   if (!plan || trip.budgetPence === null) return null;
   const budget = trip.budgetPence;
+  // Running low (R30, H3-9): from day 3, the pace so far would use up the spending money.
+  const pace = tripPace({ potPence: plan.spendingPence, spentPence, dayIndex: plan.dayIndex, days: plan.days });
 
   function run(change: () => Promise<Change>) {
     start(async () => {
@@ -83,7 +85,13 @@ export function TripPlanCard({ trip, costs, fundBalancePence, funds, spentPence,
           <div className="flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-body text-muted">{t_.spendingLeft}</p>
-              {plan.leftPence < 0 ? <Badge tone="danger">{t_.overBudget}</Badge> : <Badge tone="positive">{t_.onTrack}</Badge>}
+              {plan.leftPence < 0 ? (
+                <Badge tone="danger">{t_.overBudget}</Badge>
+              ) : pace === "spending_fast" ? (
+                <Badge tone="warning">{m.ui.status.spending_fast}</Badge>
+              ) : (
+                <Badge tone="positive">{t_.onTrack}</Badge>
+              )}
             </div>
             <p className="text-display font-semibold tabular-nums text-text">
               <Money pence={Math.max(0, plan.leftPence)} />

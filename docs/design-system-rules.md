@@ -153,6 +153,11 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   its own reduced-motion branch, so nothing moves with reduced motion (R80, MX7). Never put the tint
   back on the link itself: it then jumps instead of sliding. **(tested: ds BottomNav, Icon, tokens)**
 
+- A running trip's status comes from `tripPace` (calc): Used up (red) once more than its spending
+  money is spent; from day 3, Spending fast (amber) when the average a day so far would use up the
+  money before the end; else On track. Never amber on days 1 and 2 (R30). **(tested: calc tripPlan,
+  TripPlanCard)**
+
 ## 3b. Forms
 
 The Add expense form is the standard for every form (audit:

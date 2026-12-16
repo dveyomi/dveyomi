@@ -42,6 +42,24 @@ describe("TripPlanCard", () => {
     expect(within(card).getByRole("list", { name: "Plan" })).toHaveTextContent("FlightsBooked£500.00");
   });
 
+  it("during the trip: amber Spending fast from day 3 when the pace so far would use up the money (R30, H3-9)", () => {
+    const flights = [{ id: "f", name: "Flights", plannedPence: 60000, paidPence: 50000, booked: true }];
+    const { rerender } = render(
+      <TripPlanCard trip={JAPAN} costs={flights} fundBalancePence={70000} funds={[SAVINGS]} spentPence={100000} today="2027-04-10" {...actions} />,
+    );
+    // Day 7 of 15, £1,000 of £1,500 spent: £142.86 a day would come to £2,142.86.
+    const card = () => screen.getByRole("region", { name: "Trip budget" });
+    expect(within(card()).getByText("Spending fast").closest(".text-warning-fg")).not.toBeNull();
+    expect(within(card()).queryByText("On track")).toBeNull();
+    // Day 2, the same spending: too early to say.
+    rerender(<TripPlanCard trip={JAPAN} costs={flights} fundBalancePence={70000} funds={[SAVINGS]} spentPence={100000} today="2027-04-05" {...actions} />);
+    expect(within(card()).queryByText("Spending fast")).toBeNull();
+    // Used up stays red.
+    rerender(<TripPlanCard trip={JAPAN} costs={flights} fundBalancePence={70000} funds={[SAVINGS]} spentPence={160000} today="2027-04-10" {...actions} />);
+    expect(within(card()).getByText("Over budget")).toBeInTheDocument();
+    expect(within(card()).queryByText("Spending fast")).toBeNull();
+  });
+
   it("after the trip: moves what's left over to savings, pre-selected", async () => {
     render(
       <TripPlanCard trip={JAPAN} costs={[{ id: "f", name: "Flights", plannedPence: 50000, paidPence: 50000, booked: true }]}
