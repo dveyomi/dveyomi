@@ -74,6 +74,7 @@
   --size-picker: 52px;
   --size-input: 44px;
   --size-menu-row: 44px; /* a row in a ⋯ menu (D2, R79) */
+  --size-sheet-action: 64px; /* the least width of a sheet's Done or Cancel (R76, D6) */
   --size-row: 64px;
   --size-row-tall: 72px;
   --size-icon-circle: 40px;

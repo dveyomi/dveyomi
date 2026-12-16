@@ -290,6 +290,10 @@ The Add expense form is the standard for every form (audit:
   already has Cancel/Done or it is a confirmation (`role="alertdialog"`
   defaults to none).
 
+- A sheet's Done (or Cancel) is a text action, 15/600 in brand, never a filled pill, with a 44 × 64
+  tap area (`h-icon-button min-w-sheet-action`; R76, D6). The icon picker offers all 45
+  `CATEGORY_ICONS`. **(tested: ds BottomSheet, categoryIcon)**
+
 ## 8. Dates
 
 - Show picked dates with `fmt.dateLabel` ("Today, 13 Dec", "Yesterday, 12 Dec",

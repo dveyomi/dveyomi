@@ -35,6 +35,13 @@ describe("BottomSheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("Done is a text action, 15/600 in brand, with a 44 × 64 tap area (R76, D6)", () => {
+    render(<BottomSheet title="X" open onClose={() => {}} dismiss="done">x</BottomSheet>);
+    const done = screen.getByRole("button", { name: "Done" });
+    expect(done).toHaveClass("h-icon-button", "min-w-sheet-action", "text-row", "font-semibold", "text-accent-fg");
+    expect(done.className).not.toMatch(/\bbg-/);
+  });
+
   it("Done, Cancel or nothing in the header; the scrim and Escape close it", () => {
     const onClose = vi.fn();
     const { rerender } = render(<BottomSheet title="X" open onClose={onClose} dismiss="done">x</BottomSheet>);

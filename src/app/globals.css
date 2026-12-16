@@ -109,6 +109,7 @@
   --spacing-picker: var(--size-picker);
   --spacing-input: var(--size-input);
   --spacing-menu-row: var(--size-menu-row);
+  --spacing-sheet-action: var(--size-sheet-action);
   --spacing-row: var(--size-row);
   --spacing-row-tall: var(--size-row-tall);
   --spacing-icon-circle: var(--size-icon-circle);

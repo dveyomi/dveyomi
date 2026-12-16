@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/i18n/client";
-import { Button } from "./Button";
+import { focusRing } from "./focus";
 import { useClientReady } from "./usePortal";
 
 type Props = {
@@ -70,9 +70,14 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, children }: 
             {title}
           </h2>
           {dismiss !== "none" ? (
-            <Button size="card" variant="text" onClick={onClose} className="-mr-4">
+            // A text action (15/600, brand) with a 44 × 64 tap area, as D6 draws it (R76).
+            <button
+              type="button"
+              onClick={onClose}
+              className={`-mr-3 inline-flex h-icon-button min-w-sheet-action shrink-0 items-center justify-center rounded-field px-3 text-row font-semibold whitespace-nowrap text-accent-fg ${focusRing}`}
+            >
               {dismiss === "done" ? m.common.done : m.common.cancel}
-            </Button>
+            </button>
           ) : (
             aside
           )}
