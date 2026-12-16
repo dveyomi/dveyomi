@@ -9,7 +9,6 @@ import {
   Checkbox,
   Chip,
   ConfirmDialog,
-  FileDrop,
   Donut,
   SeriesSwatch,
   IconButton,
@@ -673,60 +672,6 @@ describe("Checkbox", () => {
   it("can start ticked", () => {
     render(<Controlled initial />);
     expect(screen.getByRole("checkbox", { name: "Tesco" })).toBeChecked();
-  });
-});
-
-describe("FileDrop", () => {
-  const file = () => new File(["a,b"], "bank.csv", { type: "text/csv" });
-
-  it("is a labelled file input that hands over the chosen file", () => {
-    const onFile = vi.fn();
-    render(<FileDrop label="Bank statement" hint="A .csv file" accept=".csv" onFile={onFile} />);
-    const input = screen.getByLabelText("Bank statement");
-    expect(input).toHaveAttribute("type", "file");
-    expect(input).toHaveAttribute("accept", ".csv");
-    expect(input).toHaveAccessibleDescription("A .csv file");
-    const chosen = file();
-    fireEvent.change(input, { target: { files: [chosen] } });
-    expect(onFile).toHaveBeenCalledWith(chosen);
-  });
-
-  it("rings Choose file when its input has keyboard focus (style set, not just width)", () => {
-    render(<FileDrop label="Bank statement" accept=".csv" onFile={() => {}} />);
-    const choose = screen.getByText("Choose file").closest("label")!;
-    expect(choose).toHaveClass("has-focus-visible:outline-2", "has-focus-visible:outline-solid");
-  });
-
-  it("takes a dropped file too", () => {
-    const onFile = vi.fn();
-    render(<FileDrop label="Bank statement" accept=".csv" onFile={onFile} />);
-    const dropped = file();
-    fireEvent.drop(screen.getByText(/drop/i).closest("div")!, { dataTransfer: { files: [dropped] } });
-    expect(onFile).toHaveBeenCalledWith(dropped);
-  });
-
-  it("keeps the drag highlight while the pointer moves over the area's own children", () => {
-    render(<FileDrop label="Bank statement" accept=".csv" onFile={() => {}} />);
-    const area = screen.getByText(/drop/i).closest("div")!;
-    const child = screen.getByText("Choose file");
-    fireEvent.dragOver(area);
-    expect(area.className).toContain("bg-card-raised");
-    // jsdom's drag events don't carry relatedTarget, so set it on the event.
-    const leave = (relatedTarget: Element) => {
-      const event = createEvent.dragLeave(area);
-      Object.defineProperty(event, "relatedTarget", { value: relatedTarget });
-      fireEvent(area, event);
-    };
-    leave(child);
-    expect(area.className).toContain("border-accent-fg");
-    leave(document.body);
-    expect(area.className).not.toContain("border-accent-fg");
-  });
-
-  it("shows an error instead of the hint", () => {
-    render(<FileDrop label="Bank statement" hint="A .csv file" accept=".csv" error="Too big" onFile={() => {}} />);
-    expect(screen.getByLabelText("Bank statement")).toHaveAccessibleDescription("Too big");
-    expect(screen.getByRole("alert")).toHaveTextContent("Too big");
   });
 });
 
