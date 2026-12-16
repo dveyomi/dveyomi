@@ -200,6 +200,14 @@ describe("the payment screens' actions (E7, E8)", () => {
   it("Save says under Next payment when that date's payment was already added", async () => {
     data.saveRule.mockRejectedValue(new NextAlreadyAddedError());
     expect(await saveRuleAction(RULE, form())).toEqual({ error: "That payment has already been added. Choose a later date.", field: "next" });
+    // The catch-up may have added payments before the refusal: the page shows them.
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("a refused Save still refreshes the page, for payments the catch-up added", async () => {
+    data.saveRule.mockRejectedValue(new RecurringChangedError());
+    expect(await saveRuleAction(RULE, form())).toEqual({ error: expect.any(String) });
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
   it("Delete ends or removes it as of today", async () => {

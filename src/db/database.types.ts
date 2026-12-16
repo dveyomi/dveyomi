@@ -952,6 +952,7 @@ export type Database = {
           p_frequency: string;
           p_fund_id?: string;
           p_link_ids?: string[];
+          p_made_from_suggestion?: boolean;
           p_name: string;
         };
         Returns: string;

@@ -159,7 +159,7 @@ async function loadRule(supabase: Db, id: string): Promise<RuleRow> {
 async function updateRule(
   supabase: Db,
   id: string,
-  patch: { paused_until?: IsoDate | null; end_date?: IsoDate; skipped_dates?: IsoDate[]; made_from_suggestion?: boolean },
+  patch: { paused_until?: IsoDate | null; end_date?: IsoDate; skipped_dates?: IsoDate[] },
 ): Promise<void> {
   const { data, error } = await supabase.from("recurring_rules").update(patch).eq("id", id).select("id");
   if (error) throw error;
@@ -261,6 +261,8 @@ export type NewRule = {
   amountPence: number;
   /** Past expenses (no rule yet) to link as its first, checked payments; the anchor is the latest. */
   linkTxnIds?: string[];
+  /** Made by "Yes, add it" (E6y), so its Undo may take it back. */
+  madeFromSuggestion?: boolean;
 };
 
 /** Creates a rule and its first price (and links past payments), all at once. Returns its id. */
@@ -273,10 +275,24 @@ export async function createRule(supabase: Db, input: NewRule): Promise<string> 
     p_amount_pence: input.amountPence,
     ...(input.fundId ? { p_fund_id: input.fundId } : {}),
     p_link_ids: input.linkTxnIds ?? [],
+    ...(input.madeFromSuggestion ? { p_made_from_suggestion: true } : {}),
   });
   if (error?.code === "PT409") throw new RecurringChangedError();
   if (error) throw error;
   return data;
+}
+
+/** The date of the rule's latest payment in expenses (added by the app or linked), or null. */
+async function lastPaymentDate(supabase: Db, id: string): Promise<IsoDate | null> {
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("date")
+    .eq("recurring_rule_id", id)
+    .order("date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.date as IsoDate | undefined) ?? null;
 }
 
 /** Adds the rule's owner's payments due up to their today first, so a change applies only after today. */
@@ -639,10 +655,8 @@ export async function acceptDetection(supabase: Db, key: string, today: IsoDate)
     anchorDate: latest.date,
     amountPence: latest.amount_pence,
     linkTxnIds: hit.payments.map((p) => p.id),
-  }).then(async (id) => {
     // Its Undo (E6y) takes back only a payment Yes made.
-    await updateRule(supabase, id, { made_from_suggestion: true });
-    return id;
+    madeFromSuggestion: true,
   });
 }
 
@@ -697,7 +711,12 @@ export async function saveRule(supabase: Db, edit: RuleEdit): Promise<void> {
   const row = await catchUp(supabase, edit.id, edit.timezone, edit.now);
   const current = nextDue(toRule(row), upcomingFrom(row, edit.today));
   const reschedule = edit.frequency !== row.frequency || edit.nextDate !== current;
-  if (reschedule && row.generated_through !== null && edit.nextDate <= row.generated_through) throw new NextAlreadyAddedError();
+  if (reschedule) {
+    // Already added means a payment exists on or after the date picked. generated_through is no
+    // guide: the catch-up moves it to today even when nothing was due, and today must stay a choice.
+    const last = await lastPaymentDate(supabase, edit.id);
+    if (last !== null && edit.nextDate <= last) throw new NextAlreadyAddedError();
+  }
   const { error } = await supabase.rpc("save_recurring_rule", {
     p_rule_id: edit.id,
     p_today: edit.today,

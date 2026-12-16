@@ -114,7 +114,7 @@ export function PaymentRows({
 
   return (
     <>
-      {look === "grouped" ? <ListCard>{list}</ListCard> : <div className="flex flex-col gap-3">{list}</div>}
+      {look === "grouped" ? <ListCard startsWith="row">{list}</ListCard> : <div className="flex flex-col gap-3">{list}</div>}
       <ListPickerSheet
         title={f.howOften}
         open={open === "often"}

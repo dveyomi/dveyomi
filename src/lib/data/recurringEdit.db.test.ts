@@ -389,3 +389,42 @@ describe("Fix round 1: Undo only takes back what Yes made (E6y)", () => {
     expect((await u.client.from("recurring_rules").select("id")).data).toHaveLength(1);
   });
 });
+
+describe("Fix round 2: today as the next payment, and Yes marked in one go", () => {
+  it("today can be the next payment when nothing was added today, and it is added on the day", async () => {
+    // Paid on 20 Nov; the catch-up moves "added up to" to today, though nothing was added today.
+    const { u, cat, ruleId } = await withRule(at("2026-11-20"));
+    await saveRule(u.client, edit(ruleId, cat, { nextDate: TODAY, frequency: "weekly" }));
+    expect((await ruleRow(u, ruleId))!.anchor_date).toBe(TODAY);
+    await generateDue(u.client, u.id, LONDON, noon(TODAY));
+    expect((await u.client.from("transactions").select("date").eq("recurring_rule_id", ruleId).order("date")).data).toEqual([{ date: at("2026-11-20") }, { date: TODAY }]);
+  });
+
+  it("the database also takes today when nothing was added today", async () => {
+    const { u, cat, ruleId } = await withRule(at("2026-11-20"));
+    await generateDue(u.client, u.id, LONDON, noon(TODAY));
+    const { error } = await u.client.rpc("save_recurring_rule", {
+      p_rule_id: ruleId, p_today: TODAY, p_name: "Netflix", p_category_id: cat, p_frequency: "weekly",
+      p_next_date: TODAY, p_amount_pence: 1099, p_reschedule: true,
+    });
+    expect(error).toBeNull();
+  });
+
+  it("refuses a next payment on or before the last payment added", async () => {
+    const t = await withRule(TODAY);
+    await generateDue(t.u.client, t.u.id, LONDON, noon(TODAY));
+    await expect(saveRule(t.u.client, edit(t.ruleId, t.cat, { nextDate: TODAY, frequency: "weekly" }))).rejects.toBeInstanceOf(NextAlreadyAddedError);
+    const { error } = await t.u.client.rpc("save_recurring_rule", {
+      p_rule_id: t.ruleId, p_today: TODAY, p_name: "Netflix", p_category_id: t.cat, p_frequency: "weekly",
+      p_next_date: TODAY, p_amount_pence: 1099, p_reschedule: true,
+    });
+    expect(error?.code).toBe("22023");
+  });
+
+  it("create_recurring_rule marks a payment made from a suggestion itself, so its Undo works", async () => {
+    const { u, cat } = await netflix();
+    const ruleId = await createRule(u.client, { name: "Netflix", categoryId: cat, fundId: null, frequency: "monthly", anchorDate: at("2026-12-20"), amountPence: 1099, madeFromSuggestion: true });
+    expect((await u.client.from("recurring_rules").select("made_from_suggestion").eq("id", ruleId).single()).data).toEqual({ made_from_suggestion: true });
+    await undoMakeRecurring(u.client, ruleId);
+  });
+});

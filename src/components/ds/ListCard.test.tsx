@@ -14,6 +14,23 @@ describe("ListCard (E1, E2, E3, E7)", () => {
     const card = screen.getByRole("region", { name: "Coming up" });
     expect(card).toHaveClass("rounded-lg", "bg-card", "px-4", "shadow-card");
   });
+
+  it("pads 0 at the top under a heading (E1, E2: 0 16 4) and 4 above a first row (E7: 4 16)", () => {
+    const { container } = render(
+      <>
+        <ListCard>
+          <h2>Every month</h2>
+        </ListCard>
+        <ListCard startsWith="row">
+          <button>How often</button>
+        </ListCard>
+      </>,
+    );
+    const [headed, rows] = [...container.querySelectorAll("section")];
+    expect(headed).toHaveClass("pb-1");
+    expect(headed).not.toHaveClass("pt-1");
+    expect(rows).toHaveClass("py-1");
+  });
 });
 
 describe("AskCard and BannerCard", () => {

@@ -37,7 +37,8 @@ import { isFrequency, isIsoDate } from "@/lib/validation/expense";
 /**
  * The recurring payments list's actions, the Expenses tab's detection cards
  * and "Mark as checked". Every input is untrusted; RLS keeps each change to
- * the signed-in user's own rows. On success the pages are refreshed and the
+ * the signed-in user's own rows. Once a change has been tried the pages are
+ * refreshed (a refused one may have added payments already due), and the
  * caller stays where it is.
  */
 
@@ -56,8 +57,10 @@ async function run(
   passOn: (new () => Error)[] = [],
 ): Promise<RecurringActionResult> {
   let done: RecurringActionResult = {};
+  let tried = false;
   try {
     const [db, today] = await Promise.all([createClient(), getToday()]);
+    tried = true;
     const result = await change(db, today);
     if (keep) done = keep(result);
   } catch (e) {
@@ -67,8 +70,10 @@ async function run(
     console.error(`recurring: ${what} failed`, e);
     const { m } = await getServerI18n();
     return { error: m.actions.failed(m.actions.what[what]) };
+  } finally {
+    // Refreshed even when refused: a change may have added payments already due before it was refused.
+    if (tried) revalidatePath("/", "layout");
   }
-  revalidatePath("/", "layout");
   return done;
 }
 

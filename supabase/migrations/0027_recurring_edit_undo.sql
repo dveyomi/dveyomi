@@ -12,6 +12,69 @@
 -- Set by "Yes, add it" (E6y) on the rule it makes, so its Undo can take back only that.
 alter table public.recurring_rules add column made_from_suggestion boolean not null default false;
 
+-- create_recurring_rule, again (as 0007), with p_made_from_suggestion: "Yes, add it" marks its rule
+-- in the same statement that makes it, so a failure can't leave a payment whose Undo refuses.
+drop function public.create_recurring_rule(text, uuid, text, date, bigint, uuid, uuid[]);
+create function public.create_recurring_rule(
+  p_name text,
+  p_category_id uuid,
+  p_frequency text,
+  p_anchor_date date,
+  p_amount_pence bigint,
+  p_fund_id uuid default null,
+  p_link_ids uuid[] default '{}',
+  p_made_from_suggestion boolean default false
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+  v_links uuid[] := coalesce(p_link_ids, '{}');
+  v_rule_id uuid;
+  v_linked int;
+begin
+  if uid is null then
+    raise exception 'create_recurring_rule: not signed in' using errcode = '42501';
+  end if;
+  if coalesce(char_length(btrim(p_name)), 0) not between 1 and 50
+     or p_category_id is null or p_anchor_date is null
+     or p_frequency is null or p_frequency not in ('weekly', 'fortnightly', 'monthly', 'quarterly', 'annually')
+     or p_amount_pence is null or p_amount_pence not between 1 and 1000000000
+     or cardinality(v_links) > 10
+     or cardinality(v_links) <> (select count(distinct l) from unnest(v_links) as l) then
+    raise exception 'create_recurring_rule: a name, category, frequency, anchor and amount are needed' using errcode = '22023';
+  end if;
+
+  insert into public.recurring_rules (user_id, name, category_id, fund_id, frequency, anchor_date, made_from_suggestion)
+  values (uid, btrim(p_name), p_category_id, p_fund_id, p_frequency, p_anchor_date, coalesce(p_made_from_suggestion, false))
+  returning id into v_rule_id;
+  insert into public.recurring_prices (user_id, rule_id, effective_from, amount_pence)
+  values (uid, v_rule_id, p_anchor_date, p_amount_pence);
+
+  if cardinality(v_links) > 0 then
+    if exists (select 1 from public.transactions
+               where user_id = uid and id = any (v_links) and date > p_anchor_date) then
+      raise exception 'create_recurring_rule: the anchor must be the latest linked payment' using errcode = '22023';
+    end if;
+    update public.transactions
+    set recurring_rule_id = v_rule_id, unchecked = false
+    where user_id = uid and id = any (v_links) and recurring_rule_id is null;
+    get diagnostics v_linked = row_count;
+    if v_linked <> cardinality(v_links) then
+      raise exception 'create_recurring_rule: a payment is gone or already recurring' using errcode = 'PT409';
+    end if;
+    update public.recurring_rules set generated_through = p_anchor_date where id = v_rule_id;
+  end if;
+  return v_rule_id;
+end;
+$$;
+
+revoke execute on function public.create_recurring_rule(text, uuid, text, date, bigint, uuid, uuid[], boolean) from public, anon;
+grant execute on function public.create_recurring_rule(text, uuid, text, date, bigint, uuid, uuid[], boolean) to authenticated;
+
 -- undo_make_recurring ---------------------------------------------------------
 -- Undo for "Yes, add it": the expenses it linked become plain expenses again (they were the
 -- caller's manual, checked expenses; create_recurring_rule only set their rule), any payment the
@@ -61,7 +124,8 @@ grant execute on function public.undo_make_recurring(uuid) to authenticated;
 --     price from that payment (never on or before the last one added), so nothing added moves.
 --   p_reschedule true (the app sends it when how often or the next payment changed): the schedule
 --     starts again from p_next_date (its new anchor, at p_amount_pence; later prices and skips go), with nothing
---     generated yet. p_next_date must come after the last payment added and not after its end date.
+--     generated yet. p_next_date must come after the last payment added (one that exists) and not
+--     after its end date.
 -- p_next_date is today or later in either case.
 create function public.save_recurring_rule(
   p_rule_id uuid,
@@ -107,7 +171,10 @@ begin
   end if;
 
   if p_reschedule then
-    if (v_rule.generated_through is not null and p_next_date <= v_rule.generated_through)
+    -- "After the last one added" means a payment that exists, not generated_through: catching up
+    -- moves that to today even when nothing was due, and today must stay a choice then.
+    if exists (select 1 from public.transactions
+               where user_id = uid and recurring_rule_id = p_rule_id and date >= p_next_date)
        or (v_rule.end_date is not null and p_next_date > v_rule.end_date) then
       raise exception 'save_recurring_rule: the next payment must come after the last one added and by its end date'
         using errcode = '22023';
