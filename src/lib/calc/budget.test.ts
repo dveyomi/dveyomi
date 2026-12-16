@@ -166,6 +166,34 @@ describe("summarise", () => {
   });
 });
 
+describe("after a cover from savings (D13)", () => {
+  // £2,500 to spend, all given out; Eating out went £70.60 over and a cover took £70.60 from savings:
+  // its allocation rose by £70.60 and the money sits in the carry as a 'from_fund' adjustment.
+  const covered = (fromFundPence?: number): PeriodBudget => ({
+    incomePence: 300000,
+    savingsPence: 50000,
+    unassignedCarryPence: 7060,
+    ...(fromFundPence === undefined ? {} : { fromFundPence }),
+    allocations: [
+      { categoryId: "grocery", kind: "need", amountPence: 234000 },
+      { categoryId: "eating", kind: "need", amountPence: 16000 + 7060 },
+    ],
+  });
+  const spent = [txn({ categoryId: "eating", amountPence: 23060, date: "2026-11-10" })];
+
+  it("counts the £70.60 from savings as money the categories can hold: not over-allocated, not Spending fast", () => {
+    const s = summarise(covered(7060), spent, period, "2026-11-15")!;
+    expect(s.overAllocatedPence).toBe(0);
+    expect(s.unallocatedPence).toBe(0);
+    expect(s.categories.find((c) => c.categoryId === "eating")!.overPence).toBe(0);
+    expect(s.status).toBe("on_track");
+  });
+
+  it("keeps Left to spend as it was: the money is counted once", () => {
+    expect(summarise(covered(7060), spent, period, "2026-11-15")!.leftToSpendPence).toBe(250000 + 7060 - 23060);
+  });
+});
+
 describe("pace", () => {
   const p30: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
   const s = (over: Partial<import("./budget").BudgetSummary>) =>

@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { allocationTotals, splitRemainder } from "./setup";
 
 describe("allocationTotals", () => {
+  it("counts money moved in from savings as spending money the categories can hold (D13 cover)", () => {
+    const t = allocationTotals(300000, 50000, [{ kind: "need", amountPence: 257060 }], 7060);
+    expect(t.poolPence).toBe(250000);
+    expect(t.overAllocatedPence).toBe(0);
+    expect(t.unallocatedPence).toBe(0);
+    expect(allocationTotals(300000, 50000, [{ kind: "need", amountPence: 257060 }]).overAllocatedPence).toBe(7060);
+  });
+
   it("the pool is income minus savings, split into needs and wants", () => {
     const t = allocationTotals(600000, 50000, [
       { kind: "need", amountPence: 200000 },

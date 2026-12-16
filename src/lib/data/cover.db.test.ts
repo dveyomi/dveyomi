@@ -88,6 +88,19 @@ describe("cover_overspend (D13)", () => {
     expect((await loadBudgetEditor(db(u), TODAY))!.fromSavingsPence).toBe(1850);
   });
 
+  it("after a £70.60 cover from savings the budget isn't over-allocated: the fund money counts in the totals", async () => {
+    const { u, eating, shopping, emergency } = await seed();
+    await coverOverspend(db(u), TODAY, [
+      { categoryId: shopping, amountPence: 1360 },
+      { fundId: emergency, amountPence: 7060 },
+    ]);
+    const after = await figures(u);
+    expect(after.of(eating).overPence).toBe(0);
+    // Allocations now come to £2,570.60 against £2,500 of income − savings plus £70.60 from savings.
+    expect(after.summary.overAllocatedPence).toBe(0);
+    expect(after.summary.unallocatedPence).toBe(0);
+  });
+
   it("refuses all of it, changing nothing, when one source is short", async () => {
     const { u, eating, shopping, emergency } = await seed();
     await expect(

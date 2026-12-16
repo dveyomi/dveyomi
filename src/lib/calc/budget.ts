@@ -15,6 +15,8 @@ export type PeriodBudget = {
   incomePence: number;
   savingsPence: number;
   unassignedCarryPence: number;
+  /** The part of the carry moved in from savings (carry_adjustments 'from_fund'), which the categories may hold. */
+  fromFundPence?: number;
   allocations: Allocation[];
 };
 export type CategoryFigure = {
@@ -145,6 +147,7 @@ export function summarise(
     budget.incomePence,
     budget.savingsPence,
     budget.allocations,
+    budget.fromFundPence ?? 0,
   );
   // record_leftover (supabase/migrations/0012_overspend.sql, first in 0008) checks a review's
   // figure against this same formula in SQL (income − savings + carry − non-fund spending in the
