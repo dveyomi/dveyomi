@@ -26,6 +26,8 @@ type Props = {
   tag?: ReactNode;
   /** Paused (E2): the icon fades and the words turn Ink 2, still 4.5:1. */
   paused?: boolean;
+  /** An add row (B2): the name in brand 15/600 beside a brand + circle. */
+  action?: boolean;
 };
 
 // "due": still to pay, in brand dark (Coming up, B1, E3).
@@ -36,7 +38,7 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
-export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused }: Props) {
+export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
   const ink = paused ? "text-muted" : "";
   const amountEl =
@@ -82,7 +84,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     <>
       {iconEl}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`block truncate text-row font-medium ${ink}`}>{title}</span>
+        <span className={`block truncate text-row ${action ? "font-semibold text-accent-fg" : "font-medium"} ${ink}`}>{title}</span>
         {detailEl}
         {secondEl}
         {tagEl}

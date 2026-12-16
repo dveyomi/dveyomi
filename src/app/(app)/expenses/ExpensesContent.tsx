@@ -14,14 +14,14 @@ type Param = string | string[] | undefined;
 type ExpensesContentProps = { searchParams: Promise<{ view?: Param; month?: Param; range?: Param }> };
 
 /**
- * ?view=analytics, ?month=YYYY-MM and ?range=period; anything else falls back
- * to the calendar, this month. Payments that look recurring are asked about
+ * ?view=analytics, ?month=YYYY-MM and ?range=month; anything else falls back
+ * to the calendar, this budget (B1). Payments that look recurring are asked about
  * under the tabs (E6).
  */
 export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
-  const range = params.range === "period" ? "period" : "month";
+  const range = params.range === "month" ? "month" : "period";
   const month = isYearMonth(params.month) ? params.month : null;
   const [data, suggestions, trips, upcoming, banner] = await Promise.all([
     loadExpensesView(supabase, today, { range, month }),

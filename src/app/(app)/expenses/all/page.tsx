@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.overview.allExpenses) };
 }
 
-/** Every expense in the month (or, with ?range=period, the budget period) the Expenses tab was showing. */
+/** Every expense in the month (the budget period, or with ?range=month the calendar month) the Expenses tab was showing. */
 export default async function Page({ searchParams }: PageProps<"/expenses/all">) {
   const { m } = await getServerI18n();
   return (
@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: PageProps<"/expenses/all">)
 async function AllExpensesContent({ searchParams }: Pick<PageProps<"/expenses/all">, "searchParams">) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
-  const range = params.range === "period" ? "period" : "month";
+  const range = params.range === "month" ? "month" : "period";
   const month = isYearMonth(params.month) ? params.month : null;
   const data = await loadExpensesView(supabase, today, { range, month });
   return <AllExpenses data={data} today={today} />;

@@ -2,7 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ExpensesHeader } from "@/components/ExpensesHeader";
-import { Skeleton } from "@/components/ui";
+import { ExpensesLoading } from "@/components/ExpensesLoading";
 import { ExpensesContent } from "./ExpensesContent";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,29 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function Page({ searchParams }: PageProps<"/expenses">) {
   return (
-    <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-6 md:mx-0 md:max-w-none md:p-8">
+    <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 pt-5 pb-10 md:mx-0 md:max-w-none md:p-8">
       <ExpensesHeader />
-      <Suspense fallback={<ExpensesSkeleton />}>
+      <Suspense fallback={<ExpensesLoading header={false} />}>
         <ExpensesContent searchParams={searchParams} />
       </Suspense>
-    </div>
-  );
-}
-
-function ExpensesSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <Skeleton shape="segments" />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          <Skeleton shape="card" />
-          <Skeleton shape="card" />
-        </div>
-        <div className="flex flex-col gap-4">
-          <Skeleton shape="card" />
-          <Skeleton shape="card" />
-        </div>
-      </div>
     </div>
   );
 }

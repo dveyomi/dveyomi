@@ -82,4 +82,10 @@ describe("ListRow amount still to pay (B1, E3 Coming up)", () => {
     render(<ListRow icon={icon} title="Spotify" detail="Due Tue 15 Dec" amount="£11.99" amountTone="due" />);
     expect(screen.getByText("£11.99")).toHaveClass("text-accent-tint-ink");
   });
+
+  it("action: an add row, its name brand 15/600 beside the + circle (B2 Add expense on Sun 6 Dec)", () => {
+    render(<ListRow icon={<IconCircle icon="plus" tone="brand" />} title="Add expense on Sun 6 Dec" href="/expenses/new" action />);
+    expect(screen.getByText("Add expense on Sun 6 Dec")).toHaveClass("text-accent-fg", "font-semibold");
+    expect(screen.getByRole("link", { name: "Add expense on Sun 6 Dec" })).toHaveAttribute("href", "/expenses/new");
+  });
 });

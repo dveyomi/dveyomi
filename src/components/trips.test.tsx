@@ -207,7 +207,7 @@ describe("TripExpensesTab (board TripExpenses)", () => {
     view();
     const list = screen.getByRole("region", { name: "Expenses" });
     expect(within(list).getByRole("link", { name: /Hotel/ })).toHaveAttribute("href", `/expenses/t2?returnTo=%2Fexpenses%2Ftrips%2F${TAIWAN.id}`);
-    expect(within(list).getByRole("group", { name: "Thu 10 Dec" })).toBeInTheDocument();
+    expect(within(list).getByRole("heading", { name: "Thu 10 Dec" })).toBeInTheDocument();
     expect(within(list).getByRole("link", { name: /Night market/ })).toHaveTextContent("Cash NT$500");
   });
 

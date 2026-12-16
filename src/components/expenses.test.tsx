@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExpenseTxn, ExpensesView } from "@/lib/data/expenses";
 
@@ -65,7 +65,7 @@ const standard = [
 ];
 
 function view(transactions: ExpenseTxn[], over: Partial<ExpensesView> = {}): ExpensesView {
-  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", transactions, categories, ...over };
+  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", budgetStartDay: 25, transactions, categories, ...over };
 }
 
 function renderOverview(transactions = standard, opts: { initialView?: "calendar" | "analytics"; over?: Partial<ExpensesView> } = {}) {
@@ -88,17 +88,16 @@ beforeEach(() => {
 });
 
 describe("Calendar", () => {
-  it("shows a day's total in its cell in whole pounds (1250 + 500 shows £18), and says the exact £17.50", () => {
+  it("shows a day's total in its tile in whole pounds (1250 + 500 shows £18), and says the exact £17.50", () => {
     renderOverview();
     const cell = dayCell(/^Tuesday 3 November/);
-    // The phone label itself (the desktop one sits beside it, hidden under 768px).
-    expect(cell.querySelector("[data-amount='phone']")).toHaveTextContent(/^£18$/);
+    expect(cell).toHaveTextContent(/^3£18$/);
     expect(cell).toHaveAccessibleName("Tuesday 3 November: £17.50 spent, 2 expenses");
   });
 
   it("counts a fund-paid expense in the day total and in the category chart", () => {
     renderOverview([txn("t2", "Taxi", 500, "2026-11-03", "travel", { fundId: "h", fundName: "Holiday" })]);
-    expect(dayCell(/^Tuesday 3 November/)).toHaveTextContent("£5.00");
+    expect(dayCell(/^Tuesday 3 November/)).toHaveTextContent("£5");
     const chart = screen.getAllByRole("table", { name: "Spending by category" })[0];
     expect(within(chart).getByRole("row", { name: /Travel/ })).toHaveTextContent("Travel£5.00100%");
   });
@@ -111,41 +110,31 @@ describe("Calendar", () => {
     expect(dayCell(/^Saturday 21 November/)).toHaveAttribute("aria-current", "date");
   });
 
-  it("shows the window total and month arrows that keep the range", () => {
+  it("shows the window total; ‹ keeps the range and › stops at the month holding today", () => {
     renderOverview();
     expect(screen.getByRole("button", { name: "November 2026" })).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.getAllByText("£29.49").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Previous month" })).toHaveAttribute("href", "/expenses?month=2026-10");
-    expect(screen.getByRole("link", { name: "Next month" })).toHaveAttribute("href", "/expenses?month=2026-12");
+    expect(screen.getAllByText("Spent in November").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Previous month" })).toHaveAttribute("href", "/expenses?range=month&month=2026-10");
+    expect(screen.getByRole("button", { name: "Next month" })).toBeDisabled();
   });
 
-  it("in budget-period range, names the period and steps by period", () => {
-    renderOverview(standard, {
-      over: {
-        range: "period",
-        window: {
-          month: "2026-10",
-          current: { start: "2026-10-25", end: "2026-11-24", nextStart: "2026-11-25" },
-          previous: { start: "2026-09-25", end: "2026-10-24", nextStart: "2026-10-25" },
-        },
-      },
-    });
+  it("in budget-period range (the default), names the period and steps by period", () => {
+    renderOverview(standard, { over: { range: "period", window: PERIOD_WINDOW } });
     expect(screen.getByRole("button", { name: "25 Oct – 24 Nov" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute(
-      "href",
-      "/expenses?range=period&month=2026-09",
-    );
+    expect(screen.getAllByText("Spent in this budget").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses?month=2026-09");
   });
 
-  it("the period button offers this and last budget and this and last month", () => {
+  it("the period button offers this and last budget with their dates, and this and last month (B6)", () => {
     renderOverview();
-    expect(screen.queryByRole("radiogroup", { name: "Show" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "November 2026" }));
     const sheet = screen.getByRole("dialog", { name: "Show spending for" });
-    expect(within(sheet).getByRole("link", { name: /This budget/ })).toHaveAttribute("href", "/expenses?range=period");
-    expect(within(sheet).getByRole("link", { name: /Last budget/ })).toHaveAttribute("href", "/expenses?range=period&month=2026-09");
-    expect(within(sheet).getByRole("link", { name: /November 2026/ })).toHaveAttribute("aria-current", "true");
-    expect(within(sheet).getByRole("link", { name: /October 2026/ })).toHaveAttribute("href", "/expenses?month=2026-10");
+    expect(within(sheet).getByRole("link", { name: /This budget.*25 Oct – 24 Nov/ })).toHaveAttribute("href", "/expenses");
+    expect(within(sheet).getByRole("link", { name: /Last budget.*25 Sept? – 24 Oct/ })).toHaveAttribute("href", "/expenses?month=2026-09");
+    expect(within(sheet).getByRole("link", { name: /November 2026.*This month/ })).toHaveAttribute("aria-current", "true");
+    expect(within(sheet).getByRole("link", { name: /October 2026/ })).toHaveAttribute("href", "/expenses?range=month&month=2026-10");
+    expect(within(sheet).queryByRole("button", { name: "Done" })).toBeNull();
   });
 
   it("with no expenses this month still renders the calendar, with an empty state under it", () => {
@@ -154,32 +143,38 @@ describe("Calendar", () => {
     expect(screen.getByText("No expenses this month")).toBeInTheDocument();
   });
 
-  it("lists the latest expenses under the calendar, newest first, under a heading per day", () => {
+  it("lists the latest expenses under the calendar, newest first, under a ds day header per day", () => {
     renderOverview();
     const recent = screen.getByRole("region", { name: "Recent" });
-    expect(within(recent).getByRole("group", { name: "Tue 10 Nov" })).toBeInTheDocument();
-    expect(within(recent).getAllByRole("listitem").map((li) => within(li).getAllByRole("link")[0].textContent)).toEqual([
+    expect(within(recent).getByRole("heading", { name: "Tue 10 Nov" })).toBeInTheDocument();
+    expect([...recent.querySelectorAll("[data-expense-row]")].map((r) => r.textContent)).toEqual([
       expect.stringContaining("Spotify"),
       expect.stringContaining("Tesco"),
       expect.stringContaining("Taxi"),
     ]);
+    expect(within(recent).getByRole("link", { name: "See all" })).toHaveAttribute("href", "/expenses/all?range=month&month=2026-11");
+  });
+
+  it("Recent shows the newest six", () => {
+    const many = Array.from({ length: 9 }, (_, i) => txn(`m${i}`, `Shop ${i + 1}`, 100, `2026-11-${String(10 + i).padStart(2, "0")}`, "food"));
+    renderOverview(many);
+    expect(screen.getByRole("region", { name: "Recent" }).querySelectorAll("[data-expense-row]")).toHaveLength(6);
   });
 });
 
 describe("Day list", () => {
-  function openDay(label = /^Tuesday 3 November/) {
+  function openDay(label = /^Tuesday 3 November/, title = "2 expenses") {
     fireEvent.click(dayCell(label));
-    return screen.getByRole("region", { name: label });
+    return screen.getByRole("region", { name: title });
   }
 
-  it("Recent shows the newest five; tapping a day shows that day, tapping it again goes back", () => {
+  it("tapping a day shows that day (B2), tapping it again goes back to Recent", () => {
     renderOverview();
     expect(screen.getByRole("region", { name: "Recent" })).toBeInTheDocument();
     const day = openDay();
     expect(dayCell(/^Tuesday 3 November/)).toHaveAttribute("aria-pressed", "true");
-    expect(within(day).getByText("Travel · from Holiday")).toBeInTheDocument();
-    expect(within(day).getByText("2 expenses")).toBeInTheDocument();
-    expect(within(day).getByText("£17.50")).toBeInTheDocument();
+    expect(within(day).getByRole("heading", { name: "Tue 3 Nov" })).toBeInTheDocument();
+    expect(within(day).getByText("From Holiday")).toBeInTheDocument();
     fireEvent.click(dayCell(/^Tuesday 3 November/));
     expect(screen.getByRole("region", { name: "Recent" })).toBeInTheDocument();
   });
@@ -188,34 +183,25 @@ describe("Day list", () => {
     renderOverview();
     const day = openDay();
     fireEvent.click(dayCell(/^Tuesday 10 November/));
-    expect(screen.getByRole("region", { name: /^Tuesday 10 November/ })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "1 expense" })).toBeInTheDocument();
     expect(day).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show recent" }));
     expect(screen.getByRole("region", { name: "Recent" })).toBeInTheDocument();
   });
 
-  it("adds an expense on that day and edits one, returning to this view", () => {
+  it("adds an expense on that day in a brand add row, and edits one, returning to this view", () => {
     renderOverview();
     const day = openDay();
-    expect(within(day).getByRole("link", { name: "Add expense on Tuesday 3 November" })).toHaveAttribute(
-      "href",
-      "/expenses/new?date=2026-11-03&returnTo=%2Fexpenses%3Fmonth%3D2026-11",
-    );
-    expect(within(day).getByRole("link", { name: /Taxi/ })).toHaveAttribute("href", "/expenses/t2?returnTo=%2Fexpenses%3Fmonth%3D2026-11");
-  });
-
-  it("the add row is laid out exactly like an expense row, so the spacing matches", () => {
-    renderOverview();
-    const day = openDay();
-    const add = within(day).getByRole("link", { name: "Add expense on Tuesday 3 November" });
-    const expense = within(day).getByRole("link", { name: /Taxi/ });
-    expect(add.className).toBe(expense.className);
+    const add = within(day).getByRole("link", { name: "Add expense on Tue 3 Nov" });
+    expect(add).toHaveAttribute("href", "/expenses/new?date=2026-11-03&returnTo=%2Fexpenses%3Frange%3Dmonth%26month%3D2026-11");
+    expect(within(add).getByText("Add expense on Tue 3 Nov")).toHaveClass("text-accent-fg");
+    expect(within(day).getByRole("link", { name: /Taxi/ })).toHaveAttribute("href", "/expenses/t2?returnTo=%2Fexpenses%3Frange%3Dmonth%26month%3D2026-11");
   });
 
   it("a day with 9 expenses shows 6 and Show 3 more, which shows the rest", () => {
     const busy = Array.from({ length: 9 }, (_, i) => txn(`b${i}`, `Stall ${i + 1}`, 100, "2026-11-05", "food"));
     renderOverview(busy);
-    const day = openDay(/^Thursday 5 November/);
+    const day = openDay(/^Thursday 5 November/, "9 expenses");
     expect(within(day).getAllByRole("link", { name: /Stall/ })).toHaveLength(6);
     fireEvent.click(within(day).getByRole("button", { name: "Show 3 more" }));
     expect(within(day).getAllByRole("link", { name: /Stall/ })).toHaveLength(9);
@@ -224,51 +210,33 @@ describe("Day list", () => {
   it("a day with 7 expenses shows all 7 and no Show more", () => {
     const seven = Array.from({ length: 7 }, (_, i) => txn(`b${i}`, `Stall ${i + 1}`, 100, "2026-11-05", "food"));
     renderOverview(seven);
-    const day = openDay(/^Thursday 5 November/);
+    const day = openDay(/^Thursday 5 November/, "7 expenses");
     expect(within(day).getAllByRole("link", { name: /Stall/ })).toHaveLength(7);
     expect(within(day).queryByRole("button", { name: /more$/ })).toBeNull();
   });
 
-  it("an empty day says so and offers to add one", () => {
+  it("an empty day says No expenses and offers to add one (B13)", () => {
     renderOverview();
-    const day = openDay(/^Wednesday 4 November/);
-    expect(within(day).getByText("Nothing spent on Wed 4 Nov")).toBeInTheDocument();
-    expect(within(day).getByRole("link", { name: "Add expense on Wednesday 4 November" })).toBeInTheDocument();
+    const day = openDay(/^Wednesday 4 November/, "No expenses");
+    expect(within(day).getByRole("link", { name: "Add expense on Wed 4 Nov" })).toBeInTheDocument();
   });
 
-  it("See all expenses opens the full list for the same period", () => {
-    renderOverview(standard, { over: { range: "period", window: PERIOD_WINDOW } });
-    expect(screen.getByRole("link", { name: "See all expenses" })).toHaveAttribute("href", "/expenses/all?range=period&month=2026-10");
-  });
-
-  it("a day's rows have no delete buttons: deleting happens in the edit form", () => {
+  it("a day's rows have no delete or check buttons: both happen in the edit form", () => {
     renderOverview();
-    const day = openDay();
-    expect(within(day).queryByRole("button", { name: /^Delete/ })).toBeNull();
-    expect(within(day).getByRole("link", { name: /Taxi/ })).toHaveAttribute("href", expect.stringMatching(/^\/expenses\/t2/));
-  });
-
-  it('"Mark as checked" on an unchecked expense confirms it and refreshes', async () => {
-    recurringActions.confirmOccurrenceAction.mockReset().mockResolvedValue({});
-    renderOverview();
-    const day = openDay(/^Tuesday 10 November/);
-    expect(within(day).getByText("unchecked")).toBeInTheDocument();
-    await act(async () => {
-      fireEvent.click(within(day).getByRole("button", { name: "Mark Spotify as checked" }));
-    });
-    expect(recurringActions.confirmOccurrenceAction).toHaveBeenCalledWith("t3");
-    expect(within(day).queryByText("unchecked")).not.toBeInTheDocument();
+    const day = openDay(/^Tuesday 10 November/, "1 expense");
+    expect(within(day).queryByRole("button", { name: /^Delete|checked/ })).toBeNull();
+    expect(within(day).getByText("Music · unchecked")).toBeInTheDocument();
   });
 });
 
 describe("Analytics", () => {
   it("toggling to analytics shows the chart and the period, and records the view in the URL", () => {
     renderOverview();
-    fireEvent.click(screen.getByRole("tab", { name: "Analytics" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Analytics" }));
     expect(screen.getByRole("tabpanel", { name: "Analytics" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "November 2026" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Search expenses" })).toBeNull();
-    expect(window.location.search).toBe("?month=2026-11&view=analytics");
+    expect(window.location.search).toBe("?range=month&month=2026-11&view=analytics");
   });
 
   it("each category keeps its own colour in the chart's list, whatever its rank", () => {
@@ -345,8 +313,8 @@ describe("All expenses", () => {
 
   it("has a back link and the period picker, both for the same period", () => {
     renderAll(standard, { range: "period", window: PERIOD_WINDOW });
-    expect(screen.getByRole("link", { name: "Back to Expenses" })).toHaveAttribute("href", "/expenses?range=period&month=2026-10");
-    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses/all?range=period&month=2026-09");
+    expect(screen.getByRole("link", { name: "Back to Expenses" })).toHaveAttribute("href", "/expenses?month=2026-10");
+    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses/all?month=2026-09");
   });
 
   it("clears the search and filter when the month changes", () => {
@@ -363,9 +331,9 @@ describe("All expenses", () => {
 
   it("groups the transaction list by date, newest first, with the day total", () => {
     renderAll();
-    const groups = within(screen.getByRole("region", { name: "Transactions" })).getAllByRole("group");
-    expect(groups.filter((g) => g.closest("section")).map((g) => g.getAttribute("aria-label"))).toEqual(["Tue 10 Nov", "Tue 3 Nov"]);
-    expect(within(groups[1]).getByText("£17.50")).toBeInTheDocument();
+    const list = screen.getByRole("region", { name: "Transactions" });
+    expect(within(list).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Tue 10 Nov", "Tue 3 Nov"]);
+    expect(within(list).getByText("£17.50")).toBeInTheDocument();
   });
 
   it('search "spot" filters the list to Spotify', () => {

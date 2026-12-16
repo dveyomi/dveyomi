@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { focusRing } from "./focus";
 import { hitArea } from "./hitArea";
@@ -21,11 +22,17 @@ const sizes = {
   header: "h-9 px-3 text-caption",
 };
 
-type Props = { size: "read" | "tap" | "header"; tone: ChipTone; children: ReactNode; onClick?: () => void };
+type Props = { size: "read" | "tap" | "header"; tone: ChipTone; children: ReactNode; onClick?: () => void; /** A chip that opens a screen (B1 bills → Recurring). */ href?: string };
 
 /** DS2 Small chip. Never wraps and never shrinks: the text beside it gives way. Status never by colour alone. */
-export function Chip({ size, tone, children, onClick }: Props) {
+export function Chip({ size, tone, children, onClick, href }: Props) {
   const classes = `inline-flex shrink-0 items-center gap-1 rounded-pill font-semibold whitespace-nowrap ${sizes[size]} ${tones[tone]}`;
+  if (href !== undefined)
+    return (
+      <Link href={href} className={`${hitArea} ${classes} ${focusRing}`}>
+        {children}
+      </Link>
+    );
   if (!onClick) return <span className={classes}>{children}</span>;
   return (
     <button type="button" onClick={onClick} className={`${hitArea} ${classes} ${focusRing}`}>

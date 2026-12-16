@@ -36,4 +36,11 @@ describe("Chip", () => {
     render(<Chip size="header" tone="positive">On track</Chip>);
     expect(screen.getByText("On track")).toHaveClass("h-9", "px-3", "text-caption", "bg-positive-tint");
   });
+
+  it("can be a link, 28 tall with a 44 hit area (B1 bills chip opens Recurring)", () => {
+    render(<Chip size="tap" tone="brand" href="/expenses/recurring">£122.98 in bills by 23 Dec</Chip>);
+    const link = screen.getByRole("link", { name: "£122.98 in bills by 23 Dec" });
+    expect(link).toHaveAttribute("href", "/expenses/recurring");
+    expect(link).toHaveClass("h-chip-tap", "bg-accent-tint", "text-accent-tint-ink");
+  });
 });

@@ -1,13 +1,13 @@
 "use client";
 
-import { Badge, ListRow, Money } from "@/components/ui";
+import { DayHeader, ExpenseRow } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import type { IsoDate } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
 import type { ExpenseTxn } from "@/lib/data/expenses";
 import type { Locale } from "@/lib/locale";
-import { CategoryAvatar, useCategoryLook } from "./CategoryLooks";
+import { useCategoryLook } from "./CategoryLooks";
 
 /** The edit form for an expense, coming back to `returnTo` afterwards. */
 export function editHref(id: string, returnTo: string): string {
@@ -20,28 +20,25 @@ export function expenseSubtitle(m: Messages, t: Pick<ExpenseTxn, "categoryName" 
   return t.cash ? `${base} · ${m.cash.rowLabel(formatLocal(t.cash.amount, t.cash.currency, locale))}` : base;
 }
 
-/** One expense as a row that opens its edit form; auto-added recurring ones carry an "unchecked" marker. */
-export function ExpenseRow({ txn, returnTo }: { txn: ExpenseTxn; returnTo: string }) {
+/** Under a row's amount: "Card", "Cash NT$80", or "From Holiday" when a fund paid (R60). */
+export function paidWithLabel(m: Messages, t: Pick<ExpenseTxn, "fundName" | "paidWith" | "cash">, locale: Locale): string {
+  if (t.fundName) return m.category.fromFundShort(t.fundName);
+  if (t.paidWith === "cash") return t.cash ? `${m.cash.cashChoice} ${formatLocal(t.cash.amount, t.cash.currency, locale)}` : m.cash.cashChoice;
+  return m.cash.card;
+}
+
+/** One expense as a ds ExpenseRow that opens its edit form; an auto-added recurring one says it isn't checked. */
+export function TxnRow({ txn, returnTo }: { txn: ExpenseTxn; returnTo: string }) {
   const { m, locale } = useI18n();
   const look = useCategoryLook(txn.categoryId);
   return (
-    <ListRow
+    <ExpenseRow
+      expense={txn}
+      icon={look?.icon ?? "tag"}
+      colour={look?.series ?? "other"}
+      detail={txn.unchecked ? `${txn.categoryName} · ${m.overview.unchecked}` : undefined}
+      paidWith={paidWithLabel(m, txn, locale)}
       href={editHref(txn.id, returnTo)}
-      lead={look ? <CategoryAvatar look={look} /> : undefined}
-      chevron={!look}
-      title={<span className={look ? "text-row font-medium" : undefined}>{txn.name}</span>}
-      subtitle={
-        <>
-          <span>{expenseSubtitle(m, txn, locale)}</span>
-          {txn.unchecked ? (
-            <>
-              {" "}
-              <Badge tone="warning">{m.overview.unchecked}</Badge>
-            </>
-          ) : null}
-        </>
-      }
-      trailing={<span className={look ? "text-row font-semibold" : undefined}><Money pence={txn.amountPence} /></span>}
     />
   );
 }
@@ -55,38 +52,31 @@ type TransactionListProps = {
   returnTo: string;
 };
 
-/** Expenses grouped by date, newest first, each date with its total. */
+/**
+ * Expenses grouped by day, newest first (B1 Recent, B5, a trip's list): a ds DayHeader with the day's
+ * whole total, then its rows, with dividers between a day's rows and none across days (R60).
+ */
 export function TransactionList({ txns, dayTotals, today, returnTo }: TransactionListProps) {
-  const { fmt, m } = useI18n();
   const groups: { date: IsoDate; txns: ExpenseTxn[] }[] = [];
   for (const t of txns) {
     const last = groups.at(-1);
     if (last?.date === t.date) last.txns.push(t);
     else groups.push({ date: t.date, txns: [t] });
   }
-
   return (
     <div className="flex flex-col">
-      {groups.map((g) => {
-        const label = g.date === today ? m.overview.todayOn(fmt.shortDate(g.date)) : fmt.shortDate(g.date);
-        return (
-          <div key={g.date} role="group" aria-label={label}>
-            <div className="flex items-baseline justify-between gap-3 px-2 pt-3 pb-0.5">
-              <h3 className="text-caption font-semibold text-muted">{label}</h3>
-              <span className="text-caption font-semibold text-muted tabular-nums">
-                <Money pence={dayTotals.get(g.date) ?? 0} />
-              </span>
-            </div>
-            <ul>
-              {g.txns.map((t, i) => (
-                <li key={t.id} className={i > 0 ? "mx-2 border-t border-border [&>*]:-mx-2" : ""}>
-                  <ExpenseRow txn={t} returnTo={returnTo} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      {groups.map((g) => (
+        <section key={g.date}>
+          <DayHeader date={g.date} today={today} totalPence={dayTotals.get(g.date) ?? 0} />
+          <ul>
+            {g.txns.map((t, i) => (
+              <li key={t.id} className={i > 0 ? "border-t border-border" : undefined}>
+                <TxnRow txn={t} returnTo={returnTo} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

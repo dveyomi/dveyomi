@@ -22,6 +22,8 @@ export type ExpensesView = {
   window: ExpenseWindow;
   /** The month the budget period containing today starts in, for "This budget" / "Last budget". */
   currentPeriodMonth: YearMonth;
+  /** The day of the month each budget starts on, to name this and last budget's dates (B6). */
+  budgetStartDay: number;
   /** Expenses from the previous window's start to the current window's end, newest first. */
   transactions: ExpenseTxn[];
   /** The user's categories by name, for the filter. */
@@ -60,6 +62,7 @@ export async function loadExpensesView(
     range,
     window,
     currentPeriodMonth: periodContaining(today, profile.data.budget_start_day).start.slice(0, 7),
+    budgetStartDay: profile.data.budget_start_day,
     transactions: data.map((t) => ({
       id: t.id,
       name: t.name,
