@@ -55,14 +55,15 @@ export const scenarios: Record<string, Scenario> = {
   ...on("over-budget", ["D10", "D13"]),
   ...on("repeat-payer", ["E6", "E6y", "E6n"]),
   ...on("grid-edges", ["B4"]),
-  // Add by voice at home: two days before Taiwan, so yesterday is a day at home too (the voice boards only read).
-  ...on("mid-budget", ["C11", "C12", "C13", "C14", "C17"], { clock: -11 }),
+  // Add at home (C1–C10) and by voice at home (C11–C17): two days before Taiwan, so today and yesterday are
+  // days at home. C9's save goes through save_expense, which doesn't check today.
+  ...on("mid-budget", ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C17"], { clock: -11 }),
   ...on("trip-ended", ["H4-2", "H4-3", "H4-3c", "H4-4", "H4-5b", "H4-8"]),
   ...on("mid-budget", [
     // B · Expenses
     "B1", "B2", "B3", "B5", "B6", "B7", "B7a", "B8", "B9", "B10", "B13", "B1s",
     // C · Add, and CT · Add on a trip
-    "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C10b", "C16",
+    "C10b", "C16",
     "CT1", "CT2", "CT2j", "CT4", "CT5", "CT6", "CT11", "CT12", "CT13", "CT14",
     // D · Budget
     "D1", "D1t", "D1i", "D2", "D3", "D3e", "D4", "D5", "D6", "D7",
