@@ -41,7 +41,13 @@ export function CalendarDay({ label, day, state, selected = false, amount, bar, 
         ? "border border-border-line bg-card"
         : "bg-bg";
   const dateInk = selected ? "text-accent-ink" : state === "today" ? "text-accent-tint-ink" : state === "future" ? "text-muted-2" : "text-text";
-  const amountLook = amount ? (selected && amount.tone === "spent" ? "text-cell text-accent-ink" : amountLooks[amount.tone]) : "";
+  const amountLook = !amount
+    ? ""
+    : selected && (amount.tone === "due" || amount.tone === "unchecked")
+      ? "rounded-check border border-dashed border-accent-ink px-0.75 text-nano text-accent-ink"
+      : selected
+        ? "text-cell text-accent-ink"
+        : amountLooks[amount.tone];
   return (
     <button
       type="button"

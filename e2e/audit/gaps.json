@@ -12,18 +12,6 @@
     "needs": "a refund day, an unchecked payment and a £1k+ day"
   },
   {
-    "flow": "B",
-    "board": "B11",
-    "title": "Analytics: nothing spent yet",
-    "needs": "a set-up budget with nothing spent"
-  },
-  {
-    "flow": "B",
-    "board": "B12",
-    "title": "See all: no expenses yet",
-    "needs": "a set-up budget with nothing spent"
-  },
-  {
     "flow": "C",
     "board": "B1s",
     "title": "Saved by voice at home: Expenses with the saved toast",
@@ -282,12 +270,6 @@
     "needs": "a trip with one huge day and a refund"
   },
   {
-    "flow": "B",
-    "board": "SL1",
-    "title": "Skeleton: Expenses loading",
-    "needs": "Expenses caught while its data loads (the B flow builds its skeleton)"
-  },
-  {
     "flow": "H3",
     "board": "SL3",
     "title": "Skeleton: a trip loading",
@@ -304,48 +286,6 @@
     "flow": "A",
     "board": "A3b",
     "title": "Set up: savings fund",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B2",
-    "title": "Tap a past day",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B3",
-    "title": "Tap a day ahead",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B6",
-    "title": "Tap the period",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B8",
-    "title": "Analytics: a slice focused",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B9",
-    "title": "Analytics: tap the period",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B13",
-    "title": "A past day with nothing spent",
     "reason": "step",
     "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   },

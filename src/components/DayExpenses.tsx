@@ -123,7 +123,9 @@ export function DueDay({ day, items, onShowRecent }: { day: IsoDate; items: DueI
       <DayLine label={u.dueHeading(fmt.shortDate(day))} onShowRecent={onShowRecent} showRecent={false} />
       {items.map((item) => (
         <div key={item.ruleId} className="flex flex-col pb-3">
-          <ListRow icon={<IconCircle icon="repeat" tone="brand" />} title={item.name} detail={u.groups[item.frequency]} amount={fmt.money(item.pence)} amountTone="due" />
+          <div>
+            <ListRow icon={<IconCircle icon="repeat" tone="brand" />} title={item.name} detail={u.groups[item.frequency]} amount={fmt.money(item.pence)} amountTone="due" />
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <Button size="card" variant="primary" disabled={busy} onClick={() => void run(addEarlyAction, item)}>
               {u.addItNow}

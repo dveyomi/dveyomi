@@ -48,6 +48,11 @@ describe("CalendarDay (B1, B2, B4)", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("a tapped day ahead keeps its dashed chip, in white (B3)", () => {
+    render(<CalendarDay {...base} onClick={vi.fn()} state="future" selected amount={{ text: "£35", tone: "due" }} />);
+    expect(screen.getByText("£35")).toHaveClass("border-dashed", "border-accent-ink", "text-accent-ink");
+  });
+
   it("money back is +£20 in green; an unchecked payment is ! £35 in a dashed amber chip (B4)", () => {
     const { rerender } = render(<CalendarDay {...base} state="past" amount={{ text: "+£20", tone: "refund" }} />);
     expect(screen.getByText("+£20")).toHaveClass("text-positive-fg");
