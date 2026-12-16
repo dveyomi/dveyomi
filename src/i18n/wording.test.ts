@@ -78,3 +78,24 @@ describe("16 Dec terms (language.md)", () => {
     expect(zhTW.ui.status.tight).toBe("有點吃緊");
   });
 });
+
+describe("currency names (language.md, 16 Dec)", () => {
+  it("names all six home currencies in both languages", () => {
+    expect(enGB.settings.currencyNames).toEqual({
+      GBP: "Pound sterling (GBP)",
+      EUR: "Euro (EUR)",
+      USD: "US dollar (USD)",
+      TWD: "New Taiwan dollar (TWD)",
+      JPY: "Japanese yen (JPY)",
+      NGN: "Nigerian naira (NGN)",
+    });
+    expect(zhTW.settings.currencyNames).toEqual({
+      GBP: "英鎊（GBP）",
+      EUR: "歐元（EUR）",
+      USD: "美元（USD）",
+      TWD: "新台幣（TWD）",
+      JPY: "日圓（JPY）",
+      NGN: "奈及利亞奈拉（NGN）",
+    });
+  });
+});

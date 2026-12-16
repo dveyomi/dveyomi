@@ -119,3 +119,39 @@ describe("GBP defaults", () => {
     expect(amountToInputText(1250)).toBe("12.50");
   });
 });
+
+describe("every home currency (16 Dec: GBP, EUR, USD, TWD, JPY, NGN)", () => {
+  it.each([
+    ["GBP", "£1,234.56", "-£1,234.56", "£0.00"],
+    ["EUR", "€1,234.56", "-€1,234.56", "€0.00"],
+    ["USD", "$1,234.56", "-$1,234.56", "$0.00"],
+    ["TWD", "NT$1,235", "-NT$1,235", "NT$0"],
+    ["JPY", "¥1,235", "-¥1,235", "¥0"],
+    ["NGN", "₦1,234.56", "-₦1,234.56", "₦0.00"],
+  ] as const)("formats %s", (currency, plus, minus, zero) => {
+    expect(formatMoney(123456, currency)).toBe(plus);
+    expect(formatMoney(-123456, currency)).toBe(minus);
+    expect(formatMoney(0, currency)).toBe(zero);
+  });
+
+  it("reads typed amounts with the currency's decimals: JPY has no minor unit", () => {
+    expect(parseAmount("€12.50", "EUR")).toBe(1250);
+    expect(parseAmount("$1,200.50", "USD")).toBe(120050);
+    expect(parseAmount("₦5000", "NGN")).toBe(500000);
+    expect(parseAmount("¥1,500", "JPY")).toBe(150000);
+    expect(parseAmount("12.5", "JPY")).toBeNull();
+    expect(parseOptionalAmount("€0.00", "EUR")).toBe(0);
+    expect(parseOptionalAmount("¥0", "JPY")).toBe(0);
+    expect(amountToInputText(1250, "EUR")).toBe("12.50");
+    expect(amountToInputText(150000, "JPY")).toBe("1500");
+  });
+
+  it("writes short amounts the same way", () => {
+    expect(formatMoneyShort(1750, "EUR")).toBe("€17.50");
+    expect(formatMoneyShort(24000, "USD")).toBe("$240");
+    expect(formatMoneyShort(123400, "NGN")).toBe("₦1.2k");
+    expect(formatMoneyShort(99900, "JPY")).toBe("¥999");
+    expect(formatMoneyShort(123400, "JPY", "zh-TW")).toBe("¥1.2千");
+    expect(formatMoneyShort(1750, "USD", "zh-TW")).toBe("$17.50");
+  });
+});

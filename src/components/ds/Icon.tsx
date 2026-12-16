@@ -20,9 +20,11 @@ import {
   Coffee,
   createLucideIcon,
   Download,
+  DollarSign,
   Droplet,
   Dumbbell,
   Ellipsis,
+  Euro,
   Film,
   Fuel,
   Gamepad2,
@@ -34,6 +36,7 @@ import {
   Heart,
   House,
   Info,
+  JapaneseYen,
   Landmark,
   Laptop,
   Lightbulb,
@@ -130,6 +133,9 @@ const icons = {
   calendar: Calendar,
   wallet: Wallet,
   pound: PoundSterling,
+  euro: Euro,
+  dollar: DollarSign,
+  yen: JapaneseYen,
   chart: ChartColumn,
   pie: ChartPie,
   gauge: Gauge,
@@ -182,10 +188,13 @@ export const iconNames = Object.keys(icons) as IconName[];
 
 /**
  * The icon for "money in" rows (Income, Left over: D8): the user's own currency sign, never a
- * hard-coded £. GBP gets the pound; NT$ the wallet, as there is no dollar glyph in the set.
+ * hard-coded £. GBP, EUR, USD and JPY get their sign; NT$ and the naira the wallet, as Lucide has
+ * no NT$ or naira sign (a bare $ would read as US dollars).
  */
+const CURRENCY_ICONS: Record<CurrencyCode, IconName> = { GBP: "pound", EUR: "euro", USD: "dollar", TWD: "wallet", JPY: "yen", NGN: "wallet" };
+
 export function currencyIcon(currency: CurrencyCode): IconName {
-  return currency === "GBP" ? "pound" : "wallet";
+  return CURRENCY_ICONS[currency];
 }
 
 // empty: 26, only in an empty state's 56 circle (D11, D12).

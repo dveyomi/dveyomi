@@ -59,7 +59,7 @@ describe("getServerI18n", () => {
   });
 
   it("treats unknown cookie values as the defaults", async () => {
-    jar = new Map([["locale", "fr"], ["currency", "USD"]]);
+    jar = new Map([["locale", "fr"], ["currency", "CHF"]]);
     const i18n = await getServerI18n();
     expect(i18n.locale).toBe("en-GB");
     expect(i18n.currency).toBe("GBP");

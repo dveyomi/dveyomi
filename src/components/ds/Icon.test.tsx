@@ -46,3 +46,13 @@ describe("filled tab icons (R80)", () => {
     }
   });
 });
+
+describe("currencyIcon (16 Dec currencies)", () => {
+  it("gives each home currency its own sign where Lucide has one, else the wallet", async () => {
+    const { currencyIcon } = await import("./Icon");
+    const { CURRENCY_CODES } = await import("@/lib/locale");
+    const got = Object.fromEntries(CURRENCY_CODES.map((c) => [c, currencyIcon(c)]));
+    expect(got).toEqual({ GBP: "pound", EUR: "euro", USD: "dollar", TWD: "wallet", JPY: "yen", NGN: "wallet" });
+    for (const name of Object.values(got)) expect(iconNames).toContain(name);
+  });
+});

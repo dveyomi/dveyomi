@@ -58,8 +58,12 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   `e2e/audit/gaps.json`. (Twelve Task 8 boards were proven only by unit tests until Task 8b.) **(tested: src/design/coverage.test.ts)**
 - Copy each row's icon from the board's source, not the nearest-looking one, but a currency icon
   comes from the user's currency, never a hard-coded £: D8's Income and Left over use
-  `currencyIcon(fmt.currency)` (the pound for GBP, the wallet for NT$), Savings the piggy bank.
-  **(tested: budgetPlan.test.tsx, both currencies)**
+  `currencyIcon(fmt.currency)` (the pound for GBP, the euro, dollar and yen signs for EUR, USD and
+  JPY, the wallet for NT$ and the naira, which Lucide has no sign for), Savings the piggy bank.
+  **(tested: budgetPlan.test.tsx, Icon.test.tsx, every currency)**
+- Money is written from `CURRENCIES` (`lib/locale.ts`): never `currency === "GBP"` for "has pence";
+  use `hasMinorUnit(currency)` (GBP, EUR, USD, NGN have 2 decimals; TWD and JPY are whole units).
+  A message keyed by currency has all six. **(tested: money.test.ts, cashCurrency.test.ts, type check)**
 - The red (danger) tip is 14 on 12 of padding, as D10 and H3-10 draw it, not the amber tip's 13 on 10:
   the tones of one component can differ in size when the boards say so. **(tested: ds Tip)**
 - The empty state (D11, D12, F7, G6, B11) is a 26 icon in its 56 circle, 12 above the circle, 4

@@ -5,6 +5,7 @@ import type { Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { focusRing } from "@/components/ui/focus";
 import { calendarWeeks, type IsoDate, type Period } from "@/lib/calc";
+import { hasMinorUnit } from "@/lib/locale";
 
 
 type CalendarProps = {
@@ -61,7 +62,7 @@ function Amount({ fmt, pence }: { fmt: Format; pence: number }) {
       </span>
       <span className="hidden md:inline">
         {sign}
-        {abs < (fmt.currency === "GBP" ? 100_000 : 10_000_000) ? fmt.money(abs) : fmt.moneyShort(abs)}
+        {abs < (hasMinorUnit(fmt.currency) ? 100_000 : 10_000_000) ? fmt.money(abs) : fmt.moneyShort(abs)}
       </span>
     </>
   );

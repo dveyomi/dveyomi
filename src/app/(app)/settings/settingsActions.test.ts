@@ -102,7 +102,7 @@ describe("saveCurrency", () => {
   });
 
   it("refuses a currency the app doesn't have", async () => {
-    expect(await saveCurrency("USD")).toEqual({ error: "Choose a currency from the list." });
+    expect(await saveCurrency("CHF")).toEqual({ error: "Choose a currency from the list." });
     expect(setCurrency).not.toHaveBeenCalled();
   });
 });

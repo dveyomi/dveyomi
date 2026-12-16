@@ -8,6 +8,7 @@ import { Button, Icon, IconCircle, ScreenHeader, TextInput, currencyIcon, focusR
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import type { IsoDate, Period } from "@/lib/calc";
 import type { CategoryRow } from "@/lib/data/types";
+import { hasMinorUnit } from "@/lib/locale";
 
 type Row = { category: CategoryRow; /** This budget's amount; null for a category outside it. */ amountPence: number | null };
 
@@ -76,7 +77,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
     });
   }
 
-  const required = m.validation.amountRequired[fmt.currency](fmt.currency === "GBP" ? "12.50" : "1250");
+  const required = m.validation.amountRequired[fmt.currency](hasMinorUnit(fmt.currency) ? "12.50" : "1250");
   const optional = m.validation.amountOptional[fmt.currency];
   const amountField = { size: "amount" as const, align: "end" as const, inputMode: "decimal" as const, autoComplete: "off" };
 
