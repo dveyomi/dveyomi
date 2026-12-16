@@ -17,22 +17,31 @@ type Props = {
   message: string;
   /** Shown after the message: "6 expenses saved · £94.84". */
   detail?: string;
+  /** A second line under the message (13, soft inverse ink): "£10.99 a month · next on 20 Dec" (E6y). */
+  subline?: string;
   onUndo?: () => void;
   position?: keyof typeof positions;
 };
 
 /** DS3 Toast: Ink surface, radius 16, white text, Undo in brand (R77). */
-export function Toast({ message, detail, onUndo, position = "above-nav" }: Props) {
+export function Toast({ message, detail, subline, onUndo, position = "above-nav" }: Props) {
   const { m } = useI18n();
   return (
     <div
       role="status"
       className={`flex items-center gap-2.5 rounded-md bg-inverse px-3.5 py-3 text-row text-accent-ink ${positions[position]}`}
     >
-      <p className="min-w-0 flex-1">
-        {message}
-        {detail ? ` · ${detail}` : null}
-      </p>
+      {subline ? (
+        <p className="min-w-0 flex-1">
+          <span className="block">{message}</span>
+          <span className="block text-caption text-inverse-soft">{subline}</span>
+        </p>
+      ) : (
+        <p className="min-w-0 flex-1">
+          {message}
+          {detail ? ` · ${detail}` : null}
+        </p>
+      )}
       {onUndo ? (
         <button type="button" onClick={onUndo} className={`${hitArea} shrink-0 font-semibold text-accent-inverse ${focusRing}`}>
           {m.ds.undo}

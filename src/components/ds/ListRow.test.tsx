@@ -52,3 +52,27 @@ describe("ListRow", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 });
+
+describe("ListRow for a recurring payment (E1, E2)", () => {
+  it("ends with an Ink 3 chevron inside the link when it opens a screen", () => {
+    render(<ListRow icon={icon} title="Spotify" detail="Due Tue 15 Dec · every month" amount="£11.99" href="/expenses/recurring/1" chevron />);
+    const link = screen.getByRole("link", { name: /Spotify/ });
+    expect(link.querySelector("[data-chevron]")).toHaveClass("text-muted-2");
+  });
+
+  it("a tag under the detail (24, Pays off a debt) lets the row grow past 64", () => {
+    const { container } = render(<ListRow icon={icon} title="Clearpay · Zara" detail="Due Wed 23 Dec · 2 of 4 left" amount="£40.00" tag={<span>Pays off a debt: £80 left</span>} />);
+    const row = container.firstElementChild!;
+    expect(row).toHaveClass("min-h-row", "py-2");
+    expect(row).not.toHaveClass("h-row");
+    expect(screen.getByText("Pays off a debt: £80 left").parentElement).toHaveClass("mt-1");
+  });
+
+  it("paused fades the icon and greys the name and amount, keeping the text readable (4.5:1)", () => {
+    const { container } = render(<ListRow icon={icon} title="Disney+" detail="Paused until 5 Feb" amount="£7.99" paused />);
+    expect(container.querySelector("[data-row-icon]")).toHaveClass("opacity-55");
+    expect(screen.getByText("Disney+")).toHaveClass("text-muted");
+    expect(screen.getByText("£7.99")).toHaveClass("text-muted");
+    expect(container.firstElementChild).not.toHaveClass("opacity-55");
+  });
+});

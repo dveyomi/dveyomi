@@ -36,3 +36,14 @@ describe("CategoryPill", () => {
     expect(has44Target(pill)).toBe(true);
   });
 });
+
+describe("CategoryPill as a suggestion (E5)", () => {
+  it("is a link with a brand + when given an href, the same 40 pill with the Control border", () => {
+    render(<CategoryPill name="Council tax" icon="plus" colour="brand" href="/expenses/recurring/new?name=Council%20tax" />);
+    const link = screen.getByRole("link", { name: "Council tax" });
+    expect(link).toHaveAttribute("href", "/expenses/recurring/new?name=Council%20tax");
+    expect(link).toHaveClass("h-pill", "rounded-pill", "border-border-control", "bg-card", "font-medium");
+    expect(link.querySelector("svg")!.parentElement).toHaveClass("text-accent-fg");
+    expect(has44Target(link)).toBe(true);
+  });
+});

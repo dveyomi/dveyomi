@@ -45,3 +45,17 @@ describe("DayHeader", () => {
     expect(screen.getByText("Fri 11 Dec")).toBeInTheDocument();
   });
 });
+
+describe("DayHeader as a group header (E1, E2)", () => {
+  it("takes a title instead of a date, with the group's total on the right", () => {
+    const { container } = render(<DayHeader title="Left to pay · by 23 Dec" totalPence={12298} />);
+    expect(screen.getByRole("heading", { name: "Left to pay · by 23 Dec" })).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("text-caption", "font-semibold", "text-muted");
+    expect(container.firstElementChild).toHaveTextContent("£122.98");
+  });
+
+  it("can go without a total (Paused)", () => {
+    const { container } = render(<DayHeader title="Paused" />);
+    expect(container.firstElementChild).toHaveTextContent(/^Paused$/);
+  });
+});

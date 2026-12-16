@@ -96,3 +96,24 @@ describe("SummaryCard", () => {
     expect(container.querySelectorAll("section > *")[0]).toBe(top);
   });
 });
+
+describe("SummaryCard with two figures (E1)", () => {
+  it("shows the label, then two 24 figures side by side with a line between", () => {
+    render(
+      <SummaryCard
+        label="This budget · 24 Nov – 23 Dec"
+        figures={[
+          { label: "Left to pay", pence: 12298 },
+          { label: "Paid", pence: 95000 },
+        ]}
+      />,
+    );
+    expect(screen.getByText("This budget · 24 Nov – 23 Dec")).toHaveClass("text-caption", "text-muted");
+    const terms = screen.getAllByRole("term").map((t) => t.textContent);
+    expect(terms).toEqual(["Left to pay", "Paid"]);
+    const values = screen.getAllByRole("definition");
+    expect(values.map((v) => v.textContent)).toEqual(["£122.98", "£950.00"]);
+    expect(values[0].firstElementChild).toHaveClass("text-figure", "font-semibold");
+    expect(values[1].parentElement).toHaveClass("border-l", "border-border-line");
+  });
+});

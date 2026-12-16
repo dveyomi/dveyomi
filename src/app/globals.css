@@ -40,6 +40,7 @@
   --color-border-control: var(--border-control);
   --color-border-line: var(--border-line);
   --color-inverse: var(--inverse);
+  --color-inverse-soft: var(--inverse-soft);
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-ink: var(--accent-tint-ink);
   --color-positive-tint: var(--positive-tint);
@@ -92,6 +93,8 @@
   --text-hero-cents--line-height: var(--leading-display);
   --text-amount-card: var(--text-amount-card);
   --text-amount-card--line-height: var(--leading-display);
+  --text-figure: var(--text-figure);
+  --text-figure--line-height: var(--leading-title);
   --text-page: var(--text-page);
   --text-page--line-height: var(--leading-title);
 

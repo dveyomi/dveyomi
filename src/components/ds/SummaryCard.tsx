@@ -13,7 +13,10 @@ import { Tooltip } from "./Tooltip";
 
 type Props = {
   label: string;
-  amountPence: number;
+  /** The card's one amount (34); with `figures`, leave it out. */
+  amountPence?: number;
+  /** Two figures side by side in place of the amount, 24 each, a line between (E1: Left to pay · Paid). */
+  figures?: [{ label: string; pence: number }, { label: string; pence: number }];
   /** The bar: what's spent of the total, and how much of the budget's time has gone (a mark). */
   bar?: { spentPence: number; totalPence: number; elapsedShare: number; tone?: "default" | "fast" | "over" };
   /** ONE line under the bar (14): "£189.86 a day · 11 days left", usually a link to the D1i sheet. */
@@ -41,14 +44,14 @@ const pct = (n: number) => Math.min(100, Math.max(0, n * 100));
  * DS3 Summary card: white, radius 20. Label (13, Ink 2), the amount (34), the bar, then one line (14).
  * Tapping the bar shows "£1,529.25 spent of £3,886.23" (R78). Bills row at the bottom.
  */
-export function SummaryCard({ label, amountPence, amountTone = "default", icon, bar, line, bills, invite, status, children }: Props) {
+export function SummaryCard({ label, amountPence = 0, figures, amountTone = "default", icon, bar, line, bills, invite, status, children }: Props) {
   const { m, fmt } = useI18n();
   const [tip, setTip] = useState(false);
   const spentShare = bar ? (bar.totalPence > 0 ? (bar.spentPence / bar.totalPence) * 100 : 0) : 0;
 
   return (
     // 10 apart above a bills or invite row (D1, D1b, E4), 12 everywhere else (D3, D9–D13).
-    <section className={`flex flex-col ${bills || invite ? "gap-2.5" : "gap-3"} rounded-lg bg-card p-4 shadow-card`}>
+    <section className={`flex flex-col ${bills || invite || figures ? "gap-2.5" : "gap-3"} rounded-lg bg-card p-4 shadow-card`}>
       {icon ? (
         <div className="flex items-center gap-3">
           {icon}
@@ -59,6 +62,22 @@ export function SummaryCard({ label, amountPence, amountTone = "default", icon, 
             </span>
           </span>
         </div>
+      ) : figures ? (
+        <>
+          <span className="text-caption text-muted">{label}</span>
+          <dl className="grid grid-cols-2 gap-3">
+            {figures.map((f, i) => (
+              <div key={f.label} className={`flex min-w-0 flex-col ${i === 1 ? "border-l border-border-line pl-4" : ""}`}>
+                <dt className="truncate text-caption text-muted">{f.label}</dt>
+                <dd>
+                  <span className="block text-figure font-semibold whitespace-nowrap tabular-nums">
+                    <Money pence={f.pence} />
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
       ) : (
         <>
           <div className="flex items-center justify-between gap-2">

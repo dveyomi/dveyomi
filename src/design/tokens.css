@@ -34,6 +34,7 @@
   --text-hero: 44px; /* left to spend */
   --text-hero-cents: 26px; /* the pence after it */
   --text-amount-card: 34px; /* the amount on every card */
+  --text-figure: 24px; /* two figures side by side in a summary card: Left to pay, Paid (E1) */
   --text-page: 22px; /* page title on a tab screen (R83) */
   --leading-display: 1.1;
   --leading-title: 1.3;
@@ -139,6 +140,7 @@
   --accent-2: #8B7BEA; /* where the accent gradient ends: left-to-spend bar and + button only */
   --accent-inverse: #8B9BFF; /* accent text on an inverse (bg-text) surface: toast, info note */
   --inverse: #1E1F2B; /* toast and tooltip background */
+  --inverse-soft: #B9C0F2; /* a toast's second line (E6y), on --inverse */
   --accent-ink: #FFFFFF; /* text on accent (and on danger) */
   --accent-fg: #4A5BD9; /* periwinkle text, icons, strokes and focus rings on bg and card */
   --danger: #C8233A;
@@ -204,6 +206,7 @@
   --accent-2: #A693F5;
   --accent-inverse: #8B9BFF;
   --inverse: #2E3040;
+  --inverse-soft: #B9C0F2;
   --accent-ink: #FFFFFF;
   --accent-fg: #97A3FF;
   --danger: #C8233A;
@@ -272,6 +275,7 @@
     --accent-2: #A693F5;
     --accent-inverse: #8B9BFF;
     --inverse: #2E3040;
+    --inverse-soft: #B9C0F2;
     --accent-ink: #FFFFFF;
     --accent-fg: #97A3FF;
     --danger: #C8233A;

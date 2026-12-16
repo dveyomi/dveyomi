@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { focusRing } from "./focus";
+import { Icon } from "./Icon";
 import { ProgressBar, type ProgressBarProps } from "./ProgressBar";
 
 type Props = {
@@ -19,6 +20,12 @@ type Props = {
   trailing?: ReactNode;
   href?: string;
   onClick?: () => void;
+  /** An Ink 3 chevron after the amount, inside the link: the row opens a screen (E1, E2). */
+  chevron?: boolean;
+  /** A 24 tag under the detail ("Pays off a debt: £80 left", E1); the row grows to fit it. */
+  tag?: ReactNode;
+  /** Paused (E2): the icon fades and the words turn Ink 2, still 4.5:1. */
+  paused?: boolean;
 };
 
 const amountTones = { default: "text-text", left: "text-positive-fg", over: "text-danger-fg" };
@@ -28,12 +35,30 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
-export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick }: Props) {
+export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
+  const ink = paused ? "text-muted" : "";
   const amountEl =
-    amount !== undefined ? (
-      <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${amountTones[amountTone]}`}>{amount}</span>
+    amount !== undefined || chevron ? (
+      <>
+        {amount !== undefined ? (
+          <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>
+        ) : null}
+        {chevron ? (
+          <span data-chevron className="shrink-0 text-muted-2">
+            <Icon name="chevron-right" size="sm" />
+          </span>
+        ) : null}
+      </>
     ) : null;
+  const tagEl = tag !== undefined ? <span className="mt-1 flex">{tag}</span> : null;
+  const iconEl = paused ? (
+    <span data-row-icon className="flex shrink-0 opacity-55">
+      {icon}
+    </span>
+  ) : (
+    icon
+  );
   const detailEl = detail !== undefined ? <span className="block truncate text-caption text-muted">{detail}</span> : null;
   const secondEl = secondLine !== undefined ? <span className="block truncate text-caption text-muted">{secondLine}</span> : null;
 
@@ -54,11 +79,12 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     </>
   ) : (
     <>
-      {icon}
+      {iconEl}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="block truncate text-row font-medium">{title}</span>
+        <span className={`block truncate text-row font-medium ${ink}`}>{title}</span>
         {detailEl}
         {secondEl}
+        {tagEl}
       </span>
       {amountEl}
     </>
@@ -79,7 +105,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     );
 
   return (
-    <div className={`flex items-center gap-2 border-b border-border last:border-b-0 ${tall ? "h-row-tall" : "h-row"}`}>
+    <div className={`flex items-center gap-2 border-b border-border last:border-b-0 ${tag !== undefined ? "min-h-row py-2" : tall ? "h-row-tall" : "h-row"}`}>
       {main}
       {trailing}
     </div>

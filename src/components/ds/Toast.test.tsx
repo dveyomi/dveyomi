@@ -41,3 +41,12 @@ describe("Toast", () => {
     expect(screen.getByRole("status")).not.toHaveClass("fixed");
   });
 });
+
+describe("Toast with a second line (E6y, E6n)", () => {
+  it("puts the subline under the message in 13, in the soft inverse ink", () => {
+    render(<Toast message="Netflix is now a recurring payment" subline="£10.99 a month · next on 20 Dec" onUndo={() => {}} />);
+    const sub = screen.getByText("£10.99 a month · next on 20 Dec");
+    expect(sub).toHaveClass("block", "text-caption", "text-inverse-soft");
+    expect(screen.getByText("Netflix is now a recurring payment")).toHaveClass("block");
+  });
+});

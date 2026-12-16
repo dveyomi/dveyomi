@@ -28,3 +28,21 @@ describe("EmptyState", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 });
+
+describe("EmptyState on its own screen (E5)", () => {
+  it("is a card with a 20 title, suggestions under the line and a full-width 52 action", () => {
+    render(
+      <EmptyState icon="repeat" size="screen" title="Add what you pay regularly" body="They'll show on the calendar before they're due." action={{ label: "Add a recurring payment", href: "/expenses/recurring/new" }}>
+        <span>Rent</span>
+      </EmptyState>,
+    );
+    const title = screen.getByRole("heading", { name: "Add what you pay regularly" });
+    expect(title).toHaveClass("text-title", "font-semibold");
+    const card = title.closest("section")!;
+    expect(card).toHaveClass("rounded-lg", "bg-card", "shadow-card");
+    const link = screen.getByRole("link", { name: "Add a recurring payment" });
+    expect(link).toHaveClass("h-button", "w-full");
+    // The suggestions sit between the line and the action.
+    expect(screen.getByText("Rent").compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

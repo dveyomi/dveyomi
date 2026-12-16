@@ -255,6 +255,10 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
     expect(on("--accent-inverse", "--inverse")).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("--inverse-soft (a toast's second line, E6y) is at least 4.5:1 on --inverse", () => {
+    expect(on("--inverse-soft", "--inverse")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("--accent-ink (white text on the toast) is at least 4.5:1 on --inverse", () => {
     expect(on("--accent-ink", "--inverse")).toBeGreaterThanOrEqual(4.5);
   });

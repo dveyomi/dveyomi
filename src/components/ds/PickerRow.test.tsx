@@ -76,3 +76,15 @@ describe("TextInput", () => {
     expect(screen.getByText("32% of £373.83")).toHaveClass("w-label", "text-right");
   });
 });
+
+describe("PickerRow in a card (E7)", () => {
+  it("grouped: no border of its own, 52, label in ink, value in Ink 2, a divider between rows", () => {
+    render(<PickerRow look="grouped" icon="repeat" label="How often" value="Monthly" onOpen={() => {}} />);
+    const row = screen.getByRole("button", { name: "How often Monthly" });
+    expect(row).toHaveClass("min-h-picker", "border-b", "border-border", "last:border-b-0");
+    expect(row).not.toHaveClass("border-border-field", "rounded-field");
+    expect(screen.getByText("How often")).toHaveClass("text-text");
+    expect(screen.getByText("Monthly")).toHaveClass("text-muted");
+    expect(screen.getByText("Monthly")).not.toHaveClass("font-medium");
+  });
+});
