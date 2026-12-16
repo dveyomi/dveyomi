@@ -59,6 +59,7 @@ export function DsGallery2() {
   const [tag, setTag] = useState<"trip" | "home">("trip");
   const [sheet, setSheet] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  const [navPath, setNavPath] = useState("/budget");
   const [date, setDate] = useState(TODAY);
   const [listOpen, setListOpen] = useState(false);
   const [from, setFrom] = useState("spending");
@@ -197,7 +198,18 @@ export function DsGallery2() {
       </Block>
 
       <Block title="Bottom nav and + button" id="ds-nav">
-        <BottomNav inline />
+        {/* The tabs switch here in place (no navigation), so the pill slide and the pop can be seen. */}
+        <div
+          data-gallery-nav
+          onClickCapture={(e) => {
+            const link = (e.target as Element).closest("a");
+            if (!link) return;
+            e.preventDefault();
+            setNavPath(new URL(link.href).pathname);
+          }}
+        >
+          <BottomNav inline path={navPath} />
+        </div>
       </Block>
 
       <Block title="Screen headers" id="ds-headers">

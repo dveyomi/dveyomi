@@ -154,7 +154,7 @@
     from { transform: scale(0.6); opacity: 0; }
   }
   /* The selected tab's filled icon pops in: grows to 115% and settles (R80, MX7). */
-  --animate-tab-pop: tab-pop var(--motion-tab-pop) var(--ease-tab-pop) both;
+  --animate-tab-pop: tab-pop var(--motion-tab-pop) var(--ease-tab-pop) var(--delay-tab-pop) both;
   @keyframes tab-pop {
     0% { transform: scale(0.6); opacity: 0; }
     60% { transform: scale(1.15); opacity: 1; }
@@ -196,16 +196,24 @@
   }
 }
 
-/* A bottom-nav tab shrinks a little while pressed (R80, MX7); none with reduced motion. */
+/* A bottom-nav tab shrinks a little while pressed, its icon a little more (R80, MX7 C); none with reduced motion. */
 @utility tab-press {
   transition: transform var(--motion-tab-press) ease-out;
   &:active {
     transform: scale(var(--scale-tab-press));
   }
+  &:active [data-tab-icon] {
+    transform: scale(var(--scale-tab-icon-press));
+    transition: transform var(--motion-tab-icon-press) ease-out;
+  }
   @media (prefers-reduced-motion: reduce) {
     transition: none;
     &:active {
       transform: none;
+    }
+    &:active [data-tab-icon] {
+      transform: none;
+      transition: none;
     }
   }
 }

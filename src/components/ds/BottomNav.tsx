@@ -24,9 +24,20 @@ const isCurrent = (pathname: string, href: string) => pathname === href || pathn
  * Changing tab (MX7): the tint pill slides across, the new filled icon pops in, and a tab shrinks
  * while pressed; the timings are tokens and none of it runs with reduced motion.
  */
-export function BottomNav({ onTrip = false, inline = false }: { onTrip?: boolean; /** In the flow, for the design gallery. */ inline?: boolean }) {
+export function BottomNav({
+  onTrip = false,
+  inline = false,
+  path,
+}: {
+  onTrip?: boolean;
+  /** In the flow, for the design gallery. */
+  inline?: boolean;
+  /** The path whose tab is selected, for the design gallery; the current path when left out. */
+  path?: string;
+}) {
   const { m } = useI18n();
-  const pathname = usePathname();
+  const current = usePathname();
+  const pathname = path ?? current;
   const [open, setOpen] = useState(false);
   const plus = useRef<HTMLDivElement>(null);
   const selected = pathname === null ? -1 : tabs.findIndex((tab) => isCurrent(pathname, tab.href));

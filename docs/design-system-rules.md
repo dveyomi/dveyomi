@@ -152,10 +152,14 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - The bottom nav's selected tab has its icon filled (`pie-filled`, `gauge-filled`, `settings-filled` in
   ds `Icon`; Expenses fills only the pie slice) and the others stay outlined. The tint is one pill
   under the tabs that slides to the new tab (`tab-slide`), the new filled icon pops in
-  (`animate-tab-pop`, only on a change, not on the first paint) and a tab shrinks while pressed
-  (`tab-press`). The timings are tokens (`--motion-tab-*`, `--scale-tab-press`), and each piece has
-  its own reduced-motion branch, so nothing moves with reduced motion (R80, MX7). Never put the tint
-  back on the link itself: it then jumps instead of sliding. **(tested: ds BottomNav, Icon, tokens)**
+  (`animate-tab-pop`, 60 ms after the tap, only on a change, not on the first paint) and a tab
+  shrinks to 96% while pressed, its icon to 85% (`tab-press`). The timings are tokens
+  (`--motion-tab-*`, `--delay-tab-pop`, `--scale-tab-*`), and each piece has its own reduced-motion
+  branch, so nothing moves with reduced motion (R80, MX7 C). Never put the tint back on the link
+  itself: it then jumps instead of sliding. BottomNav lives in the persistent `(app)` layout, never
+  in a page: remounting on each tab loses the slide and the pop. Motion is checked on screen once
+  (frame samples in the gallery, dev server only), not only by class names. **(tested: ds BottomNav,
+  Icon, tokens)**
 
 - A running trip's status comes from `tripPace` (calc): Used up (red) once more than its spending
   money is spent; from day 3, Spending fast (amber) when the average a day so far would use up the

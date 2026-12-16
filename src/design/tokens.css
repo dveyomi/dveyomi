@@ -101,6 +101,9 @@
   --ease-tab-pop: cubic-bezier(0.3, 1.6, 0.5, 1); /* a small spring */
   --motion-tab-press: 150ms;
   --scale-tab-press: 0.96; /* a tab while pressed */
+  --delay-tab-pop: 60ms; /* the pop starts just after the slide does */
+  --motion-tab-icon-press: 80ms;
+  --scale-tab-icon-press: 0.85; /* the icon inside a pressed tab */
 
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */

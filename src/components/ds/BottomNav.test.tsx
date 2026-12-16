@@ -77,6 +77,15 @@ describe("BottomNav", () => {
     expect(screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-icon]")).toHaveClass("motion-reduce:animate-none");
   });
 
+  it("takes the selected path from `path` when given (the design gallery switches tabs in place)", () => {
+    pathname = "/design";
+    const { rerender } = render(<BottomNav inline path="/expenses" />);
+    expect(screen.getByRole("link", { name: "Expenses" })).toHaveAttribute("aria-current", "page");
+    rerender(<BottomNav inline path="/settings" />);
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-icon]")).toHaveClass("animate-tab-pop");
+  });
+
   it("is hidden on focused routes", () => {
     pathname = "/expenses/new";
     const { container } = render(<BottomNav />);

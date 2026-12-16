@@ -480,6 +480,14 @@ describe("tab motion (R80, MX7)", () => {
     expect(globals).toMatch(/@keyframes tab-pop\s*{[^}]*}[^}]*scale\(1\.15\)/);
   });
 
+  it("MX7 C: the pop starts 60 ms after the tap, and the icon shrinks to 85% while the tab is pressed", () => {
+    expect(tokensCss).toMatch(/--delay-tab-pop:\s*60ms;/);
+    expect(tokensCss).toMatch(/--scale-tab-icon-press:\s*0\.85;/);
+    expect(themeBlock(globals)).toMatch(/--animate-tab-pop:\s*tab-pop var\(--motion-tab-pop\) var\(--ease-tab-pop\) var\(--delay-tab-pop\) both;/);
+    const press = utility("tab-press");
+    expect(press).toMatch(/&:active \[data-tab-icon\]\s*{[^}]*scale\(var\(--scale-tab-icon-press\)\)/);
+  });
+
   it.each(["tab-slide", "tab-press"])("%s uses the tokens and does nothing with reduced motion", (name) => {
     const block = utility(name);
     expect(block).toMatch(/var\(--motion-tab-|var\(--scale-tab-press\)/);
