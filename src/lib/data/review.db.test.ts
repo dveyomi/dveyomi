@@ -137,17 +137,71 @@ describe("loadReview", () => {
     expect(review.overspent).toEqual([{ categoryId: groceries, name: "Groceries", overPence: 3000 }]);
   });
 
-  it("reviews the oldest unreviewed ended period first, then the next", async () => {
+});
+
+describe("older budgets never reviewed (R21, 16 Dec)", () => {
+  /** September (£100 spent, £2,400 left) and October (£300 spent, £2,200 left) ended, neither reviewed. */
+  async function twoUnreviewed({ november = true } = {}) {
     const u = await signIn();
     const groceries = await createCategory(db(u), { name: "Groceries", kind: "need" });
     const september = await insertPeriod(u, at("2026-09-01"), at("2026-09-30"), { [groceries]: 40000 });
     const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), { [groceries]: 40000 });
-    await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 40000 });
-    expect((await loadReview(db(u), TODAY))!.periodId).toBe(september);
-    await recordLeftover(db(u), TODAY, september, { destination: "next_period" });
-    expect((await loadReview(db(u), TODAY))!.periodId).toBe(october);
+    if (november) await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 40000 });
+    await spend(u, groceries, at("2026-09-10"), 10000);
+    await spend(u, groceries, at("2026-10-10"), 30000);
+    return { u, groceries, september, october };
+  }
+
+  it("only the most recent ended budget waits for a decision and counts in Left to spend", async () => {
+    const { u, october } = await twoUnreviewed();
+    const view = await loadBudgetView(db(u), TODAY);
+    expect(view.pendingLeftoverPence).toBe(220000);
+    expect(view.summary!.leftToSpendPence).toBe(250000 + 220000);
+    const review = (await loadReview(db(u), TODAY))!;
+    expect(review.periodId).toBe(october);
+    expect((await loadReviewStatus(db(u), TODAY)).pending).toEqual({ periodId: october, monthLabel: "October", resultPence: 220000 });
+  });
+
+  it("once the latest is reviewed, the older one doesn't come back", async () => {
+    const { u, october } = await twoUnreviewed();
     await recordLeftover(db(u), TODAY, october, { destination: "next_period" });
     expect(await loadReview(db(u), TODAY)).toBeNull();
+    expect((await loadReviewStatus(db(u), TODAY)).pending).toBeNull();
+    const view = await loadBudgetView(db(u), TODAY);
+    expect(view.pendingLeftoverPence).toBe(0);
+    expect(view.summary!.leftToSpendPence).toBe(250000 + 220000);
+  });
+
+  it("a new budget closes the older ones as they were: reviewed, with no movement and no carry", async () => {
+    const { u, september, october } = await twoUnreviewed({ november: false });
+    await loadBudgetView(db(u), TODAY); // renews: November starts, so September is no longer the latest ended
+    const sep = await periodRow(u, september);
+    expect(sep.reviewed_at).not.toBeNull();
+    expect(sep.closed_unreviewed).toBe(true);
+    const oct = await periodRow(u, october);
+    expect(oct.reviewed_at).toBeNull();
+    expect(oct.closed_unreviewed).toBe(false);
+    const moves = await u.client.from("leftover_movements").select("id").eq("period_id", september);
+    expect(moves.data).toEqual([]);
+    // Closed as it was: September's result isn't recorded anywhere and can't be reviewed now.
+    await expect(recordLeftover(db(u), TODAY, september, { destination: "next_period" })).rejects.toBeInstanceOf(AlreadyReviewedError);
+  });
+
+  it("a late change to a closed budget doesn't change today's figures", async () => {
+    const { u, groceries } = await twoUnreviewed({ november: false });
+    const before = await loadBudgetView(db(u), TODAY);
+    await spend(u, groceries, at("2026-09-20"), 5000);
+    const after = await loadBudgetView(db(u), TODAY);
+    expect(after.summary!.leftToSpendPence).toBe(before.summary!.leftToSpendPence);
+    const adjustments = await u.client.from("carry_adjustments").select("id");
+    expect(adjustments.data).toEqual([]);
+  });
+
+  it("closing is the caller's own bookkeeping: it runs as the caller, for signed-in users only", async () => {
+    const rows = await queryAsPostgres(
+      "select p.prosecdef as definer, has_function_privilege('anon', p.oid, 'execute') as anon from pg_proc p where p.proname = 'close_older_reviews'",
+    );
+    expect(rows).toEqual([{ definer: false, anon: false }]);
   });
 });
 

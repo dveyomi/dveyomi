@@ -40,5 +40,9 @@ export async function ensureCurrentPeriod(supabase: Db, today: IsoDate): Promise
 
   const renewed = await supabase.rpc("renew_period", { p_start: start, p_end: computed.end });
   if (renewed.error) throw renewed.error;
+  // A new budget has started, so the one before the last is no longer the latest ended: close every
+  // older budget never reviewed as it was (R21).
+  const closed = await supabase.rpc("close_older_reviews", { p_today: today });
+  if (closed.error) throw closed.error;
   return renewed.data?.id ? renewed.data : null;
 }

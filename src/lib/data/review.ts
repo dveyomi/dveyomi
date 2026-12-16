@@ -65,8 +65,6 @@ export type Review = {
   /** How each category did: every category, and the period's figures of those with a budget. */
   categories: CategoryRow[];
   figures: CategoryFigure[];
-  /** Ended periods still to review after this one. */
-  laterCount: number;
   /** The budgets a raise changes: the current one, and the next when it is already planned. */
   raiseApplies: { currentLabel: string; nextLabel: string | null };
 };
@@ -212,8 +210,9 @@ async function reportUpTo(
 }
 
 /**
- * The period-end review: the oldest ended period (end before `today`) not yet
- * reviewed, or null when there is none. Its leftover broken down
+ * The period-end review: the most recent ended period (end before `today`) while
+ * it is not yet reviewed, or null (R21: older budgets never reviewed are closed as
+ * they were, not offered). Its leftover broken down
  * (leftoverBreakdown, with that period's carry and what its paused or skipped
  * recurring payments freed), its overspent categories, and raise suggestions
  * for categories over budget in two of the last three ended periods up to it
@@ -227,8 +226,9 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
   const periodsRes = await supabase.from("budget_periods").select("*").lt("end_date", today).order("start_date");
   if (periodsRes.error) throw periodsRes.error;
   const ended = periodsRes.data;
-  const target = ended.find((p) => p.reviewed_at === null);
-  if (!target) return null;
+  // Only the most recent ended period waits for a review (R21): older ones never reviewed are closed.
+  const target = ended.at(-1);
+  if (!target || target.reviewed_at !== null) return null;
 
   const [categoriesRes, allocationsRes, fundsRes, nextRes] = await Promise.all([
     supabase.from("categories").select("*").order("name"),
@@ -267,7 +267,6 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
     poolPence: summary.poolPence,
     categories,
     figures: budgeted.at(-1)!,
-    laterCount: ended.filter((p) => p.reviewed_at === null && p.start_date > target.start_date).length,
     raiseApplies: {
       currentLabel: monthOf(current.start_date, i18n),
       nextLabel: nextRes.data ? monthOf(nextRes.data.start_date, i18n) : null,
@@ -282,23 +281,24 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
  */
 export async function loadReviewStatus(supabase: Db, today: IsoDate, i18n: I18n = DEFAULT_I18N): Promise<ReviewStatus> {
   const [pendingRes, currentRes] = await Promise.all([
+    // The most recent ended period, waiting only while unreviewed (R21).
     supabase
       .from("budget_periods")
-      .select("id, start_date, end_date, income_pence, savings_pence, unassigned_carry_pence")
+      .select("id, start_date, end_date, income_pence, savings_pence, unassigned_carry_pence, reviewed_at")
       .lt("end_date", today)
-      .is("reviewed_at", null)
-      .order("start_date")
+      .order("start_date", { ascending: false })
       .limit(1)
       .maybeSingle(),
     supabase.from("budget_periods").select("id").lte("start_date", today).order("start_date", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (pendingRes.error) throw pendingRes.error;
   if (currentRes.error) throw currentRes.error;
-  const pending = pendingRes.data
+  const waiting = pendingRes.data && pendingRes.data.reviewed_at === null ? pendingRes.data : null;
+  const pending = waiting
     ? {
-        periodId: pendingRes.data.id,
-        monthLabel: monthOf(pendingRes.data.start_date, i18n),
-        resultPence: await periodResult(supabase, pendingRes.data),
+        periodId: waiting.id,
+        monthLabel: monthOf(waiting.start_date, i18n),
+        resultPence: await periodResult(supabase, waiting),
       }
     : null;
   if (!currentRes.data) return { pending, carried: [], nudgePence: null, adjustments: [] };
@@ -601,6 +601,8 @@ export async function loadReviewOutcome(supabase: Db, today: IsoDate): Promise<R
     .select("*")
     .lt("end_date", today)
     .not("reviewed_at", "is", null)
+    // A budget closed without a review (R21) has no outcome to show.
+    .eq("closed_unreviewed", false)
     .order("end_date", { ascending: false })
     .limit(1)
     .maybeSingle();

@@ -69,6 +69,7 @@ export type Database = {
           id: string;
           income_pence: number;
           reviewed_at: string | null;
+          closed_unreviewed: boolean;
           savings_pence: number;
           start_date: string;
           unassigned_carry_pence: number;
@@ -80,6 +81,7 @@ export type Database = {
           id?: string;
           income_pence: number;
           reviewed_at?: string | null;
+          closed_unreviewed?: boolean;
           savings_pence: number;
           start_date: string;
           unassigned_carry_pence?: number;
@@ -90,6 +92,7 @@ export type Database = {
           id?: string;
           income_pence?: number;
           reviewed_at?: string | null;
+          closed_unreviewed?: boolean;
           savings_pence?: number;
           start_date?: string;
           unassigned_carry_pence?: number;
@@ -909,6 +912,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      close_older_reviews: {
+        Args: { p_today: string };
+        Returns: number;
+      };
       close_cash: {
         Args: {
           p_category_id: string | null;
@@ -983,6 +990,7 @@ export type Database = {
           id: string;
           income_pence: number;
           reviewed_at: string | null;
+          closed_unreviewed: boolean;
           savings_pence: number;
           start_date: string;
           unassigned_carry_pence: number;

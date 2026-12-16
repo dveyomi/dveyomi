@@ -19,8 +19,9 @@ export type BudgetView = {
   summary: BudgetSummary | null;
   categories: CategoryRow[];
   /**
-   * Ended budgets' results still waiting for their review, counted in this budget until decided
-   * ("Decide later" keeps the leftover in the new budget, D1b). Included in `summary`; 0 with none.
+   * The most recent ended budget's result while it waits for its review, counted in this budget
+   * until decided ("Decide later" keeps the leftover in the new budget, D1b; only that one, R21).
+   * Included in `summary`; 0 with none.
    */
   pendingLeftoverPence: number;
 };
@@ -50,16 +51,21 @@ export async function loadBudgetView(supabase: Db, today: IsoDate): Promise<Budg
   return { period, summary, categories, pendingLeftoverPence };
 }
 
-/** The sum of every ended, unreviewed period's result (periodResult): what Decide later keeps in the budget. */
+/**
+ * The most recent ended period's result (periodResult) while it waits for its review: what Decide
+ * later keeps in the budget. Only that one counts; older budgets never reviewed are closed as they
+ * were (R21, `close_older_reviews`) and don't change today's figures. 0 when it has been reviewed.
+ */
 async function pendingLeftover(supabase: Db, today: IsoDate): Promise<number> {
   const { data, error } = await supabase
     .from("budget_periods")
-    .select("start_date, end_date, income_pence, savings_pence, unassigned_carry_pence")
+    .select("start_date, end_date, income_pence, savings_pence, unassigned_carry_pence, reviewed_at")
     .lt("end_date", today)
-    .is("reviewed_at", null);
+    .order("end_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   if (error) throw error;
-  const results = await Promise.all(data.map((row) => periodResult(supabase, row)));
-  return results.reduce((sum, r) => sum + r, 0);
+  return data && data.reviewed_at === null ? periodResult(supabase, data) : 0;
 }
 
 /**
