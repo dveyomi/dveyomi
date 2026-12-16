@@ -13,10 +13,10 @@ type Props = {
   open: boolean;
   onClose: () => void;
   /**
-   * During a trip (CT1). The menu reads the same as at home: the add form and voice pick the running
-   * trip from the date themselves (CT2, CT11).
+   * The trip running today (CT1, H3-3): Add manually reads "Add to Taiwan trip" (R31). The add form and
+   * voice pick the running trip from the date themselves (CT2, CT11).
    */
-  onTrip?: boolean;
+  trip?: string | null;
 };
 
 const ACTIONS: { href: string; icon: IconName; key: "import" | "manual" | "voice" }[] = [
@@ -30,7 +30,7 @@ const ACTIONS: { href: string; icon: IconName; key: "import" | "manual" | "voice
  * actions, top to bottom Import from a file, Add manually, Add by voice (C1, R41), and the + turned into ×. The scrim,
  * the × and Escape close it. Renders into document.body.
  */
-export function AddMenu({ open, onClose }: Props) {
+export function AddMenu({ open, onClose, trip = null }: Props) {
   const { m } = useI18n();
   const ready = useClientReady();
   const first = useRef<HTMLAnchorElement>(null);
@@ -50,7 +50,7 @@ export function AddMenu({ open, onClose }: Props) {
   }, [open]);
 
   if (!open || !ready) return null;
-  const words = { import: m.overview.importFromFile, manual: m.voice.manually, voice: m.voice.byVoice };
+  const words = { import: m.overview.importFromFile, manual: trip ? m.voice.toTrip(trip) : m.voice.manually, voice: m.voice.byVoice };
   return createPortal(
     <>
       <div data-scrim aria-hidden="true" onClick={onClose} className="fixed inset-0 z-40 bg-scrim" />

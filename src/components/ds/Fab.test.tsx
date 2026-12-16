@@ -12,4 +12,11 @@ describe("Fab", () => {
     fireEvent.click(b);
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+  it("on the desktop rail (`rail`) it becomes a full-width brand button with its words showing", () => {
+    render(<Fab label="Add expense" onClick={() => {}} rail />);
+    const b = screen.getByRole("button", { name: "Add expense" });
+    expect(b).toHaveClass("md:h-11", "md:w-full", "md:bg-accent", "md:bg-none");
+    expect(screen.getByText("Add expense")).toHaveClass("sr-only", "md:not-sr-only");
+  });
 });

@@ -187,7 +187,7 @@ The Add expense form is the standard for every form (audit:
   gives it the same padding as the rows around it (the New trip budget switch sat flush to the edge).
 
 - A full-screen form uses `FormPage` (✕ on the left, title centred) and is
-  listed in `Nav.tsx`'s focused routes, so the bottom bar never covers Save.
+  listed in `ds/focusedRoutes.ts`, so the bottom bar never covers Save.
   **(tested: the layout check fails when anything covers a Save button; it caught
   New fund and New debt)**
   **(tested)**

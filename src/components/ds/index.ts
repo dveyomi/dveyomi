@@ -3,7 +3,7 @@ export { AddMenu } from "./AddMenu";
 export { AmountHero } from "./AmountHero";
 export { AskCard } from "./AskCard";
 export { BannerCard } from "./BannerCard";
-export { BottomNav } from "./BottomNav";
+export { BottomNav, BottomNavBar } from "./BottomNav";
 export { BottomSheet } from "./BottomSheet";
 export { Button, buttonClasses, type ButtonSize, type ButtonVariant } from "./Button";
 export { CategoryPill } from "./CategoryPill";

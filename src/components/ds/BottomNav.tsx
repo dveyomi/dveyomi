@@ -8,6 +8,7 @@ import { AddMenu } from "./AddMenu";
 import { Fab } from "./Fab";
 import { focusRing } from "./focus";
 import { isFocusedRoute } from "./focusedRoutes";
+import { haptic } from "./haptic";
 import { Icon, type IconName } from "./Icon";
 
 const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconName; filled: IconName }[] = [
@@ -18,26 +19,33 @@ const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconN
 
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
+type BarProps = {
+  /** The path whose tab is selected; null while a route with an unknown param prerenders (no tab current). */
+  pathname: string | null;
+  /** The trip running today: the + menu's Add manually reads "Add to Taiwan trip" (R31, H3-3). */
+  trip?: string | null;
+  /** In the flow, for the design gallery. */
+  inline?: boolean;
+};
+
 /**
  * DS4 Bottom nav (R80): three tabs in a floating pill, 278 × 64, the selected tab in brand tint with
  * its icon filled, and the + to its right. Hidden on focused screens (forms) so nothing covers Save.
- * Changing tab (MX7): the tint pill slides across, the new filled icon pops in, and a tab shrinks
- * while pressed; the timings are tokens and none of it runs with reduced motion.
+ * Changing tab (MX7): the tint pill slides across, the new filled icon pops in, a tab shrinks while
+ * pressed and its icon squeezes, and a light haptic tap where the browser has one; the timings are
+ * tokens and none of the motion runs with reduced motion. It lives in the persistent (app) layout, so
+ * it stays mounted across tab changes (a remount loses the slide and the pop).
+ * From 768 px it is the left rail: the app's name, the tabs in a column, then Add expense; the rail
+ * stays on focused screens.
  */
-export function BottomNav({
-  onTrip = false,
-  inline = false,
-  path,
-}: {
-  onTrip?: boolean;
-  /** In the flow, for the design gallery. */
-  inline?: boolean;
-  /** The path whose tab is selected, for the design gallery; the current path when left out. */
-  path?: string;
-}) {
-  const { m } = useI18n();
+export function BottomNav({ path, ...props }: Omit<BarProps, "pathname"> & { path?: string }) {
   const current = usePathname();
-  const pathname = path ?? current;
+  return <BottomNavBar pathname={path ?? current} {...props} />;
+}
+
+/** The nav for a known pathname (BottomNav reads it from the router). */
+export function BottomNavBar({ pathname, trip = null, inline = false }: BarProps) {
+  const { m } = useI18n();
   const [open, setOpen] = useState(false);
   const plus = useRef<HTMLDivElement>(null);
   const selected = pathname === null ? -1 : tabs.findIndex((tab) => isCurrent(pathname, tab.href));
@@ -48,22 +56,26 @@ export function BottomNav({
     setShown(selected);
     setPopped(selected !== -1);
   }
-  if (pathname !== null && isFocusedRoute(pathname)) return null;
+  const focused = pathname !== null && isFocusedRoute(pathname);
 
   const close = () => {
     setOpen(false);
     plus.current?.querySelector("button")?.focus();
   };
 
+  const place = inline
+    ? "flex"
+    : `fixed inset-x-4 bottom-safe z-30 mx-auto ${focused ? "hidden md:flex" : "flex"} md:inset-x-auto md:top-0 md:bottom-0 md:left-0 md:mx-0 md:w-60 md:max-w-none md:flex-col md:items-stretch md:justify-start md:gap-6 md:border-r md:border-border md:bg-card md:px-4 md:py-6`;
+
   return (
-    <nav
-      aria-label={m.shell.mainNav}
-      className={`${inline ? "" : "fixed inset-x-4 bottom-safe z-30 mx-auto"} flex max-w-phone items-center justify-between gap-3`}
-    >
-      <div className="relative grid h-fab w-nav min-w-0 grid-cols-3 items-center rounded-pill bg-card p-1 shadow-float">
+    <nav aria-label={m.shell.mainNav} className={`${place} max-w-phone items-center justify-between gap-3`}>
+      <p translate="no" className="hidden px-3 text-row font-semibold text-text md:block">
+        Personal Finance OS
+      </p>
+      <div className="relative grid h-fab w-nav min-w-0 grid-cols-3 items-center rounded-pill bg-card p-1 shadow-float md:h-auto md:w-full md:grid-cols-1 md:gap-1 md:rounded-none md:p-0 md:shadow-none">
         {selected === -1 ? null : (
           // One column wide, so translateX(100%) moves it exactly one tab.
-          <div aria-hidden="true" className="pointer-events-none absolute inset-1 grid grid-cols-3">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-1 grid grid-cols-3 md:hidden">
             <span data-tab-pill className="tab-slide rounded-pill bg-accent-tint" style={{ transform: `translateX(${selected * 100}%)` }} />
           </div>
         )}
@@ -74,26 +86,32 @@ export function BottomNav({
               key={tab.href}
               href={tab.href}
               aria-current={current ? "page" : undefined}
-              className={`tab-press relative flex h-13.5 min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill text-micro font-semibold ${
-                current ? "text-accent-tint-ink" : "text-text"
+              onClick={() => {
+                if (!current) haptic();
+              }}
+              className={`tab-press relative flex h-13.5 min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill text-micro font-semibold md:h-11 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-row ${
+                current ? "text-accent-tint-ink md:bg-accent-tint" : "text-text md:hover:bg-card-raised"
               } ${focusRing}`}
             >
-              <span
-                key={current ? "filled" : "outline"}
-                data-tab-icon
-                className={current && popped ? "animate-tab-pop motion-reduce:animate-none" : undefined}
-              >
-                <Icon name={current ? tab.filled : tab.icon} size="sm" />
+              {/* The press squeezes this wrapper; the pop is on its child, so its held end never cancels the squeeze (MX7: .ic and .f). */}
+              <span data-tab-icon className="inline-flex">
+                <span
+                  key={current ? "filled" : "outline"}
+                  data-tab-pop
+                  className={`inline-flex ${current && popped ? "animate-tab-pop motion-reduce:animate-none" : ""}`}
+                >
+                  <Icon name={current ? tab.filled : tab.icon} size="sm" />
+                </span>
               </span>
-              <span className="max-w-full truncate px-1">{m.shell.tabs[tab.key]}</span>
+              <span className="max-w-full truncate px-1 md:px-0">{m.shell.tabs[tab.key]}</span>
             </Link>
           );
         })}
       </div>
-      <div ref={plus}>
-        <Fab label={m.shell.addExpense} expanded={open} onClick={() => setOpen(true)} />
+      <div ref={plus} className="md:w-full">
+        <Fab label={m.shell.addExpense} expanded={open} onClick={() => setOpen(true)} rail={!inline} />
       </div>
-      <AddMenu open={open} onClose={close} onTrip={onTrip} />
+      <AddMenu open={open} onClose={close} trip={trip} />
     </nav>
   );
 }

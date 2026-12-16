@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
-import { BottomNav } from "./BottomNav";
+import { BottomNav, BottomNavBar } from "./BottomNav";
 
 let pathname = "/budget";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
@@ -59,7 +59,7 @@ describe("BottomNav", () => {
 
   it("pops the new filled icon in on a tab change, not on the first paint, and every tab shrinks while pressed", () => {
     const { rerender } = render(<BottomNav />);
-    const wrap = (name: string) => screen.getByRole("link", { name }).querySelector("[data-tab-icon]")!;
+    const wrap = (name: string) => screen.getByRole("link", { name }).querySelector("[data-tab-pop]")!;
     expect(wrap("Budget")).not.toHaveClass("animate-tab-pop");
     pathname = "/settings";
     rerender(<BottomNav />);
@@ -74,7 +74,7 @@ describe("BottomNav", () => {
     rerender(<BottomNav />);
     // The pop is a Tailwind animation, switched off by motion-reduce; the slide and the press are
     // utilities whose reduced-motion branch is checked in tokens.test.ts.
-    expect(screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-icon]")).toHaveClass("motion-reduce:animate-none");
+    expect(screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-pop]")).toHaveClass("motion-reduce:animate-none");
   });
 
   it("takes the selected path from `path` when given (the design gallery switches tabs in place)", () => {
@@ -83,13 +83,100 @@ describe("BottomNav", () => {
     expect(screen.getByRole("link", { name: "Expenses" })).toHaveAttribute("aria-current", "page");
     rerender(<BottomNav inline path="/settings" />);
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-icon]")).toHaveClass("animate-tab-pop");
+    expect(screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-pop]")).toHaveClass("animate-tab-pop");
   });
 
-  it("is hidden on focused routes", () => {
-    pathname = "/expenses/new";
-    const { container } = render(<BottomNav />);
-    expect(container).toBeEmptyDOMElement();
+  it.each(["/expenses/new", "/expenses/11111111-1111-4111-8111-111111111111", "/review", "/settings/import", "/budget/categories/new"])(
+    "on a focused screen (%s) hides the phone pill and +, keeping the desktop rail (R80)",
+    (path) => {
+      pathname = path;
+      render(<BottomNav />);
+      expect(screen.getByRole("navigation", { name: "Main", hidden: true })).toHaveClass("hidden", "md:flex");
+    },
+  );
+
+  it.each(["/expenses", "/expenses/trips", "/expenses/recurring", "/budget/abc", "/settings", "/settings/imports"])("shows the phone pill on %s", (path) => {
+    pathname = path;
+    render(<BottomNav />);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(nav).not.toHaveClass("hidden");
+    expect(nav).toHaveClass("flex");
+  });
+
+  it("from 768 px it is the left rail: the app's name, the tabs in a column, then Add expense", () => {
+    render(<BottomNav />);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(nav).toHaveClass("md:left-0", "md:w-60", "md:flex-col", "md:bg-card");
+    expect(within(nav).getByText("Personal Finance OS")).toHaveClass("hidden", "md:block");
+    // The sliding pill is the phone's; on the rail the current tab carries the tint itself.
+    expect(nav.querySelector("[data-tab-pill]")!.parentElement).toHaveClass("md:hidden");
+    expect(screen.getByRole("link", { name: "Budget" })).toHaveClass("md:bg-accent-tint");
+    expect(screen.getByRole("link", { name: "Expenses" })).not.toHaveClass("md:bg-accent-tint");
+  });
+
+  it("keeps DOM order Expenses, Budget, Settings, then +, with no CSS order utilities", () => {
+    render(<BottomNav />);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/expenses", "/budget", "/settings"]);
+    expect(nav.innerHTML).not.toMatch(/(?:^|[\s"])(?:md:)?-?order-/);
+  });
+
+  it("marks a tab current on its sub-pages", () => {
+    pathname = "/expenses/2026-11";
+    render(<BottomNav />);
+    expect(screen.getByRole("link", { name: "Expenses" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("without a pathname (the prerender fallback) renders every tab and marks none current", () => {
+    render(<BottomNavBar pathname={null} />);
+    const links = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Expenses", "Budget", "Settings"]);
+    for (const link of links) expect(link).not.toHaveAttribute("aria-current");
+  });
+
+  it("the squeeze and the pop are on separate elements, so a tab that has just popped still squeezes (MX7)", () => {
+    const { rerender } = render(<BottomNav />);
+    pathname = "/settings";
+    rerender(<BottomNav />);
+    const squeeze = screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-icon]")!;
+    // The press shrinks [data-tab-icon]; the pop's held end (fill-mode both) is on its child, so it never wins.
+    expect(squeeze).not.toHaveClass("animate-tab-pop");
+    expect(squeeze.querySelector("[data-tab-pop]")).toHaveClass("animate-tab-pop", "motion-reduce:animate-none");
+  });
+
+  it("taps lightly on a tab change where the browser can (navigator.vibrate), never on the current tab", () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
+    render(<BottomNav />);
+    fireEvent.click(screen.getByRole("link", { name: "Budget" }));
+    expect(vibrate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledWith(10);
+    Reflect.deleteProperty(navigator, "vibrate");
+  });
+
+  it("does nothing where there is no vibrate (iPhone Safari, desktop)", () => {
+    Reflect.deleteProperty(navigator, "vibrate");
+    render(<BottomNav />);
+    expect(() => fireEvent.click(screen.getByRole("link", { name: "Settings" }))).not.toThrow();
+  });
+
+  it("during a trip, the + menu adds to the trip (R31, H3-3)", () => {
+    render(<BottomNav trip="Taiwan" />);
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    const menu = screen.getByRole("group", { name: "Add" });
+    expect(within(menu).getByRole("link", { name: "Add to Taiwan trip" })).toHaveAttribute("href", "/expenses/new");
+    expect(within(menu).queryByRole("link", { name: "Add manually" })).toBeNull();
+  });
+
+  it("Escape closes the + menu and focus returns to the +", () => {
+    render(<BottomNav />);
+    const plus = screen.getByRole("button", { name: "Add expense" });
+    fireEvent.click(plus);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add expense" })).toHaveFocus();
   });
 
   it("the + opens the add menu", () => {

@@ -20,9 +20,11 @@ describe("AddMenu", () => {
     expect(document.body.contains(menu)).toBe(true);
   });
 
-  it("on a trip shows the same three (CT1)", () => {
-    render(<AddMenu open onClose={() => {}} onTrip />);
-    expect(within(screen.getByRole("group", { name: "Add" })).getAllByRole("link")).toHaveLength(3);
+  it("on a trip shows the same three, Add manually reading Add to Taiwan trip (CT1, H3-3's note, R31)", () => {
+    render(<AddMenu open onClose={() => {}} trip="Taiwan" />);
+    const links = within(screen.getByRole("group", { name: "Add" })).getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual(["Import from a file", "Add to Taiwan trip", "Add by voice"]);
+    expect(links[1]).toHaveAttribute("href", "/expenses/new");
   });
 
   it("the scrim, the × and Escape close it", () => {
