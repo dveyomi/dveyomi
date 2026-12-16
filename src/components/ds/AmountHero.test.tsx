@@ -28,3 +28,12 @@ describe("AmountHero (E7, E8)", () => {
     expect(screen.getByText("Enter an amount, e.g. 12.50")).toHaveClass("text-danger-fg");
   });
 });
+
+describe("AmountHero empty (E8)", () => {
+  it("shows a placeholder in Ink 3 until an amount is typed", () => {
+    render(<AmountHero label="Amount" value="" onChange={() => {}} size="form" placeholder="£0.00" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveAttribute("placeholder", "£0.00");
+    expect(input).toHaveClass("placeholder:text-muted-2");
+  });
+});

@@ -18,6 +18,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Coffee,
+  CreditCard,
   createLucideIcon,
   Download,
   DollarSign,
@@ -74,6 +75,8 @@ import {
   Wrench,
   X,
   Zap,
+  Pause,
+  Tag,
 } from "lucide-react";
 
 const GEAR =
@@ -132,6 +135,9 @@ const icons = {
   home: House,
   calendar: Calendar,
   wallet: Wallet,
+  "credit-card": CreditCard,
+  pause: Pause,
+  tag: Tag,
   pound: PoundSterling,
   euro: Euro,
   dollar: DollarSign,

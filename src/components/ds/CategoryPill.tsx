@@ -7,6 +7,8 @@ import { Icon, type IconName } from "./Icon";
 
 type Props = { name: string; icon: IconName; colour: Series | "brand" } & (
   | { selected: boolean; onClick: () => void; href?: undefined }
+  /** An action pill (More, E8): a plain button, not a toggle. */
+  | { selected?: undefined; onClick: () => void; href?: undefined }
   /** A suggestion that opens a form ("+ Council tax", E5): a link, never selected. */
   | { href: string; selected?: undefined; onClick?: undefined }
 );
@@ -15,7 +17,7 @@ type Props = { name: string; icon: IconName; colour: Series | "brand" } & (
  * DS2 Category pill: 40 tall, white with the light Control border, the category's icon on the left.
  * Selected = brand tint, brand border, brand-dark text. The name is in full (R97).
  */
-export function CategoryPill({ name, icon, colour, selected = false, onClick, href }: Props) {
+export function CategoryPill({ name, icon, colour, selected, onClick, href }: Props) {
   const shape = `${hitArea} inline-flex h-pill max-w-full shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-label whitespace-nowrap ${focusRing}`;
   const content = (
     <>

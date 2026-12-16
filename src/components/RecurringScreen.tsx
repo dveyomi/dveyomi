@@ -1,101 +1,189 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
-import { useId, useState } from "react";
-import { ButtonLink, Card, EmptyState, SegmentedTabs } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
-import { leftToPay, type IsoDate, type Period } from "@/lib/calc";
+import { CategoryPill, Chip, DayHeader, EmptyState, IconButton, IconCircle, ListRow, ScreenHeader, SegmentedControl, SummaryCard } from "@/components/ds";
+import { leftToPay, type DueItem, type IsoDate } from "@/lib/calc";
 import type { RecurringItem, UpcomingView } from "@/lib/data/recurring";
 import type { Kind } from "@/lib/validation/budgetEdit";
-import Link from "next/link";
-import { CategoryAvatar, CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
-import { DueRow } from "./DueRow";
-import { RecurringList } from "./RecurringList";
+import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
+import { groupRules, groupTotal, instalments, monthlyAndYearly, scheduleLine } from "./recurringLines";
 
 type Tab = "upcoming" | "all";
-const RETURN = encodeURIComponent("/expenses/recurring");
+type CategoryInfo = { id: string; name: string; kind: Kind; icon?: string | null; colour?: string | null };
 
-/** A recurring payment already added this budget: name, "Paid Tue 1 Dec ✓", amount. */
-function PaidRow({ name, categoryId, date, pence }: { name: string; categoryId: string; date: IsoDate; pence: number }) {
-  const { fmt, m } = useI18n();
+const paymentHref = (id: string) => `/expenses/recurring/${encodeURIComponent(id)}`;
+
+/** A payment's category circle (40), or the brand repeat circle while categories load. */
+export function PaymentIcon({ categoryId }: { categoryId: string }) {
   const look = useCategoryLook(categoryId);
+  return look ? <IconCircle icon={look.icon} tone={look.series} /> : <IconCircle icon="repeat" tone="brand" />;
+}
+
+/** "Pays off a debt: £80 left" under a payment that pays one off (E1). */
+function DebtTag({ rule, short = false }: { rule: RecurringItem | undefined; short?: boolean }) {
+  const { fmt, m } = useI18n();
+  if (!rule?.debt) return null;
   return (
-    <li className="flex min-h-11 items-center gap-3 py-2.5">
-      {look ? <CategoryAvatar look={look} /> : null}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body font-medium text-text">{name}</span>
-        <span className="truncate text-caption text-positive-fg">{m.recurring.upcoming.paidLine(fmt.shortDate(date))}</span>
-      </div>
-      <span className="shrink-0 text-body font-semibold tabular-nums text-muted">{fmt.money(pence)}</span>
-    </li>
+    <Chip size="read" tone="brand">
+      {short ? m.recurring.form.paysOffDebt : m.debts.paysOff(fmt.moneyTrim(rule.debt.leftPence))}
+    </Chip>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const id = useId();
+function Card({ children }: { children: ReactNode }) {
+  return <section className="rounded-lg bg-card px-4 pb-1 shadow-card">{children}</section>;
+}
+
+function DueRows({ items, rules }: { items: DueItem[]; rules: Map<string, RecurringItem> }) {
+  const { fmt, m } = useI18n();
+  const u = m.recurring.upcoming;
+  return items.map((item) => {
+    const rule = rules.get(item.ruleId);
+    const left = rule ? instalments(rule, item.date, m) : null;
+    return (
+      <ListRow
+        key={`${item.ruleId}|${item.date}`}
+        icon={<PaymentIcon categoryId={item.categoryId} />}
+        title={item.name}
+        detail={left ? `${u.dueShort(fmt.shortDate(item.date))} · ${left}` : u.dueLine(fmt.shortDate(item.date), u.every[item.frequency])}
+        tag={rule?.debt ? <DebtTag rule={rule} /> : undefined}
+        amount={fmt.money(item.pence)}
+        href={paymentHref(item.ruleId)}
+        chevron
+      />
+    );
+  });
+}
+
+/** E1 Upcoming: this budget's left to pay and paid, what's left by its end, the next budget, then what's paid. */
+function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: RecurringItem[] }) {
+  const { fmt, m } = useI18n();
+  const u = m.recurring.upcoming;
+  const byId = new Map(rules.map((r) => [r.id, r]));
+  const left = leftToPay(upcoming.due).totalPence;
+  const paid = upcoming.paid.reduce((sum, p) => sum + p.pence, 0);
+  const nextTotal = upcoming.next.reduce((sum, p) => sum + p.pence, 0);
   return (
-    <section aria-labelledby={id} className="flex flex-col rounded-lg bg-card px-4 pt-1.5 pb-1">
-      <h2 id={id} className="flex min-h-11 items-center text-body font-semibold">
-        {title}
-      </h2>
-      <ul className="flex flex-col [&>*+*]:border-t [&>*+*]:border-border">{children}</ul>
-    </section>
+    <>
+      <SummaryCard
+        label={u.thisBudget(fmt.periodRange(upcoming.period.start, upcoming.period.end))}
+        figures={[
+          { label: u.leftToPay, pence: left },
+          { label: u.paid, pence: paid },
+        ]}
+      />
+      {upcoming.due.length > 0 || upcoming.next.length > 0 ? (
+        <Card>
+          {upcoming.due.length > 0 ? (
+            <>
+              <DayHeader title={u.leftToPayHeading(fmt.dayMonth(upcoming.period.end))} totalPence={left} />
+              <div>
+                <DueRows items={upcoming.due} rules={byId} />
+              </div>
+            </>
+          ) : null}
+          {upcoming.next.length > 0 ? (
+            <>
+              <DayHeader title={u.nextBudget(fmt.dayMonth(upcoming.nextPeriod.start))} totalPence={nextTotal} />
+              <div>
+                <DueRows items={upcoming.next} rules={byId} />
+              </div>
+            </>
+          ) : null}
+        </Card>
+      ) : null}
+      {upcoming.paid.length > 0 ? (
+        <Card>
+          <DayHeader title={u.paid} totalPence={paid} />
+          <div>
+            {upcoming.paid.map((p) => (
+              <ListRow
+                key={`${p.ruleId}|${p.date}`}
+                icon={<PaymentIcon categoryId={p.categoryId} />}
+                title={p.name}
+                detail={<span className="text-positive-fg">{u.paidLine(fmt.shortDate(p.date))}</span>}
+                amount={fmt.money(p.pence)}
+                href={paymentHref(p.ruleId)}
+                chevron
+              />
+            ))}
+          </div>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+/** E2 All: every payment by how often, each group with its total, Paused last and faded; then a month and a year. */
+function All({ rules, today }: { rules: RecurringItem[]; today: IsoDate }) {
+  const { fmt, m } = useI18n();
+  const u = m.recurring.upcoming;
+  const { monthPence, yearPence } = monthlyAndYearly(rules);
+  return (
+    <>
+      <Card>
+        {groupRules(rules, today).map((g) => (
+          <div key={g.key}>
+            <DayHeader title={u.groups[g.key]} totalPence={groupTotal(g.key, g.rules)} />
+            <div>
+              {g.rules.map((r) => (
+                <ListRow
+                  key={r.id}
+                  icon={<PaymentIcon categoryId={r.categoryId} />}
+                  title={r.name}
+                  detail={scheduleLine(r, g.key, m, fmt, today)}
+                  tag={r.debt ? <DebtTag rule={r} short /> : undefined}
+                  amount={fmt.money(r.currentPence)}
+                  href={paymentHref(r.id)}
+                  paused={g.key === "paused"}
+                  chevron
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </Card>
+      <p className="text-center text-caption text-muted">{u.totals(fmt.money(monthPence), yearPence > 0 ? fmt.moneyTrim(yearPence) : null)}</p>
+    </>
   );
 }
 
 /**
- * Recurring payments (§5.8): Upcoming (this budget's left to pay and paid, then the next budget)
- * and All (every payment by how often, with what they cost a month and a year). With none yet,
- * suggestions to add the first.
+ * Recurring payments (E1, E2, E5): Back, the title and a brand + that adds one; Upcoming and All. With none
+ * yet (E5), an invitation with suggestions, each opening the new-payment form with its name.
  */
 export function RecurringScreen({
   upcoming,
   rules,
   today,
-  period,
   categories,
   initialTab = "upcoming",
 }: {
   upcoming: UpcomingView;
   rules: RecurringItem[];
   today: IsoDate;
-  period: Period;
-  categories: { id: string; name: string; kind: Kind }[];
+  categories: CategoryInfo[];
   initialTab?: Tab;
 }) {
-  const { fmt, m } = useI18n();
+  const { m } = useI18n();
   const u = m.recurring.upcoming;
-  const summaryId = useId();
   const [tab, setTab] = useState<Tab>(initialTab);
 
   if (rules.length === 0) {
     return (
-      <Card>
-        <EmptyState
-          icon="repeat"
-          title={u.firstTitle}
-          body={u.firstBody}
-          action={
-            <div className="flex flex-col items-center gap-4">
-              <ul className="flex flex-wrap justify-center gap-2">
-                {u.suggestions.map((name) => (
-                  <li key={name}>
-                    <Link
-                      href={`/expenses/new?repeat=monthly&name=${encodeURIComponent(name)}&returnTo=${RETURN}`}
-                      className={`inline-flex min-h-11 items-center rounded-pill bg-card-raised px-4 text-label font-medium text-text ${focusRing}`}
-                    >
-                      {name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <ButtonLink href={`/expenses/new?repeat=monthly&returnTo=${RETURN}`} variant="primary" icon="plus">
-                {u.addRecurring}
-              </ButtonLink>
-            </div>
-          }
-        />
-      </Card>
+      <div className="flex flex-col gap-4">
+        <ScreenHeader kind="back" backHref="/expenses" title={m.recurring.title} />
+        <EmptyState size="screen" icon="repeat" title={u.firstTitle} body={u.firstBody} action={{ label: u.addRecurring, href: "/expenses/recurring/new" }}>
+          <ul className="flex flex-wrap justify-center gap-2">
+            {u.suggestions.map((name) => (
+              <li key={name}>
+                <CategoryPill name={name} icon="plus" colour="brand" href={`/expenses/recurring/new?name=${encodeURIComponent(name)}`} />
+              </li>
+            ))}
+          </ul>
+        </EmptyState>
+      </div>
     );
   }
 
@@ -104,13 +192,17 @@ export function RecurringScreen({
     window.history.replaceState(null, "", next === "all" ? "/expenses/recurring?tab=all" : "/expenses/recurring");
   }
 
-  const left = leftToPay(upcoming.due);
-  const paidTotal = upcoming.paid.reduce((sum, p) => sum + p.pence, 0);
-
   return (
     <CategoryLooksProvider categories={categories}>
       <div className="flex flex-col gap-4">
-        <SegmentedTabs
+        <ScreenHeader
+          kind="back"
+          backHref="/expenses"
+          title={m.recurring.title}
+          action={<IconButton icon="plus" tone="brand" label={m.recurring.addLabel} href="/expenses/recurring/new" />}
+        />
+        <SegmentedControl
+          size="screen"
           label={u.view}
           options={[
             { value: "upcoming" as const, label: u.tabs.upcoming },
@@ -119,48 +211,7 @@ export function RecurringScreen({
           value={tab}
           onChange={change}
         />
-        {tab === "upcoming" ? (
-          <>
-            <section aria-labelledby={summaryId} className="flex flex-col rounded-lg bg-card px-4 py-3">
-              <h2 id={summaryId} className="text-caption text-muted">
-                {u.thisBudget(fmt.periodRange(upcoming.period.start, upcoming.period.end))}
-              </h2>
-              <dl className="mt-2 grid grid-cols-2">
-                <div className="flex flex-col gap-0.5 pr-3">
-                  <dt className="text-caption text-muted">{u.leftToPay}</dt>
-                  <dd className="text-stat font-semibold tabular-nums text-text">{fmt.money(left.totalPence)}</dd>
-                </div>
-                <div className="flex flex-col gap-0.5 border-l border-border pl-3">
-                  <dt className="text-caption text-muted">{u.paid}</dt>
-                  <dd className="text-stat font-semibold tabular-nums text-text">{fmt.money(paidTotal)}</dd>
-                </div>
-              </dl>
-            </section>
-            {upcoming.due.length > 0 && left.lastDate ? (
-              <Section title={u.leftToPayHeading(fmt.dayMonth(left.lastDate))}>
-                {upcoming.due.map((item) => (
-                  <DueRow key={`${item.ruleId}|${item.date}`} item={item} />
-                ))}
-              </Section>
-            ) : null}
-            {upcoming.next.length > 0 ? (
-              <Section title={u.nextBudget(fmt.dayMonth(upcoming.nextPeriod.start))}>
-                {upcoming.next.map((item) => (
-                  <DueRow key={`${item.ruleId}|${item.date}`} item={item} />
-                ))}
-              </Section>
-            ) : null}
-            {upcoming.paid.length > 0 ? (
-              <Section title={u.paid}>
-                {upcoming.paid.map((p) => (
-                  <PaidRow key={`${p.ruleId}|${p.date}`} {...p} />
-                ))}
-              </Section>
-            ) : null}
-          </>
-        ) : (
-          <RecurringList rules={rules} period={period} today={today} />
-        )}
+        {tab === "upcoming" ? <Upcoming upcoming={upcoming} rules={rules} /> : <All rules={rules} today={today} />}
       </div>
     </CategoryLooksProvider>
   );

@@ -73,3 +73,12 @@ describe("Button", () => {
     }
   });
 });
+
+describe("Button danger (E7 Delete)", () => {
+  it("is the tonal grey fill with the label in danger red, hugging its label beside the main action", () => {
+    render(<Button size="bottom" variant="danger">Delete</Button>);
+    const b = screen.getByRole("button", { name: "Delete" });
+    expect(b).toHaveClass("h-button", "bg-card-raised", "text-danger-fg", "font-semibold");
+    expect(b).not.toHaveClass("w-full");
+  });
+});

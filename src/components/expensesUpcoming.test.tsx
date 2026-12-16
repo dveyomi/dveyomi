@@ -94,28 +94,27 @@ describe("Left to pay under the total", () => {
 });
 
 describe("Coming up", () => {
-  it("lists each payment with its due line and links to all recurring payments", () => {
+  it("after Recent: what's left to pay, See all, and each payment due (B1)", () => {
     show();
     const card = screen.getByRole("region", { name: "Coming up" });
-    const rows = within(card).getAllByRole("listitem");
+    const rows = within(card).getAllByRole("link").filter((l) => l.textContent !== "See all");
     expect(rows).toHaveLength(5);
     expect(rows[0]).toHaveTextContent("Netflix");
-    expect(rows[0]).toHaveTextContent("Due Tue 15 Dec · every month");
+    expect(rows[0]).toHaveTextContent("Due Tue 15 Dec");
     expect(rows[0]).toHaveTextContent("£10.99");
-    expect(within(card).getByRole("link", { name: /All recurring payments/ })).toHaveAttribute("href", "/expenses/recurring");
-    expect(within(card).getByText("5 left to pay · £127.98")).toBeInTheDocument();
-    // Dividers only between rows.
-    expect(rows[0].parentElement!.className).toContain("[&>*+*]:border-t");
+    expect(within(card).getByRole("link", { name: "See all" })).toHaveAttribute("href", "/expenses/recurring");
+    expect(within(card).getByText("£127.98 left to pay")).toBeInTheDocument();
+    const recent = screen.getByRole("heading", { name: "Recent" });
+    expect(recent.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("with no recurring payments, shows a centred empty state that adds one", () => {
+  it("with nothing set up, stays above Recent as an invitation that opens Recurring payments (E3)", () => {
     show({ up: upcoming({ due: [], hasRules: false }) });
     const card = screen.getByRole("region", { name: "Coming up" });
     expect(card).toHaveTextContent("Nothing coming up yet");
-    expect(within(card).getByRole("link", { name: "Add a recurring payment" })).toHaveAttribute(
-      "href",
-      "/expenses/new?repeat=monthly&returnTo=%2Fexpenses",
-    );
+    expect(within(card).getByRole("link", { name: "Add a recurring payment" })).toHaveAttribute("href", "/expenses/recurring");
+    const recent = screen.queryByRole("heading", { name: "Recent" });
+    if (recent) expect(card.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

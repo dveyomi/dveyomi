@@ -9,6 +9,7 @@ import {
   dismissDetection,
   generateDue,
   loadDetections,
+  loadPaymentOptions,
   loadRecurringView,
   RecurringChangedError,
   RuleNotFoundError,
@@ -284,5 +285,23 @@ describe("the new functions' grants", () => {
       { name: "save_recurring_rule", ...ok },
       { name: "undo_make_recurring", ...ok },
     ]);
+  });
+});
+
+describe("what a payment's screen chooses from (E7, E8)", () => {
+  it("gives the caller's categories with their look, funds, and debts not yet paid off; never another user's", async () => {
+    const { u, cat } = await netflix();
+    await u.client.from("categories").update({ icon: "film", colour: "3" }).eq("id", cat);
+    const fund = await u.client.from("funds").insert({ name: "Emergency savings" }).select("id").single();
+    const debt = await u.client.from("debts").insert({ name: "Clearpay · Zara", owed_pence: 16000 }).select("id").single();
+    await u.client.from("debts").insert({ name: "Old loan", owed_pence: 100, paid_off_at: new Date().toISOString() });
+    if (fund.error || debt.error) throw fund.error ?? debt.error;
+    const other = await netflix();
+    await other.u.client.from("funds").insert({ name: "Theirs" });
+
+    const options = await loadPaymentOptions(u.client);
+    expect(options.categories).toEqual([{ id: cat, name: "Subscription", kind: "want", icon: "film", colour: "3" }]);
+    expect(options.funds).toEqual([{ id: fund.data.id, name: "Emergency savings" }]);
+    expect(options.debts).toEqual([{ id: debt.data.id, name: "Clearpay · Zara" }]);
   });
 });

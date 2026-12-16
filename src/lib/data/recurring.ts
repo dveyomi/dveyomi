@@ -51,6 +51,8 @@ export type RecurringItem = {
   status: RecurringStatus;
   /** The debt each payment brings down, and what is left on it; null when not linked. */
   debt: { name: string; leftPence: number } | null;
+  /** The linked debt's id (E7's "Pays off a debt"). */
+  debtId: string | null;
 };
 
 export type RecurringView = {
@@ -460,6 +462,7 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
       nextDue: nextDue(rule, upcomingFrom(r, today)),
       status: recurringStatus(rule, today),
       debt: r.debt_id ? (debtById.get(r.debt_id) ?? null) : null,
+      debtId: r.debt_id ?? null,
     };
   });
   const order = (r: RecurringItem) => r.nextDue ?? "9999-12-31";
@@ -702,4 +705,27 @@ export async function ruleOfTransaction(supabase: Db, txnId: string): Promise<st
   const { data, error } = await supabase.from("transactions").select("recurring_rule_id").eq("id", txnId).maybeSingle();
   if (error) throw error;
   return data?.recurring_rule_id ?? null;
+}
+
+/** What a payment's screen chooses from (E7, E8): categories with their icon and colour, funds, and debts not yet paid off. */
+export type PaymentOptionsView = {
+  categories: { id: string; name: string; kind: Kind; icon: string | null; colour: string | null }[];
+  funds: { id: string; name: string }[];
+  debts: { id: string; name: string }[];
+};
+
+export async function loadPaymentOptions(supabase: Db): Promise<PaymentOptionsView> {
+  const [categories, funds, debts] = await Promise.all([
+    supabase.from("categories").select("id, name, kind, icon, colour").order("name"),
+    supabase.from("funds").select("id, name").order("name"),
+    supabase.from("debts").select("id, name").is("paid_off_at", null).order("name"),
+  ]);
+  if (categories.error) throw categories.error;
+  if (funds.error) throw funds.error;
+  if (debts.error) throw debts.error;
+  return {
+    categories: categories.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind, icon: c.icon, colour: c.colour })),
+    funds: funds.data,
+    debts: debts.data,
+  };
 }

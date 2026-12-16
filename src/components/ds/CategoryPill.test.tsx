@@ -47,3 +47,15 @@ describe("CategoryPill as a suggestion (E5)", () => {
     expect(has44Target(link)).toBe(true);
   });
 });
+
+describe("CategoryPill as an action (More, E8)", () => {
+  it("is a plain button, not a toggle, when it has no selected state", () => {
+    const onClick = vi.fn();
+    render(<CategoryPill name="More" icon="more" colour="brand" onClick={onClick} />);
+    const pill = screen.getByRole("button", { name: "More" });
+    expect(pill).not.toHaveAttribute("aria-pressed");
+    expect(pill).toHaveClass("h-pill", "border-border-control", "bg-card");
+    fireEvent.click(pill);
+    expect(onClick).toHaveBeenCalled();
+  });
+});

@@ -55,3 +55,15 @@ describe("BottomSheet", () => {
     expect(onClose).toHaveBeenCalledTimes(4);
   });
 });
+
+describe("BottomSheet as a confirmation", () => {
+  it("is an alertdialog when it asks before something can't be taken back (E7 Delete)", () => {
+    render(
+      <BottomSheet title="Delete Netflix?" open onClose={() => {}} dismiss="none" role="alertdialog">
+        <p>No more payments will be added.</p>
+      </BottomSheet>,
+    );
+    expect(screen.getByRole("alertdialog", { name: "Delete Netflix?" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

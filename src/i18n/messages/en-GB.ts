@@ -743,6 +743,7 @@ export const enGB = {
       dayOfMonth: (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`,
       leftToPay: "Left to pay",
       paid: "Paid",
+      leftToPayLine: (amount: string) => `${amount} left to pay`,
       leftToPayBy: (amount: string, date: string) => `${amount} left to pay by ${date}`,
       dueLine: (date: string, every: string) => `Due ${date} · ${every}`,
       dueShort: (date: string) => `Due ${date}`,

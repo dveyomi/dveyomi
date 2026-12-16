@@ -715,6 +715,7 @@ export const zhTW: Messages = {
       dayOfMonth: (n: number) => `${n}日`,
       leftToPay: "待付",
       paid: "已付",
+      leftToPayLine: (amount: string) => `待付 ${amount}`,
       leftToPayBy: (amount: string, date: string) => `${date} 前待付 ${amount}`,
       dueLine: (date: string, every: string) => `${date} 到期 · ${every}`,
       dueShort: (date: string) => `${date} 到期`,

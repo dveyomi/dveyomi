@@ -17,6 +17,8 @@ type Props = {
   dismiss: "done" | "cancel" | "none";
   /** Beside the title on the right, in place of a header button: the date picker's picked date (PK1). */
   aside?: ReactNode;
+  /** "alertdialog" for a confirmation that asks before something can't be taken back (E7 Delete). */
+  role?: "dialog" | "alertdialog";
   children: ReactNode;
 };
 
@@ -25,7 +27,7 @@ type Props = {
  * (scrim), white, radius 24 on top, a grab handle, the title (20/600), then the content (R76). The
  * scrim and Escape close it; focus moves into it and back to where it was.
  */
-export function BottomSheet({ title, open, onClose, dismiss, aside, children }: Props) {
+export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dialog", children }: Props) {
   const { m } = useI18n();
   const ready = useClientReady();
   const titleId = useId();
@@ -58,7 +60,7 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, children }: 
       <div data-scrim aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-scrim" />
       <div
         ref={panel}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}

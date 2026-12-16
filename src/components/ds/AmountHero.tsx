@@ -12,6 +12,8 @@ type Props = {
   caption?: string;
   /** What is wrong with the amount, in words under it (never colour alone). */
   error?: string;
+  /** Shown in Ink 3 while empty: "£0.00" (E8). */
+  placeholder?: string;
 };
 
 const sizes = {
@@ -23,7 +25,7 @@ const sizes = {
  * The hero amount at the top of a form or a detail screen (DS4 add / edit form): the amount itself is the
  * field, centred and typed with the phone's keypad (`inputMode="decimal"`), with a line under it.
  */
-export function AmountHero({ label, value, onChange, size, caption, error }: Props) {
+export function AmountHero({ label, value, onChange, size, caption, error, placeholder }: Props) {
   const captionId = useId();
   const errorId = useId();
   const described = [caption ? captionId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
@@ -36,8 +38,9 @@ export function AmountHero({ label, value, onChange, size, caption, error }: Pro
         inputMode="decimal"
         autoComplete="off"
         value={value}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full min-w-0 rounded-field bg-transparent text-center font-semibold text-text tabular-nums ${focusRing} ${sizes[size].input}`}
+        className={`w-full min-w-0 rounded-field bg-transparent text-center font-semibold text-text tabular-nums placeholder:text-muted-2 ${focusRing} ${sizes[size].input}`}
       />
       {caption ? (
         <span id={captionId} className={`text-muted ${sizes[size].caption}`}>

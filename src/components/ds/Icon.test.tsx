@@ -56,3 +56,9 @@ describe("currencyIcon (16 Dec currencies)", () => {
     for (const name of Object.values(got)) expect(iconNames).toContain(name);
   });
 });
+
+describe("recurring payment icons (E7, E8)", () => {
+  it("has pause, credit-card and tag", () => {
+    expect(iconNames).toEqual(expect.arrayContaining(["pause", "credit-card", "tag"]));
+  });
+});
