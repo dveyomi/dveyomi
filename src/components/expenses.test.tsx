@@ -313,8 +313,15 @@ describe("All expenses", () => {
 
   it("has a back link and the period picker, both for the same period", () => {
     renderAll(standard, { range: "period", window: PERIOD_WINDOW });
-    expect(screen.getByRole("link", { name: "Back to Expenses" })).toHaveAttribute("href", "/expenses?month=2026-10");
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/expenses?month=2026-10");
     expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses/all?month=2026-09");
+  });
+
+  it("with nothing in the period, the period card says so and offers Add expense (B12)", () => {
+    renderAll([]);
+    expect(screen.getByText("No expenses yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add expense" })).toHaveAttribute("href", expect.stringContaining("/expenses/new"));
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   it("clears the search and filter when the month changes", () => {

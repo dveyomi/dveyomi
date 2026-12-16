@@ -58,4 +58,13 @@ describe("CategoryPill as an action (More, E8)", () => {
     fireEvent.click(pill);
     expect(onClick).toHaveBeenCalled();
   });
+
+  it("without an icon it is a filter chip (B5): the name alone, pressed when picked", () => {
+    const onClick = vi.fn();
+    render(<CategoryPill name="Grocery" colour="brand" selected onClick={onClick} />);
+    const pill = screen.getByRole("button", { name: "Grocery" });
+    expect(pill.querySelector("svg")).toBeNull();
+    expect(pill).toHaveAttribute("aria-pressed", "true");
+    expect(pill).toHaveClass("h-pill", "bg-accent-tint");
+  });
 });

@@ -148,11 +148,13 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
 
   const recentPanel =
     inWindow.length === 0 ? (
-      firstDay ? (
-        <EmptyState icon="calendar" title={o.freshTitle} body={o.freshBody} action={{ label: o.addAnExpense, href: addHref }} />
-      ) : (
-        <EmptyState icon="calendar" title={o.none[unit]} body={o.tapDay} />
-      )
+      <ListCard startsWith="row">
+        {firstDay ? (
+          <EmptyState icon="calendar" title={o.freshTitle} body={o.freshBody} action={{ label: o.addAnExpense, href: addHref }} />
+        ) : (
+          <EmptyState icon="calendar" title={o.none[unit]} body={o.tapDay} />
+        )}
+      </ListCard>
     ) : (
       <ListCard labelledBy={recentHeadingId}>
         <div className="flex min-h-12 items-center justify-between gap-3">

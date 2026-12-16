@@ -965,6 +965,7 @@ export const zhTW: Messages = {
     noExpensesTitle: "還沒有支出",
     noMatchTitle: "沒有符合的支出",
     noExpensesBody: "你在這期新增的支出會顯示在這裡。",
+    allEmptyBody: "你新增的每筆支出都會依時間排在這裡，最新的在最上面，也可以搜尋。",
     noMatchBody: "試試其他名稱或類別。",
     deleteFailed: "無法刪除這筆支出。請檢查網路連線後再試一次。",
     markedChecked: (name: string) => `「${name}」已標記為已確認`,

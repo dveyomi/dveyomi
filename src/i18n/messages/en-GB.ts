@@ -996,6 +996,7 @@ export const enGB = {
     noExpensesTitle: "No expenses yet",
     noMatchTitle: "No expenses match",
     noExpensesBody: "Expenses you add in this period will show here.",
+    allEmptyBody: "Everything you add shows up here, newest first, and you can search it.",
     noMatchBody: "Try another name or category.",
     deleteFailed: "We couldn't delete this expense. Check your connection and try again.",
     markedChecked: (name: string) => `${name} marked as checked`,

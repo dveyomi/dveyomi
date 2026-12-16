@@ -42,6 +42,7 @@ export { Radio, RadioMark } from "./Radio";
 export { SERIES, type Series } from "./series";
 export { Skeleton, SkeletonGroup } from "./Skeleton";
 export { ScreenHeader } from "./ScreenHeader";
+export { SearchField } from "./SearchField";
 export { SegmentedControl } from "./SegmentedControl";
 export { SummaryCard } from "./SummaryCard";
 export { Switch } from "./Switch";

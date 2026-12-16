@@ -5,7 +5,7 @@ import { focusRing } from "./focus";
 import { hitArea } from "./hitArea";
 import { Icon, type IconName } from "./Icon";
 
-type Props = { name: string; icon: IconName; colour: Series | "brand" } & (
+type Props = { name: string; /** Left out on a filter chip (B5). */ icon?: IconName; colour: Series | "brand" } & (
   | { selected: boolean; onClick: () => void; href?: undefined }
   /** An action pill (More, E8): a plain button, not a toggle. */
   | { selected?: undefined; onClick: () => void; href?: undefined }
@@ -21,9 +21,11 @@ export function CategoryPill({ name, icon, colour, selected, onClick, href }: Pr
   const shape = `${hitArea} inline-flex h-pill max-w-full shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-label whitespace-nowrap ${focusRing}`;
   const content = (
     <>
-      <span className={colour === "brand" ? "text-accent-fg" : categoryInk(colour)}>
-        <Icon name={icon} size="sm" />
-      </span>
+      {icon ? (
+        <span className={colour === "brand" ? "text-accent-fg" : categoryInk(colour)}>
+          <Icon name={icon} size="sm" />
+        </span>
+      ) : null}
       <span className="truncate">{name}</span>
     </>
   );

@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Donut, EmptyState, IconCircle, ListRow, ProgressBar, Tip, type Series } from "@/components/ds";
+import { Donut, EmptyState, IconCircle, ListCard, ListRow, ProgressBar, Tip, type Series } from "@/components/ds";
 import { foldCategories, needsWants, type ExpensesSummary, type NeedsWantsSide } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { useCategoryLook } from "./CategoryLooks";
@@ -71,7 +71,9 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
         </Donut>
       </section>
       {slices.length === 0 ? (
-        <EmptyState icon="pie" title={o.nothingSpentTitle} body={o.nothingSpentBody} action={addHref ? { label: o.addExpense, href: addHref } : undefined} />
+        <ListCard startsWith="row">
+          <EmptyState icon="pie" title={o.nothingSpentTitle} body={o.nothingSpentBody} action={addHref ? { label: o.addExpense, href: addHref } : undefined} />
+        </ListCard>
       ) : (
         <section aria-labelledby={listId} className="rounded-lg bg-card px-4 py-1 shadow-card">
           <h2 id={listId} className="sr-only">
