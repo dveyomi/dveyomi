@@ -25,6 +25,8 @@ import {
   Droplet,
   Dumbbell,
   Ellipsis,
+  FileText,
+  CircleHelp,
   Euro,
   Film,
   Fuel,
@@ -133,6 +135,8 @@ const icons = {
   bug: Bug,
   idea: Lightbulb,
   history: History,
+  file: FileText,
+  question: CircleHelp,
   // Screens
   home: House,
   calendar: Calendar,

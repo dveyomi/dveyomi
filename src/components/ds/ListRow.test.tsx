@@ -100,3 +100,10 @@ describe("ListRow amount still to pay (B1, E3 Coming up)", () => {
     expect(screen.getByRole("button", { name: /Grocery/ }).parentElement).toHaveClass("opacity-45");
   });
 });
+
+describe("ListRow actionLabel (C16)", () => {
+  it("names the row's button when what it does is more than the row shows", () => {
+    render(<ListRow icon={<span />} title="PRET A MANGER" detail="Eating out" onClick={() => {}} actionLabel="Category for PRET A MANGER: Eating out. Change" />);
+    expect(screen.getByRole("button", { name: "Category for PRET A MANGER: Eating out. Change" })).toBeInTheDocument();
+  });
+});
