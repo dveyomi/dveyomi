@@ -54,12 +54,14 @@ describe("SavingEntry", () => {
 });
 
 describe("AddEntryTabs", () => {
-  it("starts on Expense and switches to Saving", () => {
+  it("has Close back to where it came from, starts on Expense and switches to Saving (C2, C10)", () => {
     render(<AddEntryTabs returnTo="/expenses" expense={<p>expense form</p>} saving={<p>saving form</p>} />);
-    expect(screen.getByRole("tab", { name: "Expense" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("radio", { name: "Expense" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText("expense form")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Saving" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Saving" }));
     expect(screen.getByText("saving form")).toBeInTheDocument();
     expect(screen.queryByText("expense form")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(push).toHaveBeenCalledWith("/expenses");
   });
 });

@@ -23,18 +23,25 @@ const looks: Record<ButtonVariant, string> = {
 };
 
 /** Classes for a ds button; exported for the rare control that must look like one (a file input's label). */
-export function buttonClasses(size: ButtonSize, variant: ButtonVariant): string {
+export function buttonClasses(size: ButtonSize, variant: ButtonVariant, hug = false): string {
   return [
     "inline-flex shrink-0 items-center justify-center rounded-pill whitespace-nowrap",
     "disabled:bg-card-raised disabled:text-muted-2 aria-disabled:bg-card-raised aria-disabled:text-muted-2",
     variant === "text" ? "disabled:bg-transparent" : "",
-    sizes[variant][size],
+    hug && size === "bottom" ? "h-button px-4 text-body" : sizes[variant][size],
     looks[variant],
     focusRing,
   ].join(" ");
 }
 
-type Common = { size: ButtonSize; variant: ButtonVariant; children: ReactNode; className?: string };
+type Common = {
+  size: ButtonSize;
+  variant: ButtonVariant;
+  children: ReactNode;
+  className?: string;
+  /** A bottom button that hugs its label beside the main action (C2 Add another), not the full row. */
+  hug?: boolean;
+};
 type AsButton = Common & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> & { href?: undefined };
 type AsLink = Common & Omit<ComponentProps<typeof Link>, "className" | "children">;
 
@@ -43,8 +50,8 @@ type AsLink = Common & Omit<ComponentProps<typeof Link>, "className" | "children
  * second choice. Text: brand link, 44 tall. The label stays on one line. `className` is for layout only
  * (flex-1, a grid cell), never for colour or size.
  */
-export function Button({ size, variant, children, className = "", ...rest }: AsButton | AsLink) {
-  const classes = `${buttonClasses(size, variant)} ${className}`.trim();
+export function Button({ size, variant, children, className = "", hug = false, ...rest }: AsButton | AsLink) {
+  const classes = `${buttonClasses(size, variant, hug)} ${className}`.trim();
   if (rest.href !== undefined) {
     return (
       <Link {...(rest as Omit<AsLink, keyof Common>)} className={classes}>

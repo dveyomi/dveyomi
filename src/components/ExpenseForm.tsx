@@ -3,64 +3,68 @@
 import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import {
-  AmountInput,
+  AmountHero,
+  BottomSheet,
   Button,
-  ButtonLink,
-  ConfirmDialog,
-  DateRow,
-  FormActions,
-  IconButton,
-  InputRow,
-  Notice,
-  RadioSegments,
-  RowGroup,
-  SelectRow,
-  TextField,
+  CategoryPill,
+  DatePickerSheet,
+  FieldError,
+  FormError,
+  Icon,
+  ListPickerSheet,
+  PickerRow,
+  ScreenHeader,
+  SegmentedControl,
+  TextInput,
+  Tip,
   Toast,
-} from "@/components/ui";
-import { allocateCash, looksLikeDebt, rateText, suggestCategory, tripOn, type CashSource, type Frequency, type IsoDate } from "@/lib/calc";
+} from "@/components/ds";
+import { allocateCash, debtLeft, looksLikeDebt, rateText, suggestionFor, tripOn, type CashSource, type Frequency, type IsoDate, type Suggestion } from "@/lib/calc";
 import type { CategoryHints } from "@/lib/data/transactions";
 import { formatLocal, parseLocal } from "@/lib/cashCurrency";
-import { CURRENCIES } from "@/lib/locale";
+import { CURRENCIES, type CurrencyCode } from "@/lib/locale";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import {
   expenseDateRange,
+  FREQUENCIES,
   isIsoDate,
-  MAX_ACCOUNT_LABEL_LENGTH,
   MAX_EXPENSE_NAME_LENGTH,
   MAX_NOTES_LENGTH,
   validateExpense,
+  type AmountScope,
   type ExpenseField,
   type ExpenseFormValues,
 } from "@/lib/validation/expense";
 import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
-import { EditRecurringPrompt, type AmountScope } from "./EditRecurringPrompt";
-import { CategoryChips } from "./CategoryChips";
-import { WhichDebt, type DebtOption } from "./WhichDebt";
-import { RepeatFields } from "./RepeatFields";
-import { FormError } from "@/components/ds";
+import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
 
 /** What saving or deleting returns when it fails; on success it navigates away instead. */
 type ActionResult = { error: string; field?: ExpenseField } | void;
+
+/** A debt still being paid, for "Which debt?". */
+export type DebtOption = { id: string; name: string; leftPence: number };
+
+type Category = { id: string; name: string; kind: Kind; icon?: string | null; colour?: string | null };
+type TripOption = { id: string; name: string; startDate: IsoDate; endDate: IsoDate; fundId?: string | null; flag?: string | null };
 
 type ExpenseFormProps = {
   /** Each name's last category and this budget's usage, for suggesting a category as you type (new expenses only). */
   hints?: CategoryHints;
   /** A new expense that starts as a recurring payment (?repeat= from "Add a recurring payment"). */
   initialRepeat?: Frequency | null;
-  categories: { id: string; name: string; kind: Kind }[];
-  /** The user's funds; with none, the "Paid from fund" row is left out. */
+  categories: Category[];
+  /** The user's funds; with none, the "Paid from" row is left out. */
   funds: { id: string; name: string }[];
   /** Debts still being paid, for "Which debt?" (asked in a category that reads as debts, or when one is preset). */
   debts?: DebtOption[];
-  /** The user's trips, latest first; with none, the "Trip" row is left out (and no trip choice is sent). */
-  trips?: { id: string; name: string; startDate: IsoDate; endDate: IsoDate; fundId?: string | null }[];
+  /** The user's trips, latest first; with none, no trip choice is sent. */
+  trips?: TripOption[];
   today: IsoDate;
   initial: ExpenseFormValues;
-  /** Where Close goes (and where saving returns to). */
+  /** Where Close (or Back) goes, and where saving returns to. */
   returnTo: string;
   /** Saves the entered values (the server checks them again). */
   save: (input: unknown) => Promise<ActionResult>;
@@ -78,29 +82,43 @@ type ExpenseFormProps = {
   addAnother?: (input: unknown) => Promise<AddAnotherResult>;
   /** Removes an expense just saved with Add another (its Undo). */
   undo?: (id: string) => Promise<{ error?: string }>;
-  /** Under the Add screen's Expense / Saving tabs, which carry Close: no header row of its own. */
+  /** Under the Add screen's Expense / Saving tabs, which carry Close: no header of its own. */
   inTabs?: boolean;
 };
 
-/** The Category select's value for "New category". Category ids are UUIDs, so it can't clash. */
-const NEW_CATEGORY = "new";
+/** How many category pills show before More (R43). */
+const PILLS = 4;
+type Sheet = "more" | "date" | "trip" | "paidWith" | "currency" | "from" | "debt" | "repeat" | "delete" | "scope";
 
 /** "Automatic (Taiwan)" when the date falls in a trip, else "Automatic (no trip)". */
-function autoTripLabel(m: Messages, trips: NonNullable<ExpenseFormProps["trips"]>, date: string): string {
+function autoTripLabel(m: Messages, trips: TripOption[], date: string): string {
   const trip = isIsoDate(date) ? tripOn(trips.map((t) => ({ ...t, start: t.startDate, end: t.endDate })), date) : null;
   return m.expenseForm.autoTrip(trip ? trip.name : null);
 }
 
+const tripName = (t: TripOption) => (t.flag ? `${t.flag} ${t.name}` : t.name);
+
 /**
- * Add or edit an expense (§5.7): a large amount at the top, then name,
- * category (or a new one), date, the fund it was paid from, account and
- * notes. Close and save sit at the top; editing adds a red Delete Expense at
- * the bottom. A fund-paid expense keeps its category. Adding offers Repeat
- * (§5.8); editing a recurring payment's amount asks "Just this payment" or
- * "This and future payments" before saving. With trips, a Trip row sets
- * which trip it belongs to (§5.12): automatic by date, a trip, or none.
+ * Add or edit an expense (C2–C9, CT2, CT2j, B10): the amount at the top, Name, Category pills (the
+ * suggestion first, four and More), then Date, Trip, Paid with and Paid from as picker rows, Note beside
+ * Repeat, and Add another (or Delete) beside Save at the bottom. A Trip row shows on a trip's dates or
+ * when a trip is chosen; Paid with on a trip or when there is cash. Editing a recurring payment's amount
+ * asks "Just this payment" or "This and future payments" before saving.
  */
-export function ExpenseForm({
+export function ExpenseForm(props: ExpenseFormProps) {
+  return (
+    <CategoryLooksProvider categories={props.categories}>
+      <Form {...props} />
+    </CategoryLooksProvider>
+  );
+}
+
+function Pill({ category, selected, onClick }: { category: Category; selected: boolean; onClick: () => void }) {
+  const look = useCategoryLook(category.id);
+  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} colour={look?.series ?? "other"} selected={selected} onClick={onClick} />;
+}
+
+function Form({
   hints,
   initialRepeat = null,
   categories,
@@ -123,12 +141,13 @@ export function ExpenseForm({
   const router = useRouter();
   const editing = remove !== undefined;
   const i18n = useI18n();
-  const { m, fmt } = i18n;
+  const { m, fmt, currency: home } = i18n;
   const f = m.expenseForm;
+  const categoryLabelId = useId();
   const [values, setValues] = useState(initial);
   const [newCategory, setNewCategory] = useState<{ name: string; kind: Kind } | null>(null);
   const [error, setError] = useState<{ message: string; field?: ExpenseField } | null>(null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
   const [repeat, setRepeat] = useState<Frequency | null>(initialRepeat);
   /** A checked save waiting for "Just this payment" / "This and future payments". */
   const [askingScope, setAskingScope] = useState<Record<string, unknown> | null>(null);
@@ -137,65 +156,93 @@ export function ExpenseForm({
   const [deleting, startDeleting] = useTransition();
   const busy = saving || deleting || checking;
   const formRef = useRef<HTMLFormElement>(null);
+  const categoryRef = useRef<HTMLDivElement>(null);
   /** Set by the Add another button, so the submit it starts saves and stays. */
   const anotherRef = useRef(false);
-  const [toast, setToast] = useState<{ id: string; name: string; title: string; detail: string | null; undone?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ id: string; name: string; message: string; subline?: string; undone?: boolean } | null>(null);
+  const close = () => setSheet(null);
 
   // Move focus to the field a failed save points at.
   useEffect(() => {
-    if (error?.field) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    if (!error?.field) return;
+    if (error.field === "category") categoryRef.current?.focus();
+    else formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [error]);
 
-  const fieldError = (field: ExpenseField) => (error?.field === field ? error.message : null);
+  const fieldError = (field: ExpenseField) => (error?.field === field ? error.message : undefined);
   function update(patch: Partial<ExpenseFormValues>, field: ExpenseField) {
     setValues((v) => ({ ...v, ...patch }));
     if (error?.field === field) setError(null);
   }
 
-  /** The category this form picked from the name (not one you tapped). */
-  const [suggested, setSuggested] = useState<string | null>(null);
+  /** What the form picked from the name (not one you tapped), and why. */
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const lastByName = useMemo(() => new Map(Object.entries(hints?.lastByName ?? {})), [hints]);
-  const order = useMemo(
-    () => Object.entries(hints?.usage ?? {}).toSorted((a, b) => b[1] - a[1]).map(([id]) => id),
-    [hints],
-  );
+  const usage = hints?.usage ?? {};
 
   function changeName(name: string) {
-    const auto = !editing && hints !== undefined && !newCategory && (values.categoryId === null || values.categoryId === suggested);
+    const auto = !editing && hints !== undefined && !newCategory && (values.categoryId === null || values.categoryId === suggestion?.categoryId);
     if (!auto) return update({ name }, "name");
-    const next = suggestCategory(name, lastByName, categories);
-    setSuggested(next);
-    update({ name, categoryId: next }, "name");
+    const next = suggestionFor(name, lastByName, categories);
+    setSuggestion(next);
+    update({ name, categoryId: next?.categoryId ?? null }, "name");
   }
 
-  function chooseCategory(value: string) {
-    setSuggested(null);
-    if (value === NEW_CATEGORY) {
-      setNewCategory((c) => c ?? { name: "", kind: "need" });
-      update({ categoryId: null }, "category");
-    } else {
-      setNewCategory(null);
-      update({ categoryId: value }, "category");
-    }
-    if (error?.field === "newCategory") setError(null);
+  function chooseCategory(id: string) {
+    setSuggestion(null);
+    setNewCategory(null);
+    update({ categoryId: id }, "category");
+    close();
   }
+
+  function startNewCategory() {
+    setSuggestion(null);
+    setNewCategory((c) => c ?? { name: "", kind: "need" });
+    update({ categoryId: null }, "category");
+    close();
+  }
+
+  // The pills: the chosen and suggested first, then the most used, then by name.
+  const byName = categories.toSorted((a, b) => a.name.localeCompare(b.name));
+  const byUse = byName.toSorted((a, b) => (usage[b.id] ?? 0) - (usage[a.id] ?? 0));
+  const first = [values.categoryId, suggestion?.categoryId ?? null].filter((id): id is string => id !== null);
+  const pills = [...first.map((id) => categories.find((c) => c.id === id)).filter((c): c is Category => c !== undefined), ...byUse]
+    .filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
+    .slice(0, PILLS)
+    .toSorted((a, b) => byUse.indexOf(a) - byUse.indexOf(b));
+  const suggestedName = suggestion && values.categoryId === suggestion.categoryId ? categories.find((c) => c.id === suggestion.categoryId)?.name : undefined;
+
+  // Trips: the one picked, or the one its date falls in while Trip is Automatic.
+  const autoTrip = !values.trip || values.trip === "auto";
+  const datedTrip = isIsoDate(values.date) ? trips.find((t) => t.startDate <= values.date && values.date <= t.endDate) : undefined;
+  const pickedTrip = autoTrip ? undefined : trips.find((t) => t.id === values.trip);
+  const inTrip = autoTrip ? datedTrip : pickedTrip;
+  const showTrip = trips.length > 0 && (datedTrip !== undefined || pickedTrip !== undefined || values.trip === "none");
 
   // Paid with: a recurring payment is always card. Cash currencies are listed newest pot first.
-  const paidCash = !recurring && values.paidWith === "cash";
-  // A new expense dated in a trip with its own money is paid from it, until Paid from is changed (step 5).
-  const [fundTouched, setFundTouched] = useState(editing || initial.fundId !== null);
-  const autoTrip = !values.trip || values.trip === "auto";
-  const datedTrip = autoTrip && isIsoDate(values.date) ? trips.find((t) => t.startDate <= values.date && values.date <= t.endDate) : undefined;
-  const tripFundId = datedTrip?.fundId && funds.some((fd) => fd.id === datedTrip.fundId) ? datedTrip.fundId : null;
-  const fundId = fundTouched || !tripFundId ? values.fundId : tripFundId;
   const cashCurrencies = Object.keys(cashSources)
     .filter((code) => cashSources[code].some((s) => s.leftLocal > 0) || code === values.cashCurrency)
     .sort((a, b) => latest(cashSources[b]).localeCompare(latest(cashSources[a])));
+  const paidCash = !recurring && values.paidWith === "cash";
+  const showPaidWith = !recurring && (inTrip !== undefined || Object.keys(cashSources).length > 0 || initial.paidWith === "cash");
   const cashCode = values.cashCurrency && cashCurrencies.includes(values.cashCurrency) ? values.cashCurrency : (cashCurrencies[0] ?? null);
   const cashLocal = cashCode ? parseLocal(values.cashText ?? "", cashCode) : null;
 
+  // A new expense in a trip with its own money is paid from it, until Paid from is changed (step 5).
+  const [fundTouched, setFundTouched] = useState(editing || initial.fundId !== null);
+  const tripFundId = inTrip?.fundId && funds.some((fd) => fd.id === inTrip.fundId) ? inTrip.fundId : null;
+  const fundId = fundTouched || !tripFundId ? values.fundId : tripFundId;
+  const fundName = funds.find((x) => x.id === fundId)?.name ?? f.spendingMoney;
+
   const categoryName = newCategory?.name.trim() || categories.find((c) => c.id === values.categoryId)?.name || "";
   const askDebt = !paidCash && debts.length > 0 && (looksLikeDebt(categoryName) || Boolean(initial.debtId));
+  const pickedDebt = debts.find((x) => x.id === values.debtId) ?? null;
+  const debtAfter = pickedDebt ? debtLeft(pickedDebt.leftPence, fmt.parse(values.amountText) ?? 0) : null;
+  const debtHint = !pickedDebt
+    ? m.debts.hintNone(categoryName)
+    : debtAfter === 0
+      ? m.debts.hintPaysOff(categoryName, pickedDebt.name)
+      : m.debts.hintDown(categoryName, pickedDebt.name, fmt.money(debtAfter ?? pickedDebt.leftPence));
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -208,6 +255,7 @@ export function ExpenseForm({
       date: values.date,
       category: newCategory ?? (values.categoryId ? { id: values.categoryId } : null),
       fundId: paidCash ? null : fundId,
+      // Account isn't on the form any more (B10); an expense keeps the one it had.
       accountLabel: values.accountLabel,
       notes: values.notes,
       ...(repeat && !editing && !paidCash ? { repeat } : {}),
@@ -218,7 +266,10 @@ export function ExpenseForm({
     const checked = validateExpense(raw, today, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
     setError(null);
-    if (recurring && checked.input.amountPence !== fmt.parse(initial.amountText)) return setAskingScope(raw);
+    if (recurring && checked.input.amountPence !== fmt.parse(initial.amountText)) {
+      setAskingScope(raw);
+      return setSheet("scope");
+    }
     if (anotherRef.current && addAnother) {
       anotherRef.current = false;
       return sendAnother(raw, checked.input.amountPence);
@@ -235,7 +286,7 @@ export function ExpenseForm({
 
   function sendAnother(raw: Record<string, unknown>, amountPence: number) {
     if (!addAnother) return;
-    const categoryName = newCategory?.name.trim() || categories.find((c) => c.id === values.categoryId)?.name || values.name.trim();
+    const what = categoryName || values.name.trim();
     const name = values.name.trim();
     startSaving(async () => {
       const result = await addAnother(raw);
@@ -244,13 +295,14 @@ export function ExpenseForm({
       setToast({
         id,
         name,
-        title: f.savedLine(categoryName, fmt.money(amountPence)),
-        detail: safePerDayPence !== null && until ? f.spendUntil(fmt.money(safePerDayPence), fmt.dayMonth(until)) : null,
+        message: f.savedLine(fmt.money(amountPence), what),
+        subline: safePerDayPence !== null && until ? f.spendUntil(fmt.money(safePerDayPence), fmt.dayMonth(until)) : undefined,
       });
       // Ready for the next one: same category, date and way of paying.
-      setValues((v) => ({ ...v, name: "", amountText: "", cashText: "", notes: "", accountLabel: "" }));
+      setValues((v) => ({ ...v, name: "", amountText: "", cashText: "", notes: "" }));
+      setSuggestion(null);
       setRepeat(null);
-      formRef.current?.querySelector<HTMLInputElement>('input[inputmode]')?.focus();
+      formRef.current?.querySelector<HTMLInputElement>("input[inputmode]")?.focus();
     });
   }
 
@@ -260,13 +312,14 @@ export function ExpenseForm({
     startSaving(async () => {
       const result = await undo(last.id);
       if (result.error) return setError({ message: result.error });
-      setToast({ ...last, title: f.removed(last.name), detail: null, undone: true });
+      setToast({ ...last, message: f.removed(last.name), subline: undefined, undone: true });
     });
   }
 
   function chooseScope(amountScope: AmountScope) {
     const raw = askingScope;
     setAskingScope(null);
+    close();
     if (raw) send({ ...raw, amountScope });
   }
 
@@ -280,7 +333,7 @@ export function ExpenseForm({
   }
 
   function confirmDelete() {
-    setConfirmingDelete(false);
+    close();
     if (!remove) return;
     startDeleting(async () => {
       const result = await remove();
@@ -288,93 +341,55 @@ export function ExpenseForm({
     });
   }
 
-  const title = editing ? f.editTitle : f.addTitle;
-  /** "Today, 12 Dec", "Tomorrow, 13 Dec", or "Thu 10 Dec". */
   const dateRange = expenseDateRange(today);
+  const placeholder = `${paidCash && cashCode ? (CURRENCIES[cashCode as CurrencyCode]?.symbol ?? cashCode) : CURRENCIES[home].symbol}0`;
+  const amountText = paidCash ? (values.cashText ?? "") : values.amountText;
+  const tripHint = inTrip === undefined ? null : autoTrip ? f.tripByDate(inTrip.name) : inTrip.startDate > values.date && tripFundId ? f.tripPot(inTrip.name) : null;
+  const tripValue = values.trip === "none" ? f.notInTrip : inTrip ? tripName(inTrip) : autoTripLabel(m, trips, values.date);
 
   return (
-    <form
-      ref={formRef}
-      onSubmit={submit}
-      noValidate
-      aria-labelledby="expense-form-title"
-      className={`mx-auto flex w-full max-w-phone flex-col gap-4 px-4 pb-4 md:max-w-xl md:rounded-md md:bg-card md:p-8 md:shadow-float ${inTabs ? "pt-5 md:mb-10" : "pt-4 md:my-10"}`}
-    >
-      {inTabs ? (
-        <h1 id="expense-form-title" className="sr-only">
-          {title}
-        </h1>
+    <form ref={formRef} onSubmit={submit} noValidate aria-busy={busy || undefined} className="flex flex-1 flex-col gap-4">
+      {inTabs ? null : editing ? (
+        <ScreenHeader kind="back" title={f.expenseTitle} backHref={returnTo} />
       ) : (
-        <div className="flex items-center justify-between gap-3">
-          <IconButton icon="close" label={f.close} onClick={() => router.push(returnTo)} />
-          <h1 id="expense-form-title" className="text-body font-semibold text-text md:text-title">
-            {title}
-          </h1>
-          <span aria-hidden="true" className="size-11" />
-        </div>
+        <ScreenHeader kind="close" title={f.addTitle} onClose={() => router.push(returnTo)} />
       )}
 
-      {error && !error.field ? (
-        <div role="alert">
-          <Notice tone="danger">{error.message}</Notice>
-        </div>
-      ) : null}
+      {error && !error.field ? <FormError>{error.message}</FormError> : null}
 
       {unchecked && markChecked ? (
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="flex-1">
-            <Notice tone="warning">{f.autoAdded}</Notice>
-          </div>
-          <Button variant="secondary" onClick={confirmChecked} disabled={busy}>
-            {checking ? f.marking : f.markChecked}
-          </Button>
-        </div>
+        <Tip tone="amber" action={{ label: checking ? f.marking : f.markChecked, onClick: confirmChecked }}>
+          {f.autoAdded}
+        </Tip>
       ) : null}
 
+      <AmountHero
+        key={paidCash ? `cash-${cashCode}` : "card"}
+        label={f.amount}
+        size="form"
+        value={amountText}
+        placeholder={placeholder}
+        onChange={(text) => update(paidCash ? { cashText: text } : { amountText: text }, "amount")}
+        caption={editing ? undefined : amountText.trim() ? f.tapToChange : f.tapToType}
+        error={paidCash && !cashCode ? undefined : fieldError("amount")}
+      />
       {paidCash ? (
         cashCode ? (
-          <div className="flex flex-col gap-3">
-            <AmountInput
-              key={`cash-${cashCode}`}
-              label={f.amount}
-              size="hero"
-              hint={f.tapToType}
-              code={cashCode}
-              value={values.cashText ?? ""}
-              onChange={(cashText) => update({ cashText }, "amount")}
-              error={fieldError("amount")}
-            />
-            <CashPreview sources={cashSources[cashCode] ?? []} code={cashCode} local={cashLocal} />
-          </div>
+          <CashPreview sources={cashSources[cashCode] ?? []} code={cashCode} local={cashLocal} />
         ) : (
-          <div className="flex flex-col items-start gap-3 rounded-md bg-card-raised p-4">
-            <p className="text-body text-text">{m.cash.noCash}</p>
-            {fieldError("amount") ? (
-              <FormError>
-                {fieldError("amount")}
-              </FormError>
-            ) : null}
-            <ButtonLink href="/expenses/cash/new" variant="secondary" icon="plus">
-              {m.cash.takeOut}
-            </ButtonLink>
-          </div>
+          <Tip tone="amber" action={{ label: m.cash.takeOut, href: "/expenses/cash/new" }}>
+            {m.cash.noCash}
+          </Tip>
         )
-      ) : (
-        <AmountInput
-          label={f.amount}
-          size="hero"
-          hint={f.tapToType}
-          value={values.amountText}
-          onChange={(amountText) => update({ amountText }, "amount")}
-          error={fieldError("amount")}
-          autoFocus={!editing}
-        />
-      )}
+      ) : null}
+      {paidCash && !cashCode && fieldError("amount") ? <FormError>{fieldError("amount")}</FormError> : null}
 
-      <div className="flex flex-col gap-4">
-        <TextField
+      <div className="flex flex-col gap-2">
+        <span aria-hidden="true" className="text-label font-semibold text-muted">
+          {f.name}
+        </span>
+        <TextInput
           label={f.name}
-          hideLabel
           value={values.name}
           onChange={(e) => changeName(e.target.value)}
           error={fieldError("name")}
@@ -382,177 +397,256 @@ export function ExpenseForm({
           autoComplete="off"
           placeholder={f.whatWasIt}
         />
-
-        <CategoryChips
-          categories={categories}
-          value={newCategory ? NEW_CATEGORY : values.categoryId}
-          onChange={chooseCategory}
-          newValue={NEW_CATEGORY}
-          order={order}
-          suggested={suggested}
-          error={fieldError("category")}
-        />
-
-        {askDebt ? (
-          <WhichDebt
-            debts={debts}
-            value={values.debtId ?? null}
-            onChange={(debtId) => update({ debtId }, "debt")}
-            amountPence={fmt.parse(values.amountText)}
-            categoryName={categoryName}
-            error={fieldError("debt")}
-          />
-        ) : null}
-
-        <DateRow
-          label={f.date}
-          shown={isIsoDate(values.date) ? fmt.dateLabel(values.date, today) : ""}
-          value={values.date}
-          onChange={(date) => update({ date }, "date")}
-          error={fieldError("date")}
-          min={dateRange.min}
-          max={dateRange.max}
-        />
-
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <TextField
-              label={f.notes}
-              hideLabel
-              placeholder={f.notePlaceholder}
-              value={values.notes}
-              onChange={(e) => update({ notes: e.target.value }, "notes")}
-              error={fieldError("notes")}
-              maxLength={MAX_NOTES_LENGTH}
-              autoComplete="off"
-            />
-          </div>
-          {editing || paidCash ? null : (
-            <RepeatFields value={repeat} onChange={setRepeat} />
-          )}
-        </div>
-
-        {newCategory ? (
-          <fieldset className="flex flex-col gap-4 rounded-md border border-border p-4">
-            <legend className="px-1 text-caption font-medium text-muted">{f.newCategory.replace("…", "")}</legend>
-            <TextField
-              label={f.categoryName}
-              value={newCategory.name}
-              onChange={(e) => {
-                setNewCategory({ ...newCategory, name: e.target.value });
-                if (error?.field === "newCategory") setError(null);
-              }}
-              error={fieldError("newCategory")}
-              maxLength={MAX_NAME_LENGTH}
-              autoComplete="off"
-              hint={f.newCategoryHint}
-            />
-            <RadioSegments
-              label={f.needOrWant}
-              showLabel
-              options={[{ value: "need" as const, label: f.kinds.need }, { value: "want" as const, label: f.kinds.want }]}
-              value={newCategory.kind}
-              onChange={(kind) => setNewCategory({ ...newCategory, kind })}
-            />
-          </fieldset>
-        ) : null}
-
-        <RowGroup>
-          {recurring ? null : (
-            <SelectRow
-              label={m.cash.paidWith}
-              value={values.paidWith ?? "card"}
-              onChange={(paidWith) => update({ paidWith: paidWith as "card" | "cash" }, "amount")}
-              options={[
-                { value: "card", label: m.cash.card },
-                { value: "cash", label: m.cash.cashChoice },
-              ]}
-            />
-          )}
-          {paidCash && cashCurrencies.length > 0 ? (
-            <SelectRow
-              label={m.cash.currency}
-              value={cashCode ?? ""}
-              onChange={(cashCurrency) => update({ cashCurrency }, "amount")}
-              options={cashCurrencies.map((code) => ({ value: code, label: code }))}
-            />
-          ) : null}
-          {trips.length > 0 ? (
-            <SelectRow
-              label={f.trip}
-              value={values.trip ?? "auto"}
-              onChange={(trip) => update({ trip }, "trip")}
-              options={[
-                { value: "auto", label: autoTripLabel(m, trips, values.date) },
-                ...trips.map((t) => ({ value: t.id, label: t.name })),
-                { value: "none", label: f.notInTrip },
-              ]}
-              hint={f.tripHint}
-              error={fieldError("trip")}
-            />
-          ) : null}
-          {funds.length > 0 && !paidCash ? (
-            <SelectRow
-              label={f.paidFromFund}
-              value={fundId ?? ""}
-              onChange={(picked) => {
-                setFundTouched(true);
-                update({ fundId: picked || null }, "fund");
-              }}
-              options={[{ value: "", label: f.none }, ...funds.map((fund) => ({ value: fund.id, label: fund.name }))]}
-              hint={f.fundHint}
-              error={fieldError("fund")}
-            />
-          ) : null}
-          <InputRow
-            label={f.accountShort}
-            value={values.accountLabel}
-            onChange={(e) => update({ accountLabel: e.target.value }, "accountLabel")}
-            error={fieldError("accountLabel")}
-            maxLength={MAX_ACCOUNT_LABEL_LENGTH}
-            autoComplete="off"
-            placeholder={f.optional}
-          />
-        </RowGroup>
       </div>
 
-      <FormActions
-        primary={{ label: saving ? m.common.saving : inTabs ? f.saveShort : f.save, disabled: busy, onClick: () => (anotherRef.current = false) }}
-        secondary={
-          addAnother && !editing
-            ? { label: f.addAnother, submit: true, disabled: busy, onClick: () => (anotherRef.current = true) }
-            : { label: f.cancel, onClick: () => router.push(returnTo), wideOnly: true }
-        }
-        remove={editing ? { label: deleting ? f.deleting : f.deleteExpense, onClick: () => setConfirmingDelete(true), disabled: busy } : undefined}
-      />
-      {toast ? (
-        <div className="sticky bottom-4 z-10">
-          <Toast
-            title={toast.title}
-            detail={toast.detail}
-            action={undo && !toast.undone ? { label: f.undo, onClick: undoLast } : null}
+      <div className="flex flex-col gap-2">
+        <span id={categoryLabelId} className="text-label font-semibold text-muted">
+          {f.category}
+        </span>
+        <div ref={categoryRef} role="group" aria-labelledby={categoryLabelId} tabIndex={-1} className="flex flex-wrap gap-2 rounded-field outline-none">
+          {pills.map((c) => (
+            <Pill key={c.id} category={c} selected={!newCategory && c.id === values.categoryId} onClick={() => chooseCategory(c.id)} />
+          ))}
+          {newCategory ? <CategoryPill name={f.newCategoryShort} icon="plus" colour="brand" selected onClick={() => setSheet("more")} /> : null}
+          <CategoryPill name={f.more} icon="more" colour="other" onClick={() => setSheet("more")} />
+        </div>
+        {suggestion && suggestedName ? (
+          <p className="flex items-center gap-1.5 text-caption text-accent-fg">
+            <Icon name="history" size="sm" />
+            {suggestion.why === "history" ? f.suggestedHistory(suggestedName, values.name.trim()) : f.suggestedWord(suggestion.word)}
+          </p>
+        ) : null}
+        <FieldError announce>{fieldError("category")}</FieldError>
+      </div>
+
+      {newCategory ? (
+        <fieldset className="flex flex-col gap-3 rounded-field border border-border-field bg-card p-3.5">
+          <legend className="sr-only">{f.newCategoryShort}</legend>
+          <TextInput
+            label={f.categoryName}
+            placeholder={f.categoryName}
+            value={newCategory.name}
+            onChange={(e) => {
+              setNewCategory({ ...newCategory, name: e.target.value });
+              if (error?.field === "newCategory") setError(null);
+            }}
+            error={fieldError("newCategory")}
+            maxLength={MAX_NAME_LENGTH}
+            autoComplete="off"
           />
+          <SegmentedControl
+            label={f.needOrWant}
+            size="card"
+            options={[
+              { value: "need" as const, label: f.kinds.need },
+              { value: "want" as const, label: f.kinds.want },
+            ]}
+            value={newCategory.kind}
+            onChange={(kind) => setNewCategory({ ...newCategory, kind })}
+          />
+          <p className="text-caption text-muted">{f.newCategoryHint}</p>
+        </fieldset>
+      ) : null}
+
+      {askDebt ? (
+        <div className="flex flex-col gap-1.5">
+          <PickerRow icon="pound" label={m.debts.whichDebt} value={pickedDebt?.name ?? m.debts.none} onOpen={() => setSheet("debt")} />
+          <p className="px-1 text-caption text-muted">{debtHint}</p>
+          <FieldError announce>{fieldError("debt")}</FieldError>
         </div>
       ) : null}
 
-      <EditRecurringPrompt
-        open={askingScope !== null}
-        name={values.name.trim() || initial.name}
-        onChoose={chooseScope}
-        onCancel={() => setAskingScope(null)}
+      <div className="flex flex-col gap-1.5">
+        <PickerRow icon="calendar" label={f.date} value={isIsoDate(values.date) ? fmt.dateLabel(values.date, today) : ""} onOpen={() => setSheet("date")} />
+        <FieldError announce>{fieldError("date")}</FieldError>
+      </div>
+
+      {showTrip ? (
+        <div className="flex flex-col gap-1.5">
+          <PickerRow icon="plane" label={f.trip} value={tripValue} onOpen={() => setSheet("trip")} />
+          {tripHint ? <p className="px-1 text-caption text-muted">{tripHint}</p> : null}
+          <FieldError announce>{fieldError("trip")}</FieldError>
+        </div>
+      ) : null}
+
+      {showPaidWith ? (
+        <PickerRow
+          icon={paidCash ? "wallet" : "credit-card"}
+          label={m.cash.paidWith}
+          value={paidCash ? (cashCode ? f.paidWithCash(cashCode) : m.cash.cashChoice) : m.cash.card}
+          onOpen={() => setSheet("paidWith")}
+        />
+      ) : null}
+
+      {funds.length > 0 && !paidCash ? (
+        <div className="flex flex-col gap-1.5">
+          <PickerRow icon="savings" label={f.paidFrom} value={fundName} onOpen={() => setSheet("from")} />
+          <FieldError announce>{fieldError("fund")}</FieldError>
+        </div>
+      ) : null}
+
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <TextInput
+            label={f.notePlaceholder}
+            placeholder={f.notePlaceholder}
+            value={values.notes}
+            onChange={(e) => update({ notes: e.target.value }, "notes")}
+            error={fieldError("notes")}
+            maxLength={MAX_NOTES_LENGTH}
+            autoComplete="off"
+          />
+        </div>
+        {editing || paidCash ? null : (
+          <CategoryPill name={repeat ? m.repeat.frequency[repeat] : m.repeat.label} icon="repeat" colour="brand" selected={repeat !== null} onClick={() => setSheet("repeat")} />
+        )}
+      </div>
+
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-bg pt-4 pb-4">
+        {toast ? <Toast position="inline" message={toast.message} subline={toast.subline} onUndo={undo && !toast.undone ? undoLast : undefined} /> : null}
+        <div className="flex gap-2.5">
+          {editing ? (
+            <Button size="bottom" variant="danger" disabled={busy} onClick={() => setSheet("delete")}>
+              {deleting ? f.deleting : f.delete}
+            </Button>
+          ) : addAnother ? (
+            <Button size="bottom" variant="tonal" hug type="submit" disabled={busy} onClick={() => (anotherRef.current = true)}>
+              {f.addAnother}
+            </Button>
+          ) : null}
+          <Button size="bottom" variant="primary" type="submit" className="flex-1" disabled={busy} onClick={() => (anotherRef.current = false)}>
+            {saving ? m.common.saving : f.saveShort}
+          </Button>
+        </div>
+      </div>
+
+      <BottomSheet title={f.category} open={sheet === "more"} onClose={close} dismiss="done">
+        {(["need", "want"] as const).map((kind) => {
+          const list = byName.filter((c) => c.kind === kind);
+          if (list.length === 0) return null;
+          const label = kind === "need" ? f.needs : f.wants;
+          return (
+            <div key={kind} className="flex flex-col gap-2">
+              <span aria-hidden="true" className="text-label font-semibold text-muted">
+                {label}
+              </span>
+              <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+                {list.map((c) => (
+                  <Pill key={c.id} category={c} selected={!newCategory && c.id === values.categoryId} onClick={() => chooseCategory(c.id)} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        <div className="border-t border-border pt-4 pb-4">
+          <CategoryPill name={f.newCategoryShort} icon="plus" colour="brand" add onClick={startNewCategory} />
+        </div>
+      </BottomSheet>
+
+      <DatePickerSheet
+        title={f.date}
+        open={sheet === "date"}
+        onClose={close}
+        today={today}
+        value={isIsoDate(values.date) ? values.date : today}
+        min={dateRange.min}
+        max={dateRange.max}
+        onChange={(date) => update({ date }, "date")}
       />
 
-      {editing ? (
-        <ConfirmDialog
-          open={confirmingDelete}
-          title={f.deleteTitle}
-          body={f.deleteBody}
-          confirmLabel={f.delete}
-          cancelLabel={f.keepIt}
-          tone="danger"
-          onConfirm={confirmDelete}
-          onCancel={() => setConfirmingDelete(false)}
+      {trips.length > 0 ? (
+        <ListPickerSheet
+          title={f.trip}
+          open={sheet === "trip"}
+          onClose={close}
+          options={[
+            { value: "auto", name: autoTripLabel(m, trips, values.date) },
+            ...trips.map((t) => ({ value: t.id, name: tripName(t), detail: fmt.periodRange(t.startDate, t.endDate) })),
+            { value: "none", name: f.notInTrip },
+          ]}
+          value={values.trip ?? "auto"}
+          onChange={(trip) => update({ trip }, "trip")}
         />
+      ) : null}
+
+      <ListPickerSheet
+        title={m.cash.paidWith}
+        open={sheet === "paidWith"}
+        onClose={close}
+        options={[
+          { value: "card", name: m.cash.card },
+          ...(cashCurrencies.length > 0 ? cashCurrencies.map((code) => ({ value: `cash:${code}`, name: f.paidWithCash(code) })) : [{ value: "cash", name: m.cash.cashChoice }]),
+        ]}
+        value={paidCash ? (cashCode ? `cash:${cashCode}` : "cash") : "card"}
+        onChange={(picked) => {
+          const [paidWith, code] = picked.split(":");
+          update({ paidWith: paidWith as "card" | "cash", ...(code ? { cashCurrency: code } : {}) }, "amount");
+        }}
+      />
+
+      {funds.length > 0 ? (
+        <ListPickerSheet
+          title={f.paidFrom}
+          open={sheet === "from"}
+          onClose={close}
+          options={[{ value: "", name: f.spendingMoney }, ...funds.map((x) => ({ value: x.id, name: x.name }))]}
+          value={fundId ?? ""}
+          onChange={(picked) => {
+            setFundTouched(true);
+            update({ fundId: picked || null }, "fund");
+          }}
+        />
+      ) : null}
+
+      {askDebt ? (
+        <ListPickerSheet
+          title={m.debts.whichDebt}
+          open={sheet === "debt"}
+          onClose={close}
+          options={[...debts.map((x) => ({ value: x.id, name: x.name, detail: fmt.money(x.leftPence) })), { value: "", name: m.debts.none }]}
+          value={values.debtId ?? ""}
+          onChange={(picked) => update({ debtId: picked || null }, "debt")}
+        />
+      ) : null}
+
+      <ListPickerSheet
+        title={m.repeat.label}
+        subtitle={f.repeatBody}
+        look="check"
+        open={sheet === "repeat"}
+        onClose={close}
+        options={[{ value: "never", name: m.repeat.never }, ...FREQUENCIES.map((q) => ({ value: q, name: m.repeat.frequency[q] }))]}
+        value={repeat ?? "never"}
+        onChange={(picked) => setRepeat(picked === "never" ? null : (picked as Frequency))}
+      />
+
+      <BottomSheet
+        title={m.repeat.changeTitle(values.name.trim() || initial.name)}
+        description={m.repeat.changeBody}
+        open={sheet === "scope"}
+        onClose={() => {
+          setAskingScope(null);
+          close();
+        }}
+        dismiss="none"
+      >
+        <Button size="bottom" variant="primary" onClick={() => chooseScope("this")}>
+          {m.repeat.justThis}
+        </Button>
+        <Button size="bottom" variant="tonal" onClick={() => chooseScope("this_and_future")}>
+          {m.repeat.thisAndFuture}
+        </Button>
+      </BottomSheet>
+
+      {editing ? (
+        <BottomSheet title={f.deleteTitle} description={f.deleteBody} open={sheet === "delete"} onClose={close} dismiss="none" role="alertdialog">
+          <Button size="bottom" variant="danger" className="w-full" onClick={confirmDelete}>
+            {f.delete}
+          </Button>
+          <Button size="bottom" variant="tonal" onClick={close}>
+            {f.keepIt}
+          </Button>
+        </BottomSheet>
       ) : null}
     </form>
   );
@@ -573,11 +667,7 @@ function CashPreview({ sources, code, local }: { sources: CashSource[]; code: st
   const money = (n: number) => formatLocal(n, code, locale);
   if ("short" in result) {
     const left = sources.reduce((sum, s) => sum + s.leftLocal, 0);
-    return (
-      <FormError>
-        {c.short(money(left))}
-      </FormError>
-    );
+    return <FormError>{c.short(money(left))}</FormError>;
   }
   // Cash in the home currency costs what it says.
   if (code === home) return null;
@@ -587,12 +677,12 @@ function CashPreview({ sources, code, local }: { sources: CashSource[]; code: st
   };
   if (result.parts.length === 1)
     return (
-      <p className="text-body text-muted" aria-live="polite">
+      <p className="-mt-2 text-center text-caption text-muted" aria-live="polite">
         {c.preview(fmt.money(result.home), rateOf(result.parts[0].withdrawalId))}
       </p>
     );
   return (
-    <div className="text-body text-muted" aria-live="polite">
+    <div className="-mt-2 text-center text-caption text-muted" aria-live="polite">
       <ul>
         {result.parts.map((p) => (
           <li key={p.withdrawalId}>{c.previewPart(money(p.local), rateOf(p.withdrawalId))}</li>

@@ -71,8 +71,8 @@ test("onboarding → budget → log £12.50 → Budget, Expenses and export agre
   await expect(page).toHaveURL(/\/expenses\/new/);
   await page.getByRole("textbox", { name: "Amount" }).fill("12.50");
   await page.getByRole("textbox", { name: "Name" }).fill("Smoke test lunch");
-  await page.getByRole("radio", { name: "Groceries" }).first().click();
-  await page.getByRole("button", { name: /^Save( expense)?$/ }).last().click();
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "Groceries" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   // The save is done once the form has gone.
   await page.waitForURL((url) => !url.pathname.startsWith("/expenses/new"));
 

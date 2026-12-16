@@ -41,6 +41,7 @@ import {
   Landmark,
   Laptop,
   Lightbulb,
+  History,
   type LucideIcon,
   Mic,
   Minus,
@@ -131,6 +132,7 @@ const icons = {
   mic: Mic,
   bug: Bug,
   idea: Lightbulb,
+  history: History,
   // Screens
   home: House,
   calendar: Calendar,

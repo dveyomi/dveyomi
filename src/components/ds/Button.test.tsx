@@ -82,3 +82,18 @@ describe("Button danger (E7 Delete)", () => {
     expect(b).not.toHaveClass("w-full");
   });
 });
+
+describe("Button hug (C2 Add another)", () => {
+  it("a tonal bottom button can hug its label beside Save; without hug it fills the row", () => {
+    render(
+      <>
+        <Button size="bottom" variant="tonal" hug>Add another</Button>
+        <Button size="bottom" variant="tonal">Keep it</Button>
+      </>,
+    );
+    const hugging = screen.getByRole("button", { name: "Add another" });
+    expect(hugging).toHaveClass("h-button", "bg-card-raised", "px-4");
+    expect(hugging).not.toHaveClass("w-full");
+    expect(screen.getByRole("button", { name: "Keep it" })).toHaveClass("w-full");
+  });
+});

@@ -34,7 +34,8 @@ export type ExpenseRecord = {
 
 /** What the expense form offers: the user's categories and funds, by name. */
 export type ExpenseOptions = {
-  categories: { id: string; name: string; kind: Kind }[];
+  /** Each category's picked icon and colour (null: chosen from its name), for the Add form's pills. */
+  categories: { id: string; name: string; kind: Kind; icon: string | null; colour: string | null }[];
   funds: { id: string; name: string }[];
 };
 
@@ -100,13 +101,13 @@ const tripColumns = (trip: TripChoice) =>
 /** The user's categories and funds, by name, for the expense form. */
 export async function loadExpenseOptions(supabase: Db): Promise<ExpenseOptions> {
   const [categories, funds] = await Promise.all([
-    supabase.from("categories").select("id, name, kind").order("name"),
+    supabase.from("categories").select("id, name, kind, icon, colour").order("name"),
     supabase.from("funds").select("id, name").order("name"),
   ]);
   if (categories.error) throw categories.error;
   if (funds.error) throw funds.error;
   return {
-    categories: categories.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
+    categories: categories.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind, icon: c.icon, colour: c.colour })),
     funds: funds.data,
   };
 }

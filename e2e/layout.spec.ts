@@ -265,8 +265,8 @@ test("typing a shop name suggests a category, and nothing spills out", async ({ 
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
   await page.getByPlaceholder("What was it? e.g. Tesco").fill("Tesco Metro");
-  await expect(page.getByText("Suggested")).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Grocery/, checked: true })).toBeVisible();
+  await expect(page.getByText(/^Suggested/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Category" }).getByRole("button", { name: /Grocery/, pressed: true })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-suggested.png`, fullPage: true });
