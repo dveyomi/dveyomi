@@ -954,6 +954,7 @@ export type Database = {
         Returns: string;
       };
       delete_cash_withdrawal: { Args: { p_id: string }; Returns: undefined };
+      delete_recurring_rule: { Args: { p_rule_id: string; p_today: string }; Returns: undefined };
       delete_category: { Args: { p_category_id: string; p_period_id: string }; Returns: undefined };
       import_expenses: { Args: { p_filename: string; p_rows: Json; p_today: string }; Returns: Json };
       move_between_funds: {
@@ -1002,6 +1003,21 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      save_recurring_rule: {
+        Args: {
+          p_amount_pence: number;
+          p_category_id: string;
+          p_debt_id?: string;
+          p_frequency: string;
+          p_fund_id?: string;
+          p_name: string;
+          p_next_date: string;
+          p_reschedule: boolean;
+          p_rule_id: string;
+          p_today: string;
+        };
+        Returns: undefined;
       };
       save_budget: {
         Args: {
@@ -1061,6 +1077,7 @@ export type Database = {
         };
       };
       undo_import: { Args: { p_batch_id: string }; Returns: number };
+      undo_make_recurring: { Args: { p_rule_id: string }; Returns: undefined };
       undo_leftover: {
         Args: { p_period_id: string; p_today: string };
         Returns: undefined;

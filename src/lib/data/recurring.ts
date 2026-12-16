@@ -59,8 +59,19 @@ export type RecurringView = {
   rules: RecurringItem[];
 };
 
-/** A hit from detection, as the Expenses tab offers it. */
-export type DetectionSuggestion = { name: string; nameKey: string; frequency: Frequency };
+/**
+ * A hit from detection, as the Expenses tab offers it (E6): "Is Netflix a monthly payment? You paid
+ * £10.99 on 20 Sep, 20 Oct and 20 Nov." The amount is the latest payment's, the dates the three
+ * payments found (oldest first), and nextDate the one after the latest, for E6y's toast.
+ */
+export type DetectionSuggestion = {
+  name: string;
+  nameKey: string;
+  frequency: Frequency;
+  amountPence: number;
+  dates: IsoDate[];
+  nextDate: IsoDate | null;
+};
 
 /** The recurring payment isn't one of the user's (or has been deleted). */
 export class RuleNotFoundError extends Error {
@@ -582,7 +593,18 @@ async function detect(supabase: Db, today: IsoDate) {
 
 /** Payments that look recurring and the user hasn't answered yet, for the Expenses tab's cards. */
 export async function loadDetections(supabase: Db, today: IsoDate): Promise<DetectionSuggestion[]> {
-  return (await detect(supabase, today)).map(({ name, nameKey, frequency }) => ({ name, nameKey, frequency }));
+  return (await detect(supabase, today)).map(({ name, nameKey, frequency, payments }) => {
+    const latest = payments[payments.length - 1];
+    const rule: Rule = { frequency, anchorDate: latest.date, endDate: null, pausedUntil: null, skippedDates: [] };
+    return {
+      name,
+      nameKey,
+      frequency,
+      amountPence: latest.amount_pence,
+      dates: payments.map((p) => p.date),
+      nextDate: nextDue(rule, addDays(today > latest.date ? today : latest.date, 1)),
+    };
+  });
 }
 
 /**
@@ -610,6 +632,68 @@ export async function dismissDetection(supabase: Db, key: string): Promise<void>
   const { error } = await supabase
     .from("recurring_dismissals")
     .upsert({ name_key: key }, { onConflict: "user_id,name_key", ignoreDuplicates: true });
+  if (error) throw error;
+}
+
+/** Undo for "No" (E6n): the answer is forgotten, so the name is suggested again. */
+export async function undoDismissDetection(supabase: Db, key: string): Promise<void> {
+  const { error } = await supabase.from("recurring_dismissals").delete().eq("name_key", key);
+  if (error) throw error;
+}
+
+/**
+ * Undo for "Yes, add it" (E6y): undo_make_recurring puts the linked expenses back as plain
+ * expenses, removes payments the rule added since (while unchecked), and deletes the rule.
+ */
+export async function undoMakeRecurring(supabase: Db, ruleId: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_make_recurring", { p_rule_id: ruleId });
+  if (error?.code === "P0002") throw new RuleNotFoundError();
+  if (error?.code === "PT409") throw new RecurringChangedError();
+  if (error) throw error;
+}
+
+/** What Save on a payment's screen (E7) sends. fundId null = spending money; debtId null = no debt. */
+export type RuleEdit = {
+  id: string;
+  today: IsoDate;
+  name: string;
+  categoryId: string;
+  fundId: string | null;
+  debtId: string | null;
+  frequency: Frequency;
+  nextDate: IsoDate;
+  amountPence: number;
+};
+
+/**
+ * Saves a payment's screen in one go (save_recurring_rule). When how often or the next payment
+ * changed, the schedule starts again from the new next payment; otherwise it stays, and a new
+ * amount applies from the next payment not yet added.
+ */
+export async function saveRule(supabase: Db, edit: RuleEdit): Promise<void> {
+  const row = await loadRule(supabase, edit.id);
+  const current = nextDue(toRule(row), upcomingFrom(row, edit.today));
+  const reschedule = edit.frequency !== row.frequency || edit.nextDate !== current;
+  const { error } = await supabase.rpc("save_recurring_rule", {
+    p_rule_id: edit.id,
+    p_today: edit.today,
+    p_name: edit.name,
+    p_category_id: edit.categoryId,
+    p_frequency: edit.frequency,
+    p_next_date: edit.nextDate,
+    p_amount_pence: edit.amountPence,
+    p_reschedule: reschedule,
+    ...(edit.fundId ? { p_fund_id: edit.fundId } : {}),
+    ...(edit.debtId ? { p_debt_id: edit.debtId } : {}),
+  });
+  if (error?.code === "P0002") throw new RuleNotFoundError();
+  if (error) throw error;
+}
+
+/** Delete on a payment's screen (E7): gone if it never added a payment, else ended; past payments stay. */
+export async function deleteRule(supabase: Db, id: string, today: IsoDate): Promise<void> {
+  const { error } = await supabase.rpc("delete_recurring_rule", { p_rule_id: id, p_today: today });
+  if (error?.code === "P0002") throw new RuleNotFoundError();
   if (error) throw error;
 }
 

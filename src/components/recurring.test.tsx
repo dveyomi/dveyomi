@@ -275,7 +275,7 @@ describe("RecurringList", () => {
 
 describe("RecurringSuggestions", () => {
   it('asks "Is Gym a recurring payment?" with Yes and No', async () => {
-    render(<RecurringSuggestions suggestions={[{ name: "Gym", nameKey: "gym", frequency: "monthly" }]} />);
+    render(<RecurringSuggestions suggestions={[{ name: "Gym", nameKey: "gym", frequency: "monthly", amountPence: 3500, dates: ["2026-09-03", "2026-10-03", "2026-11-03"], nextDate: "2026-12-03" }]} />);
     expect(screen.getByRole("heading", { name: "Is Gym a recurring payment?" })).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "No" }));
@@ -285,7 +285,7 @@ describe("RecurringSuggestions", () => {
   });
 
   it('"Yes, repeat it" makes it recurring', async () => {
-    render(<RecurringSuggestions suggestions={[{ name: "Gym", nameKey: "gym", frequency: "monthly" }]} />);
+    render(<RecurringSuggestions suggestions={[{ name: "Gym", nameKey: "gym", frequency: "monthly", amountPence: 3500, dates: ["2026-09-03", "2026-10-03", "2026-11-03"], nextDate: "2026-12-03" }]} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Yes, repeat it" }));
     });

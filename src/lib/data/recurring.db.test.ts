@@ -376,7 +376,9 @@ describe("detection", () => {
     const u = await signIn();
     const cat = await createCategory(u.client, { name: "Health", kind: "want" });
     await gymPayments(u, cat);
-    expect(await loadDetections(u.client, "2026-11-21")).toEqual([{ name: "Gym", nameKey: "gym", frequency: "monthly" }]);
+    expect(await loadDetections(u.client, "2026-11-21")).toEqual([
+      { name: "Gym", nameKey: "gym", frequency: "monthly", amountPence: 3500, dates: ["2026-09-03", "2026-10-03", "2026-11-03"], nextDate: "2026-12-03" },
+    ]);
     await dismissDetection(u.client, "gym");
     await dismissDetection(u.client, "gym");
     expect(await loadDetections(u.client, "2026-11-21")).toEqual([]);
@@ -411,7 +413,7 @@ describe("detection", () => {
     for (const date of ["2026-03-05", "2026-04-05", "2026-05-05"]) {
       await createTransaction(u.client, { name: "Old gym", amountPence: 3000, date, categoryId: cat });
     }
-    expect(await loadDetections(u.client, "2026-11-21")).toEqual([
+    expect((await loadDetections(u.client, "2026-11-21")).map(({ name, nameKey, frequency }) => ({ name, nameKey, frequency }))).toEqual([
       { name: "TV licence", nameKey: "tv licence", frequency: "annually" },
       { name: "Water", nameKey: "water", frequency: "quarterly" },
     ]);
