@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Donut, EmptyState, IconCircle, ListCard, ListRow, ProgressBar, Tip, type Series } from "@/components/ds";
+import { Card, Donut, EmptyState, IconCircle, ListCard, ListRow, ProgressBar, Tip, type Series } from "@/components/ds";
 import { foldCategories, needsWants, type ExpensesSummary, type NeedsWantsSide } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { useCategoryLook } from "./CategoryLooks";
@@ -56,7 +56,7 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
 
   return (
     <>
-      <section aria-label={o.byCategory} className="flex flex-col items-center gap-3 rounded-lg bg-card p-4 shadow-card">
+      <Card label={o.byCategory} layout="flex flex-col items-center gap-3">
         {header ? <div className="w-full">{header}</div> : null}
         <Donut label={o.byCategory} slices={slices} selected={focus?.key ?? null} onSelect={pick}>
           {focus ? (
@@ -69,13 +69,13 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
             </>
           )}
         </Donut>
-      </section>
+      </Card>
       {slices.length === 0 ? (
         <ListCard startsWith="row">
           <EmptyState icon="pie" title={o.nothingSpentTitle} body={o.nothingSpentBody} action={addHref ? { label: o.addExpense, href: addHref } : undefined} />
         </ListCard>
       ) : (
-        <section aria-labelledby={listId} className="rounded-lg bg-card px-4 py-1 shadow-card">
+        <Card labelledBy={listId} padding="list">
           <h2 id={listId} className="sr-only">
             {o.categories}
           </h2>
@@ -92,7 +92,7 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
     </>
   );
@@ -163,7 +163,7 @@ export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWant
     </div>
   );
   return (
-    <section aria-labelledby={headingId} className="rounded-lg bg-card px-4 pt-1 pb-3.5 shadow-card">
+    <Card labelledBy={headingId} padding="sides" layout="pt-1 pb-3.5">
       <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 id={headingId} className="text-heading font-semibold">
           {o.needsAndWants}
@@ -175,6 +175,6 @@ export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWant
       <div className="pt-1">
         <Tip tone="info">{o.guideTip(over)}</Tip>
       </div>
-    </section>
+    </Card>
   );
 }

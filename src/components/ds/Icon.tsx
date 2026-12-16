@@ -26,6 +26,7 @@ import {
   Dumbbell,
   Ellipsis,
   FileText,
+  Loader,
   CircleHelp,
   Euro,
   Film,
@@ -137,6 +138,7 @@ const icons = {
   history: History,
   file: FileText,
   question: CircleHelp,
+  loader: Loader,
   // Screens
   home: House,
   calendar: Calendar,

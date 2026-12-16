@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Button, Chip, EmptyState, ListCard, SegmentedControl } from "@/components/ds";
+import { Button, Card, Chip, EmptyState, ListCard, SegmentedControl } from "@/components/ds";
 import {
   addDays,
   daysBetween,
@@ -181,7 +181,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
       <div role="tabpanel" aria-label={o.views[view]} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className={`${view === "calendar" ? "flex" : "hidden lg:flex"} flex-col gap-4 lg:col-span-2`}>
           <CategoryLooksProvider categories={categories}>
-            <section aria-label={o.views.calendar} className="flex flex-col gap-2.5 rounded-lg bg-card p-4 shadow-card">
+            <Card label={o.views.calendar} layout="flex flex-col gap-2.5">
               {view === "calendar" ? picker : null}
               <div className="flex flex-col items-center text-center">
                 <span className="text-caption text-muted">{spentCaption}</span>
@@ -207,7 +207,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
                 tripDays={tripDays}
                 onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
               />
-            </section>
+            </Card>
             {/* Nothing set up: Coming up stays as an invitation, above Recent (E3). */}
             {!openDay && inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null}
             {dayPanel ?? recentPanel}

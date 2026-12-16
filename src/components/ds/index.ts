@@ -7,6 +7,7 @@ export { BottomNav, BottomNavBar } from "./BottomNav";
 export { BottomSheet } from "./BottomSheet";
 export { Button, buttonClasses, type ButtonSize, type ButtonVariant } from "./Button";
 export { CalendarDay } from "./CalendarDay";
+export { Card } from "./Card";
 export { CategoryPill } from "./CategoryPill";
 export { categoryFill, categoryInk, categoryTint } from "./categoryInk";
 export { Checkbox } from "./Checkbox";

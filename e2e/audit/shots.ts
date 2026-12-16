@@ -82,6 +82,25 @@ const removePret = async ({ admin, userId }: { admin: SupabaseClient; userId: st
   const { error } = await admin.from("transactions").delete().eq("user_id", userId).eq("name", "Pret");
   if (error) throw new Error(`Removing C9's Pret: ${error.message}`);
 };
+/** C16: a bank export chosen, its first four rows the board's and three already in Pocket (mid-budget's). */
+const chooseBankFile = async (page: Page) => {
+  const day = (offset: number) => {
+    const d = new Date(Date.now() + offset * 86_400_000);
+    return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  };
+  const rows: [number, string, string][] = [
+    [-3, "Tesco Express", "-8.40"],
+    [-3, "TfL travel", "-5.00"],
+    [-2, "Pret A Manger", "-6.95"],
+    [-2, "AMZN MKTP UK", "-23.99"],
+    [-18, "WAITROSE 0412", "-36.50"],
+    [-15, "DISHOOM KINGS X", "-42.00"],
+    [-14, "UNIQLO OXFORD ST", "-39.99"],
+  ];
+  const csv = ["Date,Description,Amount", ...rows.map(([d, name, amount]) => `${day(d)},${name},${amount}`)].join("\r\n");
+  await page.locator("input[type=file]").setInputFiles({ name: "monzo-december.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("heading", { name: /^Preview$|^預覽$/ }).waitFor();
+};
 const trip = (key: string, view?: string) => (i: Record<string, string>) => `/expenses/trips/${i[key]}${view ? `?view=${view}` : ""}`;
 
 const setUp = "a set-up budget with";
@@ -158,7 +177,7 @@ export const shots: Shot[] = [
   { flow: "C", board: "C12", title: "Claude reads it", path: "/expenses/voice", steps: whileReading(C11_WORDS) },
   { flow: "C", board: "C13", title: "Check the entries", path: "/expenses/voice", steps: say(C11_WORDS) },
   { flow: "C", board: "C14", title: "Fix one row", path: "/expenses/voice", steps: say(C11_WORDS, click(/^Boots\?/)) },
-  { flow: "C", board: "C16", title: "Import from a file", path: "/settings/import" },
+  { flow: "C", board: "C16", title: "Import from a file", path: "/settings/import", steps: chooseBankFile },
   { flow: "C", board: "C17", title: "Voice: nothing understood", path: "/expenses/voice", steps: say("Um, so at the market we got some stuff and then the games after…") },
   // CT · Add on a trip (Taiwan is running in the sample data, so these open the trip versions)
   { flow: "CT", board: "CT1", title: "+ menu on a trip", path: "/expenses", steps: click(/add/i) },

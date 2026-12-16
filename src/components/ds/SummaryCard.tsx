@@ -26,6 +26,8 @@ type Props = {
    * want-only billsDue* figures the daily amount uses).
    */
   bills?: { duePence: number; byDate: IsoDate; count: number; href: string };
+  /** "figure": a 24 amount under its label, the status beside both (C13's Total). */
+  amountSize?: "card" | "figure";
   /** "over": the amount in red, for "Over budget by" (D10). */
   amountTone?: "default" | "over";
   /** In place of the bills row when there are no recurring payments: "Add your bills and subscriptions ›" (E4). */
@@ -44,7 +46,7 @@ const pct = (n: number) => Math.min(100, Math.max(0, n * 100));
  * DS3 Summary card: white, radius 20. Label (13, Ink 2), the amount (34), the bar, then one line (14).
  * Tapping the bar shows "£1,529.25 spent of £3,886.23" (R78). Bills row at the bottom.
  */
-export function SummaryCard({ label, amountPence = 0, figures, amountTone = "default", icon, bar, line, bills, invite, status, children }: Props) {
+export function SummaryCard({ label, amountPence = 0, figures, amountSize = "card", amountTone = "default", icon, bar, line, bills, invite, status, children }: Props) {
   const { m, fmt } = useI18n();
   const [tip, setTip] = useState(false);
   const spentShare = bar ? (bar.totalPence > 0 ? (bar.spentPence / bar.totalPence) * 100 : 0) : 0;
@@ -78,6 +80,16 @@ export function SummaryCard({ label, amountPence = 0, figures, amountTone = "def
             ))}
           </dl>
         </>
+      ) : amountSize === "figure" ? (
+        <div className="flex items-start justify-between gap-3">
+          <span className="flex min-w-0 flex-col">
+            <span className="text-caption text-muted">{label}</span>
+            <span data-figure className={`text-figure font-semibold whitespace-nowrap tabular-nums ${amountTone === "over" ? "text-danger-fg" : ""}`}>
+              <Money pence={amountPence} />
+            </span>
+          </span>
+          {status}
+        </div>
       ) : (
         <>
           <div className="flex items-center justify-between gap-2">

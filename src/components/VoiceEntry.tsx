@@ -219,29 +219,31 @@ function Voice({ categories, cashSources, trips, enabled, today, period }: Voice
       <div className="flex flex-1 flex-col gap-4">
         <ScreenHeader kind="back" title={v.title} backHref="/expenses" />
         <ListCard startsWith="row">
-          <p className="py-3 text-row text-text">{said}</p>
+          <p className="py-3 text-row text-muted">{said}</p>
         </ListCard>
-        <section aria-live="polite" aria-busy="true" className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card">
-          <div className="flex items-center gap-3">
-            <IconCircle icon="idea" tone="brand" />
-            <h2 className="text-heading font-semibold">{v.sorting}</h2>
-          </div>
-          <ProgressBar valuePercent={(steps.length / (steps.length + 1)) * 100} size="row" />
-          <ul className="flex flex-col gap-2 text-row">
-            {steps.map((s) => (
-              <li key={s} className="flex items-start gap-2">
-                <span className="pt-0.5 text-positive-fg">
-                  <Icon name="check" size="sm" />
-                </span>
-                {s}
+        <ListCard startsWith="row">
+          <div aria-live="polite" aria-busy="true" className="flex flex-col gap-3 py-3">
+            <div className="flex items-center gap-3">
+              <IconCircle icon="loader" tone="working" />
+              <h2 className="text-heading font-semibold">{v.sorting}</h2>
+            </div>
+            <ProgressBar valuePercent={(steps.length / (steps.length + 1)) * 100} size="row" />
+            <ul className="flex flex-col gap-2 text-row">
+              {steps.map((s) => (
+                <li key={s} className="flex items-start gap-2">
+                  <span className="pt-0.5 text-positive-fg">
+                    <Icon name="check" size="sm" />
+                  </span>
+                  {s}
+                </li>
+              ))}
+              <li className="flex items-start gap-2 text-muted">
+                <span aria-hidden="true" className="mt-1 size-3.5 shrink-0 rounded-pill border border-border-field" />
+                {v.stepMatching}
               </li>
-            ))}
-            <li className="flex items-start gap-2 text-muted">
-              <span aria-hidden="true" className="mt-1 size-3.5 shrink-0 rounded-pill border border-border-field" />
-              {v.stepMatching}
-            </li>
-          </ul>
-        </section>
+            </ul>
+          </div>
+        </ListCard>
         <p className="text-caption text-muted">{v.privacy}</p>
       </div>
     );
@@ -283,6 +285,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period }: Voice
       <SummaryCard
         label={v.totalLabel}
         amountPence={totalPence}
+        amountSize="figure"
         status={
           <p className="text-right text-caption text-muted">
             {rowTrip ? (

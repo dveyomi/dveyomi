@@ -21,3 +21,10 @@ describe("IconCircle", () => {
     expect(container.firstElementChild).toHaveClass("bg-sky-tint", "text-sky-ink");
   });
 });
+
+describe("IconCircle working (C12)", () => {
+  it("is brand-filled with the accent ink while something is being worked on", () => {
+    const { container } = render(<IconCircle icon="loader" tone="working" />);
+    expect(container.firstElementChild).toHaveClass("bg-accent", "text-accent-ink");
+  });
+});

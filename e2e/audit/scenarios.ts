@@ -16,7 +16,7 @@ export const accounts = {
   "over-budget": "Eating out & Socialising £84.20 over, Grocery and Transport with a little left, £1,900 in savings",
   "trip-ended": "mid-budget, but Taiwan ended yesterday with trip money and NT$415 cash left",
   "repeat-payer": "skipped-setup, plus Netflix £10.99 paid by hand three months running: Expenses asks if it repeats",
-  "grid-edges": "mid-budget, plus a £1.2k day and an unchecked Gym payment two days ago (B4)",
+  "grid-edges": "mid-budget, plus a £1.2k day and an unchecked Gym payment the day before Taiwan (B4)",
 } as const;
 
 export type AccountName = keyof typeof accounts;

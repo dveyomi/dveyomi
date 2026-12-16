@@ -164,7 +164,7 @@ export async function seedExistingUser(stack: Stack, admin: SupabaseClient, toda
 
 /**
  * grid-edges: mid-budget plus B4's edge cases on the grid: a £1.2k day (an IKEA order on rent day) and
- * Gym's payment two days ago, added by the app and not yet checked. A refund day can't be shown: Pocket
+ * Gym's payment ten days ago (the day before Taiwan), added by the app and not yet checked. A refund day can't be shown: Pocket
  * records no money in (amounts are at least 1p).
  */
 export async function seedGridEdges(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
@@ -174,7 +174,7 @@ export async function seedGridEdges(stack: Stack, admin: SupabaseClient, today: 
     const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
     const cat = (name: string) => cats.find((c) => c.name === name)!.id;
     must(await db.rpc("save_expense", { p_name: "IKEA", p_amount_pence: 25000, p_category_id: cat("Shopping"), p_date: iso(-12, today) }));
-    must(await db.from("transactions").insert({ name: "Gym", category_id: cat("Health and fitness"), amount_pence: 3500, date: iso(-2, today), unchecked: true }));
+    must(await db.from("transactions").insert({ name: "Gym", category_id: cat("Health and fitness"), amount_pence: 3500, date: iso(-10, today), unchecked: true }));
   });
 }
 

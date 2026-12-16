@@ -404,13 +404,13 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
           ) : null}
           {preview.errors.length > 0 ? (
             <Tip tone="danger">
-              <span className="font-semibold">{w.cantImport(w.count(preview.errors.length, "row"))}</span>
-              <ul className="mt-1 flex flex-col gap-1">
-                {preview.errors.slice(0, LISTED_ERRORS).map((e) => (
-                  <li key={e.row}>{w.rowReason(e.row, e.reason)}</li>
-                ))}
-                {preview.errors.length > LISTED_ERRORS ? <li>{w.andMore(preview.errors.length - LISTED_ERRORS)}</li> : null}
-              </ul>
+              <span className="block font-semibold">{w.cantImport(w.count(preview.errors.length, "row"))}</span>
+              {preview.errors.slice(0, LISTED_ERRORS).map((e) => (
+                <span key={e.row} className="mt-1 block">
+                  {w.rowReason(e.row, e.reason)}
+                </span>
+              ))}
+              {preview.errors.length > LISTED_ERRORS ? <span className="mt-1 block">{w.andMore(preview.errors.length - LISTED_ERRORS)}</span> : null}
             </Tip>
           ) : null}
         </>

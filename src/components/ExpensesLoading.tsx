@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { SegmentedControl, Skeleton, SkeletonGroup } from "@/components/ds";
+import { Card, SegmentedControl, Skeleton, SkeletonGroup } from "@/components/ds";
 import { ExpensesHeader } from "./ExpensesHeader";
 
 /**
@@ -29,7 +29,7 @@ export function ExpensesLoading({ header = true }: { header?: boolean }) {
       </div>
       <SkeletonGroup>
         <div className="flex flex-col gap-4">
-          <section className="flex flex-col items-center gap-2.5 rounded-lg bg-card p-4 shadow-card">
+          <Card layout="flex flex-col items-center gap-2.5">
             <Skeleton shape="block" width="w-37.5" height="h-icon-button" radius="pill" />
             <Skeleton shape="line" width="w-27" height="h-3" />
             <Skeleton shape="block" width="w-37.5" height="h-8.5" radius="field" />
@@ -39,8 +39,8 @@ export function ExpensesLoading({ header = true }: { header?: boolean }) {
                 <Skeleton key={i} shape="block" height="h-13" radius="cell" />
               ))}
             </div>
-          </section>
-          <section className="rounded-lg bg-card px-4 pb-1 shadow-card">
+          </Card>
+          <Card padding="sides" layout="pb-1">
             <div className="flex min-h-12 items-center">
               <h2 className="text-heading font-semibold">{o.recent}</h2>
             </div>
@@ -54,7 +54,7 @@ export function ExpensesLoading({ header = true }: { header?: boolean }) {
                 <Skeleton shape="line" width="w-16" height="h-3.5" />
               </div>
             ))}
-          </section>
+          </Card>
         </div>
       </SkeletonGroup>
     </div>

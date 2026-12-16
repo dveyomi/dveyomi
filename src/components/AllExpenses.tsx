@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useState } from "react";
-import { CategoryPill, EmptyState, ListCard, ScreenHeader, SearchField } from "@/components/ds";
+import { Card, CategoryPill, EmptyState, ListCard, ScreenHeader, SearchField } from "@/components/ds";
 import { totalsByDay, type IsoDate } from "@/lib/calc";
 import type { ExpensesView } from "@/lib/data/expenses";
 import { CategoryLooksProvider } from "./CategoryLooks";
@@ -28,12 +28,12 @@ export function AllExpenses({ data, today }: { data: ExpensesView; today: IsoDat
     <CategoryLooksProvider categories={data.categories}>
       <div className="flex flex-col gap-4">
         <ScreenHeader kind="back" title={o.allExpenses} backHref={expensesHref({ range, month: win.month })} />
-        <section className="rounded-lg bg-card px-4 py-1.5 shadow-card">
+        <Card padding="sides" layout="py-1.5">
           {picker}
           {inWindow.length === 0 ? (
             <EmptyState icon="receipt" title={o.noExpensesTitle} body={o.allEmptyBody} action={{ label: o.addExpense, href: `/expenses/new?returnTo=${encodeURIComponent(here)}` }} />
           ) : null}
-        </section>
+        </Card>
         {/* Keyed by the window, so a new period starts with no search or filter. */}
         {inWindow.length > 0 ? <Filtered key={`${range}-${win.month}`} data={data} today={today} here={here} /> : null}
       </div>
