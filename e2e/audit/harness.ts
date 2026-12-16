@@ -8,6 +8,7 @@ import {
   iso,
   seedEndedBudget,
   seedExistingUser,
+  seedGridEdges,
   seedNewUser,
   seedNoCategories,
   seedOverBudget,
@@ -36,6 +37,7 @@ const seeds: Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promi
   "over-budget": seedOverBudget,
   "trip-ended": seedTripEnded,
   "repeat-payer": seedRepeatPayer,
+  "grid-edges": seedGridEdges,
 };
 
 /** The accounts these shots are shown as. */

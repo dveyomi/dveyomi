@@ -6,76 +6,10 @@
     "needs": "a budget that starts today with nothing spent"
   },
   {
-    "flow": "B",
-    "board": "B4",
-    "title": "Edge cases on the grid",
-    "needs": "a refund day, an unchecked payment and a £1k+ day"
-  },
-  {
-    "flow": "C",
-    "board": "B1s",
-    "title": "Saved by voice at home: Expenses with the saved toast",
-    "needs": "a voice save (needs the voice flow built)"
-  },
-  {
-    "flow": "C",
-    "board": "C9",
-    "title": "After Add another",
-    "needs": "a saved expense with Add another"
-  },
-  {
     "flow": "H2",
     "board": "C10b",
     "title": "Set aside from a trip: the trip is picked",
     "needs": "the Saving tab with a trip picked (new in this redesign)"
-  },
-  {
-    "flow": "C",
-    "board": "C12",
-    "title": "Claude reads it",
-    "needs": "a voice recording being read"
-  },
-  {
-    "flow": "C",
-    "board": "C13",
-    "title": "Check the entries",
-    "needs": "a voice recording read"
-  },
-  {
-    "flow": "C",
-    "board": "C14",
-    "title": "Fix one row",
-    "needs": "a voice recording read"
-  },
-  {
-    "flow": "C",
-    "board": "C17",
-    "title": "Voice: nothing understood",
-    "needs": "a voice recording with nothing understood"
-  },
-  {
-    "flow": "CT",
-    "board": "CT2j",
-    "title": "Japan before the trip: add a cost paid from the Japan pot",
-    "needs": "adding a cost to a coming trip from its pot (new in this redesign)"
-  },
-  {
-    "flow": "CT",
-    "board": "CT12",
-    "title": "Claude reads it: NT$ is cash",
-    "needs": "a voice recording being read"
-  },
-  {
-    "flow": "CT",
-    "board": "CT13",
-    "title": "Check the entries on a trip",
-    "needs": "a voice recording read"
-  },
-  {
-    "flow": "CT",
-    "board": "CT14",
-    "title": "Fix one row on a trip",
-    "needs": "a voice recording read"
   },
   {
     "flow": "F",
@@ -160,12 +94,6 @@
     "board": "H3-10",
     "title": "Trip money used up",
     "needs": "a running trip over its budget"
-  },
-  {
-    "flow": "CT",
-    "board": "H3-11s",
-    "title": "Saved by voice on a trip: Expenses tab with the saved toast",
-    "needs": "a voice save on a trip (needs the voice flow built)"
   },
   {
     "flow": "H3",
@@ -286,13 +214,6 @@
     "flow": "A",
     "board": "A3b",
     "title": "Set up: savings fund",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "C",
-    "board": "C10",
-    "title": "Saving tab: into a fund",
     "reason": "step",
     "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   },

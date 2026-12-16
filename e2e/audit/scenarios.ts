@@ -16,6 +16,7 @@ export const accounts = {
   "over-budget": "Eating out & Socialising £84.20 over, Grocery and Transport with a little left, £1,900 in savings",
   "trip-ended": "mid-budget, but Taiwan ended yesterday with trip money and NT$415 cash left",
   "repeat-payer": "skipped-setup, plus Netflix £10.99 paid by hand three months running: Expenses asks if it repeats",
+  "grid-edges": "mid-budget, plus a £1.2k day and an unchecked Gym payment two days ago (B4)",
 } as const;
 
 export type AccountName = keyof typeof accounts;
@@ -35,7 +36,7 @@ export type Scenario = {
  * Flows whose task has rebuilt their screens: a NEW or redesigned board of these may not be a gap.
  * Each flow task adds its letter; Task 14 checks every flow is here.
  */
-export const builtFlows: string[] = ["D", "E"];
+export const builtFlows: string[] = ["B", "C", "CT", "D", "E"];
 
 /** Boards built ahead of their flow's task (by the task named), held to the same rule as a built flow. */
 export const builtBoards: Record<string, string> = {};
@@ -53,12 +54,15 @@ export const scenarios: Record<string, Scenario> = {
   ...on("reviewed-budget", ["D9c", "D9r", "D8", "D1c"]),
   ...on("over-budget", ["D10", "D13"]),
   ...on("repeat-payer", ["E6", "E6y", "E6n"]),
+  ...on("grid-edges", ["B4"]),
+  // Add by voice at home: two days before Taiwan, so yesterday is a day at home too (the voice boards only read).
+  ...on("mid-budget", ["C11", "C12", "C13", "C14", "C17"], { clock: -11 }),
   ...on("trip-ended", ["H4-2", "H4-3", "H4-3c", "H4-4", "H4-5b", "H4-8"]),
   ...on("mid-budget", [
     // B · Expenses
-    "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B7a", "B8", "B9", "B10", "B13", "B1s",
+    "B1", "B2", "B3", "B5", "B6", "B7", "B7a", "B8", "B9", "B10", "B13", "B1s",
     // C · Add, and CT · Add on a trip
-    "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C10b", "C11", "C12", "C13", "C14", "C16", "C17",
+    "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C10b", "C16",
     "CT1", "CT2", "CT2j", "CT4", "CT5", "CT6", "CT11", "CT12", "CT13", "CT14",
     // D · Budget
     "D1", "D1t", "D1i", "D2", "D3", "D3e", "D4", "D5", "D6", "D7",

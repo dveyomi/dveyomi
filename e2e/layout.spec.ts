@@ -217,6 +217,7 @@ const screens = [
   "/expenses/all",
   "/expenses/new",
   "/expenses/voice",
+  "/settings/import",
   "/expenses/trips/new",
   "/expenses/cash/new",
   "/expenses/recurring",
@@ -272,6 +273,23 @@ test("typing a shop name suggests a category, and nothing spills out", async ({ 
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-suggested.png`, fullPage: true });
 });
 
+for (const locale of ["en-GB", "zh-TW"] as const) {
+  test(`the category pills on Add never wrap past two lines (${locale})`, async ({ page, baseURL }) => {
+    await signIn(page, baseURL!);
+    await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+    try {
+      await page.goto("/expenses/new");
+      const group = page.getByRole("group").first();
+      await expect(group.getByRole("button").first()).toBeVisible();
+      const lines = await group.evaluate((el) => new Set([...el.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size);
+      expect(lines).toBeLessThanOrEqual(2);
+    } finally {
+      await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    }
+  });
+}
+
 test("nothing spills out of a fund's screen or its edit form", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/budget?tab=saving");
@@ -294,8 +312,7 @@ test("nothing spills out of a debt's screen, or Log a payment with Which debt?",
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-screen.png`, fullPage: true });
   await page.getByRole("link", { name: "Log a payment" }).click();
-  await expect(page.getByRole("radiogroup", { name: "Which debt?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Credit card with a long name", checked: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Which debt? Credit card with a long name" })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-payment.png`, fullPage: true });
