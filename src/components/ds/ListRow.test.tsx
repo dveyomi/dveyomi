@@ -76,3 +76,10 @@ describe("ListRow for a recurring payment (E1, E2)", () => {
     expect(container.firstElementChild).not.toHaveClass("opacity-55");
   });
 });
+
+describe("ListRow amount still to pay (B1, E3 Coming up)", () => {
+  it("amountTone due puts the amount in brand dark", () => {
+    render(<ListRow icon={icon} title="Spotify" detail="Due Tue 15 Dec" amount="£11.99" amountTone="due" />);
+    expect(screen.getByText("£11.99")).toHaveClass("text-accent-tint-ink");
+  });
+});

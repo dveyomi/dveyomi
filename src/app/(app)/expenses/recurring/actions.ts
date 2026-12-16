@@ -3,13 +3,15 @@
 import { localizeError } from "@/i18n/errors";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { IsoDate } from "@/lib/calc";
+import type { Frequency, IsoDate } from "@/lib/calc";
 import {
   acceptDetection,
   addEarly,
   cancelRule,
   changePrice,
   confirmOccurrence,
+  createRule,
+  deleteRule,
   dismissDetection,
   NotRecurringError,
   pauseRule,
@@ -18,6 +20,9 @@ import {
   RuleNotFoundError,
   skipDate,
   skipNext,
+  saveRule,
+  undoDismissDetection,
+  undoMakeRecurring,
 } from "@/lib/data/recurring";
 import type { Db } from "@/lib/data/types";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -25,8 +30,8 @@ import { getNow, getTimeZone, getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
 import type { Messages } from "@/i18n/messages";
 import { getServerI18n } from "@/i18n/server";
-import { amountRequiredError, isAmount } from "@/lib/validation/common";
-import { isIsoDate } from "@/lib/validation/expense";
+import { amountRequiredError, isAmount, MAX_NAME_LENGTH } from "@/lib/validation/common";
+import { isFrequency, isIsoDate } from "@/lib/validation/expense";
 
 /**
  * The recurring payments list's actions, the Expenses tab's detection cards
@@ -35,17 +40,19 @@ import { isIsoDate } from "@/lib/validation/expense";
  * caller stays where it is.
  */
 
-export type RecurringActionResult = { error?: string; field?: "amount" | "from" };
+export type RecurringActionResult = { error?: string; field?: "amount" | "from" | "name" | "next"; ruleId?: string };
 
 const NOT_RECOGNISED = async () => ({ error: (await getServerI18n()).m.recurring.notRecognised });
 const known = async (e: unknown): Promise<string | null> =>
   e instanceof RuleNotFoundError || e instanceof RecurringChangedError || e instanceof NotRecurringError ? localizeError(e, await getServerI18n()) : null;
 
 /** Signs in, runs `change` with the user's client and today, and turns failures into words. */
-async function run(what: keyof Messages["actions"]["what"], change: (db: Db, today: IsoDate) => Promise<unknown>): Promise<RecurringActionResult> {
+async function run(what: keyof Messages["actions"]["what"], change: (db: Db, today: IsoDate) => Promise<unknown>, keep?: (result: unknown) => RecurringActionResult): Promise<RecurringActionResult> {
+  let done: RecurringActionResult = {};
   try {
     const [db, today] = await Promise.all([createClient(), getToday()]);
-    await change(db, today);
+    const result = await change(db, today);
+    if (keep) done = keep(result);
   } catch (e) {
     const message = await known(e);
     if (message) return { error: message };
@@ -54,7 +61,7 @@ async function run(what: keyof Messages["actions"]["what"], change: (db: Db, tod
     return { error: m.actions.failed(m.actions.what[what]) };
   }
   revalidatePath("/", "layout");
-  return {};
+  return done;
 }
 
 async function signedIn() {
@@ -139,7 +146,7 @@ const isNameKey = (v: unknown): v is string => typeof v === "string" && v.length
 export async function acceptDetectionAction(nameKey: unknown): Promise<RecurringActionResult> {
   await signedIn();
   if (!isNameKey(nameKey)) return await NOT_RECOGNISED();
-  return run("makeRecurring", (db, today) => acceptDetection(db, nameKey, today));
+  return run("makeRecurring", (db, today) => acceptDetection(db, nameKey, today), (ruleId) => ({ ruleId: ruleId as string }));
 }
 
 /** "No" on a detection card: never suggested again. */
@@ -147,4 +154,72 @@ export async function dismissDetectionAction(nameKey: unknown): Promise<Recurrin
   await signedIn();
   if (!isNameKey(nameKey)) return await NOT_RECOGNISED();
   return run("saveAnswer", (db) => dismissDetection(db, nameKey));
+}
+
+/** Undo on the "now a recurring payment" toast (E6y): the expenses are one-offs again and the card comes back. */
+export async function undoMakeRecurringAction(ruleId: unknown): Promise<RecurringActionResult> {
+  await signedIn();
+  if (!isId(ruleId)) return await NOT_RECOGNISED();
+  return run("undo", (db) => undoMakeRecurring(db, ruleId));
+}
+
+/** Undo on the "we won't ask again" toast (E6n): the answer is forgotten and the card comes back. */
+export async function undoDismissDetectionAction(nameKey: unknown): Promise<RecurringActionResult> {
+  await signedIn();
+  if (!isNameKey(nameKey)) return await NOT_RECOGNISED();
+  return run("undo", (db) => undoDismissDetection(db, nameKey));
+}
+
+const isOptionalId = (v: unknown): v is string | null => v === null || isId(v);
+
+type PaymentFields = { name: string; amountPence: number; categoryId: string; fundId: string | null; debtId: string | null; frequency: Frequency; nextDate: IsoDate };
+
+/** A payment screen's fields (E7, E8), checked; or the words to show, by field where one is to blame. */
+async function paymentFields(raw: unknown): Promise<{ ok: PaymentFields } | { error: RecurringActionResult }> {
+  const i18n = await getServerI18n();
+  const f = (raw ?? {}) as Record<string, unknown>;
+  const name = typeof f.name === "string" ? f.name.trim() : "";
+  if (!name) return { error: { error: i18n.m.recurring.form.nameRequired, field: "name" } };
+  if (name.length > MAX_NAME_LENGTH) return { error: { error: i18n.m.recurring.form.nameTooLong(MAX_NAME_LENGTH), field: "name" } };
+  if (!isAmount(f.amountPence, 1, i18n.currency)) return { error: { error: amountRequiredError(i18n), field: "amount" } };
+  if (!isIsoDate(f.nextDate) || f.nextDate < (await getToday())) return { error: { error: i18n.m.recurring.form.nextFromToday, field: "next" } };
+  if (!isFrequency(f.frequency) || !isId(f.categoryId) || !isOptionalId(f.fundId ?? null) || !isOptionalId(f.debtId ?? null)) {
+    return { error: { error: i18n.m.recurring.notRecognised } };
+  }
+  return {
+    ok: {
+      name,
+      amountPence: f.amountPence,
+      categoryId: f.categoryId,
+      fundId: (f.fundId as string | null) ?? null,
+      debtId: (f.debtId as string | null) ?? null,
+      frequency: f.frequency,
+      nextDate: f.nextDate,
+    },
+  };
+}
+
+/** Save on a payment's screen (E7). */
+export async function saveRuleAction(id: unknown, fields: unknown): Promise<RecurringActionResult> {
+  await signedIn();
+  if (!isId(id)) return await NOT_RECOGNISED();
+  const checked = await paymentFields(fields);
+  if ("error" in checked) return checked.error;
+  return run("savePayment", (db, today) => saveRule(db, { id, today, ...checked.ok }));
+}
+
+/** Delete on a payment's screen (E7): removed if it never added a payment, else ended; past payments stay. */
+export async function deleteRuleAction(id: unknown): Promise<RecurringActionResult> {
+  await signedIn();
+  if (!isId(id)) return await NOT_RECOGNISED();
+  return run("deletePayment", (db, today) => deleteRule(db, id, today));
+}
+
+/** Add payment (E8): a new recurring payment whose first payment is the next payment chosen. */
+export async function createRuleAction(fields: unknown): Promise<RecurringActionResult> {
+  await signedIn();
+  const checked = await paymentFields(fields);
+  if ("error" in checked) return checked.error;
+  const { name, amountPence, categoryId, fundId, frequency, nextDate } = checked.ok;
+  return run("addPayment", (db) => createRule(db, { name, categoryId, fundId, frequency, anchorDate: nextDate, amountPence }), () => ({}));
 }

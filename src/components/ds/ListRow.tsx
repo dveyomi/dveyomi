@@ -10,7 +10,7 @@ type Props = {
   title: string;
   amount?: ReactNode;
   /** Green for "left", red for "over"; the words say it too. */
-  amountTone?: "default" | "left" | "over";
+  amountTone?: "default" | "left" | "over" | "due";
   detail?: ReactNode;
   /** A second line of detail; the row becomes 72. */
   secondLine?: ReactNode;
@@ -28,7 +28,8 @@ type Props = {
   paused?: boolean;
 };
 
-const amountTones = { default: "text-text", left: "text-positive-fg", over: "text-danger-fg" };
+// "due": still to pay, in brand dark (Coming up, B1, E3).
+const amountTones = { default: "text-text", left: "text-positive-fg", over: "text-danger-fg", due: "text-accent-tint-ink" };
 
 /**
  * DS3 List row. 64 for a name and one line of detail; 72 with a bar or two lines (R59). Name 15/500

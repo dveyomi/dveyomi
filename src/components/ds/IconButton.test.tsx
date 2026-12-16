@@ -36,3 +36,12 @@ describe("IconButton", () => {
     expect(classes[3]).toContain("lucide-plus");
   });
 });
+
+describe("IconButton in brand (E1's +)", () => {
+  it("tone brand fills it with the brand colour and white glyph, still 44 round", () => {
+    render(<IconButton icon="plus" label="Add a recurring payment" href="/expenses/recurring/new" tone="brand" />);
+    const link = screen.getByRole("link", { name: "Add a recurring payment" });
+    expect(link).toHaveClass("size-icon-button", "rounded-pill", "bg-accent", "text-accent-ink");
+    expect(link).not.toHaveClass("bg-card-raised");
+  });
+});
