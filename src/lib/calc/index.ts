@@ -52,6 +52,7 @@ export { allocationTotals, splitRemainder } from "./setup";
 export type { AllocationTotals, PlannedAllocation } from "./setup";
 export {
   calendarWeeks,
+  dayBars,
   expenseWindow,
   foldCategories,
   formatMonth,
@@ -60,7 +61,7 @@ export {
   shiftYearMonth,
   summariseExpenses,
 } from "./expenses";
-export type { CategoryShare, CategorySlice, ExpenseRange, ExpensesSummary, ExpenseWindow, YearMonth } from "./expenses";
+export type { CategoryShare, CategorySlice, DayBar, ExpenseRange, ExpensesSummary, ExpenseWindow, YearMonth } from "./expenses";
 export { formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
 export type { TripRange, TripSummary } from "./trips";
 export { averagePerDay, comparePerDay, paidSplit, shortTripRange, tripDaysSoFar } from "./tripFacts";

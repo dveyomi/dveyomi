@@ -120,3 +120,22 @@ export function foldCategories(shares: CategoryShare[], keep: number, totalPence
   const rest = shares.slice(keep).reduce((sum, s) => sum + s.pence, 0);
   return [...shares.slice(0, keep), { categoryId: null, pence: rest, percent: share(rest, totalPence) }];
 }
+
+/** How full a calendar day's bar is, and whether it stops at the scale with a break mark (B1, B4). */
+export type DayBar = { percent: number; broken: boolean };
+
+/**
+ * The 3-tall bar under each day with spending (B1, B4). The scale is 3x a normal day, a normal day being
+ * the average of the days with spending, leaving out the biggest (so one rent day doesn't flatten the rest);
+ * a bigger day fills the bar and gets a break mark. Days with nothing spent or money back get no bar.
+ */
+export function dayBars(byDay: ReadonlyMap<IsoDate, number>): Map<IsoDate, DayBar> {
+  const spent = [...byDay].filter(([, pence]) => pence > 0);
+  const amounts = spent.map(([, pence]) => pence).sort((a, b) => a - b);
+  const rest = amounts.length > 1 ? amounts.slice(0, -1) : amounts;
+  const normal = rest.reduce((sum, p) => sum + p, 0) / Math.max(rest.length, 1);
+  const scale = normal * 3;
+  return new Map(
+    spent.map(([day, pence]) => [day, pence > scale ? { percent: 100, broken: true } : { percent: Math.max(1, Math.round((pence * 100) / scale)), broken: false }]),
+  );
+}
