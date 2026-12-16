@@ -27,6 +27,11 @@ describe("PopoverMenu", () => {
     expect(screen.getByText("Grocery")).toHaveClass("text-caption", "text-muted");
     expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/budget/c1/edit");
     expect(screen.getByRole("menuitem", { name: "Delete category" })).toHaveClass("text-danger-fg");
+    // Rows in a ⋯ menu are 44 tall, not the 52 of a picker row (D2, R79; 16 Dec).
+    for (const item of screen.getAllByRole("menuitem")) {
+      expect(item).toHaveClass("h-menu-row");
+      expect(item).not.toHaveClass("min-h-picker");
+    }
     expect(menu.querySelector("[aria-hidden=true].h-px")).not.toBeNull();
     expect(container.querySelector(".bg-scrim")).toBeNull();
     expect(screen.getByRole("button", { name: "More for Grocery" })).toHaveClass("bg-card-raised");

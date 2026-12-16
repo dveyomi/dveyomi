@@ -21,7 +21,7 @@ type Props = {
 
 /**
  * DS4 Popover menu (D2): a bare ⋯ (44 round, Fill only while open) and a small white card under it,
- * radius 16: the row's name, then 52 items with an icon, and a divider before a red item (Delete). No
+ * radius 16: the row's name, then 44 items with an icon (R79), and a divider before a red item (Delete). No
  * scrim. Escape, a tap outside or picking an item closes it; the arrow keys move between items.
  */
 export function PopoverMenu({ label, title, items, look = "bare" }: Props) {
@@ -57,7 +57,7 @@ export function PopoverMenu({ label, title, items, look = "bare" }: Props) {
   }
 
   const itemClass = (danger: boolean) =>
-    `flex min-h-picker w-full items-center gap-3 rounded-sm px-2 text-row font-medium ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
+    `flex h-menu-row w-full items-center gap-3 rounded-sm px-2 text-row font-medium ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
 
   return (
     <div ref={root} className="relative shrink-0">

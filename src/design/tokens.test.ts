@@ -446,7 +446,7 @@ describe("type sizes for phone and desktop", () => {
 describe("size, radius and type tokens (15 Dec)", () => {
   const SIZES: Record<string, number> = {
     button: 52, "button-card": 48, "icon-button": 44, fab: 64, segment: 44, "segment-card": 40,
-    pill: 40, chip: 24, "chip-tap": 28, picker: 52, input: 44, row: 64, "row-tall": 72,
+    pill: 40, chip: 24, "chip-tap": 28, picker: 52, input: 44, "menu-row": 44, row: 64, "row-tall": 72,
     "icon-circle": 40, "icon-circle-lg": 48, "icon-circle-sm": 28, bar: 8, "bar-row": 6, "bar-cal": 3,
   };
   const globals = read(GLOBALS_FILE);

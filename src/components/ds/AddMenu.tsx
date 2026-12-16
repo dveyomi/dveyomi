@@ -21,13 +21,13 @@ type Props = {
 
 const ACTIONS: { href: string; icon: IconName; key: "import" | "manual" | "voice" }[] = [
   { href: "/settings/import", icon: "upload", key: "import" },
-  { href: "/expenses/voice", icon: "mic", key: "voice" },
   { href: "/expenses/new", icon: "plus", key: "manual" },
+  { href: "/expenses/voice", icon: "mic", key: "voice" },
 ];
 
 /**
  * The + menu (C1, CT1). A scrim over the whole screen, the nav and its + included; above it only the
- * actions, top to bottom Import from a file, Add by voice, Add manually (R41), and the + turned into ×. The scrim,
+ * actions, top to bottom Import from a file, Add manually, Add by voice (C1, R41), and the + turned into ×. The scrim,
  * the × and Escape close it. Renders into document.body.
  */
 export function AddMenu({ open, onClose }: Props) {

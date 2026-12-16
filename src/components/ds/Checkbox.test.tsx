@@ -12,6 +12,13 @@ describe("Checkbox", () => {
     expect(box(input)).toHaveClass("size-checkbox", "rounded-check", "border-2", "border-border-field");
   });
 
+  it("keeps the 2px Field grey edge when empty, never a brand or line-grey edge (R74, confirmed 16 Dec)", () => {
+    render(<Checkbox label="Pret A Manger" checked={false} onChange={() => {}} />);
+    const edge = box(screen.getByRole("checkbox", { name: "Pret A Manger" })).className;
+    expect(edge).toMatch(/\bborder-border-field\b/);
+    expect(edge).not.toMatch(/border-accent|border-border-line|border-border(?![\w-])/);
+  });
+
   it("ticked is brand filled with a white tick", () => {
     render(<Checkbox label="Pret A Manger" checked onChange={() => {}} />);
     const input = screen.getByRole("checkbox", { name: "Pret A Manger" });

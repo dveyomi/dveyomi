@@ -25,8 +25,9 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - **Proved side by side.** A screen is done when its structure check passes (`e2e/boards.spec.ts`),
   the layout check passes, and its side-by-side image (app at 390px next to the board PNG, light
   and dark) is attached to the PR and David has looked at it.
-- **Borders by need.** Strong #8A8C99 only on empty text fields, picker rows, checkboxes and the
-  empty radio ring (3.3:1). Pills and choice boxes #C9CBD6, because their words identify them.
+- **Borders by need.** Strong #8A8C99 only on empty text fields, picker rows, checkboxes, the
+  empty radio ring and the switch's off track (3.3:1; R74, confirmed 16 Dec, so don't "fix" the switch
+  back to the board's lighter grey). **(tested: ds Switch, ds Checkbox)** Pills and choice boxes #C9CBD6, because their words identify them.
   Calendar day cells and card outlines #DEDFE7. Row dividers #ECECF2. Ink 3 is #6E7080.
 - **Tips have no icons.**
 - **No arrow after an inline text action.** ("Edit", not "Edit ›".)
@@ -83,7 +84,7 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - The open + menu: the dark overlay covers the whole screen, the bottom nav and
   the + button included. Only the menu's actions sit above it. Tapping the
   overlay closes the menu. Its actions stack, top to bottom: Import from a
-  file, Add by voice, Add manually (R41). **(tested: ds AddMenu)**
+  file, Add manually, Add by voice (C1, R41; Task 6 had swapped the last two, 16 Dec put them back). **(tested: ds AddMenu)**
 
 - Expense forms (add, edit, voice check, add during a trip): the detail rows sit right
   after Date and look exactly like the Date row (white, 1px border, no shadow, icon and
@@ -311,7 +312,8 @@ The Add expense form is the standard for every form (audit:
   "See all" or "Show less" follows it inside the card (D3 drew a stray line under the
   last expense).
 - A row's ⋯ opens a `PopoverMenu` beside it (D2), with the item's name as its title and
-  Delete last in red after a divider; it never opens a sheet.
+  Delete last in red after a divider; it never opens a sheet. Its rows are 44 tall (`h-menu-row`), not
+  the 52 of a picker row (R79, confirmed 16 Dec). **(tested: ds PopoverMenu)**
 
 ## 10. Words
 - Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.

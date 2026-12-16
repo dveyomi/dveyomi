@@ -20,6 +20,13 @@ describe("Switch", () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
+  it("keeps the Field grey off track (#8A8C99), never the board's lighter line grey (R74, confirmed 16 Dec)", () => {
+    render(<Switch label="Repeat" checked={false} onChange={() => {}} />);
+    const sw = screen.getByRole("switch", { name: "Repeat" });
+    expect(sw).toHaveClass("bg-border-field");
+    expect(sw.className).not.toMatch(/bg-border-line|bg-border(?![\w-])|bg-card-raised/);
+  });
+
   it("is a keyboard-reachable button with a 44 target", () => {
     render(<Switch label="Repeat" checked={false} onChange={() => {}} />);
     const sw = screen.getByRole("switch", { name: "Repeat" });
