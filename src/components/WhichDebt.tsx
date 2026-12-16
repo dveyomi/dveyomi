@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useId } from "react";
 import { ChoiceChip } from "@/components/ui";
 import { debtLeft } from "@/lib/calc";
+import { FieldError } from "@/components/ds";
 
 export type DebtOption = { id: string; name: string; leftPence: number };
 
@@ -43,7 +44,7 @@ export function WhichDebt({ debts, value, onChange, amountPence, categoryName, e
         ))}
       </div>
       <p className="text-caption text-muted">{hint}</p>
-      {error ? <p className="text-caption text-danger-fg">{error}</p> : null}
+      {error ? <FieldError announce>{error}</FieldError> : null}
     </div>
   );
 }

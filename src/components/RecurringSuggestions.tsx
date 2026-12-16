@@ -10,7 +10,7 @@ import {
   undoMakeRecurringAction,
   type RecurringActionResult,
 } from "@/app/(app)/expenses/recurring/actions";
-import { AskCard, IconCircle, Toast } from "@/components/ds";
+import { AskCard, IconCircle, Toast, FormError } from "@/components/ds";
 import type { DetectionSuggestion } from "@/lib/data/recurring";
 
 /** How long the toast and its Undo stay. */
@@ -92,9 +92,9 @@ export function RecurringSuggestions({ suggestions }: { suggestions: DetectionSu
   return (
     <>
       {error ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       ) : null}
       {shown.map((s) => (
         <AskCard

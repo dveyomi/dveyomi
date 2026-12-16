@@ -41,6 +41,7 @@ import { EditRecurringPrompt, type AmountScope } from "./EditRecurringPrompt";
 import { CategoryChips } from "./CategoryChips";
 import { WhichDebt, type DebtOption } from "./WhichDebt";
 import { RepeatFields } from "./RepeatFields";
+import { FormError } from "@/components/ds";
 
 /** What saving or deleting returns when it fails; on success it navigates away instead. */
 type ActionResult = { error: string; field?: ExpenseField } | void;
@@ -349,9 +350,9 @@ export function ExpenseForm({
           <div className="flex flex-col items-start gap-3 rounded-md bg-card-raised p-4">
             <p className="text-body text-text">{m.cash.noCash}</p>
             {fieldError("amount") ? (
-              <p role="alert" className="text-body text-danger-fg">
+              <FormError>
                 {fieldError("amount")}
-              </p>
+              </FormError>
             ) : null}
             <ButtonLink href="/expenses/cash/new" variant="secondary" icon="plus">
               {m.cash.takeOut}
@@ -573,9 +574,9 @@ function CashPreview({ sources, code, local }: { sources: CashSource[]; code: st
   if ("short" in result) {
     const left = sources.reduce((sum, s) => sum + s.leftLocal, 0);
     return (
-      <p className="text-body text-danger-fg" aria-live="polite">
+      <FormError>
         {c.short(money(left))}
-      </p>
+      </FormError>
     );
   }
   // Cash in the home currency costs what it says.

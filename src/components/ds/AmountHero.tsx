@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { FieldError } from "./FieldError";
 import { focusRing } from "./focus";
 
 type Props = {
@@ -47,11 +48,7 @@ export function AmountHero({ label, value, onChange, size, caption, error, place
           {caption}
         </span>
       ) : null}
-      {error ? (
-        <p id={errorId} className="pt-1 text-caption text-danger-fg">
-          {error}
-        </p>
-      ) : null}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }

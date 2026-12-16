@@ -363,6 +363,9 @@ The Add expense form is the standard for every form (audit:
 - A sheet that changes something (Pause until…) acts only on its own Done or confirm button. A tap outside, Escape or the close button only closes it (E7 paused on close). **(tested, ds DatePickerSheet `onDone`, recurringScreens)**
 - A list of rows sits in the ds `ListCard`, and a card that asks a question uses `BannerCard`'s surface (`bannerSurface`). Never rebuild a card from `rounded-lg bg-card shadow-card`. **(tested, ds ListCard)**
 - A `ListCard` that starts with a row, not a heading, is `startsWith="row"` (4 above and below, E7). One under a heading has none on top (E1, E2). **(tested, ds ListCard)**
+- An error line is the ds `FieldError` (under its field, 13 danger ink, the field's `aria-describedby` points at it,
+  or `announce` when nothing does) or `FormError` (the one line above the buttons). Never a hand-built
+  `<p className="text-caption text-danger-fg">` (Task 9 left eight in the E forms). **(tested: ds FieldError)**
 - A recurring payment shows the amount of its next payment (`nextPence`), not today's price. Once a new price is set from a date, the next payment is charged at that price everywhere (E2, E7, Coming up). **(tested, recurringScreens, recurringEdit.db)**
 
 ## 10. Words

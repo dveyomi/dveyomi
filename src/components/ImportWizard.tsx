@@ -36,6 +36,7 @@ import {
 } from "@/lib/import/csv";
 import { focusRing } from "@/components/ui/focus";
 import { IMPORT_ACCEPT, readImportFile } from "@/lib/import/readFile";
+import { FieldError } from "@/components/ds";
 
 type Category = { id: string; name: string; kind: Kind };
 
@@ -390,9 +391,9 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
             />
           </div>
           {mapError ? (
-            <p role="alert" className="text-caption text-danger-fg">
+            <FieldError announce>
               {mapError}
-            </p>
+            </FieldError>
           ) : null}
           <footer className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-card px-4 pt-4 pb-safe md:static md:mx-0 md:flex-row md:justify-between md:border-0 md:bg-transparent md:p-0">
             <Button variant="secondary" onClick={startAgain}>
@@ -482,9 +483,9 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
           )}
 
           {importError ? (
-            <p role="alert" className="text-caption text-danger-fg">
+            <FieldError announce>
               {importError}
-            </p>
+            </FieldError>
           ) : null}
           <footer className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-card px-4 pt-4 pb-safe md:flex-row md:items-center md:justify-between md:pb-4">
             <Button variant="secondary" onClick={() => setStep("map")} disabled={importing}>

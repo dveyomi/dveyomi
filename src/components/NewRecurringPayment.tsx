@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { createRuleAction } from "@/app/(app)/expenses/recurring/actions";
-import { AmountHero, Button, CategoryPill, Icon, ListPickerSheet, ScreenHeader } from "@/components/ds";
+import { AmountHero, Button, CategoryPill, Icon, ListPickerSheet, ScreenHeader, FieldError, FormError } from "@/components/ds";
 import { suggestCategory } from "@/lib/calc/suggestCategory";
 import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
 import { NameField, PaymentRows, placeError, useChecked, type CategoryInfo, type Field, type Fields, type PaymentOptions } from "./recurringForm";
@@ -130,15 +130,15 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
             {f.suggested(values.name.trim())}
           </p>
         ) : null}
-        {errors.category ? <p className="text-caption text-danger-fg">{errors.category}</p> : null}
+        {errors.category ? <FieldError announce>{errors.category}</FieldError> : null}
       </div>
       <PaymentRows rows={["often", "next", "from"]} look="field" values={values} set={set} options={options} oftenWords={m.recurring.upcoming.groups} />
-      {errors.next ? <p className="text-caption text-danger-fg">{errors.next}</p> : null}
+      {errors.next ? <FieldError announce>{errors.next}</FieldError> : null}
       <p className="-mt-1 px-1 text-caption text-muted">{f.explain}</p>
       {general ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {general}
-        </p>
+        </FormError>
       ) : null}
       <div className="mt-auto pt-4">
         <Button size="bottom" variant="primary" type="submit" disabled={pending}>

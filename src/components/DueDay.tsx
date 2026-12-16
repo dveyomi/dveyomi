@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import type { DueItem, IsoDate } from "@/lib/calc";
 import { DueRow } from "./DueRow";
+import { FieldError } from "@/components/ds";
 
 /** A tapped day ahead with recurring payments due: each can be added now or skipped this month. */
 export function DueDay({ day, items, onShowRecent }: { day: IsoDate; items: DueItem[]; onShowRecent: () => void }) {
@@ -63,9 +64,9 @@ export function DueDay({ day, items, onShowRecent }: { day: IsoDate; items: DueI
         ))}
       </ul>
       {error ? (
-        <p role="alert" className="pt-2 text-caption text-danger-fg">
+        <FieldError announce>
           {error}
-        </p>
+        </FieldError>
       ) : null}
     </section>
   );

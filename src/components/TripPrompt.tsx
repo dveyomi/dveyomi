@@ -8,6 +8,7 @@ import { Button, Card, Icon, IconButton } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import type { IsoDate } from "@/lib/calc";
 import { awayTripToRecord, promptKey, suggestedTrip, tripPrompt, type CurrentTrip } from "@/lib/trips";
+import { FieldError } from "@/components/ds";
 
 const STORAGE_PREFIX = "trip-prompt:";
 
@@ -114,9 +115,9 @@ export function TripPrompt({ deviceZone, homeZone, today, currentTrip, nextTripS
           <IconButton icon="close" label={m.tripPrompt.dismiss} onClick={dismiss} />
         </div>
         {error ? (
-          <p role="alert" className="text-caption text-danger-fg">
+          <FieldError announce>
             {error}
-          </p>
+          </FieldError>
         ) : null}
         <div className="flex gap-3">
           <Button variant="ghost" onClick={dismiss}>

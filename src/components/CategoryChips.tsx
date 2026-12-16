@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { BottomSheet, ChoiceChip, Icon } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import { categoryIcon } from "./categoryIcon";
+import { FieldError } from "@/components/ds";
 
 /** How many category chips show before "More". */
 const SHOWN = 4;
@@ -105,9 +106,9 @@ export function CategoryChips({ categories: given, value, onChange, newValue, er
         <ChoiceChip label={f.more} icon="more" onClick={() => setMore(true)} />
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="text-caption text-danger-fg">
+        <FieldError id={errorId} announce>
           {error}
-        </p>
+        </FieldError>
       ) : null}
       <BottomSheet open={more} onClose={() => setMore(false)} title={f.category}>
         <div className="flex flex-col gap-4">
