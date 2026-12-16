@@ -88,4 +88,15 @@ describe("ListRow amount still to pay (B1, E3 Coming up)", () => {
     expect(screen.getByText("Add expense on Sun 6 Dec")).toHaveClass("text-accent-fg", "font-semibold");
     expect(screen.getByRole("link", { name: "Add expense on Sun 6 Dec" })).toHaveAttribute("href", "/expenses/new");
   });
+
+  it("a category row on Analytics (B7a, B8): amount over its share, pressed when in focus, faded when another is", () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<ListRow icon={icon} title="Grocery" detail="9 expenses" amount="£312.43" amountDetail="20%" onClick={onClick} pressed />);
+    const row = screen.getByRole("button", { name: /Grocery/ });
+    expect(row).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("20%")).toHaveClass("text-caption", "text-muted");
+    rerender(<ListRow icon={icon} title="Grocery" detail="9 expenses" amount="£312.43" amountDetail="20%" onClick={onClick} pressed={false} faded />);
+    expect(screen.getByRole("button", { name: /Grocery/ })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: /Grocery/ }).parentElement).toHaveClass("opacity-45");
+  });
 });

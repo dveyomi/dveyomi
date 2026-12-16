@@ -95,6 +95,8 @@
   --text-hero-cents--line-height: var(--leading-display);
   --text-amount-card: var(--text-amount-card);
   --text-amount-card--line-height: var(--leading-display);
+  --text-ring: var(--text-ring);
+  --text-ring--line-height: var(--leading-display);
   --text-figure: var(--text-figure);
   --text-figure--line-height: var(--leading-title);
   --text-page: var(--text-page);

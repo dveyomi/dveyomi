@@ -14,6 +14,7 @@ export { Chip, type ChipTone } from "./Chip";
 export { ColourSwatches } from "./ColourSwatches";
 export { DatePickerSheet } from "./DatePickerSheet";
 export { DayHeader } from "./DayHeader";
+export { Donut, type DonutSlice } from "./Donut";
 export { EmptyState } from "./EmptyState";
 export { FieldError, FormError } from "./FieldError";
 export { ExpenseRow } from "./ExpenseRow";

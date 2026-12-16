@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Button, Chip, EmptyState, ListCard, PeriodPicker, SegmentedControl } from "@/components/ds";
+import { Button, Chip, EmptyState, ListCard, SegmentedControl } from "@/components/ds";
 import {
   addDays,
   daysBetween,
@@ -16,7 +16,7 @@ import {
 import type { ExpensesView } from "@/lib/data/expenses";
 import type { UpcomingView } from "@/lib/data/recurring";
 import type { Trip } from "@/lib/data/trips";
-import { CategoryBreakdown, ComparisonCard } from "./Analytics";
+import { CategoryBreakdown, NeedsWantsCard } from "./Analytics";
 import { Calendar } from "./Calendar";
 import { categorySeries } from "./categoryIcon";
 import { ComingUp } from "./ComingUp";
@@ -214,11 +214,16 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
         </div>
         <div className={`${view === "analytics" ? "flex" : "hidden lg:flex"} flex-col gap-4`}>
           <CategoryLooksProvider categories={categories}>
-            {view === "analytics" ? <section className="rounded-lg bg-card p-4 shadow-card">{picker}</section> : null}
-            <section aria-label={o.breakdown}>
-              <CategoryBreakdown summary={summary} names={names} caption={spentCaption} colours={colours} kinds={kinds} counts={counts} />
-            </section>
-            <ComparisonCard comparison={summary.comparison} inProgress={inProgress} unit={unit} upcoming={today < current.start} />
+            <CategoryBreakdown
+              summary={summary}
+              names={names}
+              caption={thisBudget ? o.ringThisBudget : spentCaption}
+              colours={colours}
+              counts={counts}
+              header={view === "analytics" ? picker : undefined}
+              addHref={addHref}
+            />
+            {summary.totalPence > 0 ? <NeedsWantsCard summary={summary} kinds={kinds} names={names} incomePence={data.incomePence} /> : null}
           </CategoryLooksProvider>
           {trips.length > 0 ? (
             <div className="hidden lg:block">

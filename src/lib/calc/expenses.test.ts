@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Txn } from "./budget";
 import {
+  needsWants,
   calendarWeeks,
   dayBars,
   expenseWindow,
@@ -226,5 +227,30 @@ describe("dayBars (B1, B4: the 3-tall bar under each past day)", () => {
 
   it("one day on its own is a third of the way", () => {
     expect(dayBars(new Map([["2026-12-01", 1000]])).get("2026-12-01")).toEqual({ percent: 33, broken: false });
+  });
+});
+
+describe("needsWants (B7a)", () => {
+  const cats = [
+    { categoryId: "housing", pence: 95000, percent: 62 },
+    { categoryId: "grocery", pence: 31243, percent: 20 },
+    { categoryId: "eat", pence: 13850, percent: 9 },
+    { categoryId: "transport", pence: 6200, percent: 4 },
+    { categoryId: "shop", pence: 5430, percent: 4 },
+    { categoryId: "subs", pence: 1202, percent: 1 },
+  ];
+  const kinds = new Map<string, "need" | "want">([["housing", "need"], ["grocery", "need"], ["transport", "need"], ["eat", "want"], ["shop", "want"], ["subs", "want"]]);
+
+  it("splits spending into needs and wants, each as a share of income, largest categories first", () => {
+    const nw = needsWants(cats, kinds, 428623);
+    expect(nw.needs).toEqual({ pence: 132443, percent: 31, guidePercent: 50, categoryIds: ["housing", "grocery", "transport"], over: false });
+    expect(nw.wants).toEqual({ pence: 20482, percent: 5, guidePercent: 30, categoryIds: ["eat", "shop", "subs"], over: false });
+  });
+
+  it("is over a guide past its share, and measures against spending when there is no income", () => {
+    const nw = needsWants(cats, kinds, 200000);
+    expect(nw.needs.over).toBe(true);
+    expect(nw.wants.over).toBe(false);
+    expect(needsWants(cats, kinds, null).needs.percent).toBe(87);
   });
 });

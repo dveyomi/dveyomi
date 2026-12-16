@@ -24,6 +24,8 @@ export type ExpensesView = {
   currentPeriodMonth: YearMonth;
   /** The day of the month each budget starts on, to name this and last budget's dates (B6). */
   budgetStartDay: number;
+  /** The budget's income when a budget period is shown (Needs and wants, B7a); null for calendar months or no budget. */
+  incomePence: number | null;
   /** Expenses from the previous window's start to the current window's end, newest first. */
   transactions: ExpenseTxn[];
   /** The user's categories by name, for the filter. */
@@ -48,7 +50,12 @@ export async function loadExpensesView(
   if (categoriesRes.error) throw categoriesRes.error;
 
   const window = expenseWindow(range, month, profile.data.budget_start_day, today);
-  const data = await allRows((count) =>
+  const income =
+    range === "period"
+      ? supabase.from("budget_periods").select("income_pence").eq("start_date", window.current.start).maybeSingle()
+      : null;
+  const [data, incomeRes] = await Promise.all([
+    allRows((count) =>
     supabase
       .from("transactions")
       .select("id, name, amount_pence, date, category_id, fund_id, unchecked, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)", count)
@@ -56,11 +63,16 @@ export async function loadExpensesView(
       .lte("date", window.current.end)
       .order("date", { ascending: false })
       .order("id", { ascending: false }),
-  );
+    ),
+    income,
+  ]);
+
+  if (incomeRes?.error) throw incomeRes.error;
 
   return {
     range,
     window,
+    incomePence: incomeRes?.data?.income_pence ?? null,
     currentPeriodMonth: periodContaining(today, profile.data.budget_start_day).start.slice(0, 7),
     budgetStartDay: profile.data.budget_start_day,
     transactions: data.map((t) => ({

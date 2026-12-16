@@ -65,7 +65,7 @@ const standard = [
 ];
 
 function view(transactions: ExpenseTxn[], over: Partial<ExpensesView> = {}): ExpensesView {
-  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", budgetStartDay: 25, transactions, categories, ...over };
+  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", budgetStartDay: 25, incomePence: null, transactions, categories, ...over };
 }
 
 function renderOverview(transactions = standard, opts: { initialView?: "calendar" | "analytics"; over?: Partial<ExpensesView> } = {}) {
@@ -262,15 +262,15 @@ describe("Analytics", () => {
     expect(music).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(music);
     expect(music).toHaveAttribute("aria-pressed", "true");
-    const centre = screen.getByTestId("donut-centre");
+    const centre = document.querySelector("[data-donut-centre]")!;
     expect(centre).toHaveTextContent("Music");
     expect(centre).toHaveTextContent("£11.99");
     expect(centre).toHaveTextContent("41% of spending");
-    expect(within(list).getByRole("button", { name: /Groceries/ }).closest("li")).toHaveClass("opacity-40");
+    expect(within(list).getByRole("button", { name: /Groceries/ }).parentElement).toHaveClass("opacity-45");
     fireEvent.click(music);
     expect(music).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByTestId("donut-centre")).not.toHaveTextContent("41% of spending");
-    expect(screen.getByTestId("donut-centre")).toHaveTextContent("£29.49");
+    expect(document.querySelector("[data-donut-centre]")).not.toHaveTextContent("41% of spending");
+    expect(document.querySelector("[data-donut-centre]")).toHaveTextContent("£29.49");
   });
 
   it("tapping a slice of the ring focuses the same category as its row", () => {
@@ -375,60 +375,23 @@ describe("Paid with", () => {
   });
 });
 
-describe("Comparison", () => {
-  it("with no previous expenses shows an empty state and no percentage", () => {
-    renderOverview(standard.filter((t) => t.date >= "2026-11-01"));
-    expect(within(comparison()).getByText("No previous month to compare yet")).toBeInTheDocument();
-    expect(comparison()).not.toHaveTextContent("%");
+describe("Needs and wants (B7a) and nothing spent (B11)", () => {
+  it("measures needs and wants against the budget's income, with the guide and a tip", () => {
+    renderOverview(standard, { initialView: "analytics", over: { range: "period", window: PERIOD_WINDOW, incomePence: 10000 } });
+    const card = screen.getByRole("region", { name: "Needs and wants" });
+    expect(card).toHaveTextContent("of £100.00 income");
+    expect(within(card).getByRole("heading", { name: "Needs" })).toBeInTheDocument();
+    expect(card).toHaveTextContent("13% · Groceries");
+    expect(card).toHaveTextContent("Guide: up to 50%");
+    expect(card).toHaveTextContent("17% · Music, Travel");
+    expect(card).toHaveTextContent("You're well inside both.");
   });
 
-  it("more spending: money and percent difference, in the danger tone", () => {
-    renderOverview([txn("a", "A", 22000, "2026-11-02", "food"), txn("b", "B", 10000, "2026-10-02", "food")]);
-    const line = within(comparison()).getByText(byText("£120.00 more than last month"));
-    expect(line).toHaveClass("text-danger-fg");
-    expect(comparison()).toHaveTextContent("+120%");
-  });
-
-  it("less spending: in the positive tone, and -0% reads 0%", () => {
-    renderOverview([txn("a", "A", 10000, "2026-11-02", "food"), txn("b", "B", 10003, "2026-10-02", "food")]);
-    const line = within(comparison()).getByText(byText("£0.03 less than last month"));
-    expect(line).toHaveClass("text-positive-fg");
-    expect(comparison()).toHaveTextContent("0%");
-    expect(comparison()).not.toHaveTextContent("-0%");
-  });
-
-  it("a month that hasn't started compares nothing yet", () => {
-    renderOverview([txn("b", "B", 10000, "2026-11-02", "food")], {
-      over: {
-        window: {
-          month: "2026-12",
-          current: { start: "2026-12-01", end: "2026-12-31", nextStart: "2027-01-01" },
-          previous: NOVEMBER.current,
-        },
-      },
-    });
-    expect(within(comparison()).getByText("This month hasn't started yet")).toBeInTheDocument();
-    expect(comparison()).not.toHaveTextContent("%");
-  });
-
-  it("in budget-period range keeps the period wording, and with no previous expenses shows its empty state", () => {
-    renderOverview([txn("a", "A", 22000, "2026-11-02", "food")], { over: { range: "period", window: PERIOD_WINDOW } });
-    expect(within(comparison("period")).getByText("No previous period to compare yet")).toBeInTheDocument();
-    expect(comparison("period")).not.toHaveTextContent("%");
-  });
-
-  it("in budget-period range: £120.00 more than last period", () => {
-    renderOverview([txn("a", "A", 22000, "2026-10-26", "food"), txn("b", "B", 10000, "2026-09-26", "food")], {
-      over: { range: "period", window: PERIOD_WINDOW },
-    });
-    expect(within(comparison("period")).getByText(byText("£120.00 more than last period"))).toHaveClass("text-danger-fg");
-  });
-
-  it("the same: neutral", () => {
-    renderOverview([txn("a", "A", 10000, "2026-11-02", "food"), txn("b", "B", 10000, "2026-10-02", "food")]);
-    const line = within(comparison()).getByText("Same as last month");
-    expect(line).not.toHaveClass("text-danger-fg");
-    expect(line).not.toHaveClass("text-positive-fg");
+  it("with nothing spent shows the empty ring, Nothing spent yet and Add expense", () => {
+    renderOverview([], { initialView: "analytics" });
+    expect(screen.getByText("Nothing spent yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add expense" })).toHaveAttribute("href", expect.stringContaining("/expenses/new"));
+    expect(screen.queryByRole("region", { name: "Needs and wants" })).toBeNull();
   });
 });
 

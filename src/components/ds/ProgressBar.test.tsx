@@ -43,4 +43,14 @@ describe("ProgressBar", () => {
     expect(before).toHaveClass("bg-accent-soft");
     expect(before!.getAttribute("style")).toContain("width: 45%");
   });
+
+  it("needs and wants (B7a): solid brand or light brand, with the guide's 2 Ink marker standing out of the bar", () => {
+    const { container } = render(<ProgressBar valuePercent={31} size="summary" tone="needs" guidePercent={50} />);
+    expect(container.querySelector("[data-fill]")).toHaveClass("bg-bar-from");
+    const guide = container.querySelector("[data-guide]") as HTMLElement;
+    expect(guide).toHaveClass("w-0.5", "bg-text", "-inset-y-1");
+    expect(guide.style.left).toBe("50%");
+    const { container: wants } = render(<ProgressBar valuePercent={5} size="summary" tone="wants" guidePercent={30} />);
+    expect(wants.querySelector("[data-fill]")).toHaveClass("bg-bar-to");
+  });
 });

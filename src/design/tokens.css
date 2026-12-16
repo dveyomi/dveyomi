@@ -35,6 +35,7 @@
   --text-hero: 44px; /* left to spend */
   --text-hero-cents: 26px; /* the pence after it */
   --text-amount-card: 34px; /* the amount on every card */
+  --text-ring: 28px; /* the total in the spending ring (B7a) */
   --text-figure: 24px; /* two figures side by side in a summary card: Left to pay, Paid (E1) */
   --text-page: 22px; /* page title on a tab screen (R83) */
   --leading-display: 1.1;
