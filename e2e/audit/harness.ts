@@ -39,13 +39,20 @@ const seeds: Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promi
 /** The accounts these shots are shown as. */
 export const accountsFor = (shots: Shot[]): AccountName[] => [...new Set(shots.map((s) => scenarioFor(s.board).account))];
 
-/** Seeds the named accounts, each once. */
-export async function seedAudit(stack: Stack, admin: SupabaseClient, names: AccountName[]): Promise<Audit> {
+type Seeds = Partial<Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promise<SeededUser>) | null>>;
+
+/** Seeds the named accounts, each once. If one fails, the ones already made are deleted before it throws. */
+export async function seedAudit(stack: Stack, admin: SupabaseClient, names: AccountName[], using: Seeds = seeds): Promise<Audit> {
   const a: Audit = { admin, accounts: {} };
-  for (const name of new Set(names)) {
-    const seed = seeds[name];
-    const user = seed ? await seed(stack, admin) : null;
-    a.accounts[name] = { user, ids: user ? await idsOf(admin, user.id) : {} };
+  try {
+    for (const name of new Set(names)) {
+      const seed = using[name];
+      a.accounts[name] = { user: seed ? await seed(stack, admin) : null, ids: {} };
+    }
+    for (const s of Object.values(a.accounts)) if (s?.user) s.ids = await idsOf(admin, s.user.id);
+  } catch (e) {
+    await dropAudit(a);
+    throw e;
   }
   return a;
 }

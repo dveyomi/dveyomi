@@ -6,6 +6,7 @@ const action = vi.hoisted(() => ({ saveBudgetAction: vi.fn() }));
 vi.mock("@/app/(app)/budget/edit/actions", () => action);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }) }));
 
+import { I18nProvider } from "@/i18n/client";
 import { BudgetPlan } from "./BudgetPlan";
 
 const cat = (id: string, name: string, kind: "need" | "want", icon: string): CategoryRow => ({ id, name, kind, icon, colour: null, user_id: "u" });
@@ -47,6 +48,18 @@ describe("Set the budget (D8)", () => {
     expect(iconOf("Income")).toContain("lucide-pound-sterling");
     expect(iconOf("Savings")).toContain("lucide-piggy-bank");
     expect(screen.getByText("Left over").closest("div")!.parentElement!.querySelector("svg")!.getAttribute("class")).toContain("lucide-pound-sterling");
+  });
+
+  it("takes the Income and Left over icon from the user's currency: the wallet for NT$, never a £", () => {
+    render(
+      <I18nProvider locale="en-GB" currency="TWD">
+        <BudgetPlan {...base} />
+      </I18nProvider>,
+    );
+    const iconOf = (text: string) => screen.getAllByText(text)[0].closest("div")!.querySelector("svg")!.getAttribute("class");
+    expect(iconOf("Income")).toContain("lucide-wallet");
+    expect(screen.getByText("Left over").closest("div")!.parentElement!.querySelector("svg")!.getAttribute("class")).toContain("lucide-wallet");
+    expect(document.querySelector(".lucide-pound-sterling")).toBeNull();
   });
 
   it("shows money moved in from savings as its own row, never as left over from the last budget", () => {

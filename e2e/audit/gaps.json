@@ -24,7 +24,7 @@
     "needs": "a set-up budget with nothing spent"
   },
   {
-    "flow": "B",
+    "flow": "C",
     "board": "B1s",
     "title": "Saved by voice at home: Expenses with the saved toast",
     "needs": "a voice save (needs the voice flow built)"
@@ -36,7 +36,7 @@
     "needs": "a saved expense with Add another"
   },
   {
-    "flow": "C",
+    "flow": "H2",
     "board": "C10b",
     "title": "Set aside from a trip: the trip is picked",
     "needs": "the Saving tab with a trip picked (new in this redesign)"
@@ -218,7 +218,7 @@
     "needs": "a running trip over its budget"
   },
   {
-    "flow": "H3",
+    "flow": "CT",
     "board": "H3-11s",
     "title": "Saved by voice on a trip: Expenses tab with the saved toast",
     "needs": "a voice save on a trip (needs the voice flow built)"

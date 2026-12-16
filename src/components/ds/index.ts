@@ -17,7 +17,7 @@ export { Fab } from "./Fab";
 export { focusRing } from "./focus";
 export { isFocusedRoute } from "./focusedRoutes";
 export { hitArea } from "./hitArea";
-export { Icon, iconNames, type IconName } from "./Icon";
+export { Icon, currencyIcon, iconNames, type IconName } from "./Icon";
 export { IconButton } from "./IconButton";
 export { IconCircle, type CircleTone } from "./IconCircle";
 export { IconPicker } from "./IconPicker";

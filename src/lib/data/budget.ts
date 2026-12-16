@@ -78,7 +78,8 @@ export async function summariseRow(
 
   const billsFrom = today > period.start ? today : period.start;
   const [allocationsRes, txnRows, bills] = await Promise.all([
-    supabase.from("allocations").select("category_id, amount_pence").eq("period_id", row.id),
+    // Ordered, so rewriting an allocation doesn't reorder the summary's categories.
+    supabase.from("allocations").select("category_id, amount_pence").eq("period_id", row.id).order("category_id"),
     allRows((count) =>
       supabase
         .from("transactions")

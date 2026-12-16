@@ -43,6 +43,10 @@ test("mid-budget: the Trips list shows Taiwan on day 10 of 43", async ({ page, b
 });
 
 test("the test clock moves the app's today: a day later Taiwan is on day 11", async ({ page, baseURL }) => {
+  test.skip(
+    !!process.env.E2E_BASE_URL,
+    "E2E_BASE_URL runs against a server you started, which may not have E2E_TEST_CLOCK=1; only the server Playwright starts sets it",
+  );
   await signIn(page, baseURL!, "mid-budget");
   await page.context().addCookies([{ name: TEST_TODAY_COOKIE, value: iso(1), url: baseURL! }]);
   await page.goto("/expenses/trips");

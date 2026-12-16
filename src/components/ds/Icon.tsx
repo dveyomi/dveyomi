@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@/lib/locale";
 import {
   ArrowDown,
   ArrowUp,
@@ -152,6 +153,14 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 export const iconNames = Object.keys(icons) as IconName[];
+
+/**
+ * The icon for "money in" rows (Income, Left over: D8): the user's own currency sign, never a
+ * hard-coded £. GBP gets the pound; NT$ the wallet, as there is no dollar glyph in the set.
+ */
+export function currencyIcon(currency: CurrencyCode): IconName {
+  return currency === "GBP" ? "pound" : "wallet";
+}
 
 // empty: 26, only in an empty state's 56 circle (D11, D12).
 const sizes = { xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7", empty: "size-6.5" } as const;

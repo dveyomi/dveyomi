@@ -30,10 +30,17 @@ export function inventoryBoards(markdown: string): Board[] {
 const root = process.cwd();
 const inventory = inventoryBoards(readFileSync(join(root, "docs/design/inventory.md"), "utf8"));
 const built = inventory.filter((b) => b.kind === "NEW" || b.kind === "redesigned");
-const gaps: { board: string; flow: string }[] = JSON.parse(readFileSync(join(root, "e2e/audit/gaps.json"), "utf8"));
+const gaps: { board: string; flow: string; reason?: string }[] = JSON.parse(readFileSync(join(root, "e2e/audit/gaps.json"), "utf8"));
 const shotIds = new Set(shots.map((s) => s.board));
-/** A board's flow is its shot's (the inventory files the shared sheets and skeletons under DS). */
-const flowOf = (b: Board) => shots.find((s) => s.board === b.id)?.flow ?? b.flow;
+/**
+ * A board's flow is the inventory's, so a mislabelled shot can't exempt it. Only the boards the
+ * inventory files under DS (shared sheets, pickers, skeletons) take their shot's flow: each belongs to
+ * the screen it sits on (SL2 is the Budget screen, flow D).
+ */
+const flowOf = (b: Board) => (b.flow === "DS" ? (shots.find((s) => s.board === b.id)?.flow ?? b.flow) : b.flow);
+const isBuilt = (b: Board) => builtFlows.includes(flowOf(b)) || b.id in builtBoards;
+/** A shot that can't reach its board: it says what it needs, or its route doesn't exist yet. */
+const unreachable = shots.filter((s) => s.needs || s.route === "new").map((s) => s.board);
 
 describe("every board we build can be compared with its board", () => {
   it("reads the inventory", () => {
@@ -61,6 +68,21 @@ describe("every board we build can be compared with its board", () => {
       .filter((g) => builtFlows.includes(flows.get(g.board)!) || g.board in builtBoards)
       .map((g) => g.board);
     expect(stillGaps).toEqual([]);
+  });
+
+  it("no shot of a built flow or built board says it needs something or that its route is new", () => {
+    const builtIds = new Set(built.filter(isBuilt).map((b) => b.id));
+    expect(unreachable.filter((id) => builtIds.has(id))).toEqual([]);
+  });
+
+  it("gaps.json is exactly the shots that can't reach their board, plus boards whose step fails", () => {
+    const listed = gaps.filter((g) => g.reason !== "step").map((g) => g.board);
+    expect([...listed].sort()).toEqual([...unreachable].sort());
+  });
+
+  it("a shot in a flow's own section of the inventory carries that flow", () => {
+    const mislabelled = built.filter((b) => b.flow !== "DS").filter((b) => shots.some((s) => s.board === b.id && s.flow !== b.flow));
+    expect(mislabelled.map((b) => b.id)).toEqual([]);
   });
 
   it("gaps.json lists only boards we build (never a reference or do-not-build board, nor an unknown one)", () => {

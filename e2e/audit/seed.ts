@@ -120,19 +120,22 @@ export async function seedNewUser(stack: Stack, admin: SupabaseClient): Promise<
  * categories, £4,186.23 income, no savings fund, and nothing added since (no bills, debts, trips or spending).
  */
 export async function seedSkippedSetup(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
-  return seeded(stack, admin, async (u) => {
-    const db = await clientFor(stack, u);
-    await onboardToday(db, today, { incomePence: 418623, savingsPence: 0, categories: R15, funds: [] });
-    await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id);
-  });
+  return seeded(stack, admin, (u) => fillSkippedSetup(stack, admin, u, today));
+}
+
+async function fillSkippedSetup(stack: Stack, admin: SupabaseClient, u: SeededUser, today: IsoDate): Promise<void> {
+  const db = await clientFor(stack, u);
+  await onboardToday(db, today, { incomePence: 418623, savingsPence: 0, categories: R15, funds: [] });
+  must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
 }
 
 /** no-categories: skipped-setup, then every category removed (D11: Spending with no categories, £4,186.23 to spend). */
 export async function seedNoCategories(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
-  const u = await seedSkippedSetup(stack, admin, today);
-  must(await admin.from("allocations").delete().eq("user_id", u.id));
-  must(await admin.from("categories").delete().eq("user_id", u.id));
-  return u;
+  return seeded(stack, admin, async (u) => {
+    await fillSkippedSetup(stack, admin, u, today);
+    must(await admin.from("allocations").delete().eq("user_id", u.id));
+    must(await admin.from("categories").delete().eq("user_id", u.id));
+  });
 }
 
 /** mid-budget: months of data matching the boards: budget, funds, debts 14–14f, recurring 1a–1h, Taiwan, Japan, Paris. */
@@ -178,7 +181,7 @@ export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { 
         ],
       }),
     );
-    await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id);
+    must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
     // D9d's funds: Emergency savings and Investment, then the Japan trip's pot.
     const japanFund = (must(await db.from("funds").select("id").eq("name", "Japan").single()) as { id: string }).id;
     must(await db.from("funds").update({ target_pence: 200000, target_date: iso(boardDays.japanStart, today), kind: "trip" }).eq("id", japanFund));
@@ -262,7 +265,7 @@ export async function seedOverBudget(stack: Stack, admin: SupabaseClient, today:
         p_funds: [{ name: "Emergency savings", amount_pence: 0, already_saved_pence: 190000 }],
       }),
     );
-    await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id);
+    must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
     const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
     const cat = (name: string) => cats.find((c) => c.name === name)!.id;
     const rows: [string, string, number, number][] = [
@@ -314,7 +317,7 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
       ],
     }),
   );
-  await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id);
+  must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
   const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
   const cat = (name: string) => cats.find((c) => c.name === name)!.id;
   const funds = must(await db.from("funds").select("id,name")) as { id: string; name: string }[];
