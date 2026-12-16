@@ -2,6 +2,7 @@ import {
   addDays,
   periodContaining,
   summarise,
+  sumPence,
   type Allocation,
   type BudgetSummary,
   type IsoDate,
@@ -10,9 +11,20 @@ import {
 } from "@/lib/calc";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { allRows } from "./paging";
+import { loadBillsDue } from "./recurring";
 import type { CategoryRow, Db, PeriodRow } from "./types";
 
-export type BudgetView = { period: Period; summary: BudgetSummary | null; categories: CategoryRow[] };
+export type BudgetView = {
+  period: Period;
+  summary: BudgetSummary | null;
+  categories: CategoryRow[];
+  /**
+   * The most recent ended budget's result while it waits for its review, counted in this budget
+   * until decided ("Decide later" keeps the leftover in the new budget, D1b; only that one, R21).
+   * Included in `summary`; 0 with none.
+   */
+  pendingLeftoverPence: number;
+};
 
 /**
  * Everything the Budget tab and category detail show, for the period
@@ -31,24 +43,49 @@ export async function loadBudgetView(supabase: Db, today: IsoDate): Promise<Budg
   if (!row) {
     const profile = await supabase.from("profiles").select("budget_start_day").single();
     if (profile.error) throw profile.error;
-    return { period: periodContaining(today, profile.data.budget_start_day), summary: null, categories };
+    return { period: periodContaining(today, profile.data.budget_start_day), summary: null, categories, pendingLeftoverPence: 0 };
   }
 
-  const { period, summary } = await summariseRow(supabase, row, categories, today);
-  return { period, summary, categories };
+  const pendingLeftoverPence = await pendingLeftover(supabase, today);
+  const { period, summary } = await summariseRow(supabase, row, categories, today, pendingLeftoverPence);
+  return { period, summary, categories, pendingLeftoverPence };
 }
 
-/** A stored period's figures, from its row, allocations and in-period transactions (`summarise`). `categories` gives each allocation its kind. */
+/**
+ * The most recent ended period's result (periodResult) while it waits for its review: what Decide
+ * later keeps in the budget. Only that one counts; older budgets never reviewed are closed as they
+ * were (R21, `close_older_reviews`) and don't change today's figures. 0 when it has been reviewed.
+ */
+async function pendingLeftover(supabase: Db, today: IsoDate): Promise<number> {
+  const { data, error } = await supabase
+    .from("budget_periods")
+    .select("start_date, end_date, income_pence, savings_pence, unassigned_carry_pence, reviewed_at")
+    .lt("end_date", today)
+    .order("end_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data && data.reviewed_at === null ? periodResult(supabase, data) : 0;
+}
+
+/**
+ * A stored period's figures, from its row, allocations, in-period transactions and the bills still
+ * due from `today` to its end (`summarise`). `categories` gives each allocation its kind.
+ */
 export async function summariseRow(
   supabase: Db,
   row: PeriodRow,
   categories: Pick<CategoryRow, "id" | "kind">[],
   today: IsoDate,
+  /** Money counted in this period on top of its stored carry (pendingLeftover). */
+  extraCarryPence = 0,
 ): Promise<{ period: Period; summary: BudgetSummary }> {
   const period: Period = { start: row.start_date, end: row.end_date, nextStart: addDays(row.end_date, 1) };
 
-  const [allocationsRes, txnRows] = await Promise.all([
-    supabase.from("allocations").select("category_id, amount_pence").eq("period_id", row.id),
+  const billsFrom = today > period.start ? today : period.start;
+  const [allocationsRes, txnRows, bills] = await Promise.all([
+    // Ordered, so rewriting an allocation doesn't reorder the summary's categories.
+    supabase.from("allocations").select("category_id, amount_pence").eq("period_id", row.id).order("category_id"),
     allRows((count) =>
       supabase
         .from("transactions")
@@ -57,6 +94,7 @@ export async function summariseRow(
         .lte("date", period.end)
         .order("id"),
     ),
+    billsFrom <= period.end ? loadBillsDue(supabase, billsFrom, period.end) : Promise.resolve([]),
   ]);
   if (allocationsRes.error) throw allocationsRes.error;
 
@@ -78,12 +116,13 @@ export async function summariseRow(
     {
       incomePence: row.income_pence,
       savingsPence: row.savings_pence,
-      unassignedCarryPence: row.unassigned_carry_pence,
+      unassignedCarryPence: row.unassigned_carry_pence + extraCarryPence,
       allocations,
     },
     txns,
     period,
     today,
+    bills,
   )!;
   return { period, summary };
 }
@@ -104,4 +143,24 @@ export async function loadPeriodSummary(supabase: Db, periodId: string, today: I
   if (categoriesRes.error) throw categoriesRes.error;
   const categories = categoriesRes.data.map((c) => ({ id: c.id, kind: c.kind as CategoryRow["kind"] }));
   return { row: rowRes.data, ...(await summariseRow(supabase, rowRes.data, categories, today)) };
+}
+
+/**
+ * An ended period's whole result, as `record_leftover` works it out: income − savings + carry − its
+ * spending not paid from a fund. Signed: below zero is an overspend.
+ */
+export async function periodResult(
+  supabase: Db,
+  row: Pick<PeriodRow, "start_date" | "end_date" | "income_pence" | "savings_pence" | "unassigned_carry_pence">,
+): Promise<number> {
+  const spent = await allRows((count) =>
+    supabase
+      .from("transactions")
+      .select("id, amount_pence", count)
+      .is("fund_id", null)
+      .gte("date", row.start_date)
+      .lte("date", row.end_date)
+      .order("id"),
+  );
+  return row.income_pence - row.savings_pence + row.unassigned_carry_pence - sumPence(spent.map((t) => t.amount_pence));
 }

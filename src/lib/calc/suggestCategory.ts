@@ -17,6 +17,18 @@ const GROUPS: Group[] = [
     category: /eat|restaurant|dining|food out|takeaway|social|餐/i,
   },
   {
+    words: ["rent", "council tax", "mortgage", "房租", "房貸", "管理費"],
+    category: /hous|home|rent|住|房/i,
+  },
+  {
+    words: ["phone", "mobile", "energy", "electric", "electricity", "gas", "water", "broadband", "internet", "wifi", "電話", "手機", "電費", "水費", "瓦斯", "網路"],
+    category: /bill|utilit|帳單|水電/i,
+  },
+  {
+    words: ["netflix", "spotify", "disney", "disney+", "amazon prime", "prime", "icloud", "youtube premium", "訂閱"],
+    category: /subscri|訂閱/i,
+  },
+  {
     words: ["cinema", "netflix", "spotify", "disney", "game", "games", "concert", "電影", "演唱會"],
     category: /fun|entertain|leisure|娛樂|休閒/i,
   },

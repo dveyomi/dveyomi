@@ -1,0 +1,415 @@
+[
+  {
+    "flow": "A",
+    "board": "A4",
+    "title": "First day of a new budget: empty Expenses",
+    "needs": "a budget that starts today with nothing spent"
+  },
+  {
+    "flow": "B",
+    "board": "B4",
+    "title": "Edge cases on the grid",
+    "needs": "a refund day, an unchecked payment and a £1k+ day"
+  },
+  {
+    "flow": "B",
+    "board": "B11",
+    "title": "Analytics: nothing spent yet",
+    "needs": "a set-up budget with nothing spent"
+  },
+  {
+    "flow": "B",
+    "board": "B12",
+    "title": "See all: no expenses yet",
+    "needs": "a set-up budget with nothing spent"
+  },
+  {
+    "flow": "C",
+    "board": "B1s",
+    "title": "Saved by voice at home: Expenses with the saved toast",
+    "needs": "a voice save (needs the voice flow built)"
+  },
+  {
+    "flow": "C",
+    "board": "C9",
+    "title": "After Add another",
+    "needs": "a saved expense with Add another"
+  },
+  {
+    "flow": "H2",
+    "board": "C10b",
+    "title": "Set aside from a trip: the trip is picked",
+    "needs": "the Saving tab with a trip picked (new in this redesign)"
+  },
+  {
+    "flow": "C",
+    "board": "C12",
+    "title": "Claude reads it",
+    "needs": "a voice recording being read"
+  },
+  {
+    "flow": "C",
+    "board": "C13",
+    "title": "Check the entries",
+    "needs": "a voice recording read"
+  },
+  {
+    "flow": "C",
+    "board": "C14",
+    "title": "Fix one row",
+    "needs": "a voice recording read"
+  },
+  {
+    "flow": "C",
+    "board": "C17",
+    "title": "Voice: nothing understood",
+    "needs": "a voice recording with nothing understood"
+  },
+  {
+    "flow": "CT",
+    "board": "CT2j",
+    "title": "Japan before the trip: add a cost paid from the Japan pot",
+    "needs": "adding a cost to a coming trip from its pot (new in this redesign)"
+  },
+  {
+    "flow": "CT",
+    "board": "CT12",
+    "title": "Claude reads it: NT$ is cash",
+    "needs": "a voice recording being read"
+  },
+  {
+    "flow": "CT",
+    "board": "CT13",
+    "title": "Check the entries on a trip",
+    "needs": "a voice recording read"
+  },
+  {
+    "flow": "CT",
+    "board": "CT14",
+    "title": "Fix one row on a trip",
+    "needs": "a voice recording read"
+  },
+  {
+    "flow": "F",
+    "board": "F6b",
+    "title": "Move money into funds: Amount selected",
+    "needs": "the move-money sheet with its amount selected (new in this redesign)"
+  },
+  {
+    "flow": "F",
+    "board": "F7",
+    "title": "No funds yet",
+    "needs": "a set-up budget with no funds"
+  },
+  {
+    "flow": "G",
+    "board": "G6",
+    "title": "No debts yet",
+    "needs": "a set-up budget with no debts"
+  },
+  {
+    "flow": "H1",
+    "board": "H1-1",
+    "title": "Trips: none yet",
+    "needs": "a set-up budget with no trips"
+  },
+  {
+    "flow": "H1",
+    "board": "H1-12",
+    "title": "Booked: the real price",
+    "needs": "a new trip with a booked cost being edited"
+  },
+  {
+    "flow": "H1",
+    "board": "H1-13",
+    "title": "Booked for less",
+    "needs": "a new trip with a cost booked below its estimate"
+  },
+  {
+    "flow": "H2",
+    "board": "H2-1",
+    "title": "Coming up, no budget",
+    "needs": "a coming trip without a budget"
+  },
+  {
+    "flow": "H2",
+    "board": "H2-3",
+    "title": "Coming up, saving behind",
+    "needs": "a coming trip whose fund is behind its plan"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-4",
+    "title": "First expense abroad: make a trip?",
+    "needs": "a foreign cash expense outside any trip"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-5n",
+    "title": "A trip with no budget, just tracking",
+    "needs": "a running trip with no budget"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-7",
+    "title": "Add a cost while away",
+    "needs": "a running trip with a budget, adding a cost"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-8",
+    "title": "Plans changed: new daily figure",
+    "needs": "a running trip whose plan changed"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-9",
+    "title": "Running low",
+    "needs": "a running trip nearly out of money"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-10",
+    "title": "Trip money used up",
+    "needs": "a running trip over its budget"
+  },
+  {
+    "flow": "CT",
+    "board": "H3-11s",
+    "title": "Saved by voice on a trip: Expenses tab with the saved toast",
+    "needs": "a voice save on a trip (needs the voice flow built)"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-16",
+    "title": "One trip, with stops inside it",
+    "needs": "a trip with stops"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-17",
+    "title": "Add a stop",
+    "needs": "a trip with stops"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-18",
+    "title": "Tap a stop: that place's spending",
+    "needs": "a trip with stops"
+  },
+  {
+    "flow": "H3",
+    "board": "H3-19",
+    "title": "During a trip, nothing spent yet",
+    "needs": "a running trip with nothing spent"
+  },
+  {
+    "flow": "H4",
+    "board": "H4-2",
+    "title": "Trip ended with money left",
+    "needs": "a finished trip with its own money left"
+  },
+  {
+    "flow": "H4",
+    "board": "H4-3",
+    "title": "Moved: confirmation",
+    "needs": "a finished trip whose money was moved"
+  },
+  {
+    "flow": "H4",
+    "board": "H4-3c",
+    "title": "Cash kept",
+    "needs": "a finished trip whose cash was kept"
+  },
+  {
+    "flow": "H4",
+    "board": "H4-4",
+    "title": "Ended over budget",
+    "needs": "a finished trip over its budget"
+  },
+  {
+    "flow": "H4",
+    "board": "H4-5b",
+    "title": "Taiwan, coming back later",
+    "needs": "a finished trip answered with Decide later"
+  },
+  {
+    "flow": "H4",
+    "board": "H4-8",
+    "title": "Leftover cash",
+    "needs": "a finished trip with cash left over"
+  },
+  {
+    "flow": "H4",
+    "board": "H4-9",
+    "title": "No past trips yet",
+    "needs": "a set-up budget with only a running trip"
+  },
+  {
+    "flow": "H5",
+    "board": "H5-1",
+    "title": "Long trip: bars per week",
+    "needs": "a 13-week trip"
+  },
+  {
+    "flow": "H5",
+    "board": "H5-2",
+    "title": "Tap a week",
+    "needs": "a 13-week trip"
+  },
+  {
+    "flow": "H5",
+    "board": "H5-3",
+    "title": "During a long trip",
+    "needs": "a running 13-week trip"
+  },
+  {
+    "flow": "H5",
+    "board": "H5-4",
+    "title": "Very long trip: bars per month",
+    "needs": "a 6-month trip"
+  },
+  {
+    "flow": "H5",
+    "board": "H5-5",
+    "title": "Short trip",
+    "needs": "a 2-day trip"
+  },
+  {
+    "flow": "H5",
+    "board": "H5-6",
+    "title": "One huge day, empty days, a refund",
+    "needs": "a trip with one huge day and a refund"
+  },
+  {
+    "flow": "B",
+    "board": "SL1",
+    "title": "Skeleton: Expenses loading",
+    "needs": "Expenses caught while its data loads (the B flow builds its skeleton)"
+  },
+  {
+    "flow": "H3",
+    "board": "SL3",
+    "title": "Skeleton: a trip loading",
+    "needs": "a trip caught while its data loads (the H flow builds its skeleton)"
+  },
+  {
+    "flow": "A",
+    "board": "A3",
+    "title": "Set up: categories",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "A",
+    "board": "A3b",
+    "title": "Set up: savings fund",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B2",
+    "title": "Tap a past day",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B3",
+    "title": "Tap a day ahead",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B6",
+    "title": "Tap the period",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B8",
+    "title": "Analytics: a slice focused",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B9",
+    "title": "Analytics: tap the period",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "B",
+    "board": "B13",
+    "title": "A past day with nothing spent",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "C",
+    "board": "C10",
+    "title": "Saving tab: into a fund",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "F",
+    "board": "F6",
+    "title": "Move money into funds",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "H1",
+    "board": "H1-5",
+    "title": "Flag: searching",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "H1",
+    "board": "H1-11",
+    "title": "Add a cost",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "I",
+    "board": "I2",
+    "title": "Language and currency",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "I",
+    "board": "I6",
+    "title": "Settings: budget dates",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "I",
+    "board": "I8",
+    "title": "Appearance",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "PK",
+    "board": "PK1",
+    "title": "Date picker sheet",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  },
+  {
+    "flow": "PK",
+    "board": "PK2",
+    "title": "List picker sheet",
+    "reason": "step",
+    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
+  }
+]

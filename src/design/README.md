@@ -41,6 +41,10 @@ Contrast is tested in both themes: text and muted are at least 4.5:1 on bg, card
 3. If it is a foreground, add it to the contrast tests in `tokens.test.ts`. If it is a fill that needs text on it, add a `-fg` partner or an ink token.
 4. Add a swatch to the Colour section of `/design`, then check both themes with the switch at the top.
 
+## 15 Dec tokens
+
+The colour table in `docs/design/design-system.md` ("Tokens: light and dark") is the source for every colour value; `tokens.test.ts` parses it and fails if `tokens.css` differs, light or dark. `--border-strong` stays until the old components that read it are gone (Task 14 of the redesign deletes it); use `--border-field` for new work.
+
 ## Rules
 
 1. **To change a colour or a size, edit `src/design/tokens.css`.** It is the only place colours, type sizes, spacing, radii and elevation are defined.
@@ -65,6 +69,9 @@ Contrast is tested in both themes: text and muted are at least 4.5:1 on bg, card
 | --- | --- |
 | `--bg`, `--card`, `--card-raised`, `--text`, `--muted`, `--accent`, `--accent-ink`, `--accent-fg`, `--danger`, `--danger-fg`, `--warning`, `--warning-fg`, `--positive`, `--positive-fg`, `--border`, `--border-strong`, `--scrim` | `bg-*`, `text-*`, `border-*`, `stroke-*`, etc. (e.g. `bg-card`, `text-muted`) |
 | `--text-display` 40px, `--text-title` 20px, `--text-body` 16px, `--text-caption` 13px | `text-display`, `text-title`, `text-body`, `text-caption` |
+| `--muted-2`, `--accent-soft`, `--border-control`, `--border-line`, `--danger-tint`, `--warning-tint`, `--inverse` (15 Dec) | `text-muted-2`, `bg-accent-soft`, `border-border-control`, `border-border-line`, `bg-danger-tint`, `bg-warning-tint`, `bg-inverse` |
+| `--size-button` 52, `-button-card` 48, `-icon-button` 44, `-fab` 64, `-segment` 44, `-segment-card` 40, `-pill` 40, `-chip` 24, `-chip-tap` 28, `-picker` 52, `-input` 44, `-row` 64, `-row-tall` 72, `-icon-circle` 40, `-icon-circle-lg` 48, `-icon-circle-sm` 28, `-bar` 8, `-bar-row` 6, `-bar-cal` 3, `-switch-width` 51, `-switch-height` 31, `-switch-thumb` 27, `-radio` 22, `-checkbox` 24 | spacing utilities named without `size-`: `h-button`, `min-h-icon-button`, `size-icon-circle`, `h-bar-row` |
+| `--radius-cell` 10px, `--radius-check` 6px, `--text-amount-card` 34px | `rounded-cell`, `rounded-check`, `text-amount-card` |
 | `--font-sans` | `font-sans` |
 | `--space-1` (4px step) | every spacing utility: `p-4` is `4 × --space-1`, which equals `--space-4` |
 | `--radius-sm` 8px, `--radius-md` 16px, `--radius-pill` | `rounded-sm`, `rounded-md`, `rounded-pill` |

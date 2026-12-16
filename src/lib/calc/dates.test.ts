@@ -81,3 +81,12 @@ describe("dates in Traditional Chinese", () => {
     expect(formatPeriodRange("2026-10-25", "2026-11-24", "zh-TW")).toBe("10月25日 – 11月24日");
   });
 });
+
+describe("September in English (R38)", () => {
+  it("is Sep like every other three-letter month, never ICU's Sept", () => {
+    expect(formatDayMonth("2026-09-20")).toBe("20 Sep");
+    expect(formatShortDate("2026-09-20")).toBe("Sun 20 Sep");
+    expect(formatDayMonthYear("2027-09-01")).toBe("1 Sep 2027");
+    expect(formatPeriodRange("2026-08-24", "2026-09-23")).toBe("24 Aug – 23 Sep");
+  });
+});

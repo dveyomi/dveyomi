@@ -15,7 +15,7 @@ export {
 export type { IsoDate } from "./dates";
 export { periodContaining, periodStartingInMonth, periodStartingOn, daysLeft, previousPeriod, startDayLabel } from "./periods";
 export type { Period } from "./periods";
-export { pace, summarise } from "./budget";
+export { dailyAllowance, heldBack, pace, summarise } from "./budget";
 export { percentLeft, leftToSpendPercent, overBudgetPence, displaySafeToSpend, sharePercent } from "./figures";
 export type {
   Txn,
@@ -24,6 +24,7 @@ export type {
   CategoryFigure,
   BudgetStatus,
   BudgetSummary,
+  Bill,
 } from "./budget";
 export { totalsByDay, totalsByCategory, totalSpent } from "./totals";
 export { compareToPrevious } from "./comparison";
@@ -70,7 +71,7 @@ export type { DueItem, DueRule } from "./upcoming";
 export { suggestCategory } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
 export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
-export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPlan, tripStage } from "./tripPlan";
-export type { StopSpending, TripCost, TripPlan, TripStage } from "./tripPlan";
+export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";
+export type { StopSpending, TripCost, TripPace, TripPlan, TripStage } from "./tripPlan";
 export { flagEmoji, flagFor, searchFlags } from "./flags";
 export type { Country } from "./flags";

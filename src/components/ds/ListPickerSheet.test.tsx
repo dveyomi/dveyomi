@@ -1,0 +1,30 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { ListPickerSheet } from "./ListPickerSheet";
+
+const options = [
+  { value: "spending", name: "Spending money", detail: "This budget · £2,356.98 left", icon: "wallet" as const, tint: "brand" as const },
+  { value: "taiwan", name: "Taiwan trip", detail: "Trip pot · £1,617.60 left", icon: "plane" as const, tint: "sky" as const },
+  { value: "emergency", name: "Emergency savings", detail: "Fund · £1,900.00", icon: "shield" as const, tint: 3 as const },
+];
+
+describe("ListPickerSheet", () => {
+  it("lists radio rows and marks the picked option aria-checked", () => {
+    render(<ListPickerSheet title="Paid from" subtitle="Where the money comes out of." open onClose={() => {}} options={options} value="spending" onChange={() => {}} />);
+    const sheet = screen.getByRole("dialog", { name: "Paid from" });
+    expect(within(sheet).getByText("Where the money comes out of.")).toBeInTheDocument();
+    expect(within(sheet).getByRole("radio", { name: /Spending money/ })).toHaveAttribute("aria-checked", "true");
+    expect(within(sheet).getByRole("radio", { name: /Taiwan trip/ })).toHaveAttribute("aria-checked", "false");
+    expect(within(sheet).getByRole("radiogroup", { name: "Paid from" })).toBeInTheDocument();
+  });
+
+  it("picking calls onChange; Done closes", () => {
+    const onChange = vi.fn();
+    const onClose = vi.fn();
+    render(<ListPickerSheet title="Paid from" open onClose={onClose} options={options} value="spending" onChange={onChange} />);
+    fireEvent.click(screen.getByRole("radio", { name: /Taiwan trip/ }));
+    expect(onChange).toHaveBeenCalledWith("taiwan");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});

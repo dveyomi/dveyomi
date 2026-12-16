@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPlan } from "./tripPlan";
+import { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -86,5 +86,43 @@ describe("stopSpending", () => {
     const [first, second] = stopSpending(shared, [{ date: "2027-03-06" as const, amountPence: 1000 }], "2027-03-20");
     expect(first.spentPence).toBe(0);
     expect(second.spentPence).toBe(1000);
+  });
+});
+
+describe("tripPace (R30: running low from day 3, H3-9; used up, H3-10)", () => {
+  // H3-9: £1,930 of spending money, 43 days.
+  const taiwan = { potPence: 193000, days: 43 };
+
+  it("is never Spending fast on day 1 or 2, however fast the start", () => {
+    expect(tripPace({ ...taiwan, dayIndex: 1, spentPence: 150000 })).toBe("on_track");
+    expect(tripPace({ ...taiwan, dayIndex: 2, spentPence: 190000 })).toBe("on_track");
+  });
+
+  it("from day 3, is Spending fast once the average a day so far would use up the pot before the end", () => {
+    // The most that can be spent by day 3 at the pot's pace: £1,930 × 3 ÷ 43, rounded down (£134.65).
+    const atPace = Math.floor((193000 * 3) / 43); // 13465
+    expect(tripPace({ ...taiwan, dayIndex: 3, spentPence: atPace })).toBe("on_track");
+    expect(tripPace({ ...taiwan, dayIndex: 3, spentPence: atPace + 1 })).toBe("spending_fast");
+  });
+
+  it("is Spending fast on H3-9's figures: £1,790 by day 30 of 43", () => {
+    expect(tripPace({ ...taiwan, dayIndex: 30, spentPence: 179000 })).toBe("spending_fast");
+  });
+
+  it("clears when the pace is back under the pot", () => {
+    expect(tripPace({ ...taiwan, dayIndex: 3, spentPence: 20000 })).toBe("spending_fast");
+    // No more spending for a few days: the average falls back under the pot's pace.
+    expect(tripPace({ ...taiwan, dayIndex: 5, spentPence: 20000 })).toBe("on_track");
+  });
+
+  it("clears when money is added to the pot", () => {
+    expect(tripPace({ ...taiwan, dayIndex: 30, spentPence: 179000 })).toBe("spending_fast");
+    expect(tripPace({ ...taiwan, potPence: 193000 + 70000, dayIndex: 30, spentPence: 179000 })).toBe("on_track");
+  });
+
+  it("is Used up (red) once more than the pot is spent, from any day", () => {
+    expect(tripPace({ ...taiwan, dayIndex: 38, spentPence: 193000 + 8640 })).toBe("used_up");
+    expect(tripPace({ ...taiwan, dayIndex: 1, spentPence: 193001 })).toBe("used_up");
+    expect(tripPace({ ...taiwan, dayIndex: 38, spentPence: 193000 })).toBe("spending_fast");
   });
 });

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
 import { currencyDecimals, localToInputText, parseLocal, symbolOf } from "@/lib/cashCurrency";
-import { CURRENCIES } from "@/lib/locale";
+import { CURRENCIES, hasMinorUnit } from "@/lib/locale";
 import { amountRequiredError } from "@/lib/validation/common";
 import { borderFor, describedBy, FieldShell } from "./field";
 
@@ -72,7 +72,7 @@ export function AmountInput({
   const { fmt, currency } = i18n;
   const local = code && code !== currency ? code : null;
   const parse = local ? (t: string) => parseLocal(t, local) : allowZero ? fmt.parseOptional : fmt.parse;
-  const wholeUnits = local ? currencyDecimals(local) === 0 : currency !== "GBP";
+  const wholeUnits = local ? currencyDecimals(local) === 0 : !hasMinorUnit(currency);
   const id = useId();
   const [ownText, setOwnText] = useState(() =>
     local ? (defaultPence === undefined ? "" : localToInputText(defaultPence, local)) : initialText(fmt, defaultPence),

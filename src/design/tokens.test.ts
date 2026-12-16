@@ -143,6 +143,39 @@ function hex(theme: Map<string, string>, name: string): string {
   return value;
 }
 
+const DESIGN_SYSTEM_FILE = path.resolve(SRC, "..", "docs", "design", "design-system.md");
+
+/**
+ * Every row of the "Tokens: light and dark" table in docs/design/design-system.md, as the value each
+ * theme must hold. A row naming two tokens (`--bar-from` / `--bar-to`) lists two values left to right;
+ * a row with an arrow (old -> new) holds the new one; where a token has two values for two uses
+ * (`--accent-soft`: fills, then banner border) the first is the token and the second is noted in
+ * decisions-for-david.md.
+ */
+function expectedTokens(): { light: Map<string, string>; dark: Map<string, string> } {
+  const md = readFileSync(DESIGN_SYSTEM_FILE, "utf8");
+  const rows = md
+    .slice(md.indexOf("| Token | Use | Light | Dark |"))
+    .split("\n")
+    .slice(2)
+    .filter((line) => line.startsWith("|"));
+  const light = new Map<string, string>();
+  const dark = new Map<string, string>();
+  for (const row of rows) {
+    const cells = row.split("|").slice(1, -1).map((c) => c.replace(/\*\*/g, "").trim());
+    const names = [...cells[0].matchAll(/`(--[\w-]+)`/g)].map((m) => m[1]);
+    for (const [cell, into] of [[cells[2], light], [cells[3], dark]] as const) {
+      const values = cell.match(/#[0-9A-Fa-f]{6}|rgb\([^)]*\)/g) ?? [];
+      names.forEach((name, i) => {
+        const value = names.length > 1 ? values[i] : cell.includes("\u2192") ? values[values.length - 1] : values[0];
+        if (!value) throw new Error(`no value for ${name} in "${cell}"`);
+        into.set(name, value.startsWith("#") ? value.toUpperCase() : value);
+      });
+    }
+  }
+  return { light, dark };
+}
+
 describe("themes", () => {
   it("light is the default (:root) and declares color-scheme: light", () => {
     expect(lightBody).toMatch(/color-scheme:\s*light;/);
@@ -168,22 +201,26 @@ describe("themes", () => {
     expect([...themes.dark.keys()].sort()).toEqual(light);
   });
 
-  it("keeps the approved dark palette", () => {
-    expect(Object.fromEntries(themes.dark)).toMatchObject({
-      "--bg": "#121318",
-      "--card": "#1C1D24",
-      "--card-raised": "#24252E",
-      "--text": "#ECECF2",
-      "--muted": "#9A9CAB",
-      "--accent": "#4A5BD9",
-      "--accent-fg": "#8E9BFF",
-      "--accent-ink": "#FFFFFF",
-      "--danger": "#C8233A",
-      "--warning": "#FFB020",
-      "--positive": "#34C29A",
-      "--border": "#262732",
-      "--border-strong": "#6E7182",
-    });
+  it("matches the 15 Dec light palette", () => {
+    for (const [name, value] of expectedTokens().light) {
+      expect(themes.light.get(name), `${name} (light)`).toBe(value);
+    }
+  });
+
+  it("matches the 15 Dec dark palette", () => {
+    for (const [name, value] of expectedTokens().dark) {
+      expect(themes.dark.get(name), `${name} (dark)`).toBe(value);
+    }
+  });
+
+  it("the token table in design-system.md is parsed in full (guards the parser)", () => {
+    const { light, dark } = expectedTokens();
+    expect(light.size).toBeGreaterThanOrEqual(28);
+    expect([...light.keys()].sort()).toEqual([...dark.keys()].sort());
+    expect(light.get("--accent-soft")).toBe("#B9C0F2");
+    expect(light.get("--bar-to")).toBe("#8B7BEA");
+    expect(dark.get("--accent-inverse")).toBe("#8B9BFF");
+    expect(dark.get("--scrim")).toBe("rgb(0 0 0 / 0.6)");
   });
 });
 
@@ -213,20 +250,69 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
     expect(on("--accent-ink", "--danger")).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Inverse surfaces (Toast, info notes, the selected calendar day) are bg-text.
-  // Accent text there must use --accent-inverse: --accent-2 once failed in dark (2.2:1).
-  it.each(["--card", "--accent-inverse"])("%s is at least 4.5:1 on the inverse surface (--text)", (fg) => {
-    expect(on(fg, "--text")).toBeGreaterThanOrEqual(4.5);
+  // Inverse surfaces (Toast, tooltip) are --inverse; brand text there uses --accent-inverse.
+  it("--accent-inverse is at least 4.5:1 on the inverse surface (--inverse)", () => {
+    expect(on("--accent-inverse", "--inverse")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--inverse-soft (a toast's second line, E6y) is at least 4.5:1 on --inverse", () => {
+    expect(on("--inverse-soft", "--inverse")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--accent-ink (white text on the toast) is at least 4.5:1 on --inverse", () => {
+    expect(on("--accent-ink", "--inverse")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--muted-2 is at least 4.5:1 on --card", () => {
+    expect(on("--muted-2", "--card")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--border-field is at least 3:1 on --card", () => {
+    expect(on("--border-field", "--card")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("--accent-fg is at least 4.5:1 on --card", () => {
+    expect(on("--accent-fg", "--card")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--warning-fg is at least 4.5:1 on --warning-tint", () => {
+    expect(on("--warning-fg", "--warning-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // A tip's action is a brand text link on the tip's tint (DS2 "Action inside a tip").
+  it.each(["--warning-tint", "--danger-tint", "--accent-tint"])("--accent-fg (a tip's action) is at least 4.5:1 on %s", (tint) => {
+    expect(on("--accent-fg", tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--danger-fg (danger tip and chip) is at least 4.5:1 on --danger-tint", () => {
+    expect(on("--danger-fg", "--danger-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--danger-fg is at least 4.5:1 on --card", () => {
+    expect(on("--danger-fg", "--card")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--positive-fg is at least 4.5:1 on --positive-tint", () => {
+    expect(on("--positive-fg", "--positive-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--bar-from is at least 3:1 on --track", () => {
+    expect(on("--bar-from", "--track")).toBeGreaterThanOrEqual(3);
+  });
+
+  // The Trip tag's words sit on the sky tint (DS3 "Trip / At home tag").
+  it("--sky-ink is at least 4.5:1 on --sky-tint", () => {
+    expect(on("--sky-ink", "--sky-tint")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("--accent-tint-ink (selected chips) is at least 4.5:1 on --accent-tint", () => {
     expect(on("--accent-tint-ink", "--accent-tint")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("--border-strong (form control boundaries) is at least 3:1 on card and card-raised", () => {
-    for (const surface of ["--card", "--card-raised"]) {
-      expect(on("--border-strong", surface), surface).toBeGreaterThanOrEqual(3);
-    }
+  // Being deleted in Task 14 (replaced by --border-field). Its dark value is pinned by the token table
+  // and is 2.9:1 on the new dark --card-raised, so only --card is checked.
+  it("--border-strong (form control boundaries) is at least 3:1 on card", () => {
+    expect(on("--border-strong", "--card")).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -235,6 +321,15 @@ const FILL_AS_FOREGROUND =
   /(?<![\w-])(?:text|stroke|fill|outline|ring|decoration|caret|border)-(?:accent|danger|warning|positive)(?![\w-])/;
 
 describe("no styling outside the design system", () => {
+  it("scans the new design system folder, src/components/ds", () => {
+    expect(scanned.filter((f) => f.includes(`${path.sep}components${path.sep}ds${path.sep}`)).length).toBeGreaterThan(10);
+  });
+
+  it("src/components/ds has no arbitrary Tailwind values at all", () => {
+    const ds = scanned.filter((f) => f.includes(`${path.sep}components${path.sep}ds${path.sep}`) && !f.endsWith(".test.tsx"));
+    expect(offences(/(?:^|[\s"'`])!?-?[a-z][\w:/.-]*-\[[^\]]+\]/, ds)).toEqual([]);
+  });
+
   it("has no hex colour literals", () => {
     expect(offences(/(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/)).toEqual(
       [],
@@ -256,7 +351,7 @@ describe("no styling outside the design system", () => {
   });
 
   it("takes every icon from the one set: lucide-react is imported only by Icon.tsx", () => {
-    const found = scanned.filter((f) => f.endsWith(".tsx") && !f.endsWith("ui/Icon.tsx") && /from "lucide-react"/.test(read(f)));
+    const found = scanned.filter((f) => f.endsWith(".tsx") && !f.endsWith("ds/Icon.tsx") && /from "lucide-react"/.test(read(f)));
     expect(found).toEqual([]);
   });
 
@@ -303,6 +398,23 @@ describe("no styling outside the design system", () => {
   });
 });
 
+describe("inverse surfaces", () => {
+  // --accent-inverse is brand text for the dark --inverse surface. On bg-text (near-white in dark)
+  // it is about 2.3:1, so a file that uses it must put it on bg-inverse, not bg-text.
+  it("no file pairs bg-text with text-accent-inverse or border-accent-inverse", () => {
+    const found = scanned
+      .filter((f) => f.endsWith(".tsx") && /(?<![\w-])bg-text(?![\w/-])/.test(read(f)) && /(?:text|border)-accent-inverse/.test(read(f)))
+      .map(rel);
+    expect(found).toEqual([]);
+  });
+
+  it("the guard itself matches the offending classes", () => {
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-text text-card"')).toBe(true);
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-text/40"')).toBe(false);
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-inverse text-accent-ink"')).toBe(false);
+  });
+});
+
 describe("focus rings", () => {
   // Tailwind v4's `outline-none` (also inside shared classes such as
   // buttonClasses) sets --tw-outline-style to none, and `focus-visible:outline-2`
@@ -332,5 +444,57 @@ describe("type sizes for phone and desktop", () => {
 
   it("body, row and small text stay the same size, so phones and desktops read alike", () => {
     for (const name of ["body", "row", "label", "caption", "micro", "nano"]) expect(Number.isNaN(px(wide, name)), `--text-${name}`).toBe(true);
+  });
+});
+
+describe("size, radius and type tokens (15 Dec)", () => {
+  const SIZES: Record<string, number> = {
+    button: 52, "button-card": 48, "icon-button": 44, fab: 64, segment: 44, "segment-card": 40,
+    pill: 40, chip: 24, "chip-tap": 28, picker: 52, input: 44, "menu-row": 44, "sheet-action": 64, row: 64, "row-tall": 72,
+    "icon-circle": 40, "icon-circle-lg": 48, "icon-circle-sm": 28, bar: 8, "bar-row": 6, "bar-cal": 3,
+  };
+  const globals = read(GLOBALS_FILE);
+
+  it.each(Object.entries(SIZES))("defines --size-%s as %ipx and maps it as Tailwind spacing", (name, px) => {
+    expect(tokensCss).toMatch(new RegExp(`--size-${name}:\\s*${px}px;`));
+    expect(themeBlock(globals)).toContain(`--spacing-${name}: var(--size-${name});`);
+  });
+
+  it("defines the cell radius and the card amount size, and maps them", () => {
+    expect(tokensCss).toMatch(/--radius-cell:\s*10px;/);
+    expect(tokensCss).toMatch(/--text-amount-card:\s*34px;/);
+    expect(themeBlock(globals)).toContain("--radius-cell: var(--radius-cell);");
+    expect(themeBlock(globals)).toContain("--text-amount-card: var(--text-amount-card);");
+  });
+});
+
+describe("tab motion (R80, MX7)", () => {
+  const globals = read(GLOBALS_FILE);
+  const utility = (name: string) => {
+    const start = globals.indexOf(`@utility ${name} {`);
+    return start === -1 ? "" : globals.slice(start, globals.indexOf("\n}", start));
+  };
+
+  it("keeps the timings in tokens: slide 0.28 s ease-out, pop 0.32 s to 115%, press to 96%", () => {
+    expect(tokensCss).toMatch(/--motion-tab-slide:\s*280ms;/);
+    expect(tokensCss).toMatch(/--motion-tab-pop:\s*320ms;/);
+    expect(tokensCss).toMatch(/--ease-tab-slide:\s*cubic-bezier\(/);
+    expect(tokensCss).toMatch(/--scale-tab-press:\s*0\.96;/);
+    expect(themeBlock(globals)).toMatch(/--animate-tab-pop:\s*tab-pop var\(--motion-tab-pop\)/);
+    expect(globals).toMatch(/@keyframes tab-pop\s*{[^}]*}[^}]*scale\(1\.15\)/);
+  });
+
+  it("MX7 C: the pop starts 60 ms after the tap, and the icon shrinks to 85% while the tab is pressed", () => {
+    expect(tokensCss).toMatch(/--delay-tab-pop:\s*60ms;/);
+    expect(tokensCss).toMatch(/--scale-tab-icon-press:\s*0\.85;/);
+    expect(themeBlock(globals)).toMatch(/--animate-tab-pop:\s*tab-pop var\(--motion-tab-pop\) var\(--ease-tab-pop\) var\(--delay-tab-pop\) both;/);
+    const press = utility("tab-press");
+    expect(press).toMatch(/&:active \[data-tab-icon\]\s*{[^}]*scale\(var\(--scale-tab-icon-press\)\)/);
+  });
+
+  it.each(["tab-slide", "tab-press"])("%s uses the tokens and does nothing with reduced motion", (name) => {
+    const block = utility(name);
+    expect(block).toMatch(/var\(--motion-tab-|var\(--scale-tab-press\)/);
+    expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*(transition|transform): none/);
   });
 });

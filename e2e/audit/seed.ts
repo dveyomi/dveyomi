@@ -1,11 +1,24 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { addDays, type IsoDate } from "../../src/lib/calc/dates";
+import { periodContaining, previousPeriod } from "../../src/lib/calc/periods";
 import { seedSignedInUser, type SeededUser, type Stack } from "../session";
 
-// Look-alike data for the design audit: the boards' own sample numbers, placed around the
-// real today so every screen can be compared with its board like for like. The boards are
-// drawn on 13 Dec, inside the budget 24 Nov – 23 Dec, on day 10 of the Taiwan trip 4 Dec – 15 Jan.
+// Look-alike data for the design audit: the boards' own sample numbers, placed around today so every
+// screen can be compared with its board like for like. One named account per state the boards need
+// (e2e/audit/scenarios.ts says which board uses which). The boards are drawn on 13 Dec, inside the
+// budget 24 Nov – 23 Dec, on day 10 of the Taiwan trip 4 Dec – 15 Jan.
+//
+// Every date is an offset from the `today` a seed is given: the real today (the database's), so the
+// database functions that refuse a today more than a day away (record_leftover, cover_overspend…) accept
+// the seed's writes and the board's own steps. A board that needs another day moves the data, not the
+// clock (decisions-for-david.md, Task 8b); the app's test clock (src/lib/clock.ts) only moves what the
+// app reads as today, for a scenario that writes nothing through those functions.
 
-export const iso = (daysFromToday: number) => new Date(Date.now() + daysFromToday * 86_400_000).toISOString().slice(0, 10);
+/** Today as the local database sees it (UTC), which the seeds' dates are offsets from by default. */
+export const realToday = (): IsoDate => new Date().toISOString().slice(0, 10);
+
+/** The date `daysFromToday` days from `today` (the real today unless given). */
+export const iso = (daysFromToday: number, today: IsoDate = realToday()): IsoDate => addDays(today, daysFromToday);
 
 /** The board's dates as offsets from today (13 Dec on the boards). */
 export const boardDays = {
@@ -16,6 +29,9 @@ export const boardDays = {
   japanStart: 112, // 4 Apr
   japanEnd: 126, // 18 Apr
 } as const;
+
+/** A seeded account: its user (null for signed-out) and the ids a board's path can use. */
+export type Seeded = { user: SeededUser | null; ids: Record<string, string> };
 
 /** A signed-in Supabase client for a seeded user (the session cookies @supabase/ssr wrote). */
 export async function clientFor(stack: Stack, u: SeededUser): Promise<SupabaseClient> {
@@ -31,37 +47,277 @@ const must = <T>(r: { data: T; error: unknown }): T => {
   return r.data;
 };
 
-/** Signed up, onboarding not done: the empty states a new user meets. */
-export async function seedNewUser(stack: Stack, admin: SupabaseClient): Promise<SeededUser> {
-  return seedSignedInUser(stack, admin);
-}
-
-/** Months of data matching the boards: budget, funds, debts 14–14f, recurring 1a–1h, Taiwan, Japan, Paris. */
-export async function seedExistingUser(stack: Stack, admin: SupabaseClient): Promise<SeededUser> {
+/** Seeds a user with `fill`, deleting it again if filling fails (never a half-seeded user left behind). */
+async function seeded(stack: Stack, admin: SupabaseClient, fill: (u: SeededUser) => Promise<void>): Promise<SeededUser> {
   const u = await seedSignedInUser(stack, admin);
   try {
-    await fillExistingUser(stack, admin, u);
+    await fill(u);
   } catch (e) {
-    await admin.auth.admin.deleteUser(u.id); // never leave a half-seeded user behind
+    await admin.auth.admin.deleteUser(u.id);
     throw e;
   }
   return u;
 }
 
-async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUser): Promise<void> {
+/** The ids the boards' paths use, for whichever of these the account has. */
+export async function idsOf(admin: SupabaseClient, userId: string): Promise<Record<string, string>> {
+  const named: [string, string, string][] = [
+    ["fundEmergency", "funds", "Emergency savings"],
+    ["debtCard", "debts", "Credit card"],
+    ["tripTaiwan", "trips", "Taiwan"],
+    ["tripJapan", "trips", "Japan"],
+    ["tripParis", "trips", "Paris"],
+    ["txnTrip", "transactions", "7-Eleven"],
+    ["txnHome", "transactions", "Waitrose"],
+    ["catGrocery", "categories", "Grocery"],
+    ["catEating", "categories", "Eating out & Socialising"],
+    ["ruleNetflix", "recurring_rules", "Netflix"],
+  ];
+  const ids: Record<string, string> = {};
+  for (const [key, table, name] of named) {
+    const row = must(await admin.from(table).select("id").eq("user_id", userId).eq("name", name).limit(1).maybeSingle()) as { id: string } | null;
+    if (row) ids[key] = row.id;
+  }
+  return ids;
+}
+
+/** The seven categories from setup (R15), with the boards' budgets. */
+const R15: [string, "need" | "want", number][] = [
+  ["Housing", "need", 95000],
+  ["Grocery", "need", 40000],
+  ["Transport", "need", 12000],
+  ["Subscription", "need", 6000],
+  ["Eating out & Socialising", "want", 16000],
+  ["Shopping", "want", 12000],
+  ["Health and fitness", "want", 4000],
+];
+
+/** Onboards `u` with a budget starting today (start day = today's day), as setup would. */
+async function onboardToday(db: SupabaseClient, today: IsoDate, o: { incomePence: number; savingsPence: number; categories: [string, "need" | "want", number][]; funds: { name: string; amount_pence: number; already_saved_pence: number }[] }) {
+  const startDay = Number(today.slice(8, 10));
+  const p = periodContaining(today, startDay);
+  must(
+    await db.rpc("complete_onboarding", {
+      p_start_day: startDay,
+      p_start: p.start,
+      p_end: p.end,
+      p_income_pence: o.incomePence,
+      p_savings_pence: o.savingsPence,
+      p_categories: o.categories.map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
+      p_funds: o.funds,
+    }),
+  );
+}
+
+// ── The accounts ─────────────────────────────────────────────────────────────────────────────────
+
+/** new-user: signed up, setup not started (the A2–A3b setup boards). */
+export async function seedNewUser(stack: Stack, admin: SupabaseClient): Promise<SeededUser> {
+  return seedSignedInUser(stack, admin);
+}
+
+/**
+ * skipped-setup: setup finished today taking every default and skipping every optional step: the seven
+ * categories, £4,186.23 income, no savings fund, and nothing added since (no bills, debts, trips or spending).
+ */
+export async function seedSkippedSetup(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, (u) => fillSkippedSetup(stack, admin, u, today));
+}
+
+async function fillSkippedSetup(stack: Stack, admin: SupabaseClient, u: SeededUser, today: IsoDate): Promise<void> {
   const db = await clientFor(stack, u);
+  await onboardToday(db, today, { incomePence: 418623, savingsPence: 0, categories: R15, funds: [] });
+  must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
+}
+
+/**
+ * repeat-payer: skipped-setup, plus Netflix £10.99 paid by hand on the same day of three months running, the
+ * last 26 days ago, and no recurring payment for it: Expenses asks if it is one (E6, E6y, E6n).
+ */
+export async function seedRepeatPayer(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    await fillSkippedSetup(stack, admin, u, today);
+    const db = await clientFor(stack, u);
+    const sub = must(await db.from("categories").select("id").eq("name", "Subscription").single()) as { id: string };
+    const last = addDays(today, -26);
+    for (const back of [2, 1, 0]) {
+      const d = new Date(`${last}T00:00:00Z`);
+      d.setUTCMonth(d.getUTCMonth() - back);
+      must(await db.from("transactions").insert({ name: "Netflix", category_id: sub.id, amount_pence: 1099, date: d.toISOString().slice(0, 10) }));
+    }
+  });
+}
+
+/** no-categories: skipped-setup, then every category removed (D11: Spending with no categories, £4,186.23 to spend). */
+export async function seedNoCategories(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    await fillSkippedSetup(stack, admin, u, today);
+    must(await admin.from("allocations").delete().eq("user_id", u.id));
+    must(await admin.from("categories").delete().eq("user_id", u.id));
+  });
+}
+
+/** mid-budget: months of data matching the boards: budget, funds, debts 14–14f, recurring 1a–1h, Taiwan, Japan, Paris. */
+export async function seedExistingUser(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, (u) => fillExistingUser(stack, admin, u, today));
+}
+
+/** trip-ended: mid-budget, but Taiwan ended yesterday with trip money and NT$415 cash left (the H4 boards). */
+export async function seedTripEnded(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  // Taiwan runs 43 days to boardDays.taiwanEnd (33): moved 34 days back, its last day was yesterday.
+  return seeded(stack, admin, (u) => fillExistingUser(stack, admin, u, today, -(boardDays.taiwanEnd + 1)));
+}
+
+/**
+ * ended-budget: payday. The last budget ended yesterday with £373.83 left over and isn't reviewed (D1b, D9…);
+ * the new one starts today. `reviewed`: its leftover was carried into the new budget (D9c, D9r, D8, D1c).
+ *
+ * Three budgets, all with the same start day (today's): an earlier one, reviewed, where Eating out went over
+ * (£178 of £160), so with the last one's £182 the review suggests their average, £180 (D9's tip); the last one, whose
+ * categories are D9's (Grocery £360, Eating out £182, Transport £96.40, Shopping £112 of their budgets) and
+ * bills; and the new one: £4,286.23 income, £400 savings, six monthly payments (£1,072.98) all still to come.
+ */
+export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { reviewed: boolean }, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    const db = await clientFor(stack, u);
+    const startDay = Number(today.slice(8, 10));
+    const current = periodContaining(today, startDay);
+    const last = previousPeriod(current, startDay);
+    const earlier = previousPeriod(last, startDay);
+    // The last budget: £2,497.21 income less £300 savings = £2,197.21 to spend, £1,823.38 spent, £373.83 left.
+    must(
+      await db.rpc("complete_onboarding", {
+        p_start_day: startDay,
+        p_start: earlier.start,
+        p_end: earlier.end,
+        p_income_pence: 249721,
+        p_savings_pence: 30000,
+        p_categories: [...R15, ["Debts", "need", 22000] as const].map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
+        p_funds: [
+          { name: "Emergency savings", amount_pence: 30000, already_saved_pence: 190000 },
+          { name: "Investment", amount_pence: 0, already_saved_pence: 50000 },
+          { name: "Japan", amount_pence: 0, already_saved_pence: 80000 },
+        ],
+      }),
+    );
+    must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
+    // D9d's funds: Emergency savings and Investment, then the Japan trip's pot.
+    const japanFund = (must(await db.from("funds").select("id").eq("name", "Japan").single()) as { id: string }).id;
+    must(await db.from("funds").update({ target_pence: 200000, target_date: iso(boardDays.japanStart, today), kind: "trip" }).eq("id", japanFund));
+    must(await db.from("trips").insert({ name: "Japan", flag: "🇯🇵", start_date: iso(boardDays.japanStart, today), end_date: iso(boardDays.japanEnd, today), budget_pence: 200000, fund_id: japanFund }));
+    const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
+    const cat = (name: string) => cats.find((c) => c.name === name)!.id;
+    const spend = async (rows: [string, string, number][], from: IsoDate) => {
+      for (const [name, c, amount_pence] of rows) must(await db.from("transactions").insert({ name, category_id: cat(c), amount_pence, date: addDays(from, 2) }));
+    };
+
+    // The earlier budget: Eating out £178 of £160. Its spending goes in before it is marked reviewed: spending
+    // added to a reviewed budget is carried on as a late change, and record_leftover would then refuse £373.83.
+    const earlierId = (must(await db.from("budget_periods").select("id").eq("start_date", earlier.start).single()) as { id: string }).id;
+    await spend([["Dishoom", "Eating out & Socialising", 17800], ["Sainsbury's", "Grocery", 30000]], earlier.start);
+    must(await admin.from("budget_periods").update({ reviewed_at: new Date().toISOString() }).eq("id", earlierId));
+
+    must(await db.rpc("renew_period", { p_start: last.start, p_end: last.end }));
+    await spend(
+      [
+        ["Rent", "Housing", 95000],
+        ["Sainsbury's", "Grocery", 36000],
+        ["TfL", "Transport", 9640],
+        ["Spotify, Netflix and phone", "Subscription", 4798],
+        ["Dishoom", "Eating out & Socialising", 18200],
+        ["Uniqlo", "Shopping", 11200],
+        ["Gym", "Health and fitness", 3500],
+        ["Clearpay · Zara", "Debts", 4000],
+      ],
+      last.start,
+    );
+
+    const next = must(await db.rpc("renew_period", { p_start: current.start, p_end: current.end })) as { id: string };
+    must(await admin.from("budget_periods").update({ income_pence: 428623, savings_pence: 40000 }).eq("id", next.id));
+    // The bills: every one still to come in the new budget, rent on its 9th day (D1b's "rent due 1 Jan").
+    const bills: [string, string, number, number][] = [
+      ["Rent", "Housing", 95000, 8],
+      ["Spotify", "Subscription", 1199, 10],
+      ["Gym", "Health and fitness", 3500, 13],
+      ["Netflix", "Subscription", 1099, 15],
+      ["Phone", "Subscription", 2500, 17],
+      ["Clearpay · Zara", "Debts", 4000, 18],
+    ];
+    for (const [name, c, amount_pence, day] of bills) {
+      const rule = must(await db.from("recurring_rules").insert({ name, category_id: cat(c), frequency: "monthly", anchor_date: addDays(today, day) }).select("id").single()) as { id: string };
+      must(await db.from("recurring_prices").insert({ rule_id: rule.id, effective_from: addDays(today, day), amount_pence }));
+    }
+
+    if (o.reviewed) {
+      // Carry over, as D9's button does: record_leftover checks the amount against its own figures.
+      const lastId = (must(await db.from("budget_periods").select("id").eq("start_date", last.start).single()) as { id: string }).id;
+      must(await db.rpc("record_leftover", { p_period_id: lastId, p_today: today, p_amount_pence: 37383, p_destination: "next_period" }));
+    }
+  });
+}
+
+/**
+ * over-budget: day 20 of the budget (like mid-budget), Eating out & Socialising £84.20 over (£244.20 of £160),
+ * Grocery £11.60 left, Transport £2.00 left, Shopping exactly spent, Emergency savings holding £1,900: D10 and
+ * D13's "£84.20" with D13's three sources (£11.60 + £2.00 + £70.60). The budget's money is £13.60 short of its
+ * categories' budgets, so the whole budget is over by the same £84.20 as the category.
+ */
+export async function seedOverBudget(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    const db = await clientFor(stack, u);
+    const start = iso(boardDays.budgetStart, today);
+    const startDay = Math.min(Number(start.slice(8, 10)), 28);
+    const p = periodContaining(today, startDay);
+    must(
+      await db.rpc("complete_onboarding", {
+        p_start_day: startDay,
+        p_start: p.start,
+        p_end: p.end,
+        p_income_pence: 78640, // £786.40 to spend, £800 budgeted
+        p_savings_pence: 0,
+        p_categories: [
+          ["Grocery", "need", 40000],
+          ["Transport", "need", 12000],
+          ["Eating out & Socialising", "want", 16000],
+          ["Shopping", "want", 12000],
+        ].map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
+        p_funds: [{ name: "Emergency savings", amount_pence: 0, already_saved_pence: 190000 }],
+      }),
+    );
+    must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
+    const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
+    const cat = (name: string) => cats.find((c) => c.name === name)!.id;
+    const rows: [string, string, number, number][] = [
+      ["Dishoom", "Eating out & Socialising", 14420, -12],
+      ["Birthday drinks", "Eating out & Socialising", 10000, -3],
+      ["Sainsbury's", "Grocery", 38840, -10],
+      ["TfL", "Transport", 11800, -8],
+      ["Uniqlo", "Shopping", 12000, -5],
+    ];
+    for (const [name, c, amount_pence, day] of rows) {
+      must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: iso(day, today) }));
+    }
+  });
+}
+
+async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUser, today: IsoDate, tw = 0): Promise<void> {
+  const db = await clientFor(stack, u);
+  const at = (days: number) => iso(days, today);
+  // Taiwan's dates (the trip, its cash and its spending), moved by `tw` days for the trip-ended account.
+  const atTw = (days: number) => iso(days + tw, today);
+  // The seven categories from setup (R15) plus Debts; allocations leave the budget the boards' £3,886.23.
   const categories: [string, "need" | "want", number][] = [
-    ["Rent", "need", 95000],
-    ["Grocery", "need", 30000],
+    ["Housing", "need", 95000],
+    ["Grocery", "need", 40000],
     ["Transport", "need", 12000],
-    ["Bills", "need", 8300],
-    ["Eating out & Socialising", "want", 25000],
-    ["Shopping", "want", 15000],
-    ["Health & fitness", "want", 3500],
+    ["Subscription", "need", 7096],
+    ["Eating out & Socialising", "want", 16000],
+    ["Shopping", "want", 12000],
+    ["Health and fitness", "want", 4000],
     ["Debts", "need", 22000],
   ];
   // The budget runs from the start day 19 days ago to the day before it next month (24 Nov – 23 Dec on the boards).
-  const start = new Date(iso(boardDays.budgetStart) + "T00:00:00Z");
+  const start = new Date(at(boardDays.budgetStart) + "T00:00:00Z");
   const startDay = Math.min(start.getUTCDate(), 28);
   start.setUTCDate(startDay);
   const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, startDay - 1));
@@ -70,7 +326,7 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
       p_start_day: startDay,
       p_start: start.toISOString().slice(0, 10),
       p_end: end.toISOString().slice(0, 10),
-      p_income_pence: 250000,
+      p_income_pence: 418623, // £4,186.23 less £300 savings = the boards' £3,886.23 budget
       p_savings_pence: 30000,
       p_categories: categories.map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
       p_funds: [
@@ -80,13 +336,13 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
       ],
     }),
   );
-  await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id);
+  must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
   const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
   const cat = (name: string) => cats.find((c) => c.name === name)!.id;
   const funds = must(await db.from("funds").select("id,name")) as { id: string; name: string }[];
   const fund = (name: string) => funds.find((f) => f.name === name)!.id;
   must(await db.from("funds").update({ target_pence: 300000 }).eq("id", fund("Emergency savings")));
-  must(await db.from("funds").update({ target_pence: 200000, target_date: iso(boardDays.japanStart), kind: "trip" }).eq("id", fund("Japan")));
+  must(await db.from("funds").update({ target_pence: 200000, target_date: at(boardDays.japanStart), kind: "trip" }).eq("id", fund("Japan")));
   must(await db.from("funds").update({ target_pence: 160000, kind: "trip" }).eq("id", fund("Taiwan")));
 
   // Trips: Taiwan now (day 10 of 43), Japan coming up (£2,000, £800 saved), Paris finished (£92 a day).
@@ -94,22 +350,30 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
     await db
       .from("trips")
       .insert([
-        { name: "Taiwan", flag: "🇹🇼", start_date: iso(boardDays.taiwanStart), end_date: iso(boardDays.taiwanEnd), fund_id: fund("Taiwan") },
-        { name: "Japan", flag: "🇯🇵", start_date: iso(boardDays.japanStart), end_date: iso(boardDays.japanEnd), budget_pence: 200000, fund_id: fund("Japan") },
-        { name: "Paris", flag: "🇫🇷", start_date: iso(-60), end_date: iso(-56) },
+        { name: "Taiwan", flag: "🇹🇼", start_date: atTw(boardDays.taiwanStart), end_date: atTw(boardDays.taiwanEnd), budget_pence: 323000, fund_id: fund("Taiwan") },
+        { name: "Japan", flag: "🇯🇵", start_date: at(boardDays.japanStart), end_date: at(boardDays.japanEnd), budget_pence: 200000, fund_id: fund("Japan") },
+        { name: "Paris", flag: "🇫🇷", start_date: at(-60), end_date: at(-56) },
       ])
       .select("id,name"),
   ) as { id: string; name: string }[];
   const japan = trips.find((t) => t.name === "Japan")!.id;
   must(await db.from("trip_costs").insert({ trip_id: japan, name: "Flights", planned_pence: 60000, paid_pence: null, booked: false }));
+  // Taiwan's plan on the boards: £3,230 = flights £700 + stay £600 + spending money £1,930.
+  const taiwan = trips.find((t) => t.name === "Taiwan")!.id;
+  must(
+    await db.from("trip_costs").insert([
+      { trip_id: taiwan, name: "Flights", planned_pence: 70000, paid_pence: 70000, booked: true },
+      { trip_id: taiwan, name: "Stay", planned_pence: 60000, paid_pence: 60000, booked: true },
+    ]),
+  );
 
   // Paris: 5 days at £92 a day.
   for (let d = 0; d < 5; d++) {
-    must(await db.from("transactions").insert({ name: "Paris day " + (d + 1), category_id: cat("Eating out & Socialising"), amount_pence: 9200, date: iso(-60 + d) }));
+    must(await db.from("transactions").insert({ name: "Paris day " + (d + 1), category_id: cat("Eating out & Socialising"), amount_pence: 9200, date: at(-60 + d) }));
   }
 
   // Taiwan: £312.40 over 10 days, card £200.16 and cash £112.24 (NT$4,585 of NT$5,000; NT$415 left), today £23.17.
-  const withdrawal = must(await db.rpc("save_cash_withdrawal", { p_id: null, p_date: iso(boardDays.taiwanStart), p_currency: "TWD", p_local: 500000, p_home: 12240, p_note: "Airport ATM" })) as string;
+  const withdrawal = must(await db.rpc("save_cash_withdrawal", { p_id: null, p_date: atTw(boardDays.taiwanStart), p_currency: "TWD", p_local: 500000, p_home: 12240, p_note: "Airport ATM" })) as string;
   must(await db.from("cash_withdrawals").update({ fund_id: fund("Taiwan") }).eq("id", withdrawal));
   const card: [string, string, number, number][] = [
     ["7-Eleven", "Grocery", 1840, -9],
@@ -123,7 +387,7 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
     ["Night market", "Eating out & Socialising", 1138, 0],
   ];
   for (const [name, c, amount_pence, day] of card) {
-    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: iso(day) }));
+    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: atTw(day) }));
   }
   const cashSpends: [string, string, number, number][] = [
     ["Sweet potato", "Eating out & Socialising", 35, -9],
@@ -136,53 +400,61 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
   ];
   // Cash amounts are in minor units (NT$1 = 100).
   for (const [name, c, local, day] of cashSpends) {
-    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: 1, p_category_id: cat(c), p_date: iso(day), p_paid_with: "cash", p_cash_currency: "TWD", p_cash_amount: local * 100 }));
+    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: 1, p_category_id: cat(c), p_date: atTw(day), p_paid_with: "cash", p_cash_currency: "TWD", p_cash_amount: local * 100 }));
   }
 
   // Everyday spending in the budget before the trip, so the calendar is full.
   const home: [string, string, number, number][] = [
     ["Waitrose", "Grocery", 3650, -18],
+    ["Sainsbury's", "Grocery", 14210, -16],
+    ["Costa Coffee", "Eating out & Socialising", 4800, -12],
+    ["Boots", "Health and fitness", 6200, -11],
     ["TfL", "Transport", 850, -17],
     ["Dishoom", "Eating out & Socialising", 4200, -15],
     ["Uniqlo", "Shopping", 3999, -14],
   ];
   for (const [name, c, amount_pence, day] of home) {
-    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: iso(day) }));
+    must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: at(day) }));
   }
 
   // Recurring payments (1a–1h): Rent paid on the 1st; £122.98 left to pay by 23 Dec.
   const recurring: [string, string, number, number, "monthly"][] = [
-    ["Rent", "Rent", 95000, -12, "monthly"],
-    ["Spotify", "Bills", 1199, 2, "monthly"],
-    ["Gym", "Health & fitness", 3500, 5, "monthly"],
-    ["Netflix", "Bills", 1099, 7, "monthly"],
-    ["Phone", "Bills", 2500, 9, "monthly"],
+    ["Rent", "Housing", 95000, -12, "monthly"],
+    ["Spotify", "Subscription", 1199, 2, "monthly"],
+    ["Gym", "Health and fitness", 3500, 5, "monthly"],
+    ["Netflix", "Subscription", 1099, 7, "monthly"],
+    ["Phone", "Subscription", 2500, 9, "monthly"],
     ["Clearpay · Zara", "Debts", 4000, 10, "monthly"],
   ];
   for (const [name, c, amount_pence, day, frequency] of recurring) {
-    const rule = must(await db.from("recurring_rules").insert({ name, category_id: cat(c), frequency, anchor_date: iso(day) }).select("id").single()) as { id: string };
-    must(await db.from("recurring_prices").insert({ rule_id: rule.id, effective_from: iso(day), amount_pence }));
+    const rule = must(await db.from("recurring_rules").insert({ name, category_id: cat(c), frequency, anchor_date: at(day) }).select("id").single()) as { id: string };
+    must(await db.from("recurring_prices").insert({ rule_id: rule.id, effective_from: at(day), amount_pence }));
+    if (day < 0) {
+      // Already paid: the payment is written now (the app would add it on the first visit), so the figures read back at once.
+      must(await db.from("transactions").insert({ name, category_id: cat(c), amount_pence, date: at(day), recurring_rule_id: rule.id }));
+      must(await db.from("recurring_rules").update({ generated_through: at(day) }).eq("id", rule.id));
+    }
   }
-  // Rent's rule adds the 1 Dec payment by itself (anchor in the past), so it isn't added again here.
 
   // Debts (14–14f): £1,400 left, £540 paid off, 3 debts.
   const debts = must(
     await db
       .from("debts")
       .insert([
-        { name: "Clearpay · Zara", owed_pence: 16000, pay_by: iso(boardDays.budgetEnd) },
+        { name: "Clearpay · Zara", owed_pence: 16000, pay_by: at(boardDays.budgetEnd) },
         { name: "Credit card", owed_pence: 132000, monthly_pence: 10000 },
         { name: "Owe Mum", owed_pence: 46000 },
       ])
       .select("id,name"),
   ) as { id: string; name: string }[];
   const paid: [string, number, number][] = [
-    ["Clearpay · Zara", 8000, -10],
-    ["Credit card", 40000, -16],
-    ["Owe Mum", 6000, -15],
+    // Paid before this budget began, so they stay out of its £1,529.25 spent.
+    ["Clearpay · Zara", 8000, -30],
+    ["Credit card", 40000, -26],
+    ["Owe Mum", 6000, -25],
   ];
   for (const [name, amount_pence, day] of paid) {
     const debt = debts.find((d) => d.name === name)!.id;
-    must(await db.from("transactions").insert({ name: `${name} payment`, category_id: cat("Debts"), amount_pence, date: iso(day), debt_id: debt }));
+    must(await db.from("transactions").insert({ name: `${name} payment`, category_id: cat("Debts"), amount_pence, date: at(day), debt_id: debt }));
   }
 }

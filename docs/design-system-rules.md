@@ -4,8 +4,39 @@ Read this before changing any screen or component. Each rule comes from a
 mistake that was made and fixed. Rules marked **(tested)** fail the test
 suite if broken; the rest are for you to check.
 
-The source of truth for how screens look is the design canvas:
-https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
+The full list of agreed rules is `docs/design/rules.md` (R-numbers); it wins where the two differ.
+
+The source of truth for how screens look is the 15 Dec design snapshot in the repo:
+`docs/design/boards/<ID>.png` (the board), `docs/design/source/<ID>.html` (exact values),
+`docs/design/inventory.md` (which boards are NEW, redesigned, reference or do-not-build) and
+`docs/design/design-system.md` (components and tokens). The decisions and what wins when sources
+disagree are in `docs/superpowers/specs/2026-12-15-redesign-design.md`. The live canvas is
+https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the build follows.
+
+## 0. How this build is done
+- **One to one, never "closest".** If a board shows a component, build that component from
+  `docs/design/design-system.md` in `src/components/ds/`. Do not restyle or reuse a component from
+  `src/components/ui/` for it.
+- **New components only from the spec.** `src/components/ds/` is written from `design-system.md`
+  and the boards alone. Behaviour that isn't about looks (money and date formatting, currency,
+  focus, screen-reader labels, translations, `Icon.tsx`) moves over unchanged with its tests.
+- **Old goes when new lands.** When a screen moves to `ds/`, delete the old component it used in the
+  same PR if nothing else uses it.
+- **Proved side by side.** A screen is done when its structure check passes (`e2e/boards.spec.ts`),
+  the layout check passes, and its side-by-side image (app at 390px next to the board PNG, light
+  and dark) is attached to the PR and David has looked at it.
+- **Borders by need.** Strong #8A8C99 only on empty text fields, picker rows, checkboxes, the
+  empty radio ring and the switch's off track (3.3:1; R74, confirmed 16 Dec, so don't "fix" the switch
+  back to the board's lighter grey). **(tested: ds Switch, ds Checkbox)** Pills and choice boxes #C9CBD6, because their words identify them.
+  Calendar day cells and card outlines #DEDFE7. Row dividers #ECECF2. Ink 3 is #6E7080.
+- **Tips have no icons.**
+- **No arrow after an inline text action.** ("Edit", not "Edit ›".)
+- **The button matches the question's tense.** A question about what to do gets an action button
+  with the amount ("Carry over £373.83", "Split £373.83", "Move £158.20"). A question about what
+  already happened gets "Confirm" (H4-8).
+- **"Default" and "Suggested" only when we recommend a choice.** They never appear on a question
+  about what already happened ("What happened to it?": I still have it / I changed it back / I spent
+  it) (H4-8).
 
 ## 1. Match the design, then prove it
 - Design notes on the canvas are never built. On a board, a dashed yellow box labelled "DESIGN NOTE · NOT PART OF THE SCREEN" (marked `data-design-note` in the board's HTML) explains the screen; it is not UI. The same goes for the canvas's row titles, board titles and sticky notes. Build only what sits outside those notes, and when comparing a screenshot with a board, ignore them.
@@ -16,14 +47,35 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 - Build from the board, not from memory. Before calling a screen done, run
   the app, screenshot it at phone width, and compare it **side by side** with
   its board: spacing, sizes, font weights, borders, colours, wording.
-- Boards drawn before the colour change use lime. Map lime to the periwinkle
-  tokens (`accent`, `accent-fg`, `accent-tint`, `accent-tint-ink`, the bar and
-  + gradients). Never bring lime back.
 - When an option is chosen on the canvas, every board that still shows the old
   direction changes with it in the same pass, and the losing options are
   labelled "not chosen, kept to compare". (B7a was chosen for needs and wants,
   but B7, B8 and B9 kept the old bar until they were spotted.) Search the
   boards for the old pattern before calling the choice done.
+- Every board we build has a side-by-side image. An unreachable board is a failure, not a
+  gap: pick or add the audit account that shows it (`e2e/audit/scenarios.ts`, seeded in
+  `e2e/audit/seed.ts`), and only a board of a flow whose task hasn't run may sit in
+  `e2e/audit/gaps.json`. (Twelve Task 8 boards were proven only by unit tests until Task 8b.) **(tested: src/design/coverage.test.ts)**
+- Copy each row's icon from the board's source, not the nearest-looking one, but a currency icon
+  comes from the user's currency, never a hard-coded £: D8's Income and Left over use
+  `currencyIcon(fmt.currency)` (the pound for GBP, the euro, dollar and yen signs for EUR, USD and
+  JPY, the wallet for NT$ and the naira, which Lucide has no sign for), Savings the piggy bank.
+  **(tested: budgetPlan.test.tsx, Icon.test.tsx, every currency)**
+- Money is written from `CURRENCIES` (`lib/locale.ts`): never `currency === "GBP"` for "has pence";
+  use `hasMinorUnit(currency)` (GBP, EUR, USD, NGN have 2 decimals; TWD and JPY are whole units).
+  A message keyed by currency has all six. **(tested: money.test.ts, cashCurrency.test.ts, type check)**
+- The red (danger) tip is 14 on 12 of padding, as D10 and H3-10 draw it, not the amber tip's 13 on 10:
+  the tones of one component can differ in size when the boards say so. **(tested: ds Tip)**
+- The empty state (D11, D12, F7, G6, B11) is a 26 icon in its 56 circle, 12 above the circle, 4
+  between the circle's gap and the title, and a body line at most 280 wide. Measure the icon
+  inside a circle too: the 20 list icon looked fine until set beside the board.
+  **(tested: ds EmptyState)**
+- The summary card's rows are 12 apart, except 10 when it ends with a bills or invite row (D1, D1b,
+  E4). Every D board follows this, so check a spacing that looks like the canvas disagreeing with
+  itself against every board that uses the part before calling it noise. **(tested: ds SummaryCard)**
+- A skeleton row copies the skeleton board's own row, not the loaded row it stands in for: SL2's
+  category row is two lines beside the circle with the amount centred, and the bar under them
+  from the text's edge (12 padding, 8 above the bar). **(tested: BudgetLoading.test.tsx)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.
@@ -35,8 +87,8 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
 
 - The open + menu: the dark overlay covers the whole screen, the bottom nav and
   the + button included. Only the menu's actions sit above it. Tapping the
-  overlay closes the menu. Its actions stack longest at the top to shortest
-  just above the +, so the right-aligned pills form a clean staircase.
+  overlay closes the menu. Its actions stack, top to bottom: Import from a
+  file, Add manually, Add by voice (C1, R41; Task 6 had swapped the last two, 16 Dec put them back). **(tested: ds AddMenu)**
 
 - Expense forms (add, edit, voice check, add during a trip): the detail rows sit right
   after Date and look exactly like the Date row (white, 1px border, no shadow, icon and
@@ -92,7 +144,36 @@ https://claude.ai/artifact/Ky5Rb42xcoZ24WoeSWGRbj
   **(tested)**
 
 - An empty state inside a card is centred on one axis: icon (48px tint circle), a short title, one sentence, one button that hugs its label, all centred. Never an icon on the left with text beside it and a button left-aligned underneath: the three pieces line up on different edges and read as unbalanced. The card keeps its normal left-aligned heading above.
+- A row that invites you to do something (the summary card's "Add your bills and subscriptions ›", E4) is a link: brand text, semibold, with the chevron. Never ink like a figure row. **(tested, SummaryCard)**
+- In a choice card, "Default" stays in brand ink whichever choice is picked; "Suggested" is grey until picked (D9s). **(tested, QuestionCard)**
+- A status chip ("On track", "New budget") says something about the categories; with no categories yet, Budget shows no good-news chip (D11). **(tested, budgetSpending)**
 - Dividers go only between rows. The last row in a list or card has no divider under it, and a list with one row has none at all. Shared list components drop the last row's divider themselves; never add one by hand.
+
+- The bottom nav's selected tab has its icon filled (`pie-filled`, `gauge-filled`, `settings-filled` in
+  ds `Icon`; Expenses fills only the pie slice) and the others stay outlined. The tint is one pill
+  under the tabs that slides to the new tab (`tab-slide`), the new filled icon pops in
+  (`animate-tab-pop`, 60 ms after the tap, only on a change, not on the first paint) and a tab
+  shrinks to 96% while pressed, its icon to 85% (`tab-press`). The timings are tokens
+  (`--motion-tab-*`, `--delay-tab-pop`, `--scale-tab-*`), and each piece has its own reduced-motion
+  branch, so nothing moves with reduced motion (R80, MX7 C). Never put the tint back on the link
+  itself: it then jumps instead of sliding. BottomNav lives in the persistent `(app)` layout, never
+  in a page: remounting on each tab loses the slide and the pop. Motion is checked on screen once
+  (frame samples in the gallery, dev server only), not only by class names. **(tested: ds BottomNav,
+  Icon, tokens)**
+
+- A running trip's status comes from `tripPace` (calc): Used up (red) once more than its spending
+  money is spent; from day 3, Spending fast (amber) when the average a day so far would use up the
+  money before the end; else On track. Never amber on days 1 and 2 (R30). **(tested: calc tripPlan,
+  TripPlanCard)**
+
+- Two different figures never share a label. D10's "Over budget by" is the whole budget (spent −
+  spending money); D13's is what the over categories come to, so it says "Categories over by"
+  (各類別共超出). **(tested: coverOverspend, wording)**
+
+- One budget, one spending money. "Over-allocated" compares the categories with the same figure D8
+  shows: income − savings + the whole carry (leftover from the last budget, a leftover waiting for
+  its review, money moved in from savings). Once D8 gives every pound a job, the Budget tab never
+  reads Spending fast for allocation. **(tested: calc budget, leftoverChoices.db, cover.db)**
 
 ## 3b. Forms
 
@@ -126,6 +207,11 @@ The Add expense form is the standard for every form (audit:
   (suggestion first, then most-used), and put More last on line 2. Everything that
   doesn't fit is in More. Never let the chips wrap to a third line, at any width or
   in any language.
+- An amount field that starts filled shows the amount as the boards do, with the currency and
+  separators (`fmt.money`: "£4,286.23", or `fmt.moneyTrim`: "£400"), and reads either form back.
+  A typed £0 is an amount, not a mistake: optional amounts parse with `fmt.parseOptional`
+  (`fmt.parse` refuses 0, which made "Savings £0" block Save budget). **(tested:
+  `budgetPlan.test.tsx`, `coverOverspend.test.tsx`, `CategoryForm.test.tsx`)**
 
 ## 4. Tokens only
 
@@ -151,8 +237,13 @@ The Add expense form is the standard for every form (audit:
   for the token pairs)**
 - On inverse surfaces (`bg-text`: Toast, info notes, the selected calendar
   day) accent text uses `text-accent-inverse`. **(tested)**
-- Status (On track, Spending fast, Over budget) is never shown by colour
-  alone: always an icon and a word too.
+- Status (On track, Spending fast, Tight, Over budget) is never shown by colour
+  alone: always a word, and an icon too where the board draws one or no board draws it (Tight
+  has a ⚠). **(tested: budgetSpending, Tight)**
+- Red status means money actually spent past a limit: "Over budget" only when more than the budget
+  is spent (left to spend below zero). Essentials and bills still due that don't fit in what's left
+  are an amber "Tight" (有點吃緊), a heads-up, never red (R12, 16 Dec). **(tested: calc budget,
+  budgetSpending)**
 - Each category has its own colour, so chart slices are never confused.
 - A category's or fund's colour is worked out once, with `categorySeries` over the
   whole list, and that same colour is passed to every screen that shows it. Never
@@ -178,6 +269,21 @@ The Add expense form is the standard for every form (audit:
 - Every tap target is at least 44×44px. A smaller visible control gets an
   invisible hit area (`relative after:absolute after:-inset-y-1 …`).
   **(tested for switches)**
+- In `src/components/ds`, a control under 44 (radio, checkbox, chip, pill, switch, a tip's action,
+  Undo, a segment inside a card) takes `hitArea` from `ds/hitArea.ts`: a centred 44×44 `after:` layer.
+  Never put `truncate` or `overflow-hidden` on that control itself, or the layer is clipped back to
+  the visible size; truncate an inner `<span>` instead (a segment's label once clipped its own target).
+  **(tested: every ds control's test checks its 44 target)**
+- A `Tooltip` sits in a `relative` box that holds only the bar it points at, not the bar's padding:
+  it hangs from that box's bottom edge (`top-full`), so a padded wrapper pushes it away from the bar.
+- `src/components/ds` has no arbitrary Tailwind values (`w-[…]`, `grid-cols-[…]`) at all; a size the
+  tokens lack is added to `tokens.css` first (switch, radio, checkbox and `rounded-check` were).
+  **(tested)**
+- A field or control never carries `flex-1` on itself. In a column (`flex-col`) its basis becomes 0
+  and an `h-input` field collapses to a sliver (the ds `TextInput` did, in the gallery's Picker
+  block). When it shares a row with something, wrap it in a `min-w-0 flex-1` box. **(tested: TextInput)**
+- A choice box or field shows its 1.5 selected border with `border-selected` (a `@utility` over the
+  `--border-selected` token), never `border-[1.5px]`.
 - A `Badge` never wraps: it is `whitespace-nowrap` and doesn't shrink, so the text beside it gives way
   ("£3 a day more" once broke over two lines). **(tested: `wrappedButtons` checks every badge)**
 - Labels on floating pills and one-line messages use `whitespace-nowrap`, and
@@ -211,6 +317,10 @@ The Add expense form is the standard for every form (audit:
   already has Cancel/Done or it is a confirmation (`role="alertdialog"`
   defaults to none).
 
+- A sheet's Done (or Cancel) is a text action, 15/600 in brand, never a filled pill, with a 44 × 64
+  tap area (`h-icon-button min-w-sheet-action`; R76, D6). The icon picker offers all 45
+  `CATEGORY_ICONS`. **(tested: ds BottomSheet, categoryIcon)**
+
 ## 8. Dates
 
 - Show picked dates with `fmt.dateLabel` ("Today, 13 Dec", "Yesterday, 12 Dec",
@@ -237,6 +347,23 @@ The Add expense form is the standard for every form (audit:
   switching Spending, Saving and Debts must not make "Budget" jump.
 - Every list has an empty state, designed with the list: the card stays,
   with a centred message and the list's add action inside it.
+- A list's rows are divided by a line between them; the last row has none unless a
+  "See all" or "Show less" follows it inside the card (D3 drew a stray line under the
+  last expense).
+- A row's ⋯ opens a `PopoverMenu` beside it (D2), with the item's name as its title and
+  Delete last in red after a divider; it never opens a sheet. Its rows are 44 tall (`h-menu-row`), not
+  the 52 of a picker row (R79, confirmed 16 Dec). **(tested: ds PopoverMenu)**
+
+- Dates in English say "Sep", never ICU's "Sept": every month is three letters (R38). **(tested, calc/dates)**
+- A group in a list goes largest first unless the board says otherwise (E2), and a group's total is the sum of its own rows, never a figure from another group. **(tested, recurringScreens)**
+- Delete beside Save is the ds `danger` button (grey fill, red label, hugging it). Never colour a tonal button with `className`: className is for layout only. **(tested, ds Button)**
+- A pill that does something (More) is an action pill: `CategoryPill` without `selected`, so it has no pressed state. **(tested, ds CategoryPill)**
+- A confirmation before something that can't be put back is a ds `BottomSheet` with `role="alertdialog"`. **(tested, ds BottomSheet)**
+- A confirmation sheet says what it will do in its body, passed as the sheet's `description` so it is the dialog's accessible description. **(tested, ds BottomSheet)**
+- A sheet that changes something (Pause until…) acts only on its own Done or confirm button. A tap outside, Escape or the close button only closes it (E7 paused on close). **(tested, ds DatePickerSheet `onDone`, recurringScreens)**
+- A list of rows sits in the ds `ListCard`, and a card that asks a question uses `BannerCard`'s surface (`bannerSurface`). Never rebuild a card from `rounded-lg bg-card shadow-card`. **(tested, ds ListCard)**
+- A `ListCard` that starts with a row, not a heading, is `startsWith="row"` (4 above and below, E7). One under a heading has none on top (E1, E2). **(tested, ds ListCard)**
+- A recurring payment shows the amount of its next payment (`nextPence`), not today's price. Once a new price is set from a date, the next payment is charged at that price everywhere (E2, E7, Coming up). **(tested, recurringScreens, recurringEdit.db)**
 
 ## 10. Words
 - Every label, heading, button and sentence on a mockup or screen goes through the UX copy skill (`design:ux-copy`) before it is shown: plain words, as short as they can be while staying clear, and the same word for the same thing everywhere. Prefer a concrete date ("by 23 Dec") over a phrase ("before payday", "this budget"). Recurring payments use exactly "Left to pay" and "Paid" (mirroring "Left to spend"), with the period shown once nearby.

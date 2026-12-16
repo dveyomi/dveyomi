@@ -111,7 +111,7 @@ describe("saving quickly in a row, earlier save fails", () => {
 describe("RegionSection", () => {
   const zones = ["Europe/London", "America/New_York", "Asia/Tokyo"];
 
-  it("shows the home time zone, the language and both currencies", () => {
+  it("shows the home time zone, the language and the six currencies", () => {
     render(<RegionSection timezone="Europe/London" zones={zones} language="en-GB" currency="GBP" />);
     expect(screen.getByRole("heading", { name: "Region" })).toBeInTheDocument();
     expect(screen.getByLabelText("Home time zone")).toHaveValue("Europe/London");
@@ -121,7 +121,11 @@ describe("RegionSection", () => {
     expect(currency).toBeEnabled();
     expect(within(currency).getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Pound sterling (GBP)",
+      "Euro (EUR)",
+      "US dollar (USD)",
       "New Taiwan dollar (TWD)",
+      "Japanese yen (JPY)",
+      "Nigerian naira (NGN)",
     ]);
   });
 

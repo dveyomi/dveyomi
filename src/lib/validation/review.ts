@@ -48,3 +48,28 @@ export function validateRaise(
   }
   return { ok: true };
 }
+
+/** One part of a split leftover, checked: the next budget (fundId null) or a fund, whole pence of 1p or more. */
+export type SplitPartInput = { fundId: string | null; amountPence: number };
+
+/**
+ * Checks an untrusted split (D9d): the total the page showed (whole pence, 1p or more) and 1–20 parts,
+ * each the next budget (once) or a fund id (each once), with 1p or more. Whether they add up to the
+ * leftover is checked against the stored figures by the data layer.
+ */
+export function validateSplit(shownPence: unknown, rawParts: unknown): { ok: true; shownPence: number; parts: SplitPartInput[] } | { ok: false } {
+  const whole = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 1_000_000_000;
+  if (!whole(shownPence) || !Array.isArray(rawParts) || rawParts.length === 0 || rawParts.length > 20) return { ok: false };
+  const parts: SplitPartInput[] = [];
+  const seen = new Set<string>();
+  for (const raw of rawParts as unknown[]) {
+    if (!isRecord(raw) || !whole(raw.amountPence)) return { ok: false };
+    const fundId = raw.fundId === null ? null : isId(raw.fundId) ? raw.fundId : undefined;
+    if (fundId === undefined) return { ok: false };
+    const key = fundId ?? "next";
+    if (seen.has(key)) return { ok: false };
+    seen.add(key);
+    parts.push({ fundId, amountPence: raw.amountPence });
+  }
+  return { ok: true, shownPence, parts };
+}

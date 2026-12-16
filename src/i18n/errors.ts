@@ -76,6 +76,10 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return d.overspendStart ? x.overspendChanged(fmt.month(d.overspendStart.slice(0, 7))) : x.leftoverChanged;
     case "RaiseRefusedError":
       return x.raiseRefused;
+    case "SplitChoiceError":
+      return x.splitChoice;
+    case "UndoRefusedError":
+      return x.undoRefused;
     case "MissingReferenceError":
       return x.missingReference;
     case "TransactionNotFoundError":

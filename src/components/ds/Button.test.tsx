@@ -1,0 +1,84 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { Button } from "./Button";
+import { focusRing } from "./focus";
+import { has44Target } from "./testing";
+
+describe("Button", () => {
+  it("is 52 tall at the bottom of a screen and 48 inside a card", () => {
+    render(
+      <>
+        <Button size="bottom" variant="primary">Carry over £373.83</Button>
+        <Button size="card" variant="primary">Add expense</Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Carry over £373.83" })).toHaveClass("h-button");
+    expect(screen.getByRole("button", { name: "Add expense" })).toHaveClass("h-button-card");
+  });
+
+  it("primary is the brand fill with white text, a pill, its label on one line", () => {
+    render(<Button size="bottom" variant="primary">Save</Button>);
+    const b = screen.getByRole("button", { name: "Save" });
+    expect(b).toHaveClass("bg-accent", "text-accent-ink", "rounded-pill", "whitespace-nowrap");
+  });
+
+  it("tonal is the grey fill; text is a brand link 44 tall", () => {
+    render(
+      <>
+        <Button size="bottom" variant="tonal">Add another</Button>
+        <Button size="bottom" variant="text">Decide later</Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Add another" })).toHaveClass("bg-card-raised", "text-text");
+    const text = screen.getByRole("button", { name: "Decide later" });
+    expect(text).toHaveClass("min-h-icon-button", "text-accent-fg");
+    expect(text).not.toHaveClass("h-button");
+  });
+
+  it("is a link when given an href, with the same look", () => {
+    render(<Button size="card" variant="primary" href="/expenses/new">Add expense</Button>);
+    const link = screen.getByRole("link", { name: "Add expense" });
+    expect(link).toHaveAttribute("href", "/expenses/new");
+    expect(link).toHaveClass("h-button-card", "bg-accent");
+  });
+
+  it("is a type=button by default, clicks, and can be disabled", () => {
+    const onClick = vi.fn();
+    render(<Button size="bottom" variant="primary" onClick={onClick}>Save</Button>);
+    const b = screen.getByRole("button", { name: "Save" });
+    expect(b).toHaveAttribute("type", "button");
+    fireEvent.click(b);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("disabled is grey and can't be pressed", () => {
+    render(<Button size="bottom" variant="primary" disabled>Save</Button>);
+    const b = screen.getByRole("button", { name: "Save" });
+    expect(b).toBeDisabled();
+    expect(b).toHaveClass("disabled:bg-card-raised", "disabled:text-muted-2");
+  });
+
+  it("every size and variant is reachable by keyboard with a 44 target", () => {
+    render(
+      <>
+        <Button size="bottom" variant="primary">A</Button>
+        <Button size="card" variant="tonal">B</Button>
+        <Button size="card" variant="text">C</Button>
+      </>,
+    );
+    for (const b of screen.getAllByRole("button")) {
+      expect(has44Target(b), b.textContent!).toBe(true);
+      expect(b.tabIndex).toBe(0);
+      expect(b.className).toContain(focusRing);
+    }
+  });
+});
+
+describe("Button danger (E7 Delete)", () => {
+  it("is the tonal grey fill with the label in danger red, hugging its label beside the main action", () => {
+    render(<Button size="bottom" variant="danger">Delete</Button>);
+    const b = screen.getByRole("button", { name: "Delete" });
+    expect(b).toHaveClass("h-button", "bg-card-raised", "text-danger-fg", "font-semibold");
+    expect(b).not.toHaveClass("w-full");
+  });
+});

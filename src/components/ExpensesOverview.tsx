@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ButtonLink, Card, EmptyState, Icon, Money, SegmentedTabs } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
@@ -67,6 +67,8 @@ type ExpensesOverviewProps = {
   trips?: Trip[];
   /** What is due and paid around the budget containing today: shown while the window shown holds today. */
   upcoming?: UpcomingView;
+  /** Under the tabs: the "is this a recurring payment?" cards (E6). */
+  ask?: ReactNode;
 };
 
 /**
@@ -75,7 +77,7 @@ type ExpensesOverviewProps = {
  * calendar: your recent expenses, or the tapped day's. Every total includes
  * fund-paid expenses and comes from calc's summariseExpenses.
  */
-export function ExpensesOverview({ data, today, initialView, trips = [], upcoming }: ExpensesOverviewProps) {
+export function ExpensesOverview({ data, today, initialView, trips = [], upcoming, ask }: ExpensesOverviewProps) {
   const tripsHeadingId = useId();
   const recentHeadingId = useId();
   const { m, fmt } = useI18n();
@@ -169,6 +171,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
       <div className="lg:hidden">
         <SegmentedTabs label={o.view} options={viewOptions} value={view} onChange={changeView} />
       </div>
+      {ask}
 
       <div role="tabpanel" aria-label={o.views[view]} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className={`${view === "calendar" ? "flex" : "hidden lg:flex"} flex-col gap-4 lg:col-span-2`}>
@@ -193,6 +196,8 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
               onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
             />
           </section>
+          {/* Nothing set up: Coming up stays as an invitation, above Recent (E3). */}
+          {inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null}
           {openDay && openDue.length > 0 && !inWindow.some((t) => t.date === openDay) ? (
             <DueDay key={openDay} day={openDay} items={openDue} onShowRecent={() => setOpenDay(null)} />
           ) : openDay ? (
@@ -230,7 +235,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
               {seeAll}
             </section>
           )}
-          {inProgress && upcoming ? <ComingUp items={dueNow} hasRules={upcoming.hasRules} /> : null}
+          {inProgress && upcoming?.hasRules ? <ComingUp items={dueNow} hasRules /> : null}
         </div>
         <div className={`${view === "analytics" ? "flex" : "hidden lg:flex"} flex-col gap-4`}>
           {view === "analytics" ? <Card>{picker}</Card> : null}

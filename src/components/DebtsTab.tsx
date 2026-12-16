@@ -16,13 +16,15 @@ type DebtsTabProps = {
   view: DebtsView;
   /** The user's Debts category, preset when logging a payment; null if they have none. */
   debtCategoryId: string | null;
+  /** The app's today (getToday): pay-by dates more than a year from it show their month and year. */
+  today: IsoDate;
 };
 
 /**
  * The Budget tab's Debts view (boards 14–14f): what is left to pay in total, each debt like a
  * category row with a ⋯ menu, and debts with nothing left under Paid off.
  */
-export function DebtsTab({ view, debtCategoryId }: DebtsTabProps) {
+export function DebtsTab({ view, debtCategoryId, today }: DebtsTabProps) {
   const { m, fmt } = useI18n();
   const d = m.debts;
   const router = useRouter();
@@ -99,7 +101,7 @@ export function DebtsTab({ view, debtCategoryId }: DebtsTabProps) {
             <ul aria-label={d.heading} className="rounded-md bg-card [&>*+*]:border-t [&>*+*]:border-border">
               {view.debts.map((x) => (
                 <li key={x.id} aria-label={x.name} className="flex items-center gap-3 pr-1">
-                  <DebtRow debt={x} series={colours.get(x.id)} />
+                  <DebtRow debt={x} today={today} series={colours.get(x.id)} />
                   <PopoverMenu
                     label={d.moreFor(x.name)}
                     title={x.name}
@@ -126,7 +128,7 @@ export function DebtsTab({ view, debtCategoryId }: DebtsTabProps) {
             <ul aria-label={d.paidOff} className="rounded-md bg-card [&>*+*]:border-t [&>*+*]:border-border">
               {view.cleared.map((x) => (
                 <li key={x.id} aria-label={x.name} className="flex items-center gap-3 pr-1">
-                  <DebtRow debt={x} series={colours.get(x.id)} />
+                  <DebtRow debt={x} today={today} series={colours.get(x.id)} />
                 </li>
               ))}
             </ul>
@@ -150,21 +152,21 @@ export function DebtsTab({ view, debtCategoryId }: DebtsTabProps) {
 }
 
 /** "by 5 Jan 2027", "£100 a month" or "No date": when the debt ends. */
-export function debtWhen(debt: DebtView, fmt: ReturnType<typeof useI18n>["fmt"], d: ReturnType<typeof useI18n>["m"]["debts"]): string {
+export function debtWhen(debt: DebtView, today: IsoDate, fmt: ReturnType<typeof useI18n>["fmt"], d: ReturnType<typeof useI18n>["m"]["debts"]): string {
   if (debt.leftPence === 0) return d.paidOff;
-  if (debt.payBy) return d.byDate(payByLabel(debt.payBy, fmt));
+  if (debt.payBy) return d.byDate(payByLabel(debt.payBy, today, fmt));
   if (debt.monthlyPence) return d.perMonth(fmt.moneyTrim(debt.monthlyPence));
   return d.noDate;
 }
 
-/** "5 Jan" for a date within the next year or so, else "October 2028". */
-export function payByLabel(date: IsoDate, fmt: ReturnType<typeof useI18n>["fmt"]): string {
-  const months = (Number(date.slice(0, 4)) - new Date().getFullYear()) * 12 + Number(date.slice(5, 7)) - (new Date().getMonth() + 1);
+/** "5 Jan" for a date within the next year or so of `today`, else "October 2028". */
+export function payByLabel(date: IsoDate, today: IsoDate, fmt: ReturnType<typeof useI18n>["fmt"]): string {
+  const months = (Number(date.slice(0, 4)) - Number(today.slice(0, 4))) * 12 + Number(date.slice(5, 7)) - Number(today.slice(5, 7));
   return months <= 12 ? fmt.dayMonth(date) : fmt.monthYear(date.slice(0, 7));
 }
 
 /** One debt, shaped like a spending category: tinted icon, name and what is left, a bar, paid so far and when it ends. */
-function DebtRow({ debt, series }: { debt: DebtView; series?: Series }) {
+function DebtRow({ debt, today, series }: { debt: DebtView; today: IsoDate; series?: Series }) {
   const { fmt, m } = useI18n();
   const d = m.debts;
   return (
@@ -189,7 +191,7 @@ function DebtRow({ debt, series }: { debt: DebtView; series?: Series }) {
         </span>
         <span className="flex justify-between gap-2 text-caption text-muted tabular-nums">
           <span className="truncate">{d.paidOf(fmt.moneyTrim(Math.max(0, debt.paidPence)), fmt.moneyTrim(debt.owedPence))}</span>
-          <span className="shrink-0">{debtWhen(debt, fmt, d)}</span>
+          <span className="shrink-0">{debtWhen(debt, today, fmt, d)}</span>
         </span>
       </span>
     </Link>

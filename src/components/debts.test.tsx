@@ -39,8 +39,14 @@ beforeEach(() => {
 });
 
 describe("DebtsTab", () => {
+  it("counts the months to a pay-by date from the app's today, not the device clock", () => {
+    const far = debt({ id: "far", name: "Loan", payBy: "2031-03-05", monthlyPence: null, payments: [] });
+    render(<DebtsTab today="2030-12-20" view={{ debts: [far], cleared: [] }} debtCategoryId={null} />);
+    expect(screen.getByText("by 5 Mar")).toBeTruthy();
+  });
+
   it("shows what is left to pay in total, and each debt with its line", () => {
-    render(<DebtsTab view={{ debts: [zara, debt(), mum], cleared: [] }} debtCategoryId="cat-debts" />);
+    render(<DebtsTab today={TODAY} view={{ debts: [zara, debt(), mum], cleared: [] }} debtCategoryId="cat-debts" />);
     expect(screen.getByText("£1,400.00")).toBeTruthy();
     expect(screen.getByText("£540 paid off · 3 debts")).toBeTruthy();
     const list = screen.getByRole("list", { name: "Debts" });
@@ -55,7 +61,7 @@ describe("DebtsTab", () => {
   });
 
   it("offers Log a payment, Adjust balance, Edit and Delete in the ⋯ menu", () => {
-    render(<DebtsTab view={{ debts: [debt()], cleared: [] }} debtCategoryId="cat-debts" />);
+    render(<DebtsTab today={TODAY} view={{ debts: [debt()], cleared: [] }} debtCategoryId="cat-debts" />);
     fireEvent.click(screen.getByRole("button", { name: "More for Credit card" }));
     const pay = screen.getByRole("menuitem", { name: "Log a payment" });
     expect(pay.getAttribute("href")).toBe("/expenses/new?category=cat-debts&debt=card&returnTo=%2Fbudget%3Ftab%3Ddebts");
@@ -66,7 +72,7 @@ describe("DebtsTab", () => {
 
   it("adjusts the balance from the sheet", async () => {
     actions.adjustDebtAction.mockResolvedValue({});
-    render(<DebtsTab view={{ debts: [debt()], cleared: [] }} debtCategoryId={null} />);
+    render(<DebtsTab today={TODAY} view={{ debts: [debt()], cleared: [] }} debtCategoryId={null} />);
     fireEvent.click(screen.getByRole("button", { name: "More for Credit card" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Adjust balance" }));
     const sheet = screen.getByRole("dialog", { name: "Adjust balance" });
@@ -77,7 +83,7 @@ describe("DebtsTab", () => {
   });
 
   it("lists paid-off debts apart, and has an empty state", () => {
-    render(<DebtsTab view={{ debts: [], cleared: [debt({ id: "old", name: "Phone", leftPence: 0, paidPence: 30000, owedPence: 30000, percent: 100 })] }} debtCategoryId={null} />);
+    render(<DebtsTab today={TODAY} view={{ debts: [], cleared: [debt({ id: "old", name: "Phone", leftPence: 0, paidPence: 30000, owedPence: 30000, percent: 100 })] }} debtCategoryId={null} />);
     expect(screen.getByText("No debts")).toBeTruthy();
     const paidOff = screen.getByRole("list", { name: "Paid off" });
     expect(within(paidOff).getByText("Phone")).toBeTruthy();

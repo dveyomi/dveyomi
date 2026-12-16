@@ -31,6 +31,12 @@ export type BudgetEditor = {
   nextDiffers: boolean;
   /** Categories with no allocation this period, by name (for ?category= and adding one back). */
   outside: { id: string; name: string; kind: Kind }[];
+  /**
+   * Money moved into this budget from savings (carry_adjustments 'from_fund': D13 covers and the
+   * Saving tab's move to spending). It is in the period's carry but is not left over from the last
+   * budget, so D8 shows it as its own "From savings" row.
+   */
+  fromSavingsPence: number;
 };
 
 /** A category name is already used by another category (names are unique, ignoring case). */
@@ -106,12 +112,14 @@ function sameFigures(a: BudgetFigures, b: BudgetFigures): boolean {
 export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<BudgetEditor | null> {
   const current = await ensureCurrentPeriod(supabase, today);
   if (!current) return null;
-  const [next, budget, all] = await Promise.all([
+  const [next, budget, all, fromFunds] = await Promise.all([
     nextPeriodOf(supabase, current),
     figuresOf(supabase, current),
     supabase.from("categories").select("id, name, kind").order("name"),
+    supabase.from("carry_adjustments").select("amount_pence").eq("period_id", current.id).eq("reason", "from_fund"),
   ]);
   if (all.error) throw all.error;
+  if (fromFunds.error) throw fromFunds.error;
   const nextBudget = next ? await figuresOf(supabase, next) : null;
   const inBudget = new Set(budget.categories.map((c) => c.id));
   return {
@@ -121,6 +129,7 @@ export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<Bu
     nextBudget,
     nextDiffers: nextBudget !== null && !sameFigures(budget, nextBudget),
     outside: all.data.filter((c) => !inBudget.has(c.id)).map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
+    fromSavingsPence: fromFunds.data.reduce((sum, r) => sum + r.amount_pence, 0),
   };
 }
 

@@ -21,9 +21,11 @@ test.afterAll(async () => {
   if (user) await admin.auth.admin.deleteUser(user.id);
 });
 
-/** The Budget gauge's "Left to spend" figure, as its accessible value reads ("£2,500.00 left"). */
+/** The Budget card's "Left to spend" figure, as "£2,500.00 left". */
 async function leftToSpend(page: Page): Promise<string | null> {
-  return page.getByRole("meter", { name: "Left to spend" }).getAttribute("aria-valuetext");
+  const card = page.locator("section").filter({ has: page.getByText("Left to spend", { exact: true }) }).first();
+  const amount = (await card.textContent())?.match(/Left to spend(£[\d,]+\.\d{2})/);
+  return amount ? `${amount[1]} left` : null;
 }
 
 test("onboarding → budget → log £12.50 → Budget, Expenses and export agree", async ({ page, context, baseURL }) => {
@@ -64,12 +66,13 @@ test("onboarding → budget → log £12.50 → Budget, Expenses and export agre
   await expect.poll(() => leftToSpend(page)).toBe("£2,500.00 left");
 
   // + → log £12.50.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add expense" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Add expense" }).click();
+  await page.getByRole("link", { name: "Add manually" }).click();
   await expect(page).toHaveURL(/\/expenses\/new/);
   await page.getByRole("textbox", { name: "Amount" }).fill("12.50");
   await page.getByRole("textbox", { name: "Name" }).fill("Smoke test lunch");
-  await page.getByRole("combobox", { name: "Category" }).selectOption({ label: "Groceries" });
-  await page.getByRole("button", { name: "Save expense" }).last().click();
+  await page.getByRole("radio", { name: "Groceries" }).first().click();
+  await page.getByRole("button", { name: /^Save( expense)?$/ }).last().click();
   // The save is done once the form has gone.
   await page.waitForURL((url) => !url.pathname.startsWith("/expenses/new"));
 

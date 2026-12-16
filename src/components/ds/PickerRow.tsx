@@ -1,0 +1,59 @@
+import { focusRing } from "./focus";
+import { Icon, type IconName } from "./Icon";
+
+type Props = {
+  icon?: IconName;
+  label: string;
+  value: string;
+  onOpen: () => void;
+  /** "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between. */
+  look?: "field" | "grouped";
+};
+
+/**
+ * DS3 Picker row: 52 everywhere, white, Field border, radius 12. Label (with its icon) on the left in a
+ * fixed 124, value on the right with a chevron in Ink 3. A Date row opens the date picker (PK1) and a
+ * pick-one row the list picker (PK2) (R73). The label never wraps; a long value truncates.
+ */
+export function PickerRow({ icon, label, value, onOpen, look = "field" }: Props) {
+  if (look === "grouped") {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${label} ${value}`}
+        className={`flex min-h-picker w-full items-center gap-3 border-b border-border text-row last:border-b-0 ${focusRing}`}
+      >
+        {icon ? (
+          <span className="text-muted">
+            <Icon name={icon} size="md" />
+          </span>
+        ) : null}
+        <span data-row-label className="min-w-0 flex-1 truncate text-left whitespace-nowrap text-text">
+          {label}
+        </span>
+        <span className="min-w-0 max-w-1/2 truncate text-right text-muted">{value}</span>
+        <span data-chevron className="text-muted-2">
+          <Icon name="chevron-right" size="sm" />
+        </span>
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${label} ${value}`}
+      className={`flex h-picker w-full items-center gap-2 rounded-field border border-border-field bg-card px-3.5 text-row ${focusRing}`}
+    >
+      <span data-row-label className="flex w-label shrink-0 items-center gap-2 whitespace-nowrap text-muted">
+        {icon ? <Icon name={icon} size="sm" /> : null}
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="min-w-0 flex-1 truncate text-right font-medium text-text">{value}</span>
+      <span data-chevron className="text-muted-2">
+        <Icon name="chevron-right" size="sm" />
+      </span>
+    </button>
+  );
+}

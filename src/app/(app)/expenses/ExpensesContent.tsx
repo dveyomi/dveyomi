@@ -16,7 +16,7 @@ type ExpensesContentProps = { searchParams: Promise<{ view?: Param; month?: Para
 /**
  * ?view=analytics, ?month=YYYY-MM and ?range=period; anything else falls back
  * to the calendar, this month. Payments that look recurring are asked about
- * above it (§5.8).
+ * under the tabs (E6).
  */
 export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
   if (!(await getUserId())) redirect("/login");
@@ -33,7 +33,6 @@ export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
   return (
     <>
       {banner ? <TripBanner banner={banner} /> : null}
-      <RecurringSuggestions suggestions={suggestions} />
       <AbroadPrompt txns={data.transactions} trips={trips} today={today} />
       <ExpensesOverview
         data={data}
@@ -41,6 +40,7 @@ export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
         initialView={params.view === "analytics" ? "analytics" : "calendar"}
         trips={trips}
         upcoming={upcoming}
+        ask={<RecurringSuggestions suggestions={suggestions} />}
       />
     </>
   );

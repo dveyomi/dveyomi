@@ -36,6 +36,8 @@ import {
 } from "@/components/ui";
 import { Calendar } from "@/components/Calendar";
 import { periodStartingInMonth } from "@/lib/calc";
+import { DsGallery } from "./DsGallery";
+import { DsGallery2 } from "./DsGallery2";
 
 const colours = [
   ["--bg", "bg-bg"],
@@ -178,14 +180,22 @@ export function DesignGallery({ themeSwitch }: { themeSwitch: ReactNode }) {
       <header className="flex flex-col gap-2">
         <h1 className="text-display font-semibold tracking-tight">Design system</h1>
         <p className="text-body text-muted">
-          Every token and component. Change a value in src/design/tokens.css; change a
-          component&apos;s look in its file under src/components/ui.
+          Every token and component. Change a value in src/design/tokens.css. New components live in
+          src/components/ds, written from docs/design/design-system.md; the old set in src/components/ui is
+          below until it is deleted.
         </p>
         <div className="mt-2 flex max-w-phone flex-col gap-2">
           <Label>Theme (the same control as Settings)</Label>
           {themeSwitch}
         </div>
       </header>
+
+      <Section title="Design system (src/components/ds)">
+        <DsGallery />
+        <DsGallery2 />
+      </Section>
+
+      <h2 className="text-title font-semibold text-muted">Old components (src/components/ui, deleted in Task 14)</h2>
 
       <Section title="Colour">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

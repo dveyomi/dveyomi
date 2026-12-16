@@ -14,15 +14,22 @@
   --color-pill: var(--pill);
   --color-text: var(--text);
   --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-inverse: var(--accent-inverse);
   --color-accent-ink: var(--accent-ink);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-banner-border: var(--accent-banner-border);
+  --color-sky-tint: var(--sky-tint);
+  --color-sky-ink: var(--sky-ink);
   --color-danger: var(--danger);
   --color-danger-fg: var(--danger-fg);
+  --color-danger-tint: var(--danger-tint);
   --color-warning: var(--warning);
   --color-warning-fg: var(--warning-fg);
+  --color-warning-tint: var(--warning-tint);
   --color-positive: var(--positive);
   --color-positive-fg: var(--positive-fg);
   --color-border: var(--border);
@@ -30,6 +37,10 @@
   --color-scrim: var(--scrim);
   --color-track: var(--track);
   --color-border-field: var(--border-field);
+  --color-border-control: var(--border-control);
+  --color-border-line: var(--border-line);
+  --color-inverse: var(--inverse);
+  --color-inverse-soft: var(--inverse-soft);
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-ink: var(--accent-tint-ink);
   --color-positive-tint: var(--positive-tint);
@@ -80,14 +91,52 @@
   --text-hero--line-height: var(--leading-display);
   --text-hero-cents: var(--text-hero-cents);
   --text-hero-cents--line-height: var(--leading-display);
+  --text-amount-card: var(--text-amount-card);
+  --text-amount-card--line-height: var(--leading-display);
+  --text-figure: var(--text-figure);
+  --text-figure--line-height: var(--leading-title);
+  --text-page: var(--text-page);
+  --text-page--line-height: var(--leading-title);
 
   --spacing: var(--space-1);
+  /* Control, row, circle and bar heights: h-button, min-h-icon-button, size-icon-circle ... */
+  --spacing-button: var(--size-button);
+  --spacing-button-card: var(--size-button-card);
+  --spacing-icon-button: var(--size-icon-button);
+  --spacing-fab: var(--size-fab);
+  --spacing-segment: var(--size-segment);
+  --spacing-segment-card: var(--size-segment-card);
+  --spacing-pill: var(--size-pill);
+  --spacing-chip: var(--size-chip);
+  --spacing-chip-tap: var(--size-chip-tap);
+  --spacing-picker: var(--size-picker);
+  --spacing-input: var(--size-input);
+  --spacing-menu-row: var(--size-menu-row);
+  --spacing-sheet-action: var(--size-sheet-action);
+  --spacing-row: var(--size-row);
+  --spacing-row-tall: var(--size-row-tall);
+  --spacing-icon-circle: var(--size-icon-circle);
+  --spacing-icon-circle-lg: var(--size-icon-circle-lg);
+  --spacing-icon-circle-sm: var(--size-icon-circle-sm);
+  --spacing-bar: var(--size-bar);
+  --spacing-bar-row: var(--size-bar-row);
+  --spacing-bar-cal: var(--size-bar-cal);
+  --spacing-switch-width: var(--size-switch-width);
+  --spacing-switch-height: var(--size-switch-height);
+  --spacing-switch-thumb: var(--size-switch-thumb);
+  --spacing-radio: var(--size-radio);
+  --spacing-checkbox: var(--size-checkbox);
+  --spacing-label: var(--size-label);
+  --spacing-nav: var(--size-nav);
 
   --radius-*: initial;
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-field: var(--radius-field);
+  --radius-cell: var(--radius-cell);
+  --radius-check: var(--radius-check);
+  --radius-skeleton: var(--radius-skeleton);
   --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);
 
@@ -97,6 +146,7 @@
   --shadow-sheet: var(--shadow-sheet);
   --shadow-float: var(--shadow-float);
   --shadow-pill: var(--shadow-pill);
+  --shadow-card: var(--shadow-card);
 
   /* The pace bar grows from empty, overshoots a touch, then settles. */
   --animate-pop: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -106,12 +156,74 @@
   @keyframes pop {
     from { transform: scale(0.6); opacity: 0; }
   }
+  /* The selected tab's filled icon pops in: grows to 115% and settles (R80, MX7). */
+  --animate-tab-pop: tab-pop var(--motion-tab-pop) var(--ease-tab-pop) var(--delay-tab-pop) both;
+  @keyframes tab-pop {
+    0% { transform: scale(0.6); opacity: 0; }
+    60% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); }
+  }
   --animate-grow: grow 1100ms cubic-bezier(0.34, 1.45, 0.64, 1) 200ms both;
   @keyframes grow {
     from {
       width: 0;
     }
   }
+}
+
+/* A skeleton placeholder's slow sweep (R110), Fill to the screen grey and back; none with reduced motion. */
+@utility skeleton-sweep {
+  background-image: linear-gradient(90deg, var(--card-raised) 0%, var(--bg) 40%, var(--card-raised) 80%);
+  background-size: 250% 100%;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+  }
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* The bottom nav's tint pill slides to the new tab (R80, MX7); none with reduced motion. */
+@utility tab-slide {
+  transition: transform var(--motion-tab-slide) var(--ease-tab-slide);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A bottom-nav tab shrinks a little while pressed, its icon a little more (R80, MX7 C); none with reduced motion. */
+@utility tab-press {
+  transition: transform var(--motion-tab-press) ease-out;
+  &:active {
+    transform: scale(var(--scale-tab-press));
+  }
+  &:active [data-tab-icon] {
+    transform: scale(var(--scale-tab-icon-press));
+    transition: transform var(--motion-tab-icon-press) ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+    &:active [data-tab-icon] {
+      transform: none;
+      transition: none;
+    }
+  }
+}
+
+/* A selected choice box, a focused input and the banner card: a 1.5 border (DS3). */
+@utility border-selected {
+  border-width: var(--border-selected);
 }
 
 /* The phone nav floats a --space-4 gap above the bottom edge, clear of the home indicator. */

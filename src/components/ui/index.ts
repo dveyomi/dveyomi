@@ -16,11 +16,11 @@ export { Donut, SERIES, SeriesSwatch, seriesFill, seriesInk, seriesTint } from "
 export type { DonutSlice, Series } from "./Donut";
 export { EmptyState } from "./EmptyState";
 export { FileDrop } from "./FileDrop";
-export { Icon, iconNames } from "./Icon";
-export type { IconName } from "./Icon";
+export { Icon, iconNames } from "../ds/Icon";
+export type { IconName } from "../ds/Icon";
 export { IconButton } from "./IconButton";
 export { ListRow } from "./ListRow";
-export { Money } from "./Money";
+export { Money } from "../ds/Money";
 export { Notice } from "./Notice";
 export { PaceBar } from "./PaceBar";
 export { PopoverMenu, type PopoverMenuItem } from "./PopoverMenu";

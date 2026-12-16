@@ -21,14 +21,15 @@ export async function ensureCurrentPeriod(supabase: Db, today: IsoDate): Promise
   // Periods never overlap, so the latest one starting on or before today is
   // the one containing it, if any. One read, so a concurrent renewal is seen
   // either as "contains today" or not yet at all.
-  const latest = await supabase
-    .from("budget_periods")
-    .select("*")
-    .lte("start_date", today)
-    .order("start_date", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  // Every load also closes each older budget never reviewed (R21, `close_older_reviews`): it is
+  // idempotent and closes nothing most of the time, and running it here, not only after a renewal,
+  // means a close that failed once is done on the next load.
+  const [latest, closedBefore] = await Promise.all([
+    supabase.from("budget_periods").select("*").lte("start_date", today).order("start_date", { ascending: false }).limit(1).maybeSingle(),
+    supabase.rpc("close_older_reviews", { p_today: today }),
+  ]);
   if (latest.error) throw latest.error;
+  if (closedBefore.error) throw closedBefore.error;
   if (!latest.data) return null;
   if (latest.data.end_date >= today) return latest.data;
 
@@ -40,5 +41,9 @@ export async function ensureCurrentPeriod(supabase: Db, today: IsoDate): Promise
 
   const renewed = await supabase.rpc("renew_period", { p_start: start, p_end: computed.end });
   if (renewed.error) throw renewed.error;
+  // A new budget has started, so the one before the last is no longer the latest ended: close it
+  // too, if it was never reviewed (R21).
+  const closed = await supabase.rpc("close_older_reviews", { p_today: today });
+  if (closed.error) throw closed.error;
   return renewed.data?.id ? renewed.data : null;
 }

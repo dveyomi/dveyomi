@@ -69,6 +69,7 @@ export type Database = {
           id: string;
           income_pence: number;
           reviewed_at: string | null;
+          closed_unreviewed: boolean;
           savings_pence: number;
           start_date: string;
           unassigned_carry_pence: number;
@@ -80,6 +81,7 @@ export type Database = {
           id?: string;
           income_pence: number;
           reviewed_at?: string | null;
+          closed_unreviewed?: boolean;
           savings_pence: number;
           start_date: string;
           unassigned_carry_pence?: number;
@@ -90,6 +92,7 @@ export type Database = {
           id?: string;
           income_pence?: number;
           reviewed_at?: string | null;
+          closed_unreviewed?: boolean;
           savings_pence?: number;
           start_date?: string;
           unassigned_carry_pence?: number;
@@ -445,6 +448,7 @@ export type Database = {
           carried_to_period_id: string | null;
           destination: string;
           fund_id: string | null;
+          fund_movement_id: string | null;
           id: string;
           kind: string;
           nudge_dismissed_at: string | null;
@@ -457,6 +461,7 @@ export type Database = {
           carried_to_period_id?: string | null;
           destination: string;
           fund_id?: string | null;
+          fund_movement_id?: string | null;
           id?: string;
           kind?: string;
           nudge_dismissed_at?: string | null;
@@ -468,6 +473,7 @@ export type Database = {
           carried_to_period_id?: string | null;
           destination?: string;
           fund_id?: string | null;
+          fund_movement_id?: string | null;
           id?: string;
           kind?: string;
           nudge_dismissed_at?: string | null;
@@ -487,6 +493,13 @@ export type Database = {
             columns: ["fund_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "funds";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "leftover_movements_fund_movement_fkey";
+            columns: ["fund_movement_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "fund_movements";
             referencedColumns: ["id", "user_id"];
           },
           {
@@ -585,6 +598,7 @@ export type Database = {
           fund_id: string | null;
           generated_through: string | null;
           id: string;
+          made_from_suggestion: boolean;
           name: string;
           paused_until: string | null;
           skipped_dates: string[];
@@ -600,6 +614,7 @@ export type Database = {
           fund_id?: string | null;
           generated_through?: string | null;
           id?: string;
+          made_from_suggestion?: boolean;
           name: string;
           paused_until?: string | null;
           skipped_dates?: string[];
@@ -614,6 +629,7 @@ export type Database = {
           fund_id?: string | null;
           generated_through?: string | null;
           id?: string;
+          made_from_suggestion?: boolean;
           name?: string;
           paused_until?: string | null;
           skipped_dates?: string[];
@@ -899,6 +915,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      close_older_reviews: {
+        Args: { p_today: string };
+        Returns: number;
+      };
       close_cash: {
         Args: {
           p_category_id: string | null;
@@ -923,6 +943,7 @@ export type Database = {
         Returns: string;
       };
       confirm_savings_split: { Args: { p_date: string; p_period_id: string; p_split: Json }; Returns: undefined };
+      cover_overspend: { Args: { p_parts: Json; p_period_id: string; p_today: string }; Returns: undefined };
       create_recurring_rule: {
         Args: {
           p_amount_pence: number;
@@ -931,11 +952,13 @@ export type Database = {
           p_frequency: string;
           p_fund_id?: string;
           p_link_ids?: string[];
+          p_made_from_suggestion?: boolean;
           p_name: string;
         };
         Returns: string;
       };
       delete_cash_withdrawal: { Args: { p_id: string }; Returns: undefined };
+      delete_recurring_rule: { Args: { p_rule_id: string; p_today: string }; Returns: undefined };
       delete_category: { Args: { p_category_id: string; p_period_id: string }; Returns: undefined };
       import_expenses: { Args: { p_filename: string; p_rows: Json; p_today: string }; Returns: Json };
       move_between_funds: {
@@ -957,6 +980,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_leftover_split: {
+        Args: { p_amount_pence: number; p_parts: Json; p_period_id: string; p_today: string };
+        Returns: undefined;
+      };
       remove_from_budget: {
         Args: { p_category_id: string; p_next_end: string; p_period_id: string; p_scope: string };
         Returns: undefined;
@@ -968,6 +995,7 @@ export type Database = {
           id: string;
           income_pence: number;
           reviewed_at: string | null;
+          closed_unreviewed: boolean;
           savings_pence: number;
           start_date: string;
           unassigned_carry_pence: number;
@@ -979,6 +1007,21 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      save_recurring_rule: {
+        Args: {
+          p_amount_pence: number;
+          p_category_id: string;
+          p_debt_id?: string;
+          p_frequency: string;
+          p_fund_id?: string;
+          p_name: string;
+          p_next_date: string;
+          p_reschedule: boolean;
+          p_rule_id: string;
+          p_today: string;
+        };
+        Returns: undefined;
       };
       save_budget: {
         Args: {
@@ -1038,6 +1081,11 @@ export type Database = {
         };
       };
       undo_import: { Args: { p_batch_id: string }; Returns: number };
+      undo_make_recurring: { Args: { p_rule_id: string }; Returns: undefined };
+      undo_leftover: {
+        Args: { p_period_id: string; p_today: string };
+        Returns: undefined;
+      };
       withdraw_from_fund: {
         Args: { p_amount_pence: number; p_date: string; p_fund_id: string; p_note?: string; p_to_period_id?: string };
         Returns: undefined;

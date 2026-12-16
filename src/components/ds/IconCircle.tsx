@@ -1,0 +1,30 @@
+import { categoryInk, categoryTint } from "./categoryInk";
+import { Icon, type IconName } from "./Icon";
+import type { Series } from "./series";
+
+/** A category's colour slot, the brand (Spending money, a banner), or sky (a trip). */
+export type CircleTone = Series | "brand" | "sky";
+
+const sizes = {
+  // 40 in every list; 48 only in a detail header; 28 only inside the small trip-money cards (R59).
+  md: "size-icon-circle",
+  lg: "size-icon-circle-lg",
+  sm: "size-icon-circle-sm",
+  // 56 only at the top of an empty state (D11, D12).
+  xl: "size-14",
+};
+
+function look(tone: CircleTone): string {
+  if (tone === "brand") return "bg-accent-tint text-accent-tint-ink";
+  if (tone === "sky") return "bg-sky-tint text-sky-ink";
+  return `${categoryTint(tone)} ${categoryInk(tone)}`;
+}
+
+/** DS3 icon circle: the tint and ink pair of a category (or brand, or sky), with its icon in the middle. */
+export function IconCircle({ icon, tone, size = "md" }: { icon: IconName; tone: CircleTone; size?: keyof typeof sizes }) {
+  return (
+    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-pill ${sizes[size]} ${look(tone)}`}>
+      <Icon name={icon} size={size === "sm" ? "xs" : size === "xl" ? "empty" : "md"} />
+    </span>
+  );
+}

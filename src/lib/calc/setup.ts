@@ -8,9 +8,9 @@ export type AllocationTotals = {
   needsPence: number;
   wantsPence: number;
   allocatedPence: number;
-  /** Pool not yet given to a category; 0 when over. */
+  /** Spending money (pool + carry) not yet given to a category; 0 when over. */
   unallocatedPence: number;
-  /** How far allocations exceed the pool; 0 when not over. */
+  /** How far allocations exceed the spending money (pool + carry); 0 when not over. */
   overAllocatedPence: number;
 };
 
@@ -18,8 +18,17 @@ export function allocationTotals(
   incomePence: number,
   savingsPence: number,
   allocations: PlannedAllocation[],
+  /**
+   * The budget's whole carry, signed (unassigned_carry_pence plus a leftover still waiting for its
+   * review): the last budget's leftover and money moved in from savings. D8 gives it a job like the
+   * pool, so the categories may hold it too (spending money = income − savings + leftover + from
+   * savings, BudgetPlan). It is not part of `poolPence`, which stays income − savings. Onboarding
+   * has no carry.
+   */
+  carryPence = 0,
 ): AllocationTotals {
   const poolPence = incomePence - savingsPence;
+  const canHoldPence = poolPence + carryPence;
   let needsPence = 0;
   let wantsPence = 0;
   for (const a of allocations) {
@@ -32,8 +41,8 @@ export function allocationTotals(
     needsPence,
     wantsPence,
     allocatedPence,
-    unallocatedPence: Math.max(0, poolPence - allocatedPence),
-    overAllocatedPence: Math.max(0, allocatedPence - poolPence),
+    unallocatedPence: Math.max(0, canHoldPence - allocatedPence),
+    overAllocatedPence: Math.max(0, allocatedPence - canHoldPence),
   };
 }
 

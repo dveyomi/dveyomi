@@ -4,6 +4,7 @@ const data = vi.hoisted(() => ({
   saveCategory: vi.fn(),
   deleteCategory: vi.fn(),
   removeFromBudget: vi.fn(),
+  raiseBudget: vi.fn(),
   getUserId: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -20,6 +21,11 @@ vi.mock("@/lib/data/budgetEdit", async (importOriginal) => ({
   removeFromBudget: data.removeFromBudget,
 }));
 
+vi.mock("@/lib/data/review", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/review")>()),
+  raiseBudget: data.raiseBudget,
+}));
+
 import { CategoryInUseError, NameTakenError } from "@/lib/data/budgetEdit";
 import { deleteCategoryAction, removeFromBudgetAction, saveCategoryAction } from "./actions";
 
@@ -27,22 +33,39 @@ const ID = "11111111-1111-4111-8111-111111111111";
 
 describe("category actions", () => {
   beforeEach(() => {
-    for (const f of [data.saveCategory, data.deleteCategory, data.removeFromBudget]) f.mockReset().mockResolvedValue(undefined);
+    for (const f of [data.saveCategory, data.deleteCategory, data.removeFromBudget, data.raiseBudget]) f.mockReset().mockResolvedValue(undefined);
     data.getUserId.mockReset().mockResolvedValue("user-1");
   });
 
   const input = { name: "  Pets ", kind: "want", icon: "heart", colour: "3" };
 
-  it("a new category is saved, then Edit budget opens on it to give it an amount", async () => {
+  it("a new category is saved with no budget when none is given, then the budget opens (D4 → D1)", async () => {
     data.saveCategory.mockResolvedValue("new-id");
-    await expect(saveCategoryAction(null, input)).rejects.toThrow("NEXT_REDIRECT:/budget/edit?category=new-id");
+    await expect(saveCategoryAction(null, { ...input, budgetPence: null })).rejects.toThrow("NEXT_REDIRECT:/budget?saved=1");
     expect(data.saveCategory).toHaveBeenCalledWith({}, null, { name: "Pets", kind: "want", icon: "heart", colour: "3" });
+    expect(data.raiseBudget).not.toHaveBeenCalled();
+    expect(data.removeFromBudget).not.toHaveBeenCalled();
   });
 
-  it("an edit is saved and goes back to the category", async () => {
-    data.saveCategory.mockResolvedValue(ID);
-    await expect(saveCategoryAction(ID, input)).rejects.toThrow(`NEXT_REDIRECT:/budget/${ID}`);
+  it("a budget amount is set for this budget and the ones after it", async () => {
+    data.saveCategory.mockResolvedValue("new-id");
+    await expect(saveCategoryAction(null, { ...input, budgetPence: 4500 })).rejects.toThrow("NEXT_REDIRECT:/budget?saved=1");
+    expect(data.raiseBudget).toHaveBeenCalledWith({}, "2026-11-21", "new-id", 4500);
   });
+
+  it("an edit with the budget cleared takes it out of this budget on", async () => {
+    data.saveCategory.mockResolvedValue(ID);
+    await expect(saveCategoryAction(ID, { ...input, budgetPence: null })).rejects.toThrow("NEXT_REDIRECT:/budget?saved=1");
+    expect(data.removeFromBudget).toHaveBeenCalledWith({}, "2026-11-21", ID, "this");
+  });
+
+  it.each([["a negative budget", -1], ["a budget over £10m", 1_000_000_001], ["a budget in fractions of a penny", 1.5], ["a budget that isn't a number", "12"]])(
+    "refuses %s",
+    async (_, budgetPence) => {
+      expect(await saveCategoryAction(ID, { ...input, budgetPence })).toEqual({ error: expect.any(String) });
+      expect(data.saveCategory).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ["a blank name", ID, { ...input, name: "  " }],

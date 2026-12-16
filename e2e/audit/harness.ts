@@ -1,0 +1,113 @@
+import type { Page } from "@playwright/test";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { TEST_TODAY_COOKIE } from "../../src/lib/clock";
+import type { SeededUser, Stack } from "../session";
+import { scenarioFor, type AccountName } from "./scenarios";
+import {
+  idsOf,
+  iso,
+  seedEndedBudget,
+  seedExistingUser,
+  seedNewUser,
+  seedNoCategories,
+  seedOverBudget,
+  seedRepeatPayer,
+  seedSkippedSetup,
+  seedTripEnded,
+  type Seeded,
+} from "./seed";
+import type { Shot } from "./shots";
+
+// What the capture and the side-by-side share: the audit accounts (seeded once each, only when a board
+// asks for them), and the steps that open a shot's screen as its account in one theme and language.
+
+export type Audit = { admin: SupabaseClient; accounts: Partial<Record<AccountName, Seeded>> };
+
+export type Variant = { suffix: string; theme: "light" | "dark"; locale: "en-GB" | "zh-TW" };
+
+const seeds: Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promise<SeededUser>) | null> = {
+  "signed-out": null,
+  "new-user": seedNewUser,
+  "skipped-setup": seedSkippedSetup,
+  "no-categories": seedNoCategories,
+  "mid-budget": seedExistingUser,
+  "ended-budget": (stack, admin) => seedEndedBudget(stack, admin, { reviewed: false }),
+  "reviewed-budget": (stack, admin) => seedEndedBudget(stack, admin, { reviewed: true }),
+  "over-budget": seedOverBudget,
+  "trip-ended": seedTripEnded,
+  "repeat-payer": seedRepeatPayer,
+};
+
+/** The accounts these shots are shown as. */
+export const accountsFor = (shots: Shot[]): AccountName[] => [...new Set(shots.map((s) => scenarioFor(s.board).account))];
+
+type Seeds = Partial<Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promise<SeededUser>) | null>>;
+
+/** Seeds the named accounts, each once. If one fails, the ones already made are deleted before it throws. */
+export async function seedAudit(stack: Stack, admin: SupabaseClient, names: AccountName[], using: Seeds = seeds): Promise<Audit> {
+  const a: Audit = { admin, accounts: {} };
+  try {
+    for (const name of new Set(names)) {
+      const seed = using[name];
+      a.accounts[name] = { user: seed ? await seed(stack, admin) : null, ids: {} };
+    }
+    for (const s of Object.values(a.accounts)) if (s?.user) s.ids = await idsOf(admin, s.user.id);
+  } catch (e) {
+    await dropAudit(a);
+    throw e;
+  }
+  return a;
+}
+
+export async function dropAudit(a: Partial<Audit>): Promise<void> {
+  if (!a.admin || !a.accounts) return;
+  for (const s of Object.values(a.accounts)) if (s?.user) await a.admin.auth.admin.deleteUser(s.user.id);
+}
+
+const accountOf = (a: Audit, s: Shot): Seeded => {
+  const name = scenarioFor(s.board).account;
+  const seeded = a.accounts[name];
+  if (!seeded) throw new Error(`The ${name} account wasn't seeded for ${s.board || s.title}`);
+  return seeded;
+};
+
+/** Opens the shot's screen as its account, in the variant's theme and language. Returns what went wrong in its steps, if anything. */
+export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v: Variant): Promise<string | null> {
+  const { user, ids } = accountOf(a, s);
+  const { clock } = scenarioFor(s.board);
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // a skeleton's held request (shots.ts whileLoading)
+  await page.context().clearCookies();
+  if (user) {
+    await a.admin.from("profiles").update({ language: v.locale }).eq("user_id", user.id);
+    await page.context().addCookies(user.cookies.map((c) => ({ ...c, url: baseURL })));
+  }
+  await page.context().addCookies([
+    { name: "theme", value: v.theme, url: baseURL },
+    { name: "locale", value: v.locale, url: baseURL },
+    ...(clock === undefined ? [] : [{ name: TEST_TODAY_COOKIE, value: iso(clock), url: baseURL }]),
+  ]);
+  const path = typeof s.path === "function" ? s.path(ids) : s.path!;
+  await page.goto(path, { timeout: 30_000 });
+  await page.waitForLoadState("networkidle");
+  if (!s.steps) return null;
+  try {
+    await s.steps(page);
+    await page.waitForTimeout(500);
+    return null;
+  } catch (e) {
+    const lines = (e as Error).message.split("\n").map((l) => l.trim());
+    const waiting = lines.find((l) => l.startsWith("- waiting for"));
+    return `${v.suffix || "light"}: ${lines[0]}${waiting ? ` ${waiting.replace(/^- /, "")}` : ""}`;
+  }
+}
+
+/** Puts back what a shot's steps wrote (its `after`), for the account it was shown as. */
+export async function afterShot(a: Audit, s: Shot): Promise<void> {
+  const { user } = accountOf(a, s);
+  if (s.after && user) await s.after({ admin: a.admin, userId: user.id });
+}
+
+export async function resetLanguage(a: Audit, s: Shot): Promise<void> {
+  const { user } = accountOf(a, s);
+  if (user) await a.admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user.id);
+}

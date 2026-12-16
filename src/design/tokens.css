@@ -33,6 +33,9 @@
   --text-amount: 56px; /* the amount being typed, on Add expense */
   --text-hero: 44px; /* left to spend */
   --text-hero-cents: 26px; /* the pence after it */
+  --text-amount-card: 34px; /* the amount on every card */
+  --text-figure: 24px; /* two figures side by side in a summary card: Left to pay, Paid (E1) */
+  --text-page: 22px; /* page title on a tab screen (R83) */
   --leading-display: 1.1;
   --leading-title: 1.3;
   --leading-body: 1.5;
@@ -54,7 +57,54 @@
   --radius-lg: 20px; /* summary card and grouped lists */
   --radius-field: 12px; /* text fields and form rows */
   --radius-sheet: 24px; /* top corners of a bottom sheet */
+  --radius-cell: 10px; /* calendar day cells */
+  --radius-check: 6px; /* checkbox */
+  --radius-skeleton: 6px; /* a skeleton line */
   --radius-pill: 999px;
+
+  /* Sizes (DS1-DS3): heights of controls, rows, circles and bars */
+  --size-button: 52px; /* bottom of a screen */
+  --size-button-card: 48px; /* in a card or an empty state */
+  --size-icon-button: 44px;
+  --size-fab: 64px; /* the + button */
+  --size-segment: 44px; /* top of a screen */
+  --size-segment-card: 40px; /* inside a card */
+  --size-pill: 40px; /* category pills */
+  --size-chip: 24px; /* to read */
+  --size-chip-tap: 28px; /* to tap */
+  --size-picker: 52px;
+  --size-input: 44px;
+  --size-menu-row: 44px; /* a row in a ⋯ menu (D2, R79) */
+  --size-sheet-action: 64px; /* the least width of a sheet's Done or Cancel (R76, D6) */
+  --size-row: 64px;
+  --size-row-tall: 72px;
+  --size-icon-circle: 40px;
+  --size-icon-circle-lg: 48px; /* detail header */
+  --size-icon-circle-sm: 28px; /* trip-money cards */
+  --size-bar: 8px; /* summary */
+  --size-bar-row: 6px;
+  --size-bar-cal: 3px; /* calendar */
+  --size-switch-width: 51px; /* on/off switch track */
+  --size-switch-height: 31px;
+  --size-switch-thumb: 27px;
+  --size-radio: 22px;
+  --size-checkbox: 24px;
+  --size-label: 124px; /* labels next to inputs (R73) */
+  --size-nav: 278px; /* the floating nav pill */
+
+  /* Border widths */
+  --border-selected: 1.5px; /* selected choice box, focused input, banner card */
+
+  /* Motion: the bottom nav's selected tab (R80, MX7). None of it runs with reduced motion. */
+  --motion-tab-slide: 280ms; /* the tint pill slides to the new tab */
+  --ease-tab-slide: cubic-bezier(0.2, 0.8, 0.2, 1); /* ease-out */
+  --motion-tab-pop: 320ms; /* the filled icon pops in, to 115% and back */
+  --ease-tab-pop: cubic-bezier(0.3, 1.6, 0.5, 1); /* a small spring */
+  --motion-tab-press: 150ms;
+  --scale-tab-press: 0.96; /* a tab while pressed */
+  --delay-tab-pop: 60ms; /* the pop starts just after the slide does */
+  --motion-tab-icon-press: 80ms;
+  --scale-tab-icon-press: 0.85; /* the icon inside a pressed tab */
 
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */
@@ -85,24 +135,35 @@
   --pill: #FFFFFF; /* the selected option in a switch, on a card-raised track */
   --text: #1E1F2B;
   --muted: #5D5F6B;
+  --muted-2: #6E7080; /* ink 3: placeholders, small captions, chevrons */
   --accent: #4A5BD9; /* fill: primary button, selected chip, + button */
   --accent-2: #8B7BEA; /* where the accent gradient ends: left-to-spend bar and + button only */
-  --accent-inverse: #A99BF5; /* accent text on an inverse (bg-text) surface: toast, info note */
+  --accent-inverse: #8B9BFF; /* accent text on an inverse (bg-text) surface: toast, info note */
+  --inverse: #1E1F2B; /* toast and tooltip background */
+  --inverse-soft: #B9C0F2; /* a toast's second line (E6y), on --inverse */
   --accent-ink: #FFFFFF; /* text on accent (and on danger) */
   --accent-fg: #4A5BD9; /* periwinkle text, icons, strokes and focus rings on bg and card */
   --danger: #C8233A;
   --danger-fg: #C0262D;
+  --danger-tint: #FDECEC; /* over-budget tip */
   --warning: #FFB020;
-  --warning-fg: #8A5800;
+  --warning-fg: #8F5B00;
+  --warning-tint: #FBF1DD; /* amber tip, Behind chip, Action required pill */
   --positive: #34C29A;
   --positive-fg: #1C6B52;
   --border: #ECECF2; /* dividers and decorative outlines */
   --border-strong: #787A88; /* form control boundaries: >= 3:1 on card and card-raised */
-  --scrim: rgb(30 31 43 / 0.4); /* behind sheets and dialogs */
+  --scrim: rgb(30 31 43 / 0.45); /* behind sheets and dialogs */
   --track: #E6E8F5; /* empty part of a progress bar */
-  --border-field: #DEDFE7; /* text field and form row outlines */
+  --border-field: #8A8C99; /* text field and form row outlines */
+  --border-control: #C9CBD6; /* category pills and choice boxes (labelled, so lighter) */
+  --border-line: #DEDFE7; /* calendar day cells, card outlines */
   --accent-tint: #EAECFB; /* selected chip, date chip, active nav tab */
   --accent-tint-ink: #3D4FC7; /* text on accent-tint */
+  --accent-soft: #B9C0F2; /* brand soft: calendar fills */
+  --accent-banner-border: #C9CEF4; /* banner card border (brand soft) */
+  --sky-tint: #E4F0FB; /* Trip tag and trip icon circles */
+  --sky-ink: #1F6AA5; /* text on sky tint (the board's #2F7FC0 is 3.7:1) */
   --positive-tint: #E3F3EE; /* on-track badge */
   --bar-from: #4A5BD9; /* left-to-spend bar gradient */
   --bar-to: #8B7BEA;
@@ -126,6 +187,7 @@
   --shadow-sheet: 0 -8px 32px rgb(30 31 43 / 0.12);
   --shadow-float: 0 8px 24px rgb(30 31 43 / 0.12); /* floating phone nav */
   --shadow-pill: 0 1px 3px rgb(30 31 43 / 0.14); /* the selected option in a switch */
+  --shadow-card: 0 1px 2px rgb(30 31 43 / 0.06), 0 4px 16px rgb(30 31 43 / 0.05); /* outer cards */
 }
 
 /* Dark: chosen in Settings */
@@ -133,33 +195,44 @@
   color-scheme: dark;
 
   /* Colour */
-  --bg: #121318;
-  --card: #1C1D24;
-  --card-raised: #24252E;
-  --pill: #33354A;
-  --text: #ECECF2;
-  --muted: #9A9CAB;
+  --bg: #101116;
+  --card: #1B1C23;
+  --card-raised: #2A2B35;
+  --pill: #1B1C23;
+  --text: #F1F1F6;
+  --muted: #A8AAB8;
+  --muted-2: #868898;
   --accent: #4A5BD9;
   --accent-2: #A693F5;
-  --accent-inverse: #5140C2;
+  --accent-inverse: #8B9BFF;
+  --inverse: #2E3040;
+  --inverse-soft: #B9C0F2;
   --accent-ink: #FFFFFF;
-  --accent-fg: #8E9BFF;
+  --accent-fg: #97A3FF;
   --danger: #C8233A;
-  --danger-fg: #FF7A85;
+  --danger-fg: #FF8A8E;
+  --danger-tint: #45191D;
   --warning: #FFB020;
-  --warning-fg: #FFB020;
+  --warning-fg: #F0C060;
+  --warning-tint: #3A2E15;
   --positive: #34C29A;
-  --positive-fg: #7FD9B5;
-  --border: #262732;
+  --positive-fg: #5FD0A3;
+  --border: #25262E;
   --border-strong: #6E7182;
-  --scrim: rgb(0 0 0 / 0.64);
-  --track: #2A2B36;
-  --border-field: #33354A;
-  --accent-tint: #272A45;
-  --accent-tint-ink: #B4BDFF;
-  --positive-tint: #16362D;
-  --bar-from: #6B7BF0;
-  --bar-to: #A693F5;
+  --scrim: rgb(0 0 0 / 0.6);
+  --track: #2E3040;
+  --border-field: #6B6D7D;
+  --border-control: #3E4050;
+  --border-line: #2E3040;
+  --accent-tint: #252948;
+  --accent-tint-ink: #AEB7FF;
+  --accent-soft: #4E58A8;
+  --accent-banner-border: #3A4180;
+  --sky-tint: #18304A;
+  --sky-ink: #6FB2EE;
+  --positive-tint: #16352A;
+  --bar-from: #6E7CF0;
+  --bar-to: #8B7BEA;
   --fab-from: #6B7BF0;
   --fab-via: #5B6BE6;
   --fab-to: #7A63E0;
@@ -179,6 +252,7 @@
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.55);
   --shadow-pill: 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
 }
 
 /* Match device: light unless the device prefers dark. Keep this block identical to the dark one. */
@@ -190,33 +264,44 @@
     color-scheme: dark;
 
     /* Colour */
-    --bg: #121318;
-    --card: #1C1D24;
-    --card-raised: #24252E;
-    --pill: #33354A;
-    --text: #ECECF2;
-    --muted: #9A9CAB;
+    --bg: #101116;
+    --card: #1B1C23;
+    --card-raised: #2A2B35;
+    --pill: #1B1C23;
+    --text: #F1F1F6;
+    --muted: #A8AAB8;
+    --muted-2: #868898;
     --accent: #4A5BD9;
     --accent-2: #A693F5;
-    --accent-inverse: #5140C2;
+    --accent-inverse: #8B9BFF;
+    --inverse: #2E3040;
+    --inverse-soft: #B9C0F2;
     --accent-ink: #FFFFFF;
-    --accent-fg: #8E9BFF;
+    --accent-fg: #97A3FF;
     --danger: #C8233A;
-    --danger-fg: #FF7A85;
+    --danger-fg: #FF8A8E;
+    --danger-tint: #45191D;
     --warning: #FFB020;
-    --warning-fg: #FFB020;
+    --warning-fg: #F0C060;
+    --warning-tint: #3A2E15;
     --positive: #34C29A;
-    --positive-fg: #7FD9B5;
-    --border: #262732;
+    --positive-fg: #5FD0A3;
+    --border: #25262E;
     --border-strong: #6E7182;
-    --scrim: rgb(0 0 0 / 0.64);
-    --track: #2A2B36;
-    --border-field: #33354A;
-    --accent-tint: #272A45;
-    --accent-tint-ink: #B4BDFF;
-    --positive-tint: #16362D;
-    --bar-from: #6B7BF0;
-    --bar-to: #A693F5;
+    --scrim: rgb(0 0 0 / 0.6);
+    --track: #2E3040;
+    --border-field: #6B6D7D;
+    --border-control: #3E4050;
+    --border-line: #2E3040;
+    --accent-tint: #252948;
+    --accent-tint-ink: #AEB7FF;
+    --accent-soft: #4E58A8;
+    --accent-banner-border: #3A4180;
+    --sky-tint: #18304A;
+    --sky-ink: #6FB2EE;
+    --positive-tint: #16352A;
+    --bar-from: #6E7CF0;
+    --bar-to: #8B7BEA;
     --fab-from: #6B7BF0;
     --fab-via: #5B6BE6;
     --fab-to: #7A63E0;
@@ -236,5 +321,6 @@
     --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);
     --shadow-float: 0 8px 24px rgb(0 0 0 / 0.55);
     --shadow-pill: 0 1px 3px rgb(0 0 0 / 0.4);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   }
 }

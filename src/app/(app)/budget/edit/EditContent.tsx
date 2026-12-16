@@ -1,45 +1,52 @@
-import { getServerI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
-import { ButtonLink } from "@/components/ui";
-import { addDays } from "@/lib/calc";
+import { BudgetPlan } from "@/components/BudgetPlan";
+import { leftOverFromLast } from "@/lib/calc/budget";
+import { loadBudgetView } from "@/lib/data/budget";
 import { loadBudgetEditor } from "@/lib/data/budgetEdit";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
-import { BudgetEditor } from "./BudgetEditor";
 
-type EditContentProps = { searchParams: Promise<{ category?: string | string[] }> };
+type EditContentProps = {
+  searchParams: Promise<{ from?: string | string[]; category?: string | string[]; amount?: string | string[] }>;
+};
 
-/** Loads the current budget for the editor; a user with no budget yet is sent to onboarding. */
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/**
+ * D8: the current budget's income, savings, the left over carried from the last budget (read-only:
+ * the pool less income and savings) and every category with this budget's amount. From the review
+ * (?from=review) it is the "Next budget"; a tip's "Use £180" arrives as ?category=&amount=.
+ * A user with no budget yet is sent to onboarding.
+ */
 export async function EditContent({ searchParams }: EditContentProps) {
-  const { m, fmt } = await getServerI18n();
   if (!(await getUserId())) redirect("/login");
-  const [supabase, today, { category }] = await Promise.all([createClient(), getToday(), searchParams]);
+  const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
   const editor = await loadBudgetEditor(supabase, today);
   if (!editor) redirect("/onboarding");
-  const { current } = editor;
-  const period = { start: current.start_date, end: current.end_date, nextStart: addDays(current.end_date, 1) };
+  const view = await loadBudgetView(supabase, today);
+  if (!view.summary) redirect("/onboarding");
+
+  const { budget } = editor;
+  const amounts = new Map(budget.categories.map((c) => [c.id, c.amountPence]));
+  const rows = view.categories.map((category) => ({ category, amountPence: amounts.get(category.id) ?? null }));
+  const categoryId = one(params.category);
+  const amount = Number(one(params.amount));
+  const prefill =
+    categoryId && rows.some((r) => r.category.id === categoryId) && Number.isSafeInteger(amount) && amount >= 0
+      ? { categoryId, amountPence: amount }
+      : undefined;
 
   return (
-    <>
-      <div className="flex flex-col gap-2">
-        <div>
-          <ButtonLink href="/budget" variant="ghost" icon="chevron-left">
-            {m.budget.title}
-          </ButtonLink>
-        </div>
-        <h1 className="text-title font-semibold text-text md:text-display">{m.budget.editTitle}</h1>
-        <p className="text-body text-muted">
-          {m.editor.thisPeriod(fmt.periodRange(period.start, period.end))}
-        </p>
-      </div>
-      <BudgetEditor
-        period={period}
-        budget={editor.budget}
-        nextBudget={editor.nextBudget}
-        nextDiffers={editor.nextDiffers}
-        outside={editor.outside}
-        focusCategoryId={typeof category === "string" ? category : undefined}
-      />
-    </>
+    <BudgetPlan
+      period={view.period}
+      today={today}
+      fromReview={one(params.from) === "review"}
+      incomePence={budget.incomePence}
+      savingsPence={budget.savingsPence}
+      leftoverPence={leftOverFromLast(view.summary, editor.fromSavingsPence)}
+      fromSavingsPence={editor.fromSavingsPence}
+      rows={rows}
+      prefill={prefill}
+    />
   );
 }

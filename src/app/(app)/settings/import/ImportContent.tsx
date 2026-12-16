@@ -7,12 +7,12 @@ import { todayIn } from "@/lib/calc";
 import { listImports } from "@/lib/data/imports";
 import { loadExpenseOptions } from "@/lib/data/transactions";
 import { createClient, getUserId } from "@/lib/supabase/server";
-import { getTimeZone } from "@/lib/today";
+import { getTimeZone, getToday } from "@/lib/today";
 
 /** The import wizard, with the latest imports (and Undo) beside it on desktop and below it on a phone. */
 export async function ImportContent() {
   if (!(await getUserId())) redirect("/login");
-  const [supabase, zone] = await Promise.all([createClient(), getTimeZone()]);
+  const [supabase, zone, today] = await Promise.all([createClient(), getTimeZone(), getToday()]);
   const [options, batches] = await Promise.all([loadExpenseOptions(supabase), listImports(supabase)]);
   const { m } = await getServerI18n();
   const w = m.importer;
@@ -40,7 +40,7 @@ export async function ImportContent() {
             />
           </Card>
         ) : (
-          <ImportWizard categories={options.categories} today={todayIn(zone, new Date())} />
+          <ImportWizard categories={options.categories} today={today} />
         )}
       </div>
       <div className="flex flex-col gap-4">

@@ -210,6 +210,8 @@ const screens = [
   "/budget",
   "/budget?tab=saving",
   "/budget/categories/new",
+  "/budget/edit",
+  "/review",
   "/expenses",
   "/expenses?view=analytics",
   "/expenses/all",
@@ -219,6 +221,8 @@ const screens = [
   "/expenses/cash/new",
   "/expenses/recurring",
   "/expenses/recurring?tab=all",
+  "/expenses/recurring/new",
+  "/expenses/recurring/new?name=Council%20tax",
   "/expenses/trips",
   "/settings",
   "/budget/funds/new",
@@ -353,10 +357,10 @@ test("nothing spills out of New trip with a budget and a known cost", async ({ p
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/new-trip-budget.png`, fullPage: true });
 });
 
-test("nothing spills out of the safe-to-spend explainer", async ({ page, baseURL }) => {
+test("nothing spills out of the daily amount sheet (D1i)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/budget");
-  await page.getByRole("button", { name: "What safe to spend means" }).click();
+  await page.getByRole("button", { name: /a day is worked out$/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
 });

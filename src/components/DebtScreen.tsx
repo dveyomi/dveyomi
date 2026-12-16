@@ -49,7 +49,7 @@ export function DebtScreen({ debt, today, debtCategoryId }: { debt: DebtView; to
           </span>
           <span className="flex justify-between gap-2 text-caption text-muted tabular-nums">
             <span>{d.paidOf(fmt.moneyTrim(Math.max(0, debt.paidPence)), fmt.moneyTrim(debt.owedPence))}</span>
-            <span>{debt.payBy ? d.byDate(payByLabel(debt.payBy, fmt)) : debt.monthlyPence ? d.perMonth(fmt.moneyTrim(debt.monthlyPence)) : d.noDate}</span>
+            <span>{debt.payBy ? d.byDate(payByLabel(debt.payBy, today, fmt)) : debt.monthlyPence ? d.perMonth(fmt.moneyTrim(debt.monthlyPence)) : d.noDate}</span>
           </span>
         </div>
         {month && debt.monthlyPence ? <p className="text-body text-text">{d.plan(fmt.moneyTrim(debt.monthlyPence), fmt.monthYear(month))}</p> : null}

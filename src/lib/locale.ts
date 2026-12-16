@@ -15,7 +15,8 @@ export function parseLocale(v: unknown): Locale {
   return LOCALES.find((l) => l === v) ?? DEFAULT_LOCALE;
 }
 
-export const CURRENCY_CODES = ["GBP", "TWD"] as const;
+/** The home currencies (docs/design/language.md, decided 16 Dec), in the order the picker lists them. */
+export const CURRENCY_CODES = ["GBP", "EUR", "USD", "TWD", "JPY", "NGN"] as const;
 export type CurrencyCode = (typeof CURRENCY_CODES)[number];
 export const DEFAULT_CURRENCY: CurrencyCode = "GBP";
 
@@ -25,10 +26,17 @@ export function parseCurrency(v: unknown): CurrencyCode {
 }
 
 /**
- * How each currency is written. Amounts are always stored in hundredths; TWD
- * is shown and entered in whole dollars, as prices are in Taiwan.
+ * How each currency is written. Amounts are always stored in hundredths. JPY has no minor unit, and
+ * TWD is shown and entered in whole dollars, as prices are in Taiwan; the others have 2 decimals.
  */
-export const CURRENCIES: Record<CurrencyCode, { symbol: "£" | "NT$"; decimals: 2 | 0 }> = {
+export const CURRENCIES: Record<CurrencyCode, { symbol: "£" | "€" | "$" | "NT$" | "¥" | "₦"; decimals: 2 | 0 }> = {
   GBP: { symbol: "£", decimals: 2 },
+  EUR: { symbol: "€", decimals: 2 },
+  USD: { symbol: "$", decimals: 2 },
   TWD: { symbol: "NT$", decimals: 0 },
+  JPY: { symbol: "¥", decimals: 0 },
+  NGN: { symbol: "₦", decimals: 2 },
 };
+
+/** Whether amounts in `currency` have pence (cents, kobo): 2 decimals, else whole units. */
+export const hasMinorUnit = (currency: CurrencyCode): boolean => CURRENCIES[currency].decimals === 2;

@@ -164,10 +164,11 @@ describe("a late change to a reviewed period", () => {
     expect(await left(u)).toBe(250000 - 6000);
   });
 
-  it("an unreviewed period's changes leave the next period alone", async () => {
+  it("an unreviewed period's changes write no adjustment: they reach November only through its waiting leftover", async () => {
     const { u, categoryId } = await seed({ octoberReviewed: false });
     await createTransaction(db(u), groceries(categoryId));
-    expect(await left(u)).toBe(250000);
+    // Decide later (D1b): October's leftover (£2,500 − £40) counts in November until it is reviewed.
+    expect(await left(u)).toBe(250000 + 246000);
     expect(await adjustments(u)).toEqual([]);
   });
 
