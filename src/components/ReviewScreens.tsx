@@ -3,24 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
-import {
-  Button,
-  Icon,
-  IconCircle,
-  LeftoverLine,
-  LeftoverRow,
-  ListRow,
-  QuestionCard,
-  ScreenHeader,
-  SegmentedControl,
-  SummaryCard,
-  TextInput,
-  Tip,
-  Toast,
-  focusRing,
-  type CircleTone,
-  type IconName,
-} from "@/components/ds";
+import { Button, Icon, IconCircle, LeftoverLine, LeftoverRow, ListRow, QuestionCard, ScreenHeader, SegmentedControl, SummaryCard, TextInput, Tip, Toast, focusRing, type CircleTone, type IconName, FormError } from "@/components/ds";
 import Link from "next/link";
 import { categoryIcon, categorySeries, parseColour } from "./categoryIcon";
 import { fundIcon } from "./SavingTab";
@@ -146,9 +129,9 @@ export function ReviewQuestion(props: QuestionProps) {
       <ReviewHeader title={r.screenTitle} period={period} backHref="/budget" />
       {card}
       {error ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       ) : null}
       <CategoriesDid categories={props.categories} figures={props.figures} suggestions={props.suggestions} />
     </div>
@@ -246,9 +229,9 @@ export function ReviewOutcomeView({ outcome, justDone, undo }: OutcomeProps) {
         )}
       </SummaryCard>
       {error ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       ) : null}
       <CategoriesDid categories={outcome.categories} figures={outcome.figures} suggestions={outcome.suggestions} />
       {justDone && outcome.leftoverPence > 0 ? (
@@ -389,9 +372,9 @@ export function LeftoverSplit({ period, totalPence, funds, split }: SplitProps) 
         </div>
       </section>
       {error ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       ) : null}
       <div className="mt-auto">
         <Button size="bottom" variant="primary" disabled={pending || !valid || remaining < 0} onClick={submit}>

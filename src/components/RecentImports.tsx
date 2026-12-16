@@ -6,6 +6,7 @@ import { useState } from "react";
 import { undoImportAction } from "@/app/(app)/settings/import/actions";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { type IsoDate } from "@/lib/calc";
+import { FieldError } from "@/components/ds";
 
 /** A past import as the list shows it: `importedOn` is the day it was imported, in the user's zone. */
 export type RecentImport = { id: string; filename: string; importedOn: IsoDate; rowCount: number };
@@ -69,9 +70,9 @@ export function RecentImports({ imports }: { imports: RecentImport[] }) {
         </ul>
       )}
       {error ? (
-        <p role="alert" className="text-caption text-danger-fg">
+        <FieldError announce>
           {error}
-        </p>
+        </FieldError>
       ) : null}
       <ConfirmDialog
         open={confirming !== null}

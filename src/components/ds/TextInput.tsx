@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { FieldError } from "./FieldError";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "size"> & {
   /** Names the field for screen readers; the placeholder shows the hint. */
@@ -54,9 +55,9 @@ export function TextInput({ label, aside, size = "full", align = "start", leadin
   return (
     <div className="contents">
       {withAside}
-      <p id={errorId} className="basis-full pt-1 text-caption text-danger-fg">
-        {error}
-      </p>
+      <div className="basis-full">
+        <FieldError id={errorId}>{error}</FieldError>
+      </div>
     </div>
   );
 }

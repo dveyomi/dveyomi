@@ -9,6 +9,7 @@ import { AmountInput, Button, ChoiceChip, DateRow, Icon, Notice, TextField } fro
 import { focusRing } from "@/components/ui/focus";
 import type { IsoDate } from "@/lib/calc";
 import { amountRequiredError } from "@/lib/validation/common";
+import { FieldError } from "@/components/ds";
 
 type SavingEntryProps = { funds: { id: string; name: string }[]; today: IsoDate; returnTo: string };
 
@@ -88,9 +89,9 @@ export function SavingEntry({ funds, today, returnTo }: SavingEntryProps) {
           </Link>
         </div>
         {error("fund") ? (
-          <p role="alert" className="text-caption text-danger-fg">
+          <FieldError announce>
             {error("fund")}
-          </p>
+          </FieldError>
         ) : null}
       </div>
       <DateRow label={f.date} shown={dateShown} value={date} max={today} onChange={setDate} error={error("date")} />
