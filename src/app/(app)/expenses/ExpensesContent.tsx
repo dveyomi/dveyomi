@@ -1,3 +1,4 @@
+import { VoiceSavedToast } from "@/components/VoiceSavedToast";
 import { redirect } from "next/navigation";
 import { ExpensesOverview } from "@/components/ExpensesOverview";
 import { RecurringSuggestions } from "@/components/RecurringSuggestions";
@@ -42,6 +43,7 @@ export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
         upcoming={upcoming}
         ask={<RecurringSuggestions suggestions={suggestions} />}
       />
+      <VoiceSavedToast />
     </>
   );
 }

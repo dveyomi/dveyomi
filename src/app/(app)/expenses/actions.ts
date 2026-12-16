@@ -12,6 +12,8 @@ import { NameTakenError } from "@/lib/data/budgetEdit";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadCashSources } from "@/lib/data/cash";
 import { loadExpenseOptions } from "@/lib/data/transactions";
+import { tripCovering } from "@/lib/data/trips";
+import { isIsoDate } from "@/lib/validation/expense";
 import { normaliseEntries, type VoiceEntry } from "@/lib/voice/entries";
 import { readEntriesWithClaude, voiceEnabled } from "@/lib/voice/claude";
 import { voiceFailure } from "@/lib/voice/errors";
@@ -183,7 +185,8 @@ export async function readVoiceAction(text: unknown): Promise<{ error: string } 
     const answer = await readEntriesWithClaude(text.trim().slice(0, MAX_VOICE_TEXT), ctx);
     if (answer === "refused") return { error: v.failed };
     const entries = normaliseEntries(answer, ctx);
-    return entries.length > 0 ? { entries } : { error: v.nothingFound };
+    // Nothing understood is an outcome, not an error: the page shows C17 (R49).
+    return { entries };
   } catch (e) {
     console.error("readEntriesWithClaude failed", e);
     const why = voiceFailure(e);
@@ -191,30 +194,44 @@ export async function readVoiceAction(text: unknown): Promise<{ error: string } 
   }
 }
 
+/** What saving voice entries did: the new expenses' ids (for Undo), and the trip any went into. */
+export type VoiceSaveResult = { error: string; index: number; saved: number } | { error: string } | { ids: string[]; tripId: string | null };
+
 /**
- * Saves the reviewed voice entries in order, each checked like the Add form,
- * then opens Expenses. Stops at the first that can't be saved and says which,
- * and how many before it were saved.
+ * Saves the reviewed voice entries in order, each checked like the Add form. A row tagged Trip goes into
+ * the trip its date falls in and is paid from that trip's pot; At home goes into no trip; money in a
+ * foreign currency is always the trip's (R26). Stops at the first that can't be saved and says which, and
+ * how many before it were saved. The page then opens Expenses, or the trip, with the saved toast (R50).
  */
-export async function saveVoiceEntriesAction(
-  entries: unknown,
-): Promise<{ error: string; index: number; saved: number } | { error: string }> {
+export async function saveVoiceEntriesAction(entries: unknown): Promise<VoiceSaveResult> {
   if (!(await getUserId())) redirect("/login");
   if (!Array.isArray(entries) || entries.length === 0) return { error: (await getServerI18n()).m.voice.empty };
+  const supabase = await createClient();
+  const ids: string[] = [];
+  let tripId: string | null = null;
   for (const [index, e] of entries.entries()) {
     const r = isRecord(e) ? e : {};
+    const cash = r.paidWith === "cash";
+    const place = cash ? "trip" : r.place === "home" || r.place === "trip" ? r.place : null;
+    const trip = place === "trip" && typeof r.date === "string" && isIsoDate(r.date) ? await tripCovering(supabase, r.date) : null;
+    if (trip) tripId ??= trip.id;
     const raw = {
       name: r.name,
       date: r.date,
       category: typeof r.categoryId === "string" ? { id: r.categoryId } : null,
-      fundId: null,
+      fundId: trip && !cash ? trip.fundId : null,
       accountLabel: "",
       notes: "",
-      ...(r.paidWith === "cash" ? { paidWith: "cash", cash: { currency: r.currency, amount: r.amount } } : { amountPence: r.amount }),
+      ...(place === "home" ? { trip: "none" } : trip ? { trip: trip.id } : {}),
+      ...(cash ? { paidWith: "cash", cash: { currency: r.currency, amount: r.amount } } : { amountPence: r.amount }),
     };
     const result = await saveChecked(null, raw);
-    if ("error" in result) return { error: result.error, index, saved: index };
+    if ("error" in result) {
+      if (ids.length > 0) revalidatePath("/", "layout");
+      return { error: result.error, index, saved: index };
+    }
+    ids.push(result.id);
   }
   revalidatePath("/", "layout");
-  redirect("/expenses");
+  return { ids, tripId };
 }

@@ -31,6 +31,11 @@ vi.mock("@/lib/data/recurring", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/recurring")>()),
   ruleOfTransaction: debts.ruleOf,
 }));
+const trips = vi.hoisted(() => ({ tripCovering: vi.fn() }));
+vi.mock("@/lib/data/trips", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/trips")>()),
+  tripCovering: trips.tripCovering,
+}));
 const claude = vi.hoisted(() => ({ voiceEnabled: vi.fn(), readEntriesWithClaude: vi.fn() }));
 vi.mock("@/lib/voice/claude", () => claude);
 vi.mock("@/lib/data/cash", async (importOriginal) => ({
@@ -259,6 +264,7 @@ describe("voice entries", () => {
     saveExpense.mockReset().mockResolvedValue(TXN);
     getUserId.mockReset().mockResolvedValue("user-1");
     redirect.mockClear();
+    trips.tripCovering.mockReset().mockResolvedValue(null);
   });
 
   it("without an API key, says voice isn't set up and asks Claude nothing", async () => {
@@ -277,10 +283,10 @@ describe("voice entries", () => {
     expect(claude.readEntriesWithClaude).toHaveBeenCalledWith("sweet potato 35 Taiwanese dollars", expect.objectContaining({ today: "2026-11-21", home: "GBP", cashCurrencies: ["TWD"] }));
   });
 
-  it("an empty answer, a refusal or a failure each get a message", async () => {
+  it("nothing understood is an empty list, for C17; an empty text, a refusal or a failure each get a message", async () => {
     expect(await readVoiceAction("  ")).toEqual({ error: expect.any(String) });
     claude.readEntriesWithClaude.mockResolvedValue({ entries: [] });
-    expect(await readVoiceAction("hello")).toEqual({ error: expect.stringMatching(/couldn't find/) });
+    expect(await readVoiceAction("hello")).toEqual({ entries: [] });
     claude.readEntriesWithClaude.mockResolvedValue("refused");
     expect(await readVoiceAction("hello")).toEqual({ error: expect.any(String) });
     claude.readEntriesWithClaude.mockRejectedValue(new Error("network"));
@@ -296,14 +302,33 @@ describe("voice entries", () => {
     expect(await readVoiceAction("coffee 3.50")).toEqual({ error: expect.stringMatching(/key isn't working/) });
   });
 
-  it("saves every reviewed entry, cash in its own currency, then opens Expenses", async () => {
+  it("saves every reviewed entry, cash in its own currency, and says what it saved", async () => {
+    saveExpense.mockResolvedValueOnce("t1").mockResolvedValueOnce("t2");
     const entries = [
       { name: "Sweet potato", paidWith: "cash", currency: "TWD", amount: 3500, categoryId: GROCERIES, date: "2026-11-21" },
       { name: "Coffee", paidWith: "card", currency: "GBP", amount: 350, categoryId: GROCERIES, date: "2026-11-21" },
     ];
-    await expect(saveVoiceEntriesAction(entries)).rejects.toThrow("NEXT_REDIRECT:/expenses");
+    expect(await saveVoiceEntriesAction(entries)).toEqual({ ids: ["t1", "t2"], tripId: null });
     expect(saveExpense).toHaveBeenNthCalledWith(1, {}, null, expect.objectContaining({ name: "Sweet potato", paidWith: "cash", cash: { currency: "TWD", amount: 3500 } }));
     expect(saveExpense).toHaveBeenNthCalledWith(2, {}, null, expect.objectContaining({ name: "Coffee", amountPence: 350 }));
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("puts a Trip row in the trip its date falls in, paid from its pot, and an At home row in no trip (R26)", async () => {
+    const TRIP = "33333333-3333-4333-8333-333333333333";
+    const POT = "44444444-4444-4444-8444-444444444444";
+    trips.tripCovering.mockReset().mockResolvedValue({ id: TRIP, fundId: POT });
+    saveExpense.mockResolvedValueOnce("t1").mockResolvedValueOnce("t2").mockResolvedValueOnce("t3");
+    const entries = [
+      { name: "Phone case", paidWith: "card", currency: "GBP", amount: 1299, categoryId: GROCERIES, date: "2026-11-21", place: "trip" },
+      { name: "Spotify", paidWith: "card", currency: "GBP", amount: 1199, categoryId: GROCERIES, date: "2026-11-21", place: "home" },
+      { name: "Squid", paidWith: "cash", currency: "TWD", amount: 10000, categoryId: GROCERIES, date: "2026-11-21", place: "home" },
+    ];
+    expect(await saveVoiceEntriesAction(entries)).toEqual({ ids: ["t1", "t2", "t3"], tripId: TRIP });
+    expect(saveExpense).toHaveBeenNthCalledWith(1, {}, null, expect.objectContaining({ trip: TRIP, fundId: POT }));
+    expect(saveExpense).toHaveBeenNthCalledWith(2, {}, null, expect.objectContaining({ trip: "none", fundId: null }));
+    // Money in a foreign currency was spent abroad: always the trip's, whatever the row says.
+    expect(saveExpense).toHaveBeenNthCalledWith(3, {}, null, expect.objectContaining({ trip: TRIP }));
   });
 
   it("stops at an entry that can't be saved and says which, keeping those before it", async () => {
