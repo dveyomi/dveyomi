@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
 import { focusRing } from "./focus";
+import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { IconCircle, type CircleTone } from "./IconCircle";
 import { RadioMark } from "./Radio";
@@ -19,16 +20,19 @@ type Props<T extends string> = {
   value: T;
   /** Called on every pick; Done closes. */
   onChange: (value: T) => void;
+  /** "check" (C8 Repeat): plain rows with a brand tick on the picked one and Done in the header. */
+  look?: "radio" | "check";
 };
 
 /**
  * PK2 List picker sheet (template): every "pick one" row opens it (Paid from, Paid with, Trip, How
  * often, Category …). Radio rows (icon circle, name over detail, radio on the right), then Done.
  */
-export function ListPickerSheet<T extends string>({ title, subtitle, open, onClose, options, value, onChange }: Props<T>) {
+export function ListPickerSheet<T extends string>({ title, subtitle, open, onClose, options, value, onChange, look = "radio" }: Props<T>) {
   const { m } = useI18n();
+  const check = look === "check";
   return (
-    <BottomSheet title={title} open={open} onClose={onClose} dismiss="none">
+    <BottomSheet title={title} open={open} onClose={onClose} dismiss={check ? "done" : "none"}>
       {subtitle ? <p className="-mt-2 text-caption text-muted">{subtitle}</p> : null}
       <div role="radiogroup" aria-label={title} className="flex flex-col">
         {options.map((o) => {
@@ -47,14 +51,24 @@ export function ListPickerSheet<T extends string>({ title, subtitle, open, onClo
                 <span className="truncate text-row font-semibold">{o.name}</span>
                 {o.detail ? <span className="truncate text-caption text-muted">{o.detail}</span> : null}
               </span>
-              <RadioMark checked={picked} />
+              {check ? (
+                picked ? (
+                  <span data-check className="text-accent-fg">
+                    <Icon name="check" />
+                  </span>
+                ) : null
+              ) : (
+                <RadioMark checked={picked} />
+              )}
             </button>
           );
         })}
       </div>
-      <Button size="bottom" variant="primary" onClick={onClose}>
-        {m.common.done}
-      </Button>
+      {check ? null : (
+        <Button size="bottom" variant="primary" onClick={onClose}>
+          {m.common.done}
+        </Button>
+      )}
     </BottomSheet>
   );
 }

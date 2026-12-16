@@ -25,6 +25,7 @@ export function Radio<T extends string>({ name, value, label, hideLabel = false,
 export function RadioMark({ checked }: { checked: boolean }) {
   return (
     <span
+      data-radio-mark
       aria-hidden="true"
       className={`flex size-radio shrink-0 items-center justify-center rounded-pill ${checked ? "bg-accent" : "border-2 border-border-field bg-card"}`}
     >

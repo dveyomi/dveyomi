@@ -67,4 +67,9 @@ describe("CategoryPill as an action (More, E8)", () => {
     expect(pill).toHaveAttribute("aria-pressed", "true");
     expect(pill).toHaveClass("h-pill", "bg-accent-tint");
   });
+
+  it("add: a dashed brand pill that opens a form (C7 + New category)", () => {
+    render(<CategoryPill name="New category" icon="plus" colour="brand" add onClick={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "New category" })).toHaveClass("border-dashed", "border-accent-fg", "text-accent-fg", "font-semibold");
+  });
 });
