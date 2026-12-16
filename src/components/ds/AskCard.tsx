@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { bannerSurface } from "./BannerCard";
 import { Button } from "./Button";
 
 type Answer = { label: string; onClick: () => void };
@@ -24,7 +25,7 @@ type Props = {
 export function AskCard({ icon, question, detail, yes, no, busy = false }: Props) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-lg border-selected border-accent-banner-border bg-card p-4 shadow-card">
+    <section data-banner aria-labelledby={id} className={`flex flex-col gap-3 p-4 ${bannerSurface}`}>
       <div className="flex gap-3">
         {icon}
         <p className="min-w-0 text-label">

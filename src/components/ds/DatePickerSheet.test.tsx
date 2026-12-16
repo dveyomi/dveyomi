@@ -59,3 +59,18 @@ describe("DatePickerSheet", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 });
+
+describe("DatePickerSheet with onDone (E7 Pause)", () => {
+  it("Done confirms; Escape and the scrim only close", () => {
+    const onDone = vi.fn();
+    const onClose = vi.fn();
+    const { rerender } = render(<DatePickerSheet title="Pause until" open onClose={onClose} onDone={onDone} today="2026-12-13" value="2027-01-12" onChange={() => {}} />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(document.querySelector("[data-scrim]")!);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onDone).not.toHaveBeenCalled();
+    rerender(<DatePickerSheet title="Pause until" open onClose={onClose} onDone={onDone} today="2026-12-13" value="2027-01-12" onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+});

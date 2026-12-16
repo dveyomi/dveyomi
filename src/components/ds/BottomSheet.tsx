@@ -19,6 +19,8 @@ type Props = {
   aside?: ReactNode;
   /** "alertdialog" for a confirmation that asks before something can't be taken back (E7 Delete). */
   role?: "dialog" | "alertdialog";
+  /** One line under the title, announced with the sheet (aria-describedby): what a confirmation means. */
+  description?: string;
   children: ReactNode;
 };
 
@@ -27,10 +29,11 @@ type Props = {
  * (scrim), white, radius 24 on top, a grab handle, the title (20/600), then the content (R76). The
  * scrim and Escape close it; focus moves into it and back to where it was.
  */
-export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dialog", children }: Props) {
+export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dialog", description, children }: Props) {
   const { m } = useI18n();
   const ready = useClientReady();
   const titleId = useId();
+  const descriptionId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -63,6 +66,7 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className="relative mx-auto mt-12 flex max-h-full w-full max-w-phone flex-col gap-3.5 overflow-y-auto rounded-t-sheet bg-card px-5 pt-3 pb-safe shadow-sheet outline-none"
       >
@@ -84,6 +88,11 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
             aside
           )}
         </div>
+        {description ? (
+          <p id={descriptionId} className="-mt-1.5 text-label text-muted">
+            {description}
+          </p>
+        ) : null}
         {children}
       </div>
     </div>,

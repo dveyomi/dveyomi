@@ -26,6 +26,7 @@ export { IconPicker } from "./IconPicker";
 export { LeftoverLine } from "./LeftoverLine";
 export { LeftoverRow } from "./LeftoverRow";
 export { ListPickerSheet } from "./ListPickerSheet";
+export { ListCard } from "./ListCard";
 export { ListRow } from "./ListRow";
 export { Money } from "./Money";
 export { PickerRow } from "./PickerRow";

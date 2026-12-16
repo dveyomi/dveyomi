@@ -14,10 +14,13 @@ type Props = {
   pill?: ReactNode;
 };
 
+/** The banner surface: white, a 1.5 brand-soft border, radius 20, the card shadow (BannerCard, AskCard). */
+export const bannerSurface = "rounded-lg border-selected border-accent-banner-border bg-card shadow-card";
+
 /** DS3 Banner card: a white card with a brand-soft border that links somewhere (D1b, H3-1). */
 export function BannerCard({ icon, title, detail, action, pill }: Props) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border-selected border-accent-banner-border bg-card px-4 py-3.5 shadow-card">
+    <div data-banner className={`flex items-center gap-3 px-4 py-3.5 ${bannerSurface}`}>
       {icon}
       <div className="flex min-w-0 flex-1 flex-col items-start">
         {pill ? <span className="mb-1.5">{pill}</span> : null}

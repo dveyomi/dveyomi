@@ -19,6 +19,8 @@ type Props = {
   /** Called on every pick; Done closes. */
   onChange: (date: IsoDate) => void;
   min?: IsoDate;
+  /** Done confirms the date (E7 Pause); without it Done just closes. Escape and the scrim always only close. */
+  onDone?: () => void;
   max?: IsoDate;
 };
 
@@ -54,7 +56,7 @@ function dayName(locale: string, d: IsoDate): string {
  * boxes (R73). Today and Yesterday as quick picks, a month grid (Monday first), today ringed and the
  * picked day filled, then Done.
  */
-export function DatePickerSheet({ title, open, onClose, today, value, onChange, min, max }: Props) {
+export function DatePickerSheet({ title, open, onClose, today, value, onChange, min, max, onDone }: Props) {
   const { m, fmt, locale } = useI18n();
   const [shown, setShown] = useState(monthOf(value));
   // A new value from outside (the sheet reopened on another date) shows its month.
@@ -149,7 +151,7 @@ export function DatePickerSheet({ title, open, onClose, today, value, onChange, 
         })}
       </div>
       {max === undefined || max > today ? <p className="text-caption text-muted">{m.ds.planHint}</p> : null}
-      <Button size="bottom" variant="primary" onClick={onClose}>
+      <Button size="bottom" variant="primary" onClick={onDone ?? onClose}>
         {m.common.done}
       </Button>
     </BottomSheet>

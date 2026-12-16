@@ -67,3 +67,14 @@ describe("BottomSheet as a confirmation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("BottomSheet description", () => {
+  it("is announced with the sheet (aria-describedby)", () => {
+    render(
+      <BottomSheet title="Delete Netflix?" open onClose={() => {}} dismiss="none" role="alertdialog" description="Payments already added stay.">
+        <p>Buttons</p>
+      </BottomSheet>,
+    );
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription("Payments already added stay.");
+  });
+});
