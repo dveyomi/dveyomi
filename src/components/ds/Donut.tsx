@@ -74,7 +74,7 @@ export function Donut({ label, slices, children, selected = null, onSelect }: Pr
             })
           : null}
       </svg>
-      <div data-donut-centre className="absolute inset-12 flex flex-col items-center justify-center gap-0.5 overflow-hidden text-center">
+      <div data-donut-centre className="@container absolute inset-12 flex flex-col items-center justify-center gap-0.5 overflow-hidden text-center">
         {children}
       </div>
       <table className="sr-only">

@@ -255,7 +255,7 @@ for (const path of screens) {
 test("nothing spills out of a day ahead with a payment due", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses");
-  await page.locator("button:has([data-due='true'])").first().click();
+  await page.getByRole("button", { name: /: £[\d.,]+ due/ }).first().click();
   await expect(page.getByRole("button", { name: "Add it now" })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
@@ -398,12 +398,12 @@ async function centreOutsideHole(page: Page): Promise<string[]> {
     const bad: string[] = [];
     for (const fig of document.querySelectorAll("figure")) {
       const svg = fig.querySelector("svg");
-      const centre = fig.querySelector('[data-testid="donut-centre"]');
+      const centre = fig.querySelector('[data-donut-centre]');
       if (!svg || !centre || !(svg as SVGElement).getBoundingClientRect().width) continue;
       const box = svg.getBoundingClientRect();
       const cx = box.left + box.width / 2;
       const cy = box.top + box.height / 2;
-      const hole = (box.width * 32) / 100; // inner edge of a thickened slice, in px
+      const hole = (box.width * 84) / 236; // the ring's inner edge (ds Donut: r96 24 thick, a focused slice r100 32 thick), in px
       for (const el of centre.querySelectorAll("*")) {
         if (el.children.length || !el.textContent?.trim()) continue;
         const r = el.getBoundingClientRect();
@@ -418,7 +418,7 @@ async function centreOutsideHole(page: Page): Promise<string[]> {
 test("the ring's centre text stays inside the hole, also with a category in focus", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses?view=analytics");
-  await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+  await expect(page.locator('[data-donut-centre]').first()).toBeVisible();
   expect(await centreOutsideHole(page)).toEqual([]);
   await page.getByRole("list", { name: "Categories" }).getByRole("button").first().click();
   expect(await centreOutsideHole(page)).toEqual([]);
@@ -440,7 +440,7 @@ test("a long total (£123,456.78) still fits the ring's hole, in English and Chi
       await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
       await page.goto("/expenses?view=analytics");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+      await expect(page.locator('[data-donut-centre]').first()).toBeVisible();
       expect(await centreOutsideHole(page), `total, ${locale}`).toEqual([]);
       if (process.env.E2E_SHOTS) await page.locator("figure").first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
       await page.getByRole("list", { name: /Categories|類別/ }).getByRole("button").first().click();

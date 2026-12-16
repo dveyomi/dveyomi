@@ -85,7 +85,8 @@ test("onboarding → budget → log £12.50 → Budget, Expenses and export agre
   await expect(page).toHaveURL(/\/expenses/);
   const today = page.locator('[aria-current="date"]');
   await expect(today).toHaveAccessibleName(/: £12\.50 spent, 1 expense$/);
-  await expect(today).toContainText("£12.50");
+  // The tile shows whole pounds (B1); its name says the exact amount.
+  await expect(today).toContainText("£13");
 
   // Settings → Export: a JSON file holding that expense.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();

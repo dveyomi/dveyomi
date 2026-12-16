@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Card, Donut, EmptyState, IconCircle, ListCard, ListRow, ProgressBar, Tip, type Series } from "@/components/ds";
+import { Card, Donut, EmptyState, IconCircle, ListCard, ListRow, Money, ProgressBar, Tip, type Series } from "@/components/ds";
 import { foldCategories, needsWants, type ExpensesSummary, type NeedsWantsSide } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { useCategoryLook } from "./CategoryLooks";
@@ -37,7 +37,7 @@ type SliceView = { key: string; categoryId: string | null; label: string; pence:
  * centre shows its icon, name, amount and share. Tapping it again goes back to the total.
  */
 export function CategoryBreakdown({ summary, names, caption, colours, counts, header, addHref }: CategoryBreakdownProps) {
-  const { fmt, m } = useI18n();
+  const { m } = useI18n();
   const o = m.overview;
   const listId = useId();
   const nameOf = (id: string) => names.get(id) ?? o.unknown;
@@ -64,7 +64,7 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
           ) : (
             <>
               <span className="text-caption text-muted">{caption}</span>
-              <span className="text-ring font-semibold tracking-tight tabular-nums">{fmt.money(summary.totalPence)}</span>
+              <Money pence={summary.totalPence} size="fitRing" />
               {summary.categories.length > 0 ? <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span> : null}
             </>
           )}
@@ -117,7 +117,6 @@ function CategoryRow({ slice, detail, pressed, faded, onPick }: { slice: SliceVi
 
 /** The ring's centre while one category is in focus (B8): its icon, name, amount and share. */
 function FocusCentre({ slice, share }: { slice: SliceView; share: string }) {
-  const { fmt } = useI18n();
   const look = useCategoryLook(slice.categoryId ?? "");
   return (
     <>
@@ -125,7 +124,7 @@ function FocusCentre({ slice, share }: { slice: SliceView; share: string }) {
         <IconCircle icon={look?.icon ?? "tag"} tone={slice.series} />
       </span>
       <span className="max-w-full truncate text-caption text-muted">{slice.label}</span>
-      <span className="text-ring font-semibold tracking-tight tabular-nums">{fmt.money(slice.pence)}</span>
+      <Money pence={slice.pence} size="fitRing" />
       <span className="text-caption text-muted">{share}</span>
     </>
   );

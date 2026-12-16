@@ -22,3 +22,12 @@ describe("Money", () => {
     expect(el.getAttribute("style")).toContain("min(var(--text-display), calc(100cqi / 6.00))");
   });
 });
+
+describe("Money fitRing (B7a)", () => {
+  it("is the ring's total, made smaller for a long amount so it stays in the hole", () => {
+    render(<Money pence={12345678} size="fitRing" />);
+    const el = screen.getByText("£123,456.78");
+    expect(el).toHaveClass("font-semibold");
+    expect(el.getAttribute("style")).toContain("min(var(--text-ring), calc(100cqi / 6.60))");
+  });
+});

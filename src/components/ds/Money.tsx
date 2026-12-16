@@ -17,6 +17,8 @@ const sizes = {
   fit: "font-semibold tracking-tight leading-(--leading-display)",
   /** Title size, or less, fitted the same way (a focused slice in the ring's centre). */
   fitTitle: "font-bold tracking-tight leading-tight",
+  /** The ring's total (28), or less, fitted the same way (B7a). */
+  fitRing: "font-semibold tracking-tight leading-(--leading-display)",
 } as const;
 
 type MoneyProps = {
@@ -57,7 +59,7 @@ export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {
   return (
     <span
       className={`tabular-nums whitespace-nowrap ${sizes[size]} ${danger ? "text-danger-fg" : ""}`}
-      style={size === "fit" ? fitTo(text) : size === "fitTitle" ? fitTo(text, "--text-title") : undefined}
+      style={size === "fit" ? fitTo(text) : size === "fitTitle" ? fitTo(text, "--text-title") : size === "fitRing" ? fitTo(text, "--text-ring") : undefined}
     >
       {text}
     </span>

@@ -37,3 +37,10 @@ describe("Donut (B7a, B8)", () => {
     expect(container.querySelector("[data-track]")).toHaveClass("stroke-track");
   });
 });
+
+describe("Donut centre", () => {
+  it("is a size container, so a fitted amount inside it shrinks to the hole", () => {
+    const { container } = render(<Donut label="Spending by category" slices={slices}>£1,529.25</Donut>);
+    expect(container.querySelector("[data-donut-centre]")).toHaveClass("@container");
+  });
+});
