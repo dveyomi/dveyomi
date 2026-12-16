@@ -90,50 +90,6 @@
     "needs": "a voice recording read"
   },
   {
-    "flow": "E",
-    "board": "E3",
-    "title": "Nothing set up: Coming up invites you",
-    "needs": "a set-up budget with no recurring payments"
-  },
-  {
-    "flow": "E",
-    "board": "E5",
-    "title": "First visit",
-    "needs": "a set-up budget with no recurring payments"
-  },
-  {
-    "flow": "E",
-    "board": "E6",
-    "title": "Two more ways in",
-    "needs": "an expense name repeated enough to suggest a recurring payment"
-  },
-  {
-    "flow": "E",
-    "board": "E6y",
-    "title": "Make it recurring tapped",
-    "needs": "a recurring suggestion card"
-  },
-  {
-    "flow": "E",
-    "board": "E6n",
-    "title": "Not recurring tapped",
-    "needs": "a recurring suggestion card"
-  },
-  {
-    "flow": "E",
-    "board": "E7",
-    "title": "Tap a payment: view and edit it",
-    "needs": "route /expenses/recurring/[id]",
-    "route": "new"
-  },
-  {
-    "flow": "E",
-    "board": "E8",
-    "title": "Add a recurring payment",
-    "needs": "route /expenses/recurring/new",
-    "route": "new"
-  },
-  {
     "flow": "F",
     "board": "F6b",
     "title": "Move money into funds: Amount selected",

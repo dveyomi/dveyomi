@@ -71,6 +71,7 @@ export async function idsOf(admin: SupabaseClient, userId: string): Promise<Reco
     ["txnHome", "transactions", "Waitrose"],
     ["catGrocery", "categories", "Grocery"],
     ["catEating", "categories", "Eating out & Socialising"],
+    ["ruleNetflix", "recurring_rules", "Netflix"],
   ];
   const ids: Record<string, string> = {};
   for (const [key, table, name] of named) {
@@ -127,6 +128,24 @@ async function fillSkippedSetup(stack: Stack, admin: SupabaseClient, u: SeededUs
   const db = await clientFor(stack, u);
   await onboardToday(db, today, { incomePence: 418623, savingsPence: 0, categories: R15, funds: [] });
   must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
+}
+
+/**
+ * repeat-payer: skipped-setup, plus Netflix £10.99 paid by hand on the same day of three months running, the
+ * last 26 days ago, and no recurring payment for it: Expenses asks if it is one (E6, E6y, E6n).
+ */
+export async function seedRepeatPayer(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    await fillSkippedSetup(stack, admin, u, today);
+    const db = await clientFor(stack, u);
+    const sub = must(await db.from("categories").select("id").eq("name", "Subscription").single()) as { id: string };
+    const last = addDays(today, -26);
+    for (const back of [2, 1, 0]) {
+      const d = new Date(`${last}T00:00:00Z`);
+      d.setUTCMonth(d.getUTCMonth() - back);
+      must(await db.from("transactions").insert({ name: "Netflix", category_id: sub.id, amount_pence: 1099, date: d.toISOString().slice(0, 10) }));
+    }
+  });
 }
 
 /** no-categories: skipped-setup, then every category removed (D11: Spending with no categories, £4,186.23 to spend). */

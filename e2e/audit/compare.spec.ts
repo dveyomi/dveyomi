@@ -107,6 +107,8 @@ for (const s of reachable) {
       const boardNote = v.theme === "dark" && !useDark ? " (light: the canvas has no dark board for this screen)" : useDark ? " (dark)" : "";
       const image = await compose(sheet, { app, board, id: s.board, title: s.title, theme: v.theme, boardNote, stepError });
       writeFileSync(`${outDir}/${s.board}${v.suffix}.png`, image);
+      // Put back what the steps changed (E6y, E6n: Undo), so the next variant starts the same.
+      if (s.after) await s.after(page);
     }
     if (notes.length) {
       writeFileSync(`${outDir}/${s.board}.steps.txt`, notes.join("\n"));

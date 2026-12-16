@@ -102,7 +102,7 @@ function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: Recurrin
                 key={`${p.ruleId}|${p.date}`}
                 icon={<PaymentIcon categoryId={p.categoryId} />}
                 title={p.name}
-                detail={<span className="text-positive-fg">{u.paidLine(fmt.shortDate(p.date))}</span>}
+                detail={u.paidLine(fmt.shortDate(p.date))}
                 amount={fmt.money(p.pence)}
                 href={paymentHref(p.ruleId)}
                 chevron

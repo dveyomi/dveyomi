@@ -52,6 +52,8 @@ all
         const err = await openShot(page, baseURL!, audit as Audit, s, v);
         if (err) errors.push(err);
         await page.screenshot({ path: `${dir}/${name}${v.suffix}.png`, fullPage: true });
+        // Put back what the steps changed (E6y, E6n: Undo), so the next variant starts the same.
+        if (s.after) await s.after(page);
       }
       if (errors.length) writeFileSync(`${dir}/${name}.steps.txt`, errors.join("\n"));
       await resetLanguage(audit as Audit, s);

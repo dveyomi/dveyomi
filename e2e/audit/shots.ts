@@ -17,6 +17,8 @@ export type Shot = {
   needs?: string;
   /** "new": the route itself does not exist in src/app yet. */
   route?: "new";
+  /** Run after the screenshot, to put back what `steps` changed so the next variant starts the same (E6y, E6n: Undo). */
+  after?: (page: Page) => Promise<void>;
 };
 
 const more = (page: Page) => page.getByRole("button", { name: /options|more|⋯/i }).first();
@@ -49,6 +51,14 @@ const whileLoading = (path: string, link: string) => async (page: Page) => {
 const trip = (key: string, view?: string) => (i: Record<string, string>) => `/expenses/trips/${i[key]}${view ? `?view=${view}` : ""}`;
 
 const setUp = "a set-up budget with";
+
+/** The suggestion card on Expenses (E6): Yes first, No second, in any language. */
+const askCard = (page: Page) => page.getByRole("region", { name: /Netflix/ });
+/** Undo on the toast (its only button), then wait for the card to come back as it was. */
+const undoToast = async (page: Page) => {
+  await page.getByRole("status").filter({ hasText: "Netflix" }).getByRole("button").click();
+  await askCard(page).waitFor();
+};
 
 export const shots: Shot[] = [
   // A · Getting started
@@ -128,14 +138,44 @@ export const shots: Shot[] = [
   // E · Recurring
   { flow: "E", board: "E1", title: "Recurring payments: Upcoming", path: "/expenses/recurring" },
   { flow: "E", board: "E2", title: "Recurring payments: All", path: "/expenses/recurring?tab=all" },
-  { flow: "E", board: "E3", title: "Nothing set up: Coming up invites you", needs: `${setUp} no recurring payments` },
+  { flow: "E", board: "E3", title: "Nothing set up: Coming up invites you", path: "/expenses" },
   { flow: "E", board: "E4", title: "Nothing set up: Budget invites you", path: "/budget" },
-  { flow: "E", board: "E5", title: "First visit", needs: `${setUp} no recurring payments` },
-  { flow: "E", board: "E6", title: "Two more ways in", needs: "an expense name repeated enough to suggest a recurring payment" },
-  { flow: "E", board: "E6y", title: "Make it recurring tapped", needs: "a recurring suggestion card" },
-  { flow: "E", board: "E6n", title: "Not recurring tapped", needs: "a recurring suggestion card" },
-  { flow: "E", board: "E7", title: "Tap a payment: view and edit it", needs: "route /expenses/recurring/[id]", route: "new" },
-  { flow: "E", board: "E8", title: "Add a recurring payment", needs: "route /expenses/recurring/new", route: "new" },
+  { flow: "E", board: "E5", title: "First visit", path: "/expenses/recurring" },
+  { flow: "E", board: "E6", title: "Two more ways in", path: "/expenses" },
+  {
+    flow: "E",
+    board: "E6y",
+    title: "Make it recurring tapped",
+    path: "/expenses",
+    steps: async (page) => {
+      await askCard(page).getByRole("button").nth(0).click();
+      await page.getByRole("status").filter({ hasText: "Netflix" }).waitFor();
+    },
+    after: undoToast,
+  },
+  {
+    flow: "E",
+    board: "E6n",
+    title: "Not recurring tapped",
+    path: "/expenses",
+    steps: async (page) => {
+      await askCard(page).getByRole("button").nth(1).click();
+      await page.getByRole("status").filter({ hasText: "Netflix" }).waitFor();
+    },
+    after: undoToast,
+  },
+  { flow: "E", board: "E7", title: "Tap a payment: view and edit it", path: (i) => `/expenses/recurring/${i.ruleNetflix}` },
+  {
+    flow: "E",
+    board: "E8",
+    title: "Add a recurring payment",
+    path: `/expenses/recurring/new?name=${encodeURIComponent("Council tax")}`,
+    steps: async (page) => {
+      await page.getByRole("textbox", { name: "Amount" }).fill("£150.00");
+      // The board has the caret at the end of the name.
+      await page.getByRole("textbox", { name: "Name" }).focus();
+    },
+  },
   // F · Saving
   { flow: "F", board: "F1", title: "Saving tab: your funds", path: "/budget?tab=saving" },
   { flow: "F", board: "F2", title: "Tap ⋯ on a fund", path: "/budget?tab=saving", steps: async (p) => more(p).click() },

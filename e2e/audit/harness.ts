@@ -11,6 +11,7 @@ import {
   seedNewUser,
   seedNoCategories,
   seedOverBudget,
+  seedRepeatPayer,
   seedSkippedSetup,
   seedTripEnded,
   type Seeded,
@@ -34,6 +35,7 @@ const seeds: Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promi
   "reviewed-budget": (stack, admin) => seedEndedBudget(stack, admin, { reviewed: true }),
   "over-budget": seedOverBudget,
   "trip-ended": seedTripEnded,
+  "repeat-payer": seedRepeatPayer,
 };
 
 /** The accounts these shots are shown as. */

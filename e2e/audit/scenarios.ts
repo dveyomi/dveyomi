@@ -15,6 +15,7 @@ export const accounts = {
   "reviewed-budget": "ended-budget with its £373.83 carried into the new budget",
   "over-budget": "Eating out & Socialising £84.20 over, Grocery and Transport with a little left, £1,900 in savings",
   "trip-ended": "mid-budget, but Taiwan ended yesterday with trip money and NT$415 cash left",
+  "repeat-payer": "skipped-setup, plus Netflix £10.99 paid by hand three months running: Expenses asks if it repeats",
 } as const;
 
 export type AccountName = keyof typeof accounts;
@@ -34,12 +35,10 @@ export type Scenario = {
  * Flows whose task has rebuilt their screens: a NEW or redesigned board of these may not be a gap.
  * Each flow task adds its letter; Task 14 checks every flow is here.
  */
-export const builtFlows: string[] = ["D"];
+export const builtFlows: string[] = ["D", "E"];
 
 /** Boards built ahead of their flow's task (by the task named), held to the same rule as a built flow. */
-export const builtBoards: Record<string, string> = {
-  E4: "Task 8 built the Budget tab's \"Add your bills and subscriptions\" row",
-};
+export const builtBoards: Record<string, string> = {};
 
 const on = (account: AccountName, boards: string[], extra: Omit<Scenario, "account"> = {}): Record<string, Scenario> =>
   Object.fromEntries(boards.map((b) => [b, { account, ...extra }]));
@@ -53,6 +52,7 @@ export const scenarios: Record<string, Scenario> = {
   ...on("ended-budget", ["D1b", "D9", "D9s", "D9d"]),
   ...on("reviewed-budget", ["D9c", "D9r", "D8", "D1c"]),
   ...on("over-budget", ["D10", "D13"]),
+  ...on("repeat-payer", ["E6", "E6y", "E6n"]),
   ...on("trip-ended", ["H4-2", "H4-3", "H4-3c", "H4-4", "H4-5b", "H4-8"]),
   ...on("mid-budget", [
     // B · Expenses
@@ -63,7 +63,7 @@ export const scenarios: Record<string, Scenario> = {
     // D · Budget
     "D1", "D1t", "D1i", "D2", "D3", "D3e", "D4", "D5", "D6", "D7",
     // E · Recurring
-    "E1", "E2", "E6", "E6y", "E6n", "E7", "E8",
+    "E1", "E2", "E7", "E8",
     // F · Saving and G · Debts
     "F1", "F2", "F3", "F4", "F6", "F6b", "G1", "G2", "G3", "G4", "G5",
     // H · Trips

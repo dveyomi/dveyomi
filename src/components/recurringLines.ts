@@ -12,10 +12,12 @@ function groupOf(r: RecurringItem): GroupKey {
   return r.frequency;
 }
 
-/** The All tab's groups (E2): Every month, Paying off (any end date), Every year, the other frequencies, Paused last. */
+/** The All tab's groups (E2): Every month, Paying off (any end date), Every year, the other frequencies, Paused last; largest first in each. */
 export function groupRules(rules: RecurringItem[], today: IsoDate) {
   const live = rules.filter((r) => !(r.status.kind === "ends" && (r.status.on < today || !r.nextDue)));
-  return ORDER.map((key) => ({ key, rules: live.filter((r) => groupOf(r) === key) })).filter((g) => g.rules.length > 0);
+  // Largest first within a group (E2).
+  const byAmount = live.toSorted((a, b) => b.currentPence - a.currentPence);
+  return ORDER.map((key) => ({ key, rules: byAmount.filter((r) => groupOf(r) === key) })).filter((g) => g.rules.length > 0);
 }
 
 /** "2 of 4 left" for a payment with an end date, counting from `from`; null without one. */

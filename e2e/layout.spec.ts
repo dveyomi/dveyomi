@@ -221,6 +221,8 @@ const screens = [
   "/expenses/cash/new",
   "/expenses/recurring",
   "/expenses/recurring?tab=all",
+  "/expenses/recurring/new",
+  "/expenses/recurring/new?name=Council%20tax",
   "/expenses/trips",
   "/settings",
   "/budget/funds/new",

@@ -12,7 +12,6 @@ const todo = [
   "A · Getting started",
   "B · Expenses",
   "C and CT · Add an expense (at home and on a trip)",
-  "E · Recurring payments",
   "F · Saving",
   "G · Debts",
   "H · Trips",
@@ -117,5 +116,103 @@ test.describe("D · Budget and review", () => {
     await expect(page.getByRole("heading", { name: "Take it from" })).toBeVisible();
     await expect(page.getByLabel("Grocery")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Move £[\d,.]+$/ })).toBeVisible();
+  });
+});
+
+test.describe("E · Recurring payments", () => {
+  test.describe.configure({ mode: "serial" });
+  let e: Audit | undefined;
+
+  test.beforeAll(async () => {
+    test.skip(stack === null, STACK_MISSING);
+    e = await seedAudit(stack!, adminClient(stack!), ["mid-budget", "skipped-setup", "repeat-payer"]);
+  });
+
+  test.afterAll(async () => {
+    if (e) await dropAudit(e);
+  });
+
+  /** Opens `path` as the account the board is shown as (e2e/audit/scenarios.ts). */
+  async function openAs(page: Page, baseURL: string, board: string, path: string | ((ids: Record<string, string>) => string)) {
+    const err = await openShot(page, baseURL, e!, { flow: "E", board, title: "check", path }, { suffix: "", theme: "light", locale: "en-GB" });
+    expect(err).toBeNull();
+  }
+
+  test("E1: Back, the title and +, Left to pay and Paid, every row opening its payment", async ({ page, baseURL }) => {
+    await openAs(page, baseURL!, "E1", "/expenses/recurring");
+    await expect(page.getByRole("heading", { level: 1, name: "Recurring payments" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add a recurring payment" })).toHaveAttribute("href", "/expenses/recurring/new");
+    await expect(page.getByRole("radio", { name: "Upcoming" })).toBeChecked();
+    await expect(page.getByRole("term")).toHaveText(["Left to pay", "Paid"]);
+    await expect(page.getByRole("heading", { name: /^Left to pay · by / })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Netflix/ }).first()).toHaveAttribute("href", /^\/expenses\/recurring\/[0-9a-f-]{36}$/);
+  });
+
+  test("E2: All groups by how often, with what they cost a month", async ({ page, baseURL }) => {
+    await openAs(page, baseURL!, "E2", "/expenses/recurring?tab=all");
+    await expect(page.getByRole("radio", { name: "All" })).toBeChecked();
+    await expect(page.getByRole("heading", { name: "Every month" })).toBeVisible();
+    await expect(page.getByText(/^£[\d,.]+ a month/)).toBeVisible();
+  });
+
+  test("E3 and E5: with nothing set up, Coming up invites you, and Recurring offers suggestions", async ({ page, baseURL }) => {
+    await openAs(page, baseURL!, "E3", "/expenses");
+    const coming = page.getByRole("region", { name: "Coming up" });
+    await expect(coming.getByRole("heading", { name: "Nothing coming up yet" })).toBeVisible();
+    await coming.getByRole("link", { name: "Add a recurring payment" }).click();
+    await expect(page).toHaveURL(/\/expenses\/recurring$/);
+    await expect(page.getByRole("heading", { name: "Add what you pay regularly" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Council tax" })).toHaveAttribute("href", "/expenses/recurring/new?name=Council%20tax");
+  });
+
+  test("E6, E6y: Yes, add it makes it recurring and stays here; Undo brings the card back", async ({ page, baseURL }) => {
+    await openAs(page, baseURL!, "E6y", "/expenses");
+    const card = page.getByRole("region", { name: "Is Netflix a monthly payment?" });
+    await expect(card).toContainText(/You paid £10\.99 on \d+ \w+, \d+ \w+ and \d+ \w+\./);
+    await card.getByRole("button", { name: "Yes, add it" }).click();
+    const toast = page.getByRole("status").filter({ hasText: "Netflix is now a recurring payment" });
+    await expect(toast).toContainText(/£10\.99 a month · next on/);
+    await expect(card).toHaveCount(0);
+    await expect(page).toHaveURL(/\/expenses$/);
+    await toast.getByRole("button", { name: "Undo" }).click();
+    await expect(card).toBeVisible();
+    await page.reload();
+    await expect(card, "the card is back after a reload too: nothing was kept").toBeVisible();
+  });
+
+  test("E6n: No says we won't ask again; Undo brings the card back", async ({ page, baseURL }) => {
+    await openAs(page, baseURL!, "E6n", "/expenses");
+    const card = page.getByRole("region", { name: "Is Netflix a monthly payment?" });
+    await card.getByRole("button", { name: "No" }).click();
+    const toast = page.getByRole("status").filter({ hasText: "Okay, we won't ask about Netflix again" });
+    await expect(toast).toContainText("It stays a one-off expense");
+    await expect(card).toHaveCount(0);
+    await toast.getByRole("button", { name: "Undo" }).click();
+    await expect(card).toBeVisible();
+    await page.reload();
+    await expect(card).toBeVisible();
+  });
+
+  test("E7: a payment shows its amount, name and five rows; Save goes back to Upcoming", async ({ page, baseURL }) => {
+    await openAs(page, baseURL!, "E7", (i) => `/expenses/recurring/${i.ruleNetflix}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Recurring payment" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Amount" })).toHaveValue("£10.99");
+    await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Netflix");
+    for (const row of [/^How often/, /^Next payment/, /^Category/, /^Paid from/, /^Pays off a debt/]) await expect(page.getByRole("button", { name: row })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pause this payment" })).toBeVisible();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/expenses\/recurring$/);
+  });
+
+  test("E8: a suggestion opens the form with its name and category; Add payment adds it", async ({ page, baseURL }) => {
+    await openAs(page, baseURL!, "E8", `/expenses/recurring/new?name=${encodeURIComponent("Council tax")}`);
+    await expect(page.getByRole("heading", { level: 1, name: "New recurring payment" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Housing", pressed: true })).toBeVisible();
+    await expect(page.getByText("Suggested because it says council tax")).toBeVisible();
+    await page.getByRole("textbox", { name: "Amount" }).fill("150");
+    await page.getByRole("button", { name: "Add payment" }).click();
+    await expect(page).toHaveURL(/\/expenses\/recurring$/);
+    await page.getByRole("radio", { name: "All" }).click();
+    await expect(page.getByRole("link", { name: /^Council tax/ })).toContainText("£150.00");
   });
 });

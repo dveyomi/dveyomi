@@ -121,6 +121,12 @@ describe("E2 · All", () => {
     expect(screen.getByText("£1,072.98 a month · £95 a year")).toBeInTheDocument();
   });
 
+  it("lists each group largest first, as the board does", () => {
+    show(RULES.toSorted((a, b) => a.name.localeCompare(b.name)), UP, "all");
+    const month = screen.getByRole("heading", { name: "Every month" }).parentElement!.nextElementSibling!;
+    expect(within(month as HTMLElement).getAllByRole("link").map((l) => l.textContent?.split(/\d/)[0])).toEqual(["Rent", "Gym", "Phone", "Spotify", "Netflix"]);
+  });
+
   it("switches tab in place and keeps the address", () => {
     const replace = vi.spyOn(window.history, "replaceState");
     show();
