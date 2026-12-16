@@ -91,7 +91,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
 
       <section className="rounded-lg bg-card px-4 py-1 shadow-card">
         <div className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border py-2.5">
-          <IconCircle icon="wallet" tone={6} />
+          <IconCircle icon="pound" tone={6} />
           <span className="min-w-0 flex-1 truncate text-row">{e.income}</span>
           <TextInput {...amountField} label={e.income} value={income} error={incomeP === null || incomeP <= 0 ? required : undefined} onChange={(ev) => setIncome(ev.target.value)} />
         </div>
@@ -102,7 +102,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
         </div>
         {leftoverPence !== 0 ? (
           <ReadOnlyRow
-            icon="wallet"
+            icon="pound"
             title={leftoverPence > 0 ? e.leftOver : e.wentOver}
             caption={e.fromLast}
             amount={leftoverPence > 0 ? fmt.money(leftoverPence) : `−${fmt.money(-leftoverPence)}`}
@@ -172,7 +172,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
 }
 
 /** A figure D8 shows but doesn't edit: Left over from the last budget, or money in from savings. */
-function ReadOnlyRow({ icon, title, caption, amount, divider }: { icon: "wallet" | "savings"; title: string; caption: string; amount: string; divider: boolean }) {
+function ReadOnlyRow({ icon, title, caption, amount, divider }: { icon: "pound" | "savings"; title: string; caption: string; amount: string; divider: boolean }) {
   return (
     <div className={`flex min-h-row items-center gap-3 ${divider ? "border-b border-border" : ""}`}>
       <IconCircle icon={icon} tone={6} />

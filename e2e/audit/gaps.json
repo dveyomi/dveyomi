@@ -90,81 +90,9 @@
     "needs": "a voice recording read"
   },
   {
-    "flow": "D",
-    "board": "D9",
-    "title": "Budget review",
-    "needs": "a budget that has just ended with its review not done"
-  },
-  {
-    "flow": "D",
-    "board": "D9s",
-    "title": "Review with Split it picked",
-    "needs": "a budget that has just ended with its review not done"
-  },
-  {
-    "flow": "D",
-    "board": "D9d",
-    "title": "Split what is left",
-    "needs": "a budget that has just ended with its review not done"
-  },
-  {
-    "flow": "D",
-    "board": "D9c",
-    "title": "Review just done",
-    "needs": "a review just answered"
-  },
-  {
-    "flow": "D",
-    "board": "D9r",
-    "title": "Review, coming back later",
-    "needs": "a review answered with Decide later"
-  },
-  {
-    "flow": "D",
-    "board": "D10",
-    "title": "Over budget",
-    "needs": "a budget that is over"
-  },
-  {
-    "flow": "D",
-    "board": "D11",
-    "title": "Spending: no categories yet",
-    "needs": "a set-up budget with no categories"
-  },
-  {
-    "flow": "D",
-    "board": "D12",
-    "title": "A category with nothing spent",
-    "needs": "a category with nothing spent"
-  },
-  {
-    "flow": "D",
-    "board": "D13",
-    "title": "Cover the overspend",
-    "needs": "a budget that is over"
-  },
-  {
-    "flow": "D",
-    "board": "D1b",
-    "title": "Payday: Action required",
-    "needs": "payday with the review not done"
-  },
-  {
-    "flow": "D",
-    "board": "D1c",
-    "title": "New budget, day 1",
-    "needs": "a budget that starts today"
-  },
-  {
     "flow": "E",
     "board": "E3",
     "title": "Nothing set up: Coming up invites you",
-    "needs": "a set-up budget with no recurring payments"
-  },
-  {
-    "flow": "E",
-    "board": "E4",
-    "title": "Nothing set up: Budget invites you",
     "needs": "a set-up budget with no recurring payments"
   },
   {
@@ -396,6 +324,18 @@
     "board": "H5-6",
     "title": "One huge day, empty days, a refund",
     "needs": "a trip with one huge day and a refund"
+  },
+  {
+    "flow": "B",
+    "board": "SL1",
+    "title": "Skeleton: Expenses loading",
+    "needs": "Expenses caught while its data loads (the B flow builds its skeleton)"
+  },
+  {
+    "flow": "H3",
+    "board": "SL3",
+    "title": "Skeleton: a trip loading",
+    "needs": "a trip caught while its data loads (the H flow builds its skeleton)"
   },
   {
     "flow": "A",

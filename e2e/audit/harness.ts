@@ -66,6 +66,7 @@ const accountOf = (a: Audit, s: Shot): Seeded => {
 export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v: Variant): Promise<string | null> {
   const { user, ids } = accountOf(a, s);
   const { clock } = scenarioFor(s.board);
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // a skeleton's held request (shots.ts whileLoading)
   await page.context().clearCookies();
   if (user) {
     await a.admin.from("profiles").update({ language: v.locale }).eq("user_id", user.id);

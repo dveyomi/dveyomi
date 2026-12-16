@@ -12,7 +12,7 @@ type Props = {
 
 const tones = {
   amber: "bg-warning-tint text-warning-fg text-caption px-3 py-2.5",
-  danger: "bg-danger-tint text-danger-fg text-caption px-3 py-2.5",
+  danger: "bg-danger-tint text-danger-fg text-label px-3.5 py-3",
   info: "border border-accent-soft bg-accent-tint text-accent-tint-ink text-label px-3.5 py-3",
 };
 

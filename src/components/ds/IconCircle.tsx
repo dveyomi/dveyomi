@@ -24,7 +24,7 @@ function look(tone: CircleTone): string {
 export function IconCircle({ icon, tone, size = "md" }: { icon: IconName; tone: CircleTone; size?: keyof typeof sizes }) {
   return (
     <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-pill ${sizes[size]} ${look(tone)}`}>
-      <Icon name={icon} size={size === "sm" ? "xs" : "md"} />
+      <Icon name={icon} size={size === "sm" ? "xs" : size === "xl" ? "empty" : "md"} />
     </span>
   );
 }

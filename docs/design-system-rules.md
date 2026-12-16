@@ -51,6 +51,25 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   labelled "not chosen, kept to compare". (B7a was chosen for needs and wants,
   but B7, B8 and B9 kept the old bar until they were spotted.) Search the
   boards for the old pattern before calling the choice done.
+- Every board we build has a side-by-side image. An unreachable board is a failure, not a
+  gap: pick or add the audit account that shows it (`e2e/audit/scenarios.ts`, seeded in
+  `e2e/audit/seed.ts`), and only a board of a flow whose task hasn't run may sit in
+  `e2e/audit/gaps.json`. (Twelve Task 8 boards were proven only by unit tests until Task 8b; one
+  of them, D8, had the wallet icon where the board shows £.) **(tested: src/design/coverage.test.ts)**
+- Copy each row's icon from the board's source, not the nearest-looking one: D8's Income and
+  Left over are the pound sign (`pound`), Savings the piggy bank. **(tested: budgetPlan.test.tsx)**
+- The red (danger) tip is 14 on 12 of padding, as D10 and H3-10 draw it, not the amber tip's 13 on 10:
+  the tones of one component can differ in size when the boards say so. **(tested: ds Tip)**
+- The empty state (D11, D12, F7, G6, B11) is a 26 icon in its 56 circle, 12 above the circle, 4
+  between the circle's gap and the title, and a body line at most 280 wide. Measure the icon
+  inside a circle too: the 20 list icon looked fine until set beside the board.
+  **(tested: ds EmptyState)**
+- The summary card's rows are 12 apart, except 10 when it ends with a bills or invite row (D1, D1b,
+  E4). Every D board follows this, so check a spacing that looks like the canvas disagreeing with
+  itself against every board that uses the part before calling it noise. **(tested: ds SummaryCard)**
+- A skeleton row copies the skeleton board's own row, not the loaded row it stands in for: SL2's
+  category row is two lines beside the circle with the amount centred, and the bar under them
+  from the text's edge (12 padding, 8 above the bar). **(tested: BudgetLoading.test.tsx)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.

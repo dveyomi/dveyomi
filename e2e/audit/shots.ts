@@ -30,6 +30,22 @@ const click = (name: RegExp | string) => async (page: Page) => {
 const clickText = (text: RegExp | string) => async (page: Page) => {
   await page.getByText(text).first().click();
 };
+/**
+ * A skeleton: taps the nav link to `path` and holds the page's data (every request for it but Next's
+ * prefetch of the loading state), so the loading screen stays up past its 300 ms delay. openShot lets
+ * the held request go before the next variant.
+ */
+const whileLoading = (path: string, link: string) => async (page: Page) => {
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      if (route.request().headers()["next-router-prefetch"]) await route.continue();
+      // Otherwise never answered: the loading screen stays.
+    },
+  );
+  await page.getByRole("link", { name: link, exact: true }).click();
+  await page.waitForTimeout(1_000);
+};
 const trip = (key: string, view?: string) => (i: Record<string, string>) => `/expenses/trips/${i[key]}${view ? `?view=${view}` : ""}`;
 
 const setUp = "a set-up budget with";
@@ -97,23 +113,23 @@ export const shots: Shot[] = [
   { flow: "D", board: "D5", title: "Type a name: icon picked for you", path: "/budget/categories/new", steps: async (p) => { await p.getByLabel("Name", { exact: true }).fill("Pets"); await p.waitForTimeout(400); } },
   { flow: "D", board: "D6", title: "Tap the icon to change it", path: "/budget/categories/new", steps: async (p) => { await p.getByLabel("Name", { exact: true }).fill("Pets"); await p.waitForTimeout(400); await click(/icon/i)(p); } },
   { flow: "D", board: "D7", title: "Edit a category", path: (i) => `/budget/${i.catGrocery}/edit` },
-  { flow: "D", board: "D8", title: "Set new budget", path: "/budget/edit" },
-  { flow: "D", board: "D9", title: "Budget review", needs: "a budget that has just ended with its review not done" },
-  { flow: "D", board: "D9s", title: "Review with Split it picked", needs: "a budget that has just ended with its review not done" },
-  { flow: "D", board: "D9d", title: "Split what is left", needs: "a budget that has just ended with its review not done" },
-  { flow: "D", board: "D9c", title: "Review just done", needs: "a review just answered" },
-  { flow: "D", board: "D9r", title: "Review, coming back later", needs: "a review answered with Decide later" },
-  { flow: "D", board: "D10", title: "Over budget", needs: "a budget that is over" },
-  { flow: "D", board: "D11", title: "Spending: no categories yet", needs: "a set-up budget with no categories" },
-  { flow: "D", board: "D12", title: "A category with nothing spent", needs: "a category with nothing spent" },
-  { flow: "D", board: "D13", title: "Cover the overspend", needs: "a budget that is over" },
-  { flow: "D", board: "D1b", title: "Payday: Action required", needs: "payday with the review not done" },
-  { flow: "D", board: "D1c", title: "New budget, day 1", needs: "a budget that starts today" },
+  { flow: "D", board: "D8", title: "Set new budget", path: "/budget/edit?from=review" },
+  { flow: "D", board: "D9", title: "Budget review", path: "/review" },
+  { flow: "D", board: "D9s", title: "Review with Split it picked", path: "/review", steps: async (p) => p.getByRole("radio", { name: /^Split it/ }).check() },
+  { flow: "D", board: "D9d", title: "Split what is left", path: "/review/split" },
+  { flow: "D", board: "D9c", title: "Review just done", path: "/review?done=1" },
+  { flow: "D", board: "D9r", title: "Review, coming back later", path: "/review" },
+  { flow: "D", board: "D10", title: "Over budget", path: "/budget" },
+  { flow: "D", board: "D11", title: "Spending: no categories yet", path: "/budget" },
+  { flow: "D", board: "D12", title: "A category with nothing spent", path: (i) => `/budget/${i.catEating}` },
+  { flow: "D", board: "D13", title: "Cover the overspend", path: "/budget/cover" },
+  { flow: "D", board: "D1b", title: "Payday: Action required", path: "/budget" },
+  { flow: "D", board: "D1c", title: "New budget, day 1", path: "/budget" },
   // E · Recurring
   { flow: "E", board: "E1", title: "Recurring payments: Upcoming", path: "/expenses/recurring" },
   { flow: "E", board: "E2", title: "Recurring payments: All", path: "/expenses/recurring?tab=all" },
   { flow: "E", board: "E3", title: "Nothing set up: Coming up invites you", needs: `${setUp} no recurring payments` },
-  { flow: "E", board: "E4", title: "Nothing set up: Budget invites you", needs: `${setUp} no recurring payments` },
+  { flow: "E", board: "E4", title: "Nothing set up: Budget invites you", path: "/budget" },
   { flow: "E", board: "E5", title: "First visit", needs: `${setUp} no recurring payments` },
   { flow: "E", board: "E6", title: "Two more ways in", needs: "an expense name repeated enough to suggest a recurring payment" },
   { flow: "E", board: "E6y", title: "Make it recurring tapped", needs: "a recurring suggestion card" },
@@ -207,6 +223,10 @@ export const shots: Shot[] = [
   { flow: "I", board: "I5", title: "Help and feedback", path: "/settings/feedback" },
   { flow: "I", board: "I6", title: "Settings: budget dates", path: "/settings", steps: clickText(/budget dates|payday/i) },
   { flow: "I", board: "I8", title: "Appearance", path: "/settings", steps: clickText(/appearance/i) },
+  // Skeletons while a screen loads (filed under DS on the canvas; each belongs to its screen's flow)
+  { flow: "B", board: "SL1", title: "Skeleton: Expenses loading", needs: "Expenses caught while its data loads (the B flow builds its skeleton)" },
+  { flow: "D", board: "SL2", title: "Skeleton: Budget loading", path: "/expenses", steps: whileLoading("/budget", "Budget") },
+  { flow: "H3", board: "SL3", title: "Skeleton: a trip loading", needs: "a trip caught while its data loads (the H flow builds its skeleton)" },
   // Shared sheets
   { flow: "PK", board: "PK1", title: "Date picker sheet", path: "/expenses/new", steps: clickText(/date/i) },
   { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: clickText(/paid (with|from)/i) },

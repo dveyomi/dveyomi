@@ -41,6 +41,14 @@ describe("Set the budget (D8)", () => {
     expect(screen.getByText("Spending money").parentElement).toHaveTextContent("£4,260.06");
   });
 
+  it("marks Income and Left over with the board's pound icon, Savings with the piggy bank", () => {
+    render(<BudgetPlan {...base} />);
+    const iconOf = (text: string) => screen.getAllByText(text)[0].closest("div")!.querySelector("svg")!.getAttribute("class");
+    expect(iconOf("Income")).toContain("lucide-pound-sterling");
+    expect(iconOf("Savings")).toContain("lucide-piggy-bank");
+    expect(screen.getByText("Left over").closest("div")!.parentElement!.querySelector("svg")!.getAttribute("class")).toContain("lucide-pound-sterling");
+  });
+
   it("shows money moved in from savings as its own row, never as left over from the last budget", () => {
     render(<BudgetPlan {...base} leftoverPence={0} fromSavingsPence={7060} />);
     expect(screen.queryByText("Left over")).toBeNull();

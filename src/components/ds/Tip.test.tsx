@@ -47,4 +47,10 @@ describe("Tip", () => {
     expect(danger).toHaveClass("bg-danger-tint", "text-danger-fg");
     expect(container.querySelector("svg")).toBeNull();
   });
+
+  it("danger reads at 14 on 12 of padding, as D10 and H3-10 draw it (not the amber tip's 13)", () => {
+    const { container } = render(<Tip tone="danger">Move money from a category with some left, or take it from savings.</Tip>);
+    expect(container.firstElementChild).toHaveClass("text-label", "px-3.5", "py-3");
+    expect(container.firstElementChild).not.toHaveClass("text-caption");
+  });
 });

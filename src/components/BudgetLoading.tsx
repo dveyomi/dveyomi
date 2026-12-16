@@ -36,15 +36,18 @@ export function BudgetLoading() {
               </Link>
             </div>
             {Array.from({ length: 7 }, (_, i) => (
-              <div key={i} className="flex h-row-tall items-center gap-3 border-b border-border last:border-b-0">
-                <Skeleton shape="circle" height="size-icon-circle" />
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="flex items-center justify-between gap-2">
+              <div key={i} data-skeleton-row className="min-h-row-tall border-b border-border py-3 last:border-b-0">
+                <span className="flex items-center gap-3">
+                  <Skeleton shape="circle" height="size-icon-circle" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <Skeleton shape="line" width="w-27" height="h-3.5" />
-                    <Skeleton shape="line" width="w-16" height="h-3.5" />
+                    <Skeleton shape="line" width="w-17" height="h-3" />
                   </span>
+                  <Skeleton shape="line" width="w-16" height="h-3.5" />
+                </span>
+                {/* The bar starts under the text, past the 40 circle and its 12 gap. */}
+                <span className="mt-2 block pl-13">
                   <Skeleton shape="block" height="h-bar-row" radius="pill" />
-                  <Skeleton shape="line" width="w-17" height="h-3" />
                 </span>
               </div>
             ))}

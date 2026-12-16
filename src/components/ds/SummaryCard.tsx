@@ -47,7 +47,8 @@ export function SummaryCard({ label, amountPence, amountTone = "default", icon, 
   const spentShare = bar ? (bar.totalPence > 0 ? (bar.spentPence / bar.totalPence) * 100 : 0) : 0;
 
   return (
-    <section className="flex flex-col gap-2.5 rounded-lg bg-card p-4 shadow-card">
+    // 10 apart above a bills or invite row (D1, D1b, E4), 12 everywhere else (D3, D9–D13).
+    <section className={`flex flex-col ${bills || invite ? "gap-2.5" : "gap-3"} rounded-lg bg-card p-4 shadow-card`}>
       {icon ? (
         <div className="flex items-center gap-3">
           {icon}

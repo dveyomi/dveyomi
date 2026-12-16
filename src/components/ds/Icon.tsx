@@ -42,6 +42,7 @@ import {
   PawPrint,
   Pencil,
   PiggyBank,
+  PoundSterling,
   Pill,
   Plane,
   Plus,
@@ -101,6 +102,7 @@ const icons = {
   home: House,
   calendar: Calendar,
   wallet: Wallet,
+  pound: PoundSterling,
   chart: ChartColumn,
   pie: ChartPie,
   gauge: Gauge,
@@ -151,7 +153,8 @@ const icons = {
 export type IconName = keyof typeof icons;
 export const iconNames = Object.keys(icons) as IconName[];
 
-const sizes = { xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7" } as const;
+// empty: 26, only in an empty state's 56 circle (D11, D12).
+const sizes = { xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7", empty: "size-6.5" } as const;
 
 export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeof sizes }) {
   const Glyph = icons[name];

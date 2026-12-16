@@ -12,15 +12,15 @@ type Props = {
 };
 
 /**
- * DS3 Empty state: the same frame as the full screen, with a 56 brand icon circle, a title (17/600),
+ * DS3 Empty state: the same frame as the full screen, with a 56 brand icon circle (a 26 icon), a title (17/600),
  * one line and one action (D11, D12). It sits inside the card that would hold the list.
  */
 export function EmptyState({ icon, title, body, action }: Props) {
   return (
-    <div className="flex flex-col items-center gap-2 px-2 pt-4 pb-5 text-center">
+    <div className="flex flex-col items-center gap-2 px-2 pt-3 pb-5 text-center">
       <IconCircle icon={icon} tone="brand" size="xl" />
-      <h3 className="mt-2 text-heading font-semibold">{title}</h3>
-      <p className="max-w-80 text-label text-muted">{body}</p>
+      <h3 className="mt-1 text-heading font-semibold">{title}</h3>
+      <p className="max-w-70 text-label text-muted">{body}</p>
       {action ? (
         <Button size="card" variant="primary" href={action.href} className="mt-2">
           {action.label}

@@ -73,8 +73,8 @@ export const scenarios: Record<string, Scenario> = {
     "H3-11", "H3-11b", "H3-11s", "H3-12", "H3-13", "H3-14", "H3-15", "H3-16", "H3-17", "H3-18", "H3-19",
     "H4-1", "H4-5", "H4-6", "H4-6b", "H4-7", "H4-9", "H4-10", "H4-10b",
     "H5-1", "H5-2", "H5-3", "H5-4", "H5-5", "H5-6",
-    // I · Settings, and the shared sheets
-    "I1", "I2", "I3", "I5", "I6", "I8", "PK1", "PK2",
+    // I · Settings, the skeletons and the shared sheets
+    "I1", "I2", "I3", "I5", "I6", "I8", "SL1", "SL2", "SL3", "PK1", "PK2",
   ]),
 };
 

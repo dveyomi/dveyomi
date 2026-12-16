@@ -171,10 +171,18 @@ export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { 
         p_income_pence: 249721,
         p_savings_pence: 30000,
         p_categories: [...R15, ["Debts", "need", 22000] as const].map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
-        p_funds: [{ name: "Emergency savings", amount_pence: 30000, already_saved_pence: 190000 }],
+        p_funds: [
+          { name: "Emergency savings", amount_pence: 30000, already_saved_pence: 190000 },
+          { name: "Investment", amount_pence: 0, already_saved_pence: 50000 },
+          { name: "Japan", amount_pence: 0, already_saved_pence: 80000 },
+        ],
       }),
     );
     await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id);
+    // D9d's funds: Emergency savings and Investment, then the Japan trip's pot.
+    const japanFund = (must(await db.from("funds").select("id").eq("name", "Japan").single()) as { id: string }).id;
+    must(await db.from("funds").update({ target_pence: 200000, target_date: iso(boardDays.japanStart, today), kind: "trip" }).eq("id", japanFund));
+    must(await db.from("trips").insert({ name: "Japan", flag: "🇯🇵", start_date: iso(boardDays.japanStart, today), end_date: iso(boardDays.japanEnd, today), budget_pence: 200000, fund_id: japanFund }));
     const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
     const cat = (name: string) => cats.find((c) => c.name === name)!.id;
     const spend = async (rows: [string, string, number][], from: IsoDate) => {
