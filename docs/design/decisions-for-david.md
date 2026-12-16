@@ -2,6 +2,13 @@
 
 Calls made while building the redesign overnight, in the form: what was decided, why, and what it costs if wrong. Newest task last.
 
+
+### 17 Dec · One category over, and Starts short (your decisions)
+- **One category over:** amber "1 category over" pill, red row, Edit · Move money · Delete category in every ⋯ menu. Added to R12 and language.md.
+- **Starts short:** answers my earlier question about the overspend carry. Amber "Starts £X short" on the budget's own days 1–2, the −£X ⓘ and the roll once per budget, stored with the budget. Added as R112 and R113.
+- **To build after Task 10.** Storing "played once" needs a small local migration, which I'll add to docs/release-checklist.md. The boards D1o, D2o, D13o, ST1c–e and MX8 aren't in docs/design/boards yet; I'll build from your written spec unless a docs branch with them arrives.
+- D8 Income keeps the wallet or the person's own currency symbol, never a fixed £.
+
 ## Task 2
 
 - **A4, H1-2, H3-4, H3-15, D13 · Route lines in the inventory were wrong.** Decided: corrected them to what `src/app` and the components show (A4 is `/expenses` on a budget's first day, since a new user is sent to `/onboarding`; H1-2 is the Trips list `/expenses/trips`, not `/expenses/trips/new`; H3-4 `AbroadPrompt` is mounted on `/expenses`, not `/expenses/new`; H3-15 is the new-trip form; D13 `OverspendReview` is mounted by `/review`, not `/budget`). Why: Task 2 walks every Route line against `src/app`. Cost if wrong: a flow task opens the wrong screen for a board; the old line is in git history.

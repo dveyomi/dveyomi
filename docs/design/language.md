@@ -129,6 +129,24 @@ Default category names (seeded, not in the dictionary): Housing 居住 · Grocer
 | Not in a trip | 不算旅程 |
 | Date for all | 統一日期 |
 
+### One category over, and Starts short (David, 16–17 Dec)
+| English | zh-TW |
+|---|---|
+| 1 category over · 2 categories over | 1 個類別超支 · 2 個類別超支 |
+| £12.40 over | 超支 £12.40 |
+| £172.40 of £160 | £160 中已花 £172.40 |
+| Edit · Move money · Delete category | 編輯 · 轉移金額 · 刪除類別 |
+| Move £12.40 | 轉移 £12.40 |
+| Starts £84.20 short (pill and sheet title) | 這期少 £84.20 |
+| Your last budget went £84.20 over. You chose to take it off this one. | 上期預算超支 £84.20，你選擇從這期扣。 |
+| Your plan · Spending money for 1–31 Jan | 原本的計畫 · 1月1日 – 1月31日可花用的錢 |
+| Over last budget · 1–31 Dec | 上期超支 · 12月1日 – 12月31日 |
+| Left to spend · Done | 還能花 · 完成 |
+| From 3 Jan this pill shows how your spending is going instead. | 1月3日起，這裡會改成顯示你的花費進度。 |
+| £84.20 less, because the last budget went over (screen reader) | 少了 £84.20，因為上期超支 |
+
+Check the layout in both languages with a long amount.
+
 ### Getting started and Settings (Task 7)
 | English | zh-TW |
 |---|---|

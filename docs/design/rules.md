@@ -29,6 +29,14 @@ Each rule has an ID (R1, R2 …) so code comments, tests and PRs can point at it
 - **R10 · The budget card says one line.** Label, big amount (34), bar, then one tappable line: "£189.86 a day · 11 days left". There is no "spent of" line and no "Safe to spend". The bar shows how much is spent; tapping the bar shows the tooltip "£1,529.25 spent of £3,886.23". Nothing important lives only in the tooltip. *(D1, D1t)*
 - **R11 · Bills row.** The card ends with "£122.98 in bills by 23 Dec · 5 payments ›", which opens Recurring payments (E1). It is the second way into Recurring. *(D1, E1)*
 - **R12 · Over budget.** A category over its limit shows red "£X over", with an icon and a word, never colour alone. Move money opens Cover the overspend (D13). Red means money actually spent past a limit. When nothing is overspent but essentials and bills still due come to more than is left to spend, the status is amber "Tight" (a heads-up), not red (decided 16 Dec). *(D10, D13)*
+  - **One category over, the budget not (decided 16 Dec, D1o, D2o, D13o).**
+    - When one or more categories are over their limit but the budget as a whole is not, the status pill is amber with the alert icon: "1 category over" / "2 categories over". It is not "Spending fast".
+    - The over category's row shows red "£X over" with the icon, a full red bar and "£spent of £limit".
+    - There is no action row; the "in bills" row stays. Nothing has to be done, because Left to spend and "a day" already take it off.
+    - Every category's ⋯ menu, over or not, reads Edit · Move money · Delete category. Move money opens Move money for that category (D13o). It's optional.
+    - The review suggests a new limit (D9).
+    - Red "Over budget" is for the whole budget only (D10).
+  - **The pill shows one state.** A higher state (Over budget, Action required) wins over a lower one.
 - **R13 · Category screens are one template.** D3 is one layout for every category, fed with data (the data list is the blue note under D3). E7 (recurring payment) and F3 (fund) work the same way. *(D3, E7, F3)*
 - **R14 · Category list: 5, then expand in place.** A category shows 5 expenses, then "See all 9 expenses ⌄", which expands the same card (D3e). "Show less ⌃" folds it back. It doesn't open another screen, and the summary line doesn't repeat the count. *(D3, D3e)*
 - **R15 · One category set everywhere.** The 7 from setup: Housing, Grocery, Eating out & Socialising, Transport, Subscription, Shopping, Health and fitness. Debts is added on top. Grooming & personal care and Miscellaneous are gone from Add expense.
@@ -194,3 +202,25 @@ This covers money left in a budget and money left in a trip's pot.
 - **R109 · Skeletons show only data loading.** Titles, tabs, card titles, the nav and + are real from the first frame; each placeholder has the exact shape of what replaces it (40 circles, 64/72 rows, the 34 amount, the 8 bar, calendar cells). *(SL1, SL2, SL3, DS3)*
 - **R110 · How skeletons behave.** Fill colour (#EDEDF3, dark #2A2B35) with a slow sweep, none with reduced motion. Shown only after 300 ms; replaced all at once. Screen readers hear "Loading" once (`aria-busy`). *(DS3)*
 - **R111 · Where skeletons never go.** Not on a form or a sheet the user opened to type into, and never for an action: Save keeps the button's own spinner.
+
+## 17. Starts short (decided 17 Dec)
+
+- **R112 · Starts short.** This applies when a budget starts with an overspend carried from the last one (the "take it off the next budget" choice).
+  - **The pill:** "Starts £X short", amber, with the alert icon, no arrow and no animation.
+    - It shows on the budget's own days 1–2, not the calendar's. From day 3 the normal status takes over (the same rule as R30).
+    - A higher state wins while it applies. If a category goes over on day 2, the pill reads "1 category over". If the carry is larger than the whole plan, it is "Over budget" (red) from day 1.
+  - **The amount:** an amber "−£X ⓘ" sits beside Left to spend, with a 44 px tap target. It shows on the first visit to that budget only.
+  - **The sheet:** the pill and the ⓘ both open a sheet laid out like D1i: title, one line, three rows, tip and Done. It is information only, with nothing to decide. *(ST1c final state, ST1d first open, ST1e sheet, MX8 option F)*
+- **R113 · The starts-short roll (first open of that budget only).**
+  - **Once:** "once" means once per budget per account. It never replays on another device or after a reload, so it is stored with the budget.
+  - **The roll:**
+    - Only the digits of Left to spend that change roll down, from the planned amount to the real one: 0.5 s each, cubic-bezier(.2,.8,.2,1), 60 ms stagger from left to right, starting after 0.3 s.
+    - Meanwhile the number turns amber (#8F5B00), then fades back to ink once the roll lands (0.5 s).
+  - **Digits and layout:**
+    - Digits line up from the right, by place value. When the amount gets shorter or longer (£1,020.00 → £980.00), the extra digit and comma fade out or in. Nothing else slides sideways.
+    - There is one per-digit layout with tabular figures before, during and after the roll, never a swap to plain text at the end, so nothing shifts.
+  - **Screen readers** get the real amount as text, plus "£X less, because the last budget went over".
+  - **After the roll:** when it lands, "−£X ⓘ" slides 8 px in from the left and fades in: 0.45 s, the same curve, 0.12 s delay. "a day", the pill and everything else stay still.
+  - **Reduced motion:** the final state shows at once.
+  - **Currencies:** it works for every home currency, including NT$ amounts. *(ST1d, MX8 F)*
+
