@@ -162,6 +162,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   money before the end; else On track. Never amber on days 1 and 2 (R30). **(tested: calc tripPlan,
   TripPlanCard)**
 
+- Two different figures never share a label. D10's "Over budget by" is the whole budget (spent −
+  spending money); D13's is what the over categories come to, so it says "Categories over by"
+  (各類別共超出). **(tested: coverOverspend, wording)**
+
 ## 3b. Forms
 
 The Add expense form is the standard for every form (audit:

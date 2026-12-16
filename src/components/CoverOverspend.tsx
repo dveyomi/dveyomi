@@ -91,7 +91,7 @@ export function CoverOverspend({ over, categories, funds }: Props) {
     <div className="flex min-h-dvh flex-col gap-4 pb-6" aria-busy={pending || undefined}>
       <ScreenHeader kind="back" backHref="/budget" title={b.coverTitle} />
       <SummaryCard
-        label={b.overByTitle}
+        label={b.categoriesOverByTitle}
         amountPence={overPence}
         amountTone="over"
         line={over.length > 0 ? <span className="text-caption text-muted">{over.map((o) => b.coverOverLine(o.name, fmt.money(o.overPence))).join(" · ")}</span> : undefined}

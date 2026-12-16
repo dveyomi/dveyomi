@@ -262,6 +262,7 @@ export const zhTW: Messages = {
     spentOfLine: (spent: string, total: string, days: string) => `${total} 中已花 ${spent} · ${days}`,
     otherBillsDue: "預留給其他帳單",
     overByTitle: "超出預算",
+    categoriesOverByTitle: "各類別共超出",
     coverTip: "從還有剩的類別挪錢過來，或從儲蓄拿錢補上。",
     moveMoney: "轉移金額",
     coverTitle: "補上超支",

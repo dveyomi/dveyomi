@@ -34,7 +34,9 @@ describe("Cover the overspend (D13)", () => {
     render(<CoverOverspend {...base} />);
     expect(screen.getByRole("heading", { level: 1, name: "Cover the overspend" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/budget");
-    expect(screen.getByText("Over budget by")).toBeInTheDocument();
+    // D13's figure is the over categories' total, not D10's whole-budget figure, so it says so.
+    expect(screen.getByText("Categories over by")).toBeInTheDocument();
+    expect(screen.queryByText("Over budget by")).toBeNull();
     expect(screen.getByText("Eating out £60.00 over · Shopping £24.20 over")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Take it from" })).toBeInTheDocument();
     expect(screen.getByLabelText("Grocery")).toHaveValue("£11.60");

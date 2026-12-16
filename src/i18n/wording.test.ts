@@ -99,3 +99,11 @@ describe("currency names (language.md, 16 Dec)", () => {
     });
   });
 });
+
+describe("D13's figure label (16 Dec)", () => {
+  it("says Categories over by, never the same words as D10's Over budget by", () => {
+    expect(enGB.budget.categoriesOverByTitle).toBe("Categories over by");
+    expect(zhTW.budget.categoriesOverByTitle).toBe("各類別共超出");
+    expect(zhTW.budget.categoriesOverByTitle).not.toBe(zhTW.budget.overByTitle);
+  });
+});

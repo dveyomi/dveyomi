@@ -285,6 +285,8 @@ export const enGB = {
     /** In the D1i sheet when some bills are inside essentials (rent in Housing), so the card's bills row is more. */
     otherBillsDue: "Other bills still due",
     overByTitle: "Over budget by",
+    /** D13's figure: what the over categories come to, which can be more than D10's whole-budget figure. */
+    categoriesOverByTitle: "Categories over by",
     coverTip: "Move money from a category with some left, or take it from savings.",
     moveMoney: "Move money",
     coverTitle: "Cover the overspend",
