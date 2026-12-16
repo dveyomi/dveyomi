@@ -46,6 +46,7 @@ export { SearchField } from "./SearchField";
 export { SegmentedControl } from "./SegmentedControl";
 export { SummaryCard } from "./SummaryCard";
 export { Switch } from "./Switch";
+export { TextArea } from "./TextArea";
 export { TextInput } from "./TextInput";
 export { Tip } from "./Tip";
 export { Toast } from "./Toast";

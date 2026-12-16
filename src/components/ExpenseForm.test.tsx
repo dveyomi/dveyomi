@@ -384,10 +384,11 @@ describe("ExpenseForm: paid with cash", () => {
   const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
   const full = { id: A, date: "2026-11-20", createdAt: "2026-11-20T08:00:00Z", localAmount: 500000, homeAmount: 11000, leftLocal: 500000, leftHome: 11000 };
   const FUND = [{ id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Holiday" }];
+  const THAILAND = { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: "Thailand", startDate: "2026-11-18", endDate: "2026-11-28" };
 
   function renderCash(cashSources: Record<string, (typeof full)[]>) {
     return render(
-      <ExpenseForm categories={categories} funds={FUND} today={TODAY} initial={newExpenseValues({ category: RENT }, categories, TODAY)} returnTo="/budget" save={save} cashSources={cashSources} />,
+      <ExpenseForm categories={categories} funds={FUND} trips={[THAILAND]} today={TODAY} initial={newExpenseValues({ category: RENT }, categories, TODAY)} returnTo="/budget" save={save} cashSources={cashSources} />,
     );
   }
   function payCash() {
@@ -447,8 +448,8 @@ describe("ExpenseForm: paid with cash", () => {
     expect(amount()).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("at home with no cash, there is no Paid with row (C2)", () => {
-    renderCash({});
+  it("at home there is no Paid with row, even with cash in hand (C2, R27)", () => {
+    render(<ExpenseForm categories={categories} funds={FUND} today={TODAY} initial={newExpenseValues({ category: RENT }, categories, TODAY)} returnTo="/budget" save={save} cashSources={{ THB: [full] }} />);
     expect(screen.queryByRole("button", { name: /^Paid with/ })).toBeNull();
   });
 });

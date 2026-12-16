@@ -94,6 +94,7 @@
   --size-radio: 22px;
   --size-checkbox: 24px;
   --size-label: 124px; /* labels next to inputs (R73) */
+  --size-textarea: 188px; /* what you spent, typed or said (C11) */
   --size-nav: 278px; /* the floating nav pill */
 
   /* Border widths */

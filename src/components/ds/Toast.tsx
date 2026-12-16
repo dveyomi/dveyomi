@@ -3,6 +3,7 @@
 import { useI18n } from "@/i18n/client";
 import { focusRing } from "./focus";
 import { hitArea } from "./hitArea";
+import { Icon } from "./Icon";
 
 const positions = {
   // Just above the floating nav.
@@ -21,16 +22,23 @@ type Props = {
   subline?: string;
   onUndo?: () => void;
   position?: keyof typeof positions;
+  /** Something was saved: a brand circle with a tick before the words (C9, B1s, H3-11s). */
+  done?: boolean;
 };
 
 /** DS3 Toast: Ink surface, radius 16, white text, Undo in brand (R77). */
-export function Toast({ message, detail, subline, onUndo, position = "above-nav" }: Props) {
+export function Toast({ message, detail, subline, onUndo, position = "above-nav", done = false }: Props) {
   const { m } = useI18n();
   return (
     <div
       role="status"
       className={`flex items-center gap-2.5 rounded-md bg-inverse px-3.5 py-3 text-row text-accent-ink ${positions[position]}`}
     >
+      {done ? (
+        <span data-done aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-pill bg-accent text-accent-ink">
+          <Icon name="check" size="sm" />
+        </span>
+      ) : null}
       {subline ? (
         <p className="min-w-0 flex-1">
           <span className="block">{message}</span>

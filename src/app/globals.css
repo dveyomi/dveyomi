@@ -131,6 +131,7 @@
   --spacing-radio: var(--size-radio);
   --spacing-checkbox: var(--size-checkbox);
   --spacing-label: var(--size-label);
+  --spacing-textarea: var(--size-textarea);
   --spacing-nav: var(--size-nav);
 
   --radius-*: initial;

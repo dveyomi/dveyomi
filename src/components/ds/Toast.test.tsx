@@ -49,4 +49,11 @@ describe("Toast with a second line (E6y, E6n)", () => {
     expect(sub).toHaveClass("block", "text-caption", "text-inverse-soft");
     expect(screen.getByText("Netflix is now a recurring payment")).toHaveClass("block");
   });
+
+  it("done: a brand circle with a tick before the words (C9, B1s, H3-11s)", () => {
+    render(<Toast message="6 expenses saved · £94.84" subline="They're in Recent" done position="inline" />);
+    const tick = screen.getByRole("status").querySelector("[data-done]");
+    expect(tick).toHaveClass("bg-accent", "text-accent-ink", "rounded-pill");
+    expect(tick).toHaveAttribute("aria-hidden", "true");
+  });
 });
