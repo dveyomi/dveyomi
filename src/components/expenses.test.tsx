@@ -75,10 +75,6 @@ function renderOverview(transactions = standard, opts: { initialView?: "calendar
 }
 
 const dayCell = (label: RegExp) => screen.getByRole("button", { name: label });
-/** The element whose whole text is exactly `text` (text split across child elements included). */
-const byText = (text: string) => (_: string, el: Element | null) =>
-  el?.textContent === text && ![...el.children].some((child) => child.textContent === text);
-const comparison = (unit = "month") => screen.getByRole("region", { name: `Compared with last ${unit}` });
 
 beforeEach(() => {
   actions.removeExpenseAction.mockReset();
