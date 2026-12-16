@@ -215,8 +215,12 @@ The Add expense form is the standard for every form (audit:
   for the token pairs)**
 - On inverse surfaces (`bg-text`: Toast, info notes, the selected calendar
   day) accent text uses `text-accent-inverse`. **(tested)**
-- Status (On track, Spending fast, Over budget) is never shown by colour
+- Status (On track, Spending fast, Tight, Over budget) is never shown by colour
   alone: always an icon and a word too.
+- Red status means money actually spent past a limit: "Over budget" only when more than the budget
+  is spent (left to spend below zero). Essentials and bills still due that don't fit in what's left
+  are an amber "Tight" (有點吃緊), a heads-up, never red (R12, 16 Dec). **(tested: calc budget,
+  budgetSpending)**
 - Each category has its own colour, so chart slices are never confused.
 - A category's or fund's colour is worked out once, with `categorySeries` over the
   whole list, and that same colour is passed to every screen that shows it. Never

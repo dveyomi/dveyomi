@@ -212,6 +212,15 @@ describe("Budget: Spending, other states", () => {
     expect(eating).toHaveTextContent("£60.00 over");
   });
 
+  it("R12: when essentials and bills don't fit in what's left, the chip is an amber Tight, not red", () => {
+    const tight: BudgetSummary = { ...d1, freeToSpendPence: -3000, safeToSpendPerDayPence: 0, status: "tight" };
+    render(<BudgetOverview {...base} summary={tight} />);
+    const chip = screen.getByText("Tight");
+    expect(chip.closest(".bg-warning-tint")).not.toBeNull();
+    expect(screen.queryByText("Over budget")).toBeNull();
+    expect(screen.queryByText("Over budget by")).toBeNull();
+  });
+
   it("D10: over only through spending with no budget, there's nothing Move money could cover, so no button", () => {
     const gifts: CategoryFigure = { categoryId: "gifts", kind: null, allocatedPence: 0, spentPence: 9000, leftPence: 0, overPence: 9000, noBudget: true };
     const over: BudgetSummary = {

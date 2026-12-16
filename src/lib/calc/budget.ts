@@ -28,7 +28,7 @@ export type CategoryFigure = {
 };
 /** A recurring payment due on one date, in a category (an upcoming DueItem is one). */
 export type Bill = { categoryId: string; date: IsoDate; pence: number };
-export type BudgetStatus = "on_track" | "spending_fast" | "out_of_budget";
+export type BudgetStatus = "on_track" | "spending_fast" | "tight" | "out_of_budget";
 export type BudgetSummary = {
   poolPence: number;
   spentPence: number;
@@ -178,23 +178,25 @@ export function summarise(
   const wantBills = bills.filter((b) => b.date >= from && b.date <= period.end && kindOf.get(b.categoryId) !== "need");
   const daily = dailyAllowance(leftToSpendPence, essentialsPence, wantBillsPence, days);
 
-  // Out of Budget wins. Spending Fast: a budgeted category is overspent, allocations exceed the
-  // spending money, or Wants are ahead of pace. Unbudgeted spending alone never triggers it.
+  // R12 (16 Dec): red means money actually spent past a limit. Out of Budget (red) only when more
+  // than the budget is spent (left to spend below zero). Then Spending Fast when a budgeted category
+  // is over its limit (its row is the red one). Then Tight (amber, a heads-up) when nothing is
+  // overspent but essentials and bills still due come to more than is left. Then Spending Fast when
+  // allocations exceed the spending money or Wants are ahead of pace. Unbudgeted spending alone
+  // never triggers anything.
+  const wants = categories.filter((c) => c.kind === "want");
+  const wantsAllocated = wants.reduce((sum, c) => sum + c.allocatedPence, 0);
+  const wantsSpent = wants.reduce((sum, c) => sum + c.spentPence, 0);
+  // elapsedDays counts period.start through today inclusive.
+  const periodDays = daysBetween(period.start, period.nextStart);
+  const elapsedDays = periodDays - days + 1;
+  const wantsAheadOfPace = wantsAllocated > 0 && wantsSpent / wantsAllocated > elapsedDays / periodDays + PACE_TOLERANCE;
+  const categoryOverspent = categories.some((c) => !c.noBudget && c.overPence > 0);
   let status: BudgetStatus = "on_track";
-  if (daily.belowZero) {
-    status = "out_of_budget";
-  } else {
-    const wants = categories.filter((c) => c.kind === "want");
-    const wantsAllocated = wants.reduce((sum, c) => sum + c.allocatedPence, 0);
-    const wantsSpent = wants.reduce((sum, c) => sum + c.spentPence, 0);
-    // elapsedDays counts period.start through today inclusive.
-    const periodDays = daysBetween(period.start, period.nextStart);
-    const elapsedDays = periodDays - days + 1;
-    const wantsAheadOfPace =
-      wantsAllocated > 0 && wantsSpent / wantsAllocated > elapsedDays / periodDays + PACE_TOLERANCE;
-    const categoryOverspent = categories.some((c) => !c.noBudget && c.overPence > 0);
-    if (categoryOverspent || overAllocatedPence > 0 || wantsAheadOfPace) status = "spending_fast";
-  }
+  if (leftToSpendPence < 0) status = "out_of_budget";
+  else if (categoryOverspent) status = "spending_fast";
+  else if (daily.belowZero) status = "tight";
+  else if (overAllocatedPence > 0 || wantsAheadOfPace) status = "spending_fast";
 
   return {
     poolPence,

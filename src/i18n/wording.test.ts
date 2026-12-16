@@ -71,3 +71,10 @@ describe("zh-TW wording (language.md)", () => {
     expect(wrong).toEqual([]);
   });
 });
+
+describe("16 Dec terms (language.md)", () => {
+  it("names the amber Tight status 有點吃緊 (R12)", () => {
+    expect(enGB.ui.status.tight).toBe("Tight");
+    expect(zhTW.ui.status.tight).toBe("有點吃緊");
+  });
+});

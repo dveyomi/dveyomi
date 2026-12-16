@@ -42,7 +42,7 @@ export function sharePercent(part: number, whole: number): number {
 /**
  * The daily figure as the Budget tab shows it (R4): never below £0.00. When essentials and bills
  * are more than left to spend (free to spend below zero), `belowZero` is set and the screen says
- * why; the status is then Out of Budget.
+ * why; the status is then Tight (R12), or Over budget when more than the budget is spent.
  */
 export function displaySafeToSpend(summary: BudgetSummary): { perDayPence: number; belowZero: boolean } {
   const belowZero = summary.freeToSpendPence < 0;

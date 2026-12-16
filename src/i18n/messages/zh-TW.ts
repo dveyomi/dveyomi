@@ -77,7 +77,7 @@ export const zhTW: Messages = {
   },
   ui: {
     overBudget: "超出預算",
-    status: { on_track: "進度正常", spending_fast: "花得太快", out_of_budget: "超出預算" },
+    status: { on_track: "進度正常", spending_fast: "花得太快", tight: "有點吃緊", out_of_budget: "超出預算" },
     donutCategory: "類別",
     donutAmount: "金額",
     donutShare: "占比",

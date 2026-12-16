@@ -101,7 +101,7 @@ export function BudgetTabsControl({ value, onChange }: { value: BudgetTab; onCha
   );
 }
 
-/** "✓ On track", "Spending fast", "Over budget", or "New budget" on a budget's first day; nothing good to say with no categories yet. */
+/** "✓ On track", "Spending fast", "Tight", "Over budget", or "New budget" on a budget's first day; nothing good to say with no categories yet. */
 function StatusChip({ summary, period, today }: { summary: BudgetSummary; period: Period; today: IsoDate }) {
   const { m } = useI18n();
   if (summary.status === "out_of_budget") {
@@ -111,10 +111,12 @@ function StatusChip({ summary, period, today }: { summary: BudgetSummary; period
       </Chip>
     );
   }
-  if (summary.status === "spending_fast") {
+  // Amber heads-ups: a category over its limit or wants ahead of pace (Spending fast), or essentials
+  // and bills that don't fit in what's left (Tight, R12). Red is only for money spent past the budget.
+  if (summary.status === "spending_fast" || summary.status === "tight") {
     return (
       <Chip size="header" tone="warning">
-        {m.ui.status.spending_fast}
+        {m.ui.status[summary.status]}
       </Chip>
     );
   }

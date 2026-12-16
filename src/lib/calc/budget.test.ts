@@ -120,7 +120,7 @@ describe("summarise", () => {
     expect(s.status).toBe("on_track");
   });
 
-  it("is out of budget when free to spend is below zero, and shows £0.00 a day", () => {
+  it("is out of budget when more than the budget is spent, and shows £0.00 a day", () => {
     const s = summarise(budget({ incomePence: 10000 }), [txn({ amountPence: 20000 })], period, "2026-11-21")!;
     expect(s.freeToSpendPence).toBeLessThan(0);
     expect(s.safeToSpendPerDayPence).toBe(0);
@@ -329,12 +329,45 @@ describe("summarise with bills (D1)", () => {
     expect(s.billsDueCount).toBe(1);
   });
 
-  it("is out of budget and shows £0.00 a day when essentials and bills are more than left to spend", () => {
+  it("is Tight (amber), not over budget, and shows £0.00 a day when essentials and bills are more than left to spend (R12)", () => {
     const b: PeriodBudget = { incomePence: 10000, savingsPence: 0, unassignedCarryPence: 0, allocations: [{ categoryId: "rent", kind: "need", amountPence: 8000 }] };
     const s = summarise(b, [], d1, "2026-12-20", [{ categoryId: "subs", date: "2026-12-21", pence: 5000 }])!;
     expect(s.freeToSpendPence).toBe(-3000);
+    expect(s.leftToSpendPence).toBe(10000);
     expect(s.safeToSpendPerDayPence).toBe(0);
-    expect(s.status).toBe("out_of_budget");
+    expect(s.status).toBe("tight");
+  });
+
+  it("is Tight with some spending, as long as nothing is spent past a limit (R12)", () => {
+    const b: PeriodBudget = { incomePence: 10000, savingsPence: 0, unassignedCarryPence: 0, allocations: [{ categoryId: "rent", kind: "need", amountPence: 8000 }] };
+    const s = summarise(b, [txn({ categoryId: "rent", amountPence: 2000, date: "2026-12-19" })], d1, "2026-12-20", [{ categoryId: "subs", date: "2026-12-21", pence: 5000 }])!;
+    expect(s.leftToSpendPence).toBe(8000);
+    expect(s.freeToSpendPence).toBeLessThan(0);
+    expect(s.status).toBe("tight");
+  });
+
+  it("is Tight rather than Spending fast when wants run ahead and the bills don't fit", () => {
+    const b: PeriodBudget = { incomePence: 10000, savingsPence: 0, unassignedCarryPence: 0, allocations: [{ categoryId: "fun", kind: "want", amountPence: 4000 }] };
+    const s = summarise(b, [txn({ categoryId: "fun", amountPence: 3900, date: "2026-11-25" })], d1, "2026-11-26", [{ categoryId: "subs", date: "2026-12-21", pence: 6200 }])!;
+    expect(s.freeToSpendPence).toBeLessThan(0);
+    expect(s.status).toBe("tight");
+  });
+
+  it("stays Spending fast, not Tight, when a category is over its limit (its row is the red one)", () => {
+    const b: PeriodBudget = { incomePence: 10000, savingsPence: 0, unassignedCarryPence: 0, allocations: [{ categoryId: "fun", kind: "want", amountPence: 2000 }] };
+    const s = summarise(b, [txn({ categoryId: "fun", amountPence: 3000, date: "2026-12-19" })], d1, "2026-12-20", [{ categoryId: "subs", date: "2026-12-21", pence: 9000 }])!;
+    expect(s.leftToSpendPence).toBe(7000);
+    expect(s.freeToSpendPence).toBeLessThan(0);
+    expect(s.status).toBe("spending_fast");
+  });
+
+  it("is over budget (red) only when money is spent past the budget: left to spend below zero (R12, D10)", () => {
+    const b: PeriodBudget = { incomePence: 10000, savingsPence: 0, unassignedCarryPence: 0, allocations: [{ categoryId: "fun", kind: "want", amountPence: 10000 }] };
+    const at = summarise(b, [txn({ categoryId: "fun", amountPence: 10000, date: "2026-12-19" })], d1, "2026-12-20")!;
+    expect(at.leftToSpendPence).toBe(0);
+    expect(at.status).not.toBe("out_of_budget");
+    const past = summarise(b, [txn({ categoryId: "fun", amountPence: 10001, date: "2026-12-19" })], d1, "2026-12-20")!;
+    expect(past.status).toBe("out_of_budget");
   });
 });
 

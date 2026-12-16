@@ -89,7 +89,7 @@ export const enGB = {
   },
   ui: {
     overBudget: "Over budget",
-    status: { on_track: "On track", spending_fast: "Spending fast", out_of_budget: "Out of budget" },
+    status: { on_track: "On track", spending_fast: "Spending fast", tight: "Tight", out_of_budget: "Out of budget" },
     donutCategory: "Category",
     donutAmount: "Amount",
     donutShare: "Share",
