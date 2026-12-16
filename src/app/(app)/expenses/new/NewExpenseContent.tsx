@@ -50,7 +50,7 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
           inTabs
         />
       }
-      saving={<SavingEntry funds={funds} today={today} returnTo={returnTo} />}
+      saving={<SavingEntry funds={funds} trips={trips} today={today} returnTo={returnTo} />}
     />
   );
 }

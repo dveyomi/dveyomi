@@ -709,6 +709,7 @@ export const zhTW: Messages = {
     paidWithCash: (code: string) => `現金 · ${code}`,
     tapToChange: "點一下就能修改",
     expenseTitle: "支出",
+    towardsTrip: "或存進旅程",
   },
   repeat: {
     never: "不重複",

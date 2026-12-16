@@ -737,6 +737,7 @@ export const enGB = {
     paidWithCash: (code: string) => `Cash · ${code}`,
     tapToChange: "Tap to change",
     expenseTitle: "Expense",
+    towardsTrip: "Or towards a trip",
   },
   repeat: {
     never: "Never",

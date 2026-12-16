@@ -12,6 +12,8 @@ type Props = {
   colour: Series | "brand";
   /** "+ New category" (C7): a dashed brand outline, brand text. */
   add?: boolean;
+  /** A trip's flag in the icon spot (C10 "Or towards a trip"), in place of an icon. */
+  flag?: string;
 } & (
   | { selected: boolean; onClick: () => void; href?: undefined }
   /** An action pill (More, E8): a plain button, not a toggle. */
@@ -24,11 +26,15 @@ type Props = {
  * DS2 Category pill: 40 tall, white with the light Control border, the category's icon on the left.
  * Selected = brand tint, brand border, brand-dark text. The name is in full (R97).
  */
-export function CategoryPill({ name, icon, colour, selected, onClick, href, add = false }: Props) {
+export function CategoryPill({ name, icon, colour, selected, onClick, href, add = false, flag }: Props) {
   const shape = `${hitArea} inline-flex h-pill max-w-full shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-label whitespace-nowrap ${focusRing}`;
   const content = (
     <>
-      {icon ? (
+      {flag ? (
+        <span data-flag aria-hidden="true" className="text-label">
+          {flag}
+        </span>
+      ) : icon ? (
         <span className={colour === "brand" ? "text-accent-fg" : categoryInk(colour)}>
           <Icon name={icon} size="sm" />
         </span>

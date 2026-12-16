@@ -72,4 +72,12 @@ describe("CategoryPill as an action (More, E8)", () => {
     render(<CategoryPill name="New category" icon="plus" colour="brand" add onClick={vi.fn()} />);
     expect(screen.getByRole("button", { name: "New category" })).toHaveClass("border-dashed", "border-accent-fg", "text-accent-fg", "font-semibold");
   });
+
+  it("flag: a trip pill has its flag in the icon spot (C10 Or towards a trip)", () => {
+    render(<CategoryPill name="Japan" flag="🇯🇵" colour="brand" selected={false} onClick={vi.fn()} />);
+    const b = screen.getByRole("button", { name: "Japan" });
+    expect(b.querySelector("[data-flag]")).toHaveTextContent("🇯🇵");
+    expect(b.querySelector("[data-flag]")).toHaveAttribute("aria-hidden", "true");
+    expect(b.querySelector("svg")).toBeNull();
+  });
 });
