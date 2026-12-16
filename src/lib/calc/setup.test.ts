@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allocationTotals, splitRemainder } from "./setup";
 
 describe("allocationTotals", () => {
-  it("counts money moved in from savings as spending money the categories can hold (D13 cover)", () => {
+  it("counts the carry (a leftover, money moved in from savings) as spending money the categories can hold", () => {
     const t = allocationTotals(300000, 50000, [{ kind: "need", amountPence: 257060 }], 7060);
     expect(t.poolPence).toBe(250000);
     expect(t.overAllocatedPence).toBe(0);

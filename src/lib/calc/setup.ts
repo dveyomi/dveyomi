@@ -8,9 +8,9 @@ export type AllocationTotals = {
   needsPence: number;
   wantsPence: number;
   allocatedPence: number;
-  /** Pool (with money moved in from savings) not yet given to a category; 0 when over. */
+  /** Spending money (pool + carry) not yet given to a category; 0 when over. */
   unallocatedPence: number;
-  /** How far allocations exceed the pool (with money moved in from savings); 0 when not over. */
+  /** How far allocations exceed the spending money (pool + carry); 0 when not over. */
   overAllocatedPence: number;
 };
 
@@ -19,14 +19,16 @@ export function allocationTotals(
   savingsPence: number,
   allocations: PlannedAllocation[],
   /**
-   * Money moved into this budget from savings (carry_adjustments 'from_fund': a D13 cover or the
-   * Saving tab's move to spending). A cover raises the over categories' allocations by it, so the
-   * categories may hold it too; it is not part of `poolPence`, which stays income − savings.
+   * The budget's whole carry, signed (unassigned_carry_pence plus a leftover still waiting for its
+   * review): the last budget's leftover and money moved in from savings. D8 gives it a job like the
+   * pool, so the categories may hold it too (spending money = income − savings + leftover + from
+   * savings, BudgetPlan). It is not part of `poolPence`, which stays income − savings. Onboarding
+   * has no carry.
    */
-  fromFundPence = 0,
+  carryPence = 0,
 ): AllocationTotals {
   const poolPence = incomePence - savingsPence;
-  const canHoldPence = poolPence + fromFundPence;
+  const canHoldPence = poolPence + carryPence;
   let needsPence = 0;
   let wantsPence = 0;
   for (const a of allocations) {

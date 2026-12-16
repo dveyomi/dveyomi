@@ -83,12 +83,9 @@ export async function summariseRow(
   const period: Period = { start: row.start_date, end: row.end_date, nextStart: addDays(row.end_date, 1) };
 
   const billsFrom = today > period.start ? today : period.start;
-  const [allocationsRes, fromFundRes, txnRows, bills] = await Promise.all([
+  const [allocationsRes, txnRows, bills] = await Promise.all([
     // Ordered, so rewriting an allocation doesn't reorder the summary's categories.
     supabase.from("allocations").select("category_id, amount_pence").eq("period_id", row.id).order("category_id"),
-    // Money moved in from savings (D13 covers, the Saving tab's move to spending): in the carry, and
-    // the categories may hold it, so it counts in the allocation totals.
-    supabase.from("carry_adjustments").select("amount_pence").eq("period_id", row.id).eq("reason", "from_fund"),
     allRows((count) =>
       supabase
         .from("transactions")
@@ -100,7 +97,6 @@ export async function summariseRow(
     billsFrom <= period.end ? loadBillsDue(supabase, billsFrom, period.end) : Promise.resolve([]),
   ]);
   if (allocationsRes.error) throw allocationsRes.error;
-  if (fromFundRes.error) throw fromFundRes.error;
 
   const kindOf = new Map(categories.map((c) => [c.id, c.kind]));
   const allocations: Allocation[] = allocationsRes.data.map((a) => ({
@@ -121,7 +117,6 @@ export async function summariseRow(
       incomePence: row.income_pence,
       savingsPence: row.savings_pence,
       unassignedCarryPence: row.unassigned_carry_pence + extraCarryPence,
-      fromFundPence: sumPence(fromFundRes.data.map((a) => a.amount_pence)),
       allocations,
     },
     txns,

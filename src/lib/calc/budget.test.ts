@@ -169,11 +169,10 @@ describe("summarise", () => {
 describe("after a cover from savings (D13)", () => {
   // £2,500 to spend, all given out; Eating out went £70.60 over and a cover took £70.60 from savings:
   // its allocation rose by £70.60 and the money sits in the carry as a 'from_fund' adjustment.
-  const covered = (fromFundPence?: number): PeriodBudget => ({
+  const covered = (): PeriodBudget => ({
     incomePence: 300000,
     savingsPence: 50000,
     unassignedCarryPence: 7060,
-    ...(fromFundPence === undefined ? {} : { fromFundPence }),
     allocations: [
       { categoryId: "grocery", kind: "need", amountPence: 234000 },
       { categoryId: "eating", kind: "need", amountPence: 16000 + 7060 },
@@ -182,7 +181,7 @@ describe("after a cover from savings (D13)", () => {
   const spent = [txn({ categoryId: "eating", amountPence: 23060, date: "2026-11-10" })];
 
   it("counts the £70.60 from savings as money the categories can hold: not over-allocated, not Spending fast", () => {
-    const s = summarise(covered(7060), spent, period, "2026-11-15")!;
+    const s = summarise(covered(), spent, period, "2026-11-15")!;
     expect(s.overAllocatedPence).toBe(0);
     expect(s.unallocatedPence).toBe(0);
     expect(s.categories.find((c) => c.categoryId === "eating")!.overPence).toBe(0);
@@ -190,7 +189,36 @@ describe("after a cover from savings (D13)", () => {
   });
 
   it("keeps Left to spend as it was: the money is counted once", () => {
-    expect(summarise(covered(7060), spent, period, "2026-11-15")!.leftToSpendPence).toBe(250000 + 7060 - 23060);
+    expect(summarise(covered(), spent, period, "2026-11-15")!.leftToSpendPence).toBe(250000 + 7060 - 23060);
+  });
+});
+
+describe("after a leftover is carried in (D9 → D8 → D1c)", () => {
+  // £2,500 to spend plus £373.83 carried in from the last budget; D8 gave every pound a job, so the
+  // categories hold £2,873.83: D8's spending money (income − savings + leftover + from savings).
+  const carried = (carryPence: number, allocatedPence: number): PeriodBudget => ({
+    incomePence: 300000,
+    savingsPence: 50000,
+    unassignedCarryPence: carryPence,
+    allocations: [
+      { categoryId: "grocery", kind: "need", amountPence: allocatedPence - 20000 },
+      { categoryId: "eating", kind: "want", amountPence: 20000 },
+    ],
+  });
+
+  it("is not over-allocated and reads On track when the categories hold the pool plus the carry", () => {
+    const s = summarise(carried(37383, 287383), [], period, "2026-11-01")!;
+    expect(s.overAllocatedPence).toBe(0);
+    expect(s.unallocatedPence).toBe(0);
+    expect(s.status).toBe("on_track");
+  });
+
+  it("is over-allocated by what the categories hold past the pool plus the carry", () => {
+    expect(summarise(carried(37383, 287383 + 500), [], period, "2026-11-01")!.overAllocatedPence).toBe(500);
+  });
+
+  it("a carry below zero (the last budget went over) lowers what the categories can hold", () => {
+    expect(summarise(carried(-10000, 250000), [], period, "2026-11-01")!.overAllocatedPence).toBe(10000);
   });
 });
 

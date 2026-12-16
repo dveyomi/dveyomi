@@ -166,6 +166,11 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   spending money); D13's is what the over categories come to, so it says "Categories over by"
   (各類別共超出). **(tested: coverOverspend, wording)**
 
+- One budget, one spending money. "Over-allocated" compares the categories with the same figure D8
+  shows: income − savings + the whole carry (leftover from the last budget, a leftover waiting for
+  its review, money moved in from savings). Once D8 gives every pound a job, the Budget tab never
+  reads Spending fast for allocation. **(tested: calc budget, leftoverChoices.db, cover.db)**
+
 ## 3b. Forms
 
 The Add expense form is the standard for every form (audit:

@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { datesFrom } from "@/db/testDates";
 import { createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import type { IsoDate } from "@/lib/calc";
+import { carriedPence, leftOverFromLast } from "@/lib/calc/budget";
 import { loadBudgetView } from "./budget";
+import { loadBudgetEditor, saveBudget } from "./budgetEdit";
 import { createCategory } from "./category";
 import { balanceOf, createFund, FundShortError } from "./funds";
 import {
@@ -100,6 +102,42 @@ describe("Decide later: the leftover stays in the new budget until it is decided
     const b = await seed();
     await recordLeftover(db(b.u), TODAY, b.november, { destination: "fund", fundId: b.emergency });
     expect(await leftToSpend(b.u)).toBe(250000);
+  });
+});
+
+describe("a leftover carried in, then every pound given a job (D9 → D8 → D1c)", () => {
+  /** D8: give the groceries D8's whole spending money (income − savings + leftover + from savings). */
+  async function giveEveryPoundAJob(u: TestUser, groceries: string): Promise<number> {
+    const editor = (await loadBudgetEditor(db(u), TODAY))!;
+    const summary = (await loadBudgetView(db(u), TODAY)).summary!;
+    const spending =
+      editor.budget.incomePence - editor.budget.savingsPence + leftOverFromLast(summary, editor.fromSavingsPence) + editor.fromSavingsPence;
+    await saveBudget(db(u), TODAY, {
+      incomePence: editor.budget.incomePence,
+      savingsPence: editor.budget.savingsPence,
+      scope: "this",
+      categories: [{ id: groceries, name: "Groceries", kind: "need", amountPence: spending }],
+    });
+    return spending;
+  }
+
+  it("keeps the £373.83 in this budget, and D8 giving it a job leaves Budget On track, not over-allocated", async () => {
+    const { u, groceries, november } = await seed();
+    await recordLeftover(db(u), TODAY, november, { destination: "next_period" });
+    expect(await giveEveryPoundAJob(u, groceries)).toBe(250000 + 37383);
+    const summary = (await loadBudgetView(db(u), TODAY)).summary!;
+    expect(carriedPence(summary)).toBe(37383);
+    expect(summary.overAllocatedPence).toBe(0);
+    expect(summary.unallocatedPence).toBe(0);
+    expect(summary.status).toBe("on_track");
+  });
+
+  it("counts a leftover still waiting for its review (Decide later) the same way", async () => {
+    const { u, groceries } = await seed();
+    expect(await giveEveryPoundAJob(u, groceries)).toBe(250000 + 37383);
+    const summary = (await loadBudgetView(db(u), TODAY)).summary!;
+    expect(summary.overAllocatedPence).toBe(0);
+    expect(summary.status).toBe("on_track");
   });
 });
 
