@@ -54,8 +54,7 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - Every board we build has a side-by-side image. An unreachable board is a failure, not a
   gap: pick or add the audit account that shows it (`e2e/audit/scenarios.ts`, seeded in
   `e2e/audit/seed.ts`), and only a board of a flow whose task hasn't run may sit in
-  `e2e/audit/gaps.json`. (Twelve Task 8 boards were proven only by unit tests until Task 8b; one
-  of them, D8, had the wallet icon where the board shows £.) **(tested: src/design/coverage.test.ts)**
+  `e2e/audit/gaps.json`. (Twelve Task 8 boards were proven only by unit tests until Task 8b.) **(tested: src/design/coverage.test.ts)**
 - Copy each row's icon from the board's source, not the nearest-looking one, but a currency icon
   comes from the user's currency, never a hard-coded £: D8's Income and Left over use
   `currencyIcon(fmt.currency)` (the pound for GBP, the wallet for NT$), Savings the piggy bank.
