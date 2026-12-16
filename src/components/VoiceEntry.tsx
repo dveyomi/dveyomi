@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { readVoiceAction, saveVoiceEntriesAction } from "@/app/(app)/expenses/actions";
 import {
   BottomSheet,
@@ -28,7 +28,7 @@ import { addDays, allocateCash, type CashSource, type IsoDate } from "@/lib/calc
 import { formatLocal, localToInputText, parseLocal, symbolOf } from "@/lib/cashCurrency";
 import { expenseDateRange, isIsoDate } from "@/lib/validation/expense";
 import type { VoiceEntry as Entry } from "@/lib/voice/entries";
-import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
+import { CategoryLooksProvider } from "./CategoryLooks";
 
 type Category = { id: string; name: string; kind: "need" | "want"; icon?: string | null; colour?: string | null };
 type Trip = { id: string; name: string; flag: string | null; startDate: IsoDate; endDate: IsoDate };
@@ -44,6 +44,8 @@ type VoiceEntryProps = {
   today: IsoDate;
   /** The budget the entries count in, for "From this budget 24 Nov – 23 Dec" (C13). */
   period: { start: IsoDate; end: IsoDate } | null;
+  /** This budget's expenses per category: the fix sheet's pills after the row's own (C14). */
+  usage?: Record<string, number>;
 };
 
 /** One row on the check screen: where it counts, and whether it is ticked. */
@@ -71,7 +73,7 @@ export function VoiceEntry(props: VoiceEntryProps) {
   );
 }
 
-function Voice({ categories, cashSources, trips, enabled, today, period }: VoiceEntryProps) {
+function Voice({ categories, cashSources, trips, enabled, today, period, usage = {} }: VoiceEntryProps) {
   const i18n = useI18n();
   const { m, fmt, locale } = i18n;
   const v = m.voice;
@@ -372,6 +374,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period }: Voice
           key={editingRow.key}
           row={editingRow}
           categories={categories}
+          usage={usage}
           sources={cashSources[editingRow.currency] ?? []}
           today={today}
           onClose={() => setEditing(null)}
@@ -389,11 +392,6 @@ function Voice({ categories, cashSources, trips, enabled, today, period }: Voice
   );
 }
 
-function Pill({ category, selected, onClick }: { category: Category; selected: boolean; onClick: () => void }) {
-  const look = useCategoryLook(category.id);
-  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} colour={look?.series ?? "other"} selected={selected} onClick={onClick} />;
-}
-
 /**
  * Fix one row (C14, CT14): Name, the amount (cash you paid on the left and the pounds on the right), the
  * category pills, the Date; Remove or Done. Changes apply only on Done; closing leaves the row as it was.
@@ -401,6 +399,7 @@ function Pill({ category, selected, onClick }: { category: Category; selected: b
 function FixRow({
   row,
   categories,
+  usage,
   sources,
   today,
   onClose,
@@ -409,6 +408,7 @@ function FixRow({
 }: {
   row: VoiceRow;
   categories: Category[];
+  usage: Record<string, number>;
   sources: CashSource[];
   today: IsoDate;
   onClose: () => void;
@@ -427,7 +427,10 @@ function FixRow({
   const local = cash ? parseLocal(amount, row.currency) : null;
   const priced = local !== null && local > 0 ? allocateCash(sources, local) : null;
   const pounds = priced && "home" in priced ? fmt.money(priced.home) : "";
-  const pills = all ? categories : [...categories.filter((c) => c.id === categoryId), ...categories.filter((c) => c.id !== categoryId)].slice(0, PILLS);
+  const categoryLabel = useId();
+  // The row's category, then the most used this budget (C14: Grocery, Shopping, Transport).
+  const byUse = [...categories].sort((a, b) => (usage[b.id] ?? 0) - (usage[a.id] ?? 0));
+  const pills = all ? categories : [...categories.filter((c) => c.id === categoryId), ...byUse.filter((c) => c.id !== categoryId)].slice(0, PILLS);
 
   function done() {
     const typed = cash ? local : fmt.parse(amount);
@@ -477,12 +480,14 @@ function FixRow({
           </div>
         )}
         <div className="flex flex-col gap-2">
-          <span className="text-label font-semibold text-muted">{v.category}</span>
-          <div className="flex flex-wrap gap-2">
+          <span id={categoryLabel} className="text-label font-semibold text-muted">
+            {v.category}
+          </span>
+          <div role="group" aria-labelledby={categoryLabel} className="flex flex-wrap gap-2">
             {pills.map((c) => (
-              <Pill key={c.id} category={c} selected={c.id === categoryId} onClick={() => setCategoryId(c.id)} />
+              <CategoryPill key={c.id} name={c.name} colour="other" selected={c.id === categoryId} onClick={() => setCategoryId(c.id)} />
             ))}
-            {all || categories.length <= PILLS ? null : <CategoryPill name={v.moreCategories} icon="more" colour="other" onClick={() => setAll(true)} />}
+            {all || categories.length <= PILLS ? null : <CategoryPill name={v.moreCategories} colour="other" onClick={() => setAll(true)} />}
           </div>
         </div>
         <PickerRow icon="calendar" label={v.date} value={isIsoDate(date) ? fmt.dateLabel(date, today) : ""} onOpen={() => setDating(true)} />

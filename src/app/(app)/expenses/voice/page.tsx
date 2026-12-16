@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { VoiceEntry } from "@/components/VoiceEntry";
 import { loadCashSources } from "@/lib/data/cash";
-import { loadExpenseOptions } from "@/lib/data/transactions";
+import { loadCategoryHints, loadExpenseOptions } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
 import { periodContaining } from "@/lib/calc";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -39,5 +39,6 @@ async function Voice() {
   ]);
   const cashSources = Object.fromEntries(Object.entries(cash).filter(([, sources]) => sources.some((s) => s.leftLocal > 0)));
   const period = profile.data ? periodContaining(today, profile.data.budget_start_day) : null;
-  return <VoiceEntry categories={categories} cashSources={cashSources} trips={trips} enabled={voiceEnabled()} today={today} period={period} />;
+  const { usage } = await loadCategoryHints(supabase, today);
+  return <VoiceEntry categories={categories} cashSources={cashSources} trips={trips} enabled={voiceEnabled()} today={today} period={period} usage={usage} />;
 }

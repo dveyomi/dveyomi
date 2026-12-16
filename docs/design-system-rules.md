@@ -363,6 +363,8 @@ The Add expense form is the standard for every form (audit:
 - A sheet that changes something (Pause until…) acts only on its own Done or confirm button. A tap outside, Escape or the close button only closes it (E7 paused on close). **(tested, ds DatePickerSheet `onDone`, recurringScreens)**
 - A list of rows sits in the ds `ListCard`, and a card that asks a question uses `BannerCard`'s surface (`bannerSurface`). Never rebuild a card from `rounded-lg bg-card shadow-card`. **(tested, ds ListCard)**
 - Any other white card (a summary, a chart, a calendar) is the ds `Card` (`padding` card, list or sides, `layout` for what is inside). Task 10 found seven hand-built in B and moved them; the files of flows still to do are listed in `src/design/cards.test.ts` and come off as their tasks run. **(tested, design/cards)**
+- The hero amount shows it is being typed by its brand caret and the typing caption ("Typing on your phone’s number pad", C3, C9), never a focus box round the amount. **(tested, ds AmountHero)**
+- Pills inside a sheet (C14's Check this one) are words only, the row's own category first and then the most used; the Add form's pills keep their icons (C2). **(tested, VoiceEntry)**
 - A step that is being worked on (C12's reading) shows the `working` icon circle: brand-filled with the loader, not a tinted idea bulb. **(tested, ds IconCircle)**
 - A `ListCard` that starts with a row, not a heading, is `startsWith="row"` (4 above and below, E7). One under a heading has none on top (E1, E2). **(tested, ds ListCard)**
 - An error line is the ds `FieldError` (under its field, 13 danger ink, the field's `aria-describedby` points at it,

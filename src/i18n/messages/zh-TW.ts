@@ -668,6 +668,7 @@ export const zhTW: Messages = {
     name: "名稱",
     saveShort: "儲存",
     tapToType: "點一下輸入金額",
+    typingOnPad: "正在用手機的數字鍵盤輸入",
     suggested: "建議",
     whatWasIt: "買了什麼？例如：全聯",
     notePlaceholder: "備註（選填）",

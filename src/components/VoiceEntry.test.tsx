@@ -128,6 +128,16 @@ describe("VoiceEntry: check the entries at home (C13, C14)", () => {
     expect(screen.getByRole("button", { name: "Save 2 expenses" })).toBeInTheDocument();
   });
 
+  it("the fix sheet's pills are the row's category, then the most used, as words (C14)", async () => {
+    render(<VoiceEntry {...home} usage={{ sub: 9, bus: 5, shop: 1 }} />);
+    await readText();
+    fireEvent.click(within(rows()[0]).getByRole("button", { name: /Tesco/ }));
+    const sheet = screen.getByRole("dialog", { name: "Check this one" });
+    const pills = within(within(sheet).getByRole("group", { name: "Category" })).getAllByRole("button");
+    expect(pills.map((b) => b.textContent)).toEqual(["Grocery", "Subscription", "Transport", "Shopping", "More…"]);
+    expect(pills[0].querySelector("svg")).toBeNull();
+  });
+
   it("fixes one row in its sheet, applied only on Done; Remove takes it out", async () => {
     render(<VoiceEntry {...home} />);
     await readText();

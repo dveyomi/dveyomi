@@ -696,6 +696,7 @@ export const enGB = {
     name: "Name",
     saveShort: "Save",
     tapToType: "Tap to type an amount",
+    typingOnPad: "Typing on your phone’s number pad",
     suggested: "Suggested",
     whatWasIt: "What was it? e.g. Tesco",
     notePlaceholder: "Note (optional)",

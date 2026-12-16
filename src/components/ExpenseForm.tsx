@@ -372,6 +372,7 @@ function Form({
         placeholder={placeholder}
         onChange={(text) => update(paidCash ? { cashText: text } : { amountText: text }, "amount")}
         caption={editing ? undefined : amountText.trim() ? f.tapToChange : f.tapToType}
+        typingCaption={editing ? undefined : f.typingOnPad}
         error={paidCash && !cashCode ? undefined : fieldError("amount")}
       />
       {paidCash ? (

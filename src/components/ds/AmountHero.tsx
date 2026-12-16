@@ -1,6 +1,7 @@
-import { useId } from "react";
+"use client";
+
+import { useId, useState } from "react";
 import { FieldError } from "./FieldError";
-import { focusRing } from "./focus";
 
 type Props = {
   /** Names the field for screen readers ("Amount"). */
@@ -15,6 +16,8 @@ type Props = {
   error?: string;
   /** Shown in Ink 3 while empty: "£0.00" (E8). */
   placeholder?: string;
+  /** The caption while the amount is being typed (C3): "Typing on your phone's number pad". */
+  typingCaption?: string;
 };
 
 const sizes = {
@@ -24,12 +27,15 @@ const sizes = {
 
 /**
  * The hero amount at the top of a form or a detail screen (DS4 add / edit form): the amount itself is the
- * field, centred and typed with the phone's keypad (`inputMode="decimal"`), with a line under it.
+ * field, centred and typed with the phone's keypad (`inputMode="decimal"`), with a line under it. Its focus
+ * is the brand caret and the typing caption (C3), never a box round the amount.
  */
-export function AmountHero({ label, value, onChange, size, caption, error, placeholder }: Props) {
+export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption }: Props) {
+  const [typing, setTyping] = useState(false);
+  const shownCaption = typing && typingCaption ? typingCaption : caption;
   const captionId = useId();
   const errorId = useId();
-  const described = [caption ? captionId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  const described = [shownCaption ? captionId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex flex-col items-center text-center">
       <input
@@ -41,11 +47,13 @@ export function AmountHero({ label, value, onChange, size, caption, error, place
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full min-w-0 rounded-field bg-transparent text-center font-semibold text-text tabular-nums placeholder:text-muted-2 ${focusRing} ${sizes[size].input}`}
+        onFocus={() => setTyping(true)}
+        onBlur={() => setTyping(false)}
+        className={`w-full min-w-0 bg-transparent text-center font-semibold text-text caret-accent-fg tabular-nums outline-none placeholder:text-muted-2 ${sizes[size].input}`}
       />
-      {caption ? (
+      {shownCaption ? (
         <span id={captionId} className={`text-muted ${sizes[size].caption}`}>
-          {caption}
+          {shownCaption}
         </span>
       ) : null}
       <FieldError id={errorId}>{error}</FieldError>

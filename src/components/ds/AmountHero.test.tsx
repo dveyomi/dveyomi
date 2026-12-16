@@ -37,3 +37,18 @@ describe("AmountHero empty (E8)", () => {
     expect(input).toHaveClass("placeholder:text-muted-2");
   });
 });
+
+describe("AmountHero while typing (C3, C9)", () => {
+  it("shows focus by its brand caret and the typing caption, not a box", () => {
+    render(<AmountHero label="Amount" value="" onChange={() => {}} size="form" caption="Tap to type an amount" typingCaption="Typing on your phone's number pad" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveClass("caret-accent-fg");
+    expect(input).toHaveClass("outline-none");
+    expect(input.className).not.toContain("focus-visible:");
+    expect(input).toHaveAccessibleDescription("Tap to type an amount");
+    fireEvent.focus(input);
+    expect(input).toHaveAccessibleDescription("Typing on your phone's number pad");
+    fireEvent.blur(input);
+    expect(input).toHaveAccessibleDescription("Tap to type an amount");
+  });
+});
