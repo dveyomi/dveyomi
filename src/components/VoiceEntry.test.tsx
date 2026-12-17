@@ -191,6 +191,19 @@ describe("VoiceEntry: check the entries at home (C13, C14)", () => {
     expect(JSON.parse(window.sessionStorage.getItem("voice-last")!)).toMatchObject({ ids: ["t1", "t2", "t3"] });
   });
 
+  it("when this browser can't keep the new rows, it drops the last batch's too, so Undo can't remove those", async () => {
+    window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["old1", "old2"], text: "", rows: [] }));
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    render(<VoiceEntry {...home} />);
+    await readText();
+    await save(/^Save 3 expenses/);
+    setItem.mockRestore();
+    expect(window.sessionStorage.getItem("voice-last")).toBeNull();
+    expect(router.push).toHaveBeenCalledWith("/expenses?saved=3&total=5739&on=2026-12-12");
+  });
+
   it("a failed save names the entry", async () => {
     actions.saveVoiceEntriesAction.mockResolvedValue({ error: "Choose a category.", index: 2, saved: 2 });
     render(<VoiceEntry {...home} />);
@@ -246,6 +259,20 @@ describe("VoiceEntry: check the entries on a trip (CT13, CT14)", () => {
     expect(sheet).toHaveTextContent("£2.45");
     fireEvent.change(within(sheet).getByLabelText("Cash you paid"), { target: { value: "120" } });
     expect(sheet).toHaveTextContent("£2.94");
+  });
+
+  it("Date for all onto the trip's days tags the £ rows Trip again, and off them At home", async () => {
+    actions.readVoiceAction.mockResolvedValue({ entries: [{ ...caseRow, date: "2026-12-01" }] });
+    render(<VoiceEntry {...onTrip} />);
+    await readText("Phone case 12.99 on the 1st");
+    expect(within(rows()[0]).queryByRole("button", { name: /Move it to/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Date for all/ }));
+    const sheet = screen.getByRole("dialog", { name: "Date for all" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Yesterday" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(within(rows()[0]).getByRole("button", { name: /Move it to At home/ })).toBeInTheDocument();
+    await save(/^Save 1 expense/);
+    expect(actions.saveVoiceEntriesAction).toHaveBeenCalledWith([expect.objectContaining({ name: "Phone case", date: YESTERDAY, place: "trip" })]);
   });
 
   it("saving lands on the trip's Expenses tab with where each one went (H3-11s)", async () => {

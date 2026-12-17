@@ -105,6 +105,10 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
     }
   }, []);
 
+  /** Where a row counts on a date: cash is always the trip's; a £ row is the trip's on its days, unless it's a bill at home. */
+  const placeOn = (e: Pick<VoiceRow, "paidWith" | "atHome">, date: string): VoiceRow["place"] =>
+    e.paidWith === "cash" || (tripOn(trips, date) && !e.atHome) ? "trip" : "home";
+
   const todayTrip = tripOn(trips, today);
   const localCurrency = Object.keys(cashSources)[0] ?? null;
   const yesterday = addDays(today, -1);
@@ -119,13 +123,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
         return setStage("say");
       }
       if (result.entries.length === 0) return setStage("nothing");
-      setRows(
-        result.entries.map((e, key) => {
-          const trip = tripOn(trips, e.date);
-          const place = e.paidWith === "cash" || (trip && !e.atHome) ? "trip" : "home";
-          return { ...e, key, included: true, place };
-        }),
-      );
+      setRows(result.entries.map((e, key) => ({ ...e, key, included: true, place: placeOn(e, e.date) })));
       setStage("check");
     });
   }
@@ -159,7 +157,12 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
         try {
           window.sessionStorage.setItem(VOICE_LAST, JSON.stringify({ ids: result.ids, text, rows }));
         } catch {
-          // Undo then only offers what the page can do without it.
+          // Not kept: drop the last batch's rows too, or the toast's Undo would remove those instead.
+          try {
+            window.sessionStorage.removeItem(VOICE_LAST);
+          } catch {
+            // Storage is off altogether, so the toast can't read the old batch either.
+          }
         }
         const query = new URLSearchParams({ saved: String(chosen.length), total: String(totalPence) });
         if (oneDate) query.set("on", oneDate);
@@ -370,7 +373,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
         today={today}
         value={oneDate ?? today}
         {...range}
-        onChange={(date) => setRows((rs) => rs.map((r) => ({ ...r, date })))}
+        onChange={(date) => setRows((rs) => rs.map((r) => ({ ...r, date, place: placeOn(r, date) })))}
       />
       {editingRow ? (
         <FixRow
