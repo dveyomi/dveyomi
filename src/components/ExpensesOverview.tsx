@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Button, Card, Chip, EmptyState, ListCard, SegmentedControl } from "@/components/ds";
+import { Button, Card, Chip, EmptyState, ListCard, Money, SegmentedControl } from "@/components/ds";
 import {
   addDays,
   daysBetween,
@@ -185,7 +185,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
               {view === "calendar" ? picker : null}
               <div className="flex flex-col items-center text-center">
                 <span className="text-caption text-muted">{spentCaption}</span>
-                <span className="text-amount-card font-semibold tracking-tight tabular-nums">{fmt.money(summary.totalPence)}</span>
+                <Money pence={summary.totalPence} size="card" />
                 {bills ? (
                   <span className="mt-1.5">
                     <Chip size="tap" tone="brand" href="/expenses/recurring">

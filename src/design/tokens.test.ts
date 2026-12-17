@@ -355,6 +355,13 @@ describe("no styling outside the design system", () => {
     expect(found).toEqual([]);
   });
 
+  it("sets a card's amount only through ds Money size=\"card\" (never copies its classes, R83)", () => {
+    const found = scanned.filter(
+      (f) => f.endsWith(".tsx") && !f.includes(`${path.sep}ds${path.sep}`) && !/\.test\.tsx$/.test(f) && /\btext-amount-card\b/.test(read(f)),
+    );
+    expect(found.map(rel)).toEqual([]);
+  });
+
   it("has no rgb/hsl/oklch colour functions", () => {
     expect(offences(/\b(?:rgba?|hsla?|oklch|oklab)\(/)).toEqual([]);
   });

@@ -110,6 +110,8 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   markup. If two screens need the same thing, it becomes one component there.
 - When a shared component replaces an old one, delete the old one and its
   tests in the same change. No parallel versions.
+- Never copy a ds piece's class string into a screen: use the piece. A card's amount is
+  `<Money size="card">`, not `text-amount-card` by hand (B1 once had it). **(tested: tokens.test.ts)**
 - A detail screen's top row is `ScreenHeader kind="back" centred`: a round Back, the title centred,
   and an optional round action (⋯) on the right. A screen's options live in that ⋯ sheet, not in a
   row of Edit / Delete buttons.
