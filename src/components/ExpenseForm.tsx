@@ -198,14 +198,16 @@ function Form({
     close();
   }
 
-  // The pills: the chosen and suggested first, then the most used, then by name.
+  // The pills: the chosen and suggested among them, in most-used order, then by name.
   const byName = categories.toSorted((a, b) => a.name.localeCompare(b.name));
   const byUse = byName.toSorted((a, b) => (usage[b.id] ?? 0) - (usage[a.id] ?? 0));
   const first = [values.categoryId, suggestion?.categoryId ?? null].filter((id): id is string => id !== null);
-  const pills = [...first.map((id) => categories.find((c) => c.id === id)).filter((c): c is Category => c !== undefined), ...byUse]
+  // Editing, the expense's own category leads (B10); tapping another never moves the pills.
+  const own = editing ? categories.find((c) => c.id === initial.categoryId) : undefined;
+  const pills = [...(own ? [own] : []), ...first.map((id) => categories.find((c) => c.id === id)).filter((c): c is Category => c !== undefined), ...byUse]
     .filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
     .slice(0, PILLS)
-    .toSorted((a, b) => byUse.indexOf(a) - byUse.indexOf(b));
+    .toSorted((a, b) => (a === own ? -1 : b === own ? 1 : byUse.indexOf(a) - byUse.indexOf(b)));
   const suggestedName = suggestion && values.categoryId === suggestion.categoryId ? categories.find((c) => c.id === suggestion.categoryId)?.name : undefined;
 
   // Trips: the one picked, or the one its date falls in while Trip is Automatic.

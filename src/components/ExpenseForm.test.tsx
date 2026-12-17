@@ -297,6 +297,15 @@ describe("ExpenseForm editing (B10)", () => {
     render(<ExpenseForm categories={categories} funds={[]} today={TODAY} initial={initial} returnTo="/expenses" save={save} remove={remove} {...extra} />);
   }
 
+  it("puts the expense's own category first, then the most used (B10)", () => {
+    renderEdit({ hints: { lastByName: {}, usage: { [RENT]: 5, [GIFTS]: 1 } } });
+    expect(within(categoryGroup()).getAllByRole("button").map((r) => r.textContent)).toEqual(["Groceries", "Rent", "Gifts", "More"]);
+    expect(pill("Groceries")).toHaveAttribute("aria-pressed", "true");
+    // Tapping another keeps the order: nothing jumps under your finger.
+    fireEvent.click(pill("Rent"));
+    expect(within(categoryGroup()).getAllByRole("button").map((r) => r.textContent)).toEqual(["Groceries", "Rent", "Gifts", "More"]);
+  });
+
   it("is titled Expense with Back, starts from the expense, and keeps its account when saving", async () => {
     renderEdit();
     expect(screen.getByRole("heading", { name: "Expense" })).toBeInTheDocument();
