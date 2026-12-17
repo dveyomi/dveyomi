@@ -1077,6 +1077,8 @@ export const zhTW: Messages = {
     moreCategories: "更多…",
     savedToast: (n: number, total: string) => `已記下 ${n} 筆支出 · ${total}`,
     savedOn: (date: string) => `在「最近」裡，日期是 ${date}`,
+    undoStopped: (removed: number, total: number) =>
+      removed === 0 ? "一筆都還沒刪除，點「復原」再試一次" : `已刪除 ${removed} 筆，共 ${total} 筆。點「復原」再試一次`,
     savedRecent: "在「最近」裡",
     savedSplit: (toTrip: number, trip: string, toBudget: number) => `${toTrip} 筆記在${trip}旅程 · ${toBudget} 筆記在預算`,
   },

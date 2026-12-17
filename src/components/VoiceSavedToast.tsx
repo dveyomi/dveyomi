@@ -15,7 +15,8 @@ const KEYS = ["saved", "total", "on", "toTrip", "toBudget"];
  * The saved toast after Add by voice (R50): on Expenses "6 expenses saved · £94.84 / They're in Recent, dated
  * Sat 12 Dec" (B1s); on the trip's Expenses tab "8 to your Taiwan trip · 1 to your budget" (H3-11s). Read
  * once from the address, which then loses it, so a reload doesn't show it again. Undo removes what was saved
- * and goes back to the check screen (C13), when this browser kept the rows.
+ * and goes back to the check screen (C13), when this browser kept the rows; a delete that fails stops it
+ * and says so.
  */
 export function VoiceSavedToast({ tripName }: { tripName?: string }) {
   const { m, fmt } = useI18n();
@@ -23,6 +24,8 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ids, setIds] = useState<string[]>([]);
+  // How many the first Undo had to remove, and why it stopped, once a delete fails.
+  const [stopped, setStopped] = useState<{ error: string; total: number } | null>(null);
   const [undoing, startUndo] = useTransition();
 
   useEffect(() => {
@@ -47,11 +50,25 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
 
   if (!saved) return null;
 
+  // Stops at the first delete that fails, keeping the ones left for another try; the check screen opens
+  // only once every one is gone, so saving again there can't make a second copy.
   function undo() {
     startUndo(async () => {
-      for (const id of ids) await removeExpenseAction(id);
+      const total = stopped?.total ?? ids.length;
+      for (const [i, id] of ids.entries()) {
+        const { error } = await removeExpenseAction(id);
+        if (error) {
+          setIds(ids.slice(i));
+          setStopped({ error, total });
+          return;
+        }
+      }
       router.push("/expenses/voice?again=1");
     });
+  }
+
+  if (stopped) {
+    return <Toast message={stopped.error} subline={v.undoStopped(stopped.total - ids.length, stopped.total)} onUndo={undoing ? undefined : undo} />;
   }
 
   const subline =

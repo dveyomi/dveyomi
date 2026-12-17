@@ -1109,6 +1109,8 @@ export const enGB = {
     moreCategories: "More…",
     savedToast: (n: number, total: string) => `${n} ${n === 1 ? "expense" : "expenses"} saved · ${total}`,
     savedOn: (date: string) => `They're in Recent, dated ${date}`,
+    undoStopped: (removed: number, total: number) =>
+      removed === 0 ? "Nothing was removed. Tap Undo to try again" : `${removed} of ${total} removed. Tap Undo to try again`,
     savedRecent: "They're in Recent",
     savedSplit: (toTrip: number, trip: string, toBudget: number) => `${toTrip} to your ${trip} trip · ${toBudget} to your budget`,
   },
