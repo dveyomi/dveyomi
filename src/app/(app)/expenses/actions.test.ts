@@ -207,9 +207,9 @@ describe("removeExpenseAction (delete in place, from the day sheet)", () => {
     expect(deleteTransaction).not.toHaveBeenCalled();
   });
 
-  it("an expense already gone asks for a reload", async () => {
+  it("an expense already gone asks for a reload, and says it is gone (voice Undo counts it as removed)", async () => {
     deleteTransaction.mockRejectedValue(new TransactionNotFoundError());
-    expect(await removeExpenseAction(TXN)).toEqual({ error: new TransactionNotFoundError().message });
+    expect(await removeExpenseAction(TXN)).toEqual({ error: new TransactionNotFoundError().message, gone: true });
   });
 
   it("explains an unexpected failure", async () => {

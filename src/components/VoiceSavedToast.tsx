@@ -56,8 +56,9 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
     startUndo(async () => {
       const total = stopped?.total ?? ids.length;
       for (const [i, id] of ids.entries()) {
-        const { error } = await removeExpenseAction(id);
-        if (error) {
+        const { error, gone } = await removeExpenseAction(id);
+        // One already deleted elsewhere is as good as removed.
+        if (error && !gone) {
           setIds(ids.slice(i));
           setStopped({ error, total });
           return;

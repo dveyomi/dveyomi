@@ -83,4 +83,16 @@ describe("VoiceSavedToast (B1s, H3-11s)", () => {
     expect(actions.removeExpenseAction.mock.calls).toEqual([["b"], ["c"]]);
     expect(router.push).toHaveBeenCalledWith("/expenses/voice?again=1");
   });
+
+  it("counts one already deleted elsewhere as removed, so Undo never gets stuck on it", async () => {
+    actions.removeExpenseAction.mockResolvedValueOnce({ error: "That expense isn't there any more.", gone: true }).mockResolvedValueOnce({});
+    window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["a", "b"], rows: [], text: "" }));
+    window.history.replaceState(null, "", "/expenses?saved=2&total=500");
+    render(<VoiceSavedToast />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    });
+    expect(actions.removeExpenseAction.mock.calls).toEqual([["a"], ["b"]]);
+    expect(router.push).toHaveBeenCalledWith("/expenses/voice?again=1");
+  });
 });

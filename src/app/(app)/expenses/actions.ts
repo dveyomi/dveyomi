@@ -144,13 +144,15 @@ export async function deleteExpenseAction(rawTarget: Target): Promise<ExpenseAct
  * refreshes the pages; the caller stays where it is. `id` is untrusted; RLS
  * keeps the delete to the signed-in user's own expenses.
  */
-export async function removeExpenseAction(id: unknown): Promise<{ error?: string }> {
+export async function removeExpenseAction(id: unknown): Promise<{ error?: string; gone?: boolean }> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(id)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
 
   try {
     await deleteTransaction(await createClient(), id);
   } catch (e) {
+    // Already deleted (elsewhere, or by an earlier try): `gone` lets voice Undo count it as removed.
+    if (e instanceof TransactionNotFoundError) return { error: (await knownError(e))!, gone: true };
     const known = await knownError(e);
     if (known) return { error: known };
     console.error("deleteTransaction failed", e);
