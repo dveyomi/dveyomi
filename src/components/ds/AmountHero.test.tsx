@@ -52,3 +52,18 @@ describe("AmountHero while typing (C3, C9)", () => {
     expect(input).toHaveAccessibleDescription("Tap to type an amount");
   });
 });
+
+describe("AmountHero focus (B10, C10, E7, E8)", () => {
+  it.each(["form", "detail"] as const)("always shows focus (%s): a brand line under the amount lights on focus, with or without a typing caption", (size) => {
+    render(<AmountHero label="Amount" value="£10.99" onChange={() => {}} size={size} caption="Every month" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveClass("peer");
+    const line = input.parentElement!.querySelector("[data-focus-line]")!;
+    expect(line).toHaveAttribute("aria-hidden", "true");
+    // At rest the line is invisible, as on the boards; on focus it is brand (focus is never colour of text alone).
+    expect(line).toHaveClass("bg-transparent", "peer-focus:bg-accent");
+    // It takes no room, so the boards' spacing doesn't move.
+    expect(line).toHaveClass("h-0.5", "-mb-0.5");
+    expect(input.nextElementSibling).toBe(line);
+  });
+});

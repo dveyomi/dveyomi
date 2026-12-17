@@ -193,6 +193,11 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 The Add expense form is the standard for every form (audit:
 `docs/superpowers/specs/2026-12-13-form-audit.md`).
 
+- Every field shows focus on its own, not only through a caption some screens pass. The hero
+  amount (AmountHero) has no box, so a brand line under it lights while it has focus; at rest it is
+  invisible and takes no room, so the boards don't move. B10, C10, E7 and E8 had no focus cue but
+  the caret. **(tested: ds AmountHero)**
+
 - A form row's label (Date, Currency, Paid from) stays on one line; a long value truncates
   instead. "Paid from" wrapped onto two lines beside a long trip name. The layout check flags any
   `[data-row-label]` that wraps.
