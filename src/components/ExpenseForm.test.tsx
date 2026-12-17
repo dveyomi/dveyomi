@@ -448,6 +448,17 @@ describe("ExpenseForm: paid with cash", () => {
     expect(amount()).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("keeps Paid with Cash when the date moves off the trip, so the cash choice can't be hidden", () => {
+    renderCash({ THB: [full] });
+    payCash();
+    openRow("Date");
+    const sheet = screen.getByRole("dialog", { name: "Date" });
+    fireEvent.click(within(sheet).getByRole("button", { name: /\b10 Nov/ }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: /^Date .*10 Nov/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Paid with Cash · THB" })).toBeInTheDocument();
+  });
+
   it("at home there is no Paid with row, even with cash in hand (C2, R27)", () => {
     render(<ExpenseForm categories={categories} funds={FUND} today={TODAY} initial={newExpenseValues({ category: RENT }, categories, TODAY)} returnTo="/budget" save={save} cashSources={{ THB: [full] }} />);
     expect(screen.queryByRole("button", { name: /^Paid with/ })).toBeNull();

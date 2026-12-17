@@ -224,8 +224,9 @@ function Form({
     .filter((code) => cashSources[code].some((s) => s.leftLocal > 0) || code === values.cashCurrency)
     .sort((a, b) => latest(cashSources[b]).localeCompare(latest(cashSources[a])));
   const paidCash = !recurring && values.paidWith === "cash";
-  // At home everything is card (R27); on a trip's dates, or for an expense already paid in cash, Paid with shows (R28).
-  const showPaidWith = !recurring && (inTrip !== undefined || initial.paidWith === "cash");
+  // At home everything is card (R27); on a trip's dates, or for an expense paid in cash (already, or picked
+  // here before the date moved off the trip), Paid with shows (R28), so a cash choice is never hidden.
+  const showPaidWith = !recurring && (inTrip !== undefined || initial.paidWith === "cash" || paidCash);
   const cashCode = values.cashCurrency && cashCurrencies.includes(values.cashCurrency) ? values.cashCurrency : (cashCurrencies[0] ?? null);
   const cashLocal = cashCode ? parseLocal(values.cashText ?? "", cashCode) : null;
 
