@@ -40,12 +40,24 @@ describe("FormError", () => {
 });
 
 describe("error lines are never hand-built", () => {
-  // Task 9 left `text-caption text-danger-fg` lines built by hand in the E forms; every form takes the ds piece.
-  it("no screen component writes its own red error line", () => {
-    const root = path.join(import.meta.dirname, "..");
-    const files = readdirSync(root).filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"));
-    const offenders = files.filter((f) => /<p[^>]*className="[^"]*text-(?:caption|label|body) text-danger-fg/.test(readFileSync(path.join(root, f), "utf8")));
-    expect(offenders).toEqual([]);
+  // Task 9 left `text-caption text-danger-fg` lines built by hand in the E forms, and CategoryForm had one as
+  // a <span>; every screen takes the ds piece. Scans src/app and src/components, but not ds itself or the
+  // old components/ui library (its own fields carry their own lines until they are replaced).
+  const src = path.join(import.meta.dirname, "..", "..");
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) return ["ds", "ui"].includes(e.name) && dir.endsWith("components") ? [] : walk(full);
+      return e.name.endsWith(".tsx") && !e.name.endsWith(".test.tsx") ? [full] : [];
+    });
+  const handBuilt = /<(?:p|span|div)\b[^>]*className=["`{][^"`]*(?:text-(?:caption|label|body)\b[^"`]*text-danger-fg|text-danger-fg\b[^"`]*text-(?:caption|label|body)\b)/;
+
+  it("no screen or component writes its own red error line (p, span or div)", () => {
+    const offenders = [...walk(path.join(src, "app")), ...walk(path.join(src, "components"))].filter((f) => handBuilt.test(readFileSync(f, "utf8")));
+    expect(offenders.map((f) => path.relative(src, f))).toEqual([]);
+  });
+
+  it("the check catches a <span> line too", () => {
+    expect(handBuilt.test('<span role="alert" className="text-caption text-danger-fg">')).toBe(true);
   });
 });
-
