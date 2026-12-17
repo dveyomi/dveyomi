@@ -7,7 +7,7 @@ import { ExpensesOverview } from "./ExpensesOverview";
 import { ExpensesHeader } from "./ExpensesHeader";
 
 vi.mock("@/app/(app)/expenses/actions", () => ({ removeExpenseAction: vi.fn() }));
-const rec = vi.hoisted(() => ({ confirmOccurrenceAction: vi.fn(), addEarlyAction: vi.fn(), skipDateAction: vi.fn() }));
+const rec = vi.hoisted(() => ({ addEarlyAction: vi.fn(), skipDateAction: vi.fn() }));
 vi.mock("@/app/(app)/expenses/recurring/actions", () => rec);
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));

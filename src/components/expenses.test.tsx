@@ -4,7 +4,7 @@ import type { ExpenseTxn, ExpensesView } from "@/lib/data/expenses";
 
 const actions = vi.hoisted(() => ({ removeExpenseAction: vi.fn() }));
 vi.mock("@/app/(app)/expenses/actions", () => actions);
-const recurringActions = vi.hoisted(() => ({ confirmOccurrenceAction: vi.fn() }));
+const recurringActions = vi.hoisted(() => ({ addEarlyAction: vi.fn(), skipDateAction: vi.fn() }));
 vi.mock("@/app/(app)/expenses/recurring/actions", () => recurringActions);
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
