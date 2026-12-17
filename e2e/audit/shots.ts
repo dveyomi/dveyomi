@@ -348,7 +348,7 @@ export const shots: Shot[] = [
   { flow: "H3", board: "SL3", title: "Skeleton: a trip loading", needs: "a trip caught while its data loads (the H flow builds its skeleton)" },
   // Shared sheets
   { flow: "PK", board: "PK1", title: "Date picker sheet", path: "/expenses/new", steps: clickText(/date/i) },
-  { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: clickText(/paid (with|from)/i) },
+  { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: clickText(/^paid from/i) },
 ];
 
 /** Screens with no board of their own: captured for the audit, never compared. */

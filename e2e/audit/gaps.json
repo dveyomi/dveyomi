@@ -258,19 +258,5 @@
     "title": "Appearance",
     "reason": "step",
     "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "PK",
-    "board": "PK1",
-    "title": "Date picker sheet",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "PK",
-    "board": "PK2",
-    "title": "List picker sheet",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   }
 ]
