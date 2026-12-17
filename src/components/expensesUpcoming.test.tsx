@@ -23,12 +23,13 @@ const categories = [
 function due(name: string, date: string, pence: number, cat = "bills", ruleId = name): DueItem {
   return { ruleId, name, categoryId: cat, frequency: "monthly", date, pence };
 }
+// B1's Coming up: £122.98 left to pay.
 const FIVE = [
-  due("Netflix", "2026-12-15", 1099, "fun"),
+  due("Spotify", "2026-12-15", 1199, "fun"),
   due("Gym", "2026-12-18", 3500, "fun"),
-  due("Phone", "2026-12-20", 2000),
-  due("Energy", "2026-12-22", 6000),
-  due("Spotify", "2026-12-23", 199, "fun"),
+  due("Netflix", "2026-12-20", 1099, "fun"),
+  due("Phone", "2026-12-22", 2500),
+  due("Clearpay · Zara", "2026-12-23", 4000),
 ];
 
 function txn(id: string, name: string, pence: number, date: string, cat = "bills", extra: Partial<ExpenseTxn> = {}): ExpenseTxn {
@@ -81,7 +82,7 @@ describe("Expenses header", () => {
 describe("Bills under the total (B1)", () => {
   it("a 28 brand chip says the bills left to pay by the budget's end and opens Recurring", () => {
     show();
-    const chip = screen.getByRole("link", { name: "£127.98 in bills by 23 Dec" });
+    const chip = screen.getByRole("link", { name: "£122.98 in bills by 23 Dec" });
     expect(chip).toHaveAttribute("href", "/expenses/recurring");
     expect(chip).toHaveClass("h-chip-tap", "bg-accent-tint");
   });
@@ -103,11 +104,11 @@ describe("Coming up", () => {
     const card = screen.getByRole("region", { name: "Coming up" });
     const rows = within(card).getAllByRole("link").filter((l) => l.textContent !== "See all");
     expect(rows).toHaveLength(5);
-    expect(rows[0]).toHaveTextContent("Netflix");
+    expect(rows[0]).toHaveTextContent("Spotify");
     expect(rows[0]).toHaveTextContent("Due Tue 15 Dec");
-    expect(rows[0]).toHaveTextContent("£10.99");
+    expect(rows[0]).toHaveTextContent("£11.99");
     expect(within(card).getByRole("link", { name: "See all" })).toHaveAttribute("href", "/expenses/recurring");
-    expect(within(card).getByText("£127.98 left to pay")).toBeInTheDocument();
+    expect(within(card).getByText("£122.98 left to pay")).toBeInTheDocument();
     const recent = screen.getByRole("heading", { name: "Recent" });
     expect(recent.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
