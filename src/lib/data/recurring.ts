@@ -1,3 +1,4 @@
+import { SOURCE_ADDED_EARLY } from "./automatic";
 import {
   addDays,
   amountOn,
@@ -354,7 +355,7 @@ export async function addEarly(supabase: Db, id: string, date: IsoDate, today: I
       date: today,
       amount_pence: amountOn(toPrices(row), date),
       unchecked: false,
-      source: "recurring",
+      source: SOURCE_ADDED_EARLY,
     })
     .select("id")
     .single();

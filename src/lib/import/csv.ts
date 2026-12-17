@@ -1,3 +1,4 @@
+import { fromRecurringRule } from "@/lib/data/automatic";
 import { enGB, type Messages } from "@/i18n/messages";
 import { addDays, daysBetween, formatGBP, parsePence, type IsoDate } from "@/lib/calc";
 import { MAX_PENCE } from "@/lib/validation/common";
@@ -274,7 +275,7 @@ export function findDuplicates(rows: ImportRow[], existing: ExistingExpense[], m
     }
     const key = rowKey(r);
     const earlier = firstRow.get(key);
-    if (match) dupes.set(i, m.importer.looksLike(match.name, match.source === "recurring"));
+    if (match) dupes.set(i, m.importer.looksLike(match.name, fromRecurringRule(match.source)));
     else if (earlier !== undefined) dupes.set(i, m.importer.sameAsRow(earlier));
     if (earlier === undefined) firstRow.set(key, r.row);
   });
