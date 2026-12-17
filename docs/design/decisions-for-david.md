@@ -3,6 +3,13 @@
 Calls made while building the redesign overnight, in the form: what was decided, why, and what it costs if wrong. Newest task last.
 
 
+
+### 17 Dec · Payments added automatically (your decision, R38a)
+- A recurring payment added on its due day reads "Automatic" in the Expenses row, and "Added automatically on its due day" on its screen. It asks nothing.
+- The `unchecked` badge, the check button, "Mark as checked" and their toasts are gone from the app. The database column stays, so no migration.
+- The bills chip always sits under the spent total.
+- Built in Task 10's fix round.
+
 ### 17 Dec · One category over, and Starts short (your decisions)
 - **One category over:** amber "1 category over" pill, red row, Edit · Move money · Delete category in every ⋯ menu. Added to R12 and language.md.
 - **Starts short:** answers my earlier question about the overspend carry. Amber "Starts £X short" on the budget's own days 1–2, the −£X ⓘ and the roll once per budget, stored with the budget. Added as R112 and R113.

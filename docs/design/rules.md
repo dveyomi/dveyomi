@@ -85,6 +85,11 @@ This covers money left in a budget and money left in a trip's pot.
   - Yes: the card goes and a toast "Netflix is now a recurring payment" appears, with Undo.
   - No: the card goes and a toast "Okay, we won't ask about Netflix again" appears, with Undo.
   - Neither opens the expense. *(E6, E6y, E6n)*
+- **R38a · Payments added automatically (decided 17 Dec).** A recurring payment added on its due day is an ordinary expense. The person already said yes to it (R38), so it asks nothing.
+  - **Expenses row:** the repeat icon as usual, and "Automatic" (13 px, #5D5F6B) under the amount, where the account line goes. No chip, no calendar dot, no banner.
+  - **Its expense screen (B10 layout):** one grey line, centred under the amount, with the repeat icon: "Added automatically on its due day". There is no Confirm and no "Mark as checked". If the amount was different, the person edits it and saves. If the payment never went out, they delete it.
+  - **The `unchecked` flag is never shown:** no "unchecked" badge, no check-icon button on the day list, no "Mark as checked" in the form, and none of its toasts. The database column stays as it is.
+  - **Expenses header:** the spent total is a line of its own, so the "£X in bills by …" chip always sits under it, never beside it, for any amount and either language. *(B1, B1q, B10q)*
 - **R39 · Empty states invite.** With nothing set up, Coming up stays on Expenses as an invitation (E3), and the Budget row invites you too (E4). Until bills exist, the daily amount can't hold money back for them. *(E3, E4, E5)*
 - **R40 · A buy-now-pay-later payment links to its debt.** A Clearpay row says which debt it pays off and links to it. *(E1, G)*
 

@@ -147,6 +147,12 @@ Default category names (seeded, not in the dictionary): Housing 居住 · Grocer
 
 Check the layout in both languages with a long amount.
 
+### Payments added automatically (David, 17 Dec)
+| English | zh-TW |
+|---|---|
+| Automatic | 自動扣款 |
+| Added automatically on its due day | 扣款日自動記上的 |
+
 ### Getting started and Settings (Task 7)
 | English | zh-TW |
 |---|---|
