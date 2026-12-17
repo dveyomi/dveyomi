@@ -19,16 +19,13 @@ type CalendarProps = {
   selected?: IsoDate | null;
   /** Recurring payments still due on days ahead, from calc's dueByDay. */
   due?: Map<IsoDate, number>;
-  /** Days with a recurring expense that was added automatically and not checked yet. */
-  unchecked?: ReadonlySet<IsoDate>;
   /** Days inside a trip, with the trip's name. */
   tripDays?: ReadonlyMap<IsoDate, string>;
 };
 
-function dayLabel(m: Messages, fmt: Format, day: IsoDate, total: number | undefined, count: number, due: number | undefined, unchecked: boolean): string {
+function dayLabel(m: Messages, fmt: Format, day: IsoDate, total: number | undefined, count: number, due: number | undefined): string {
   const date = fmt.weekdayDate(day);
   if (due && !total) return m.calendar.due(date, fmt.money(due));
-  if (unchecked) return m.calendar.unchecked(date, fmt.money(total ?? 0));
   if (total && total < 0) return m.calendar.refund(date, fmt.money(-total));
   if (!total && !count) return m.calendar.noExpenses(date);
   return m.calendar.spent(date, fmt.money(total ?? 0), count);
@@ -42,10 +39,10 @@ function short(fmt: Format, pence: number): string {
 /**
  * The spending calendar (B1, B4): a Monday-first grid of ds CalendarDay tiles with the weekday letters
  * above. Past days show their whole-pound total and a bar scaled to a normal day (calc's dayBars),
- * money back as +£20, an unchecked recurring payment as ! £35; days ahead show what is due in a dashed
+ * money back as +£20 (a payment added automatically is an ordinary day, R38a); days ahead show what is due in a dashed
  * chip; trip days are striped with a plane. Tapping a day shows its list under the calendar.
  */
-export function Calendar({ period, today, dayTotals, dayCounts, onSelect, selected = null, due, unchecked, tripDays }: CalendarProps) {
+export function Calendar({ period, today, dayTotals, dayCounts, onSelect, selected = null, due, tripDays }: CalendarProps) {
   const { fmt, m } = useI18n();
   const weeks = calendarWeeks(period);
   const spent = new Map([...dayTotals].filter(([d]) => d <= today && d >= period.start && d <= period.end));
@@ -68,15 +65,12 @@ export function Calendar({ period, today, dayTotals, dayCounts, onSelect, select
             const count = dayCounts.get(day) ?? 0;
             const future = day > today;
             const dueHere = future && !total ? due?.get(day) : undefined;
-            const flagged = unchecked?.has(day) ?? false;
             const trip = tripDays?.get(day);
-            const label = dayLabel(m, fmt, day, total, count, dueHere, flagged);
+            const label = dayLabel(m, fmt, day, total, count, dueHere);
             const amount = total
               ? total < 0
                 ? { text: `+${short(fmt, -total)}`, tone: "refund" as const }
-                : flagged
-                  ? { text: `! ${short(fmt, total)}`, tone: "unchecked" as const }
-                  : { text: short(fmt, total), tone: "spent" as const }
+                : { text: short(fmt, total), tone: "spent" as const }
               : dueHere
                 ? { text: short(fmt, dueHere), tone: "due" as const }
                 : undefined;

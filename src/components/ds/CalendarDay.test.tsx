@@ -53,11 +53,12 @@ describe("CalendarDay (B1, B2, B4)", () => {
     expect(screen.getByText("£35")).toHaveClass("border-dashed", "border-accent-ink", "text-accent-ink");
   });
 
-  it("money back is +£20 in green; an unchecked payment is ! £35 in a dashed amber chip (B4)", () => {
-    const { rerender } = render(<CalendarDay {...base} state="past" amount={{ text: "+£20", tone: "refund" }} />);
+  it("money back is +£20 in green (B4); a payment added automatically is an ordinary day (R38a: no amber chip)", () => {
+    render(<CalendarDay {...base} state="past" amount={{ text: "+£20", tone: "refund" }} />);
     expect(screen.getByText("+£20")).toHaveClass("text-positive-fg");
-    rerender(<CalendarDay {...base} state="past" amount={{ text: "! £35", tone: "unchecked" }} />);
-    expect(screen.getByText("! £35")).toHaveClass("border-dashed", "border-warning-fg", "text-warning-fg");
+    // @ts-expect-error R38a removed the "unchecked" tone.
+    const tone: Parameters<typeof CalendarDay>[0]["amount"] = { text: "£35", tone: "unchecked" };
+    void tone;
   });
 
   it("a trip day is striped with a small plane (B4)", () => {

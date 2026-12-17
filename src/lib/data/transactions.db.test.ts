@@ -100,7 +100,7 @@ describe("createTransaction", () => {
       accountLabel: "Amex",
       notes: "Lisbon",
       recurringRuleId: null,
-      unchecked: false,
+      automatic: false,
       trip: "auto",
       paidWith: "card",
       cash: null,

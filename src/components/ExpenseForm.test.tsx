@@ -366,15 +366,14 @@ describe("ExpenseForm editing (B10)", () => {
       expect(screen.queryByRole("button", { name: /^Paid with/ })).toBeNull();
     });
 
-    it('offers "Mark as checked" on an unchecked payment', async () => {
-      const markChecked = vi.fn().mockResolvedValue({});
-      renderEdit({ recurring: true, unchecked: true, markChecked });
-      expect(screen.getByText(/Added automatically/)).toBeInTheDocument();
-      await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Mark as checked" }));
-      });
-      expect(markChecked).toHaveBeenCalled();
-      expect(refresh).toHaveBeenCalled();
+    it("one added on its due day says so in a grey line under the amount, and asks nothing (R38a, B10q)", () => {
+      renderEdit({ recurring: true, automatic: true });
+      const line = screen.getByText("Added automatically on its due day");
+      expect(line.closest("[data-automatic]")).toHaveClass("justify-center", "text-muted");
+      expect(line.closest("[data-automatic]")!.querySelector("svg")!.getAttribute("class")).toContain("lucide-repeat");
+      expect(screen.queryByRole("button", { name: /check|Confirm/i })).toBeNull();
+      expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
     });
   });
 });

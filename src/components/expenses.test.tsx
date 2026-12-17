@@ -38,7 +38,7 @@ function txn(
     categoryKind: catName[categoryId].kind,
     fundId: null,
     fundName: null,
-    unchecked: false,
+    automatic: false,
     paidWith: "card",
     cash: null,
     ...extra,
@@ -58,7 +58,7 @@ const PERIOD_WINDOW = {
 };
 
 const standard = [
-  txn("t3", "Spotify", 1199, "2026-11-10", "music", { unchecked: true }),
+  txn("t3", "Spotify", 1199, "2026-11-10", "music", { automatic: true }),
   txn("t1", "Tesco", 1250, "2026-11-03", "food"),
   txn("t2", "Taxi", 500, "2026-11-03", "travel", { fundId: "holiday", fundName: "Holiday" }),
   txn("t0", "October shop", 1000, "2026-10-05", "food"),
@@ -217,11 +217,17 @@ describe("Day list", () => {
     expect(within(day).getByRole("link", { name: "Add expense on Wed 4 Nov" })).toBeInTheDocument();
   });
 
-  it("a day's rows have no delete or check buttons: both happen in the edit form", () => {
+  it("a payment added on its due day is an ordinary row: Automatic under the amount, nothing to check (R38a)", () => {
     renderOverview();
+    const tile = screen.getByRole("button", { name: /^Tuesday 10 November/ });
+    expect(tile).not.toHaveTextContent("!");
+    expect(tile.getAttribute("aria-label")).not.toMatch(/check/i);
     const day = openDay(/^Tuesday 10 November/, "1 expense");
-    expect(within(day).queryByRole("button", { name: /^Delete|checked/ })).toBeNull();
-    expect(within(day).getByText("Music · unchecked")).toBeInTheDocument();
+    expect(within(day).queryByRole("button", { name: /^Delete|check/i })).toBeNull();
+    const row = within(day).getByRole("link", { name: /Spotify/ });
+    expect(within(row).getByText("Automatic")).toHaveClass("text-caption", "text-muted");
+    expect(within(row).getByText("Music")).toBeInTheDocument();
+    expect(day).not.toHaveTextContent(/unchecked/i);
   });
 });
 

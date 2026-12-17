@@ -2,6 +2,7 @@ import { formatTripRange, tripPlan, daysBetween, type IsoDate } from "@/lib/calc
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/trip";
 import { loadSavingView, moveBetweenFunds, withdrawFromFund } from "./funds";
+import { isAutomatic } from "./automatic";
 import type { ExpenseTxn } from "./expenses";
 import { MissingReferenceError, TransactionNotFoundError } from "./transactions";
 import { allRows } from "./paging";
@@ -320,7 +321,7 @@ export async function deleteTrip(supabase: Db, id: string): Promise<void> {
 }
 
 const TXN_COLUMNS =
-  "id, name, amount_pence, date, category_id, fund_id, unchecked, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)";
+  "id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)";
 
 async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
   const data = await allRows((count) =>
@@ -341,7 +342,7 @@ async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
     categoryKind: (t.categories?.kind ?? "want") as Kind,
     fundId: t.fund_id,
     fundName: t.funds?.name ?? null,
-    unchecked: t.unchecked,
+    automatic: isAutomatic(t),
     paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
     cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     tripOverride: t.trip_override,

@@ -36,7 +36,7 @@ function txn(id: string, name: string, pence: number, date: string, cat = "bills
   const c = categories.find((x) => x.id === cat)!;
   return {
     id, name, amountPence: pence, date, categoryId: cat, categoryName: c.name, categoryKind: c.kind,
-    fundId: null, fundName: null, unchecked: false, paidWith: "card", cash: null, ...extra,
+    fundId: null, fundName: null, automatic: false, paidWith: "card", cash: null, ...extra,
   };
 }
 
@@ -85,6 +85,15 @@ describe("Bills under the total (B1)", () => {
     const chip = screen.getByRole("link", { name: "£122.98 in bills by 23 Dec" });
     expect(chip).toHaveAttribute("href", "/expenses/recurring");
     expect(chip).toHaveClass("h-chip-tap", "bg-accent-tint");
+  });
+
+  it("the spent total is a line of its own, so the chip always sits under it (R38a, B1)", () => {
+    show();
+    const total = document.querySelector("[data-spent-total]")!;
+    expect(total).toHaveClass("block");
+    expect(total.tagName).toBe("SPAN");
+    const chip = screen.getByRole("link", { name: /in bills by/ });
+    expect(total.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("says Day 1 of 30 on the first day of a budget with nothing due", () => {

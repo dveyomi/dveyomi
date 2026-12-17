@@ -174,6 +174,15 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   Escape closes it). Haptics count as motion: no buzz with reduced motion. Every path the old nav
   test named stays in the BottomNav path tests. **(tested: ds BottomNav, Fab, haptic; e2e nav.spec)**
 
+- A recurring payment added on its due day is an ordinary expense (R38a): its row says "Automatic"
+  under the amount (where Card goes), its screen one grey line with the repeat icon under the amount,
+  "Added automatically on its due day". The database's `unchecked` flag is never shown: no badge, no
+  amber calendar chip (CalendarDay has no such tone), no Mark as checked. "Automatic" is a rule's own
+  payment (`recurring_rule_id` and source `recurring`, `isAutomatic`), not `unchecked`, which an edit
+  clears. The spent total on Expenses is a block of its own, so the bills chip is always under it.
+  **(tested: TransactionList, expenses, ExpenseForm, CalendarDay, expensesUpcoming, expenses.db; e2e
+  layout.spec bills chip)**
+
 - A running trip's status comes from `tripPace` (calc): Used up (red) once more than its spending
   money is spent; from day 3, Spending fast (amber) when the average a day so far would use up the
   money before the end; else On track. Never amber on days 1 and 2 (R30). **(tested: calc tripPlan,

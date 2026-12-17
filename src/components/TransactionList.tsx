@@ -27,7 +27,7 @@ export function paidWithLabel(m: Messages, t: Pick<ExpenseTxn, "fundName" | "pai
   return m.cash.card;
 }
 
-/** One expense as a ds ExpenseRow that opens its edit form; an auto-added recurring one says it isn't checked. */
+/** One expense as a ds ExpenseRow that opens its edit form; a payment added on its due day reads Automatic (R38a). */
 export function TxnRow({ txn, returnTo }: { txn: ExpenseTxn; returnTo: string }) {
   const { m, locale } = useI18n();
   const look = useCategoryLook(txn.categoryId);
@@ -36,8 +36,7 @@ export function TxnRow({ txn, returnTo }: { txn: ExpenseTxn; returnTo: string })
       expense={txn}
       icon={look?.icon ?? "tag"}
       colour={look?.series ?? "other"}
-      detail={txn.unchecked ? `${txn.categoryName} · ${m.overview.unchecked}` : undefined}
-      paidWith={paidWithLabel(m, txn, locale)}
+      paidWith={txn.automatic ? m.overview.automatic : paidWithLabel(m, txn, locale)}
       href={editHref(txn.id, returnTo)}
     />
   );

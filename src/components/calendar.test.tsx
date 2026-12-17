@@ -6,7 +6,7 @@ import { Calendar } from "./Calendar";
 
 const period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" } as const;
 
-function show(opts: { totals?: [IsoDate, number][]; due?: [IsoDate, number][]; unchecked?: IsoDate[]; trip?: [IsoDate, string][]; selected?: IsoDate; onSelect?: (d: IsoDate) => void }) {
+function show(opts: { totals?: [IsoDate, number][]; due?: [IsoDate, number][]; trip?: [IsoDate, string][]; selected?: IsoDate; onSelect?: (d: IsoDate) => void }) {
   return render(
     <I18nProvider locale="en-GB" currency="GBP">
       <Calendar
@@ -15,7 +15,6 @@ function show(opts: { totals?: [IsoDate, number][]; due?: [IsoDate, number][]; u
         dayTotals={new Map(opts.totals ?? [])}
         dayCounts={new Map((opts.totals ?? []).map(([d]) => [d, 1]))}
         due={opts.due ? new Map(opts.due) : undefined}
-        unchecked={opts.unchecked ? new Set(opts.unchecked) : undefined}
         tripDays={opts.trip ? new Map(opts.trip) : undefined}
         selected={opts.selected ?? null}
         onSelect={opts.onSelect ?? vi.fn()}
@@ -48,10 +47,10 @@ describe("Calendar (B1, B4) on ds CalendarDay", () => {
     expect(c).toHaveTextContent("£12");
   });
 
-  it("shows money back as +£20 in green, an unchecked payment with ! in amber, and a big day shortened", () => {
-    show({ totals: [["2026-12-02", -2000], ["2026-12-03", 3500], ["2026-12-04", 120000]], unchecked: ["2026-12-03"] });
+  it("shows money back as +£20 in green and a big day shortened", () => {
+    show({ totals: [["2026-12-02", -2000], ["2026-12-03", 3500], ["2026-12-04", 120000]] });
     expect(screen.getByText("+£20")).toHaveClass("text-positive-fg");
-    expect(screen.getByText("! £35")).toHaveClass("text-warning-fg");
+    expect(screen.getByText("£35")).not.toHaveClass("text-warning-fg");
     expect(screen.getByText("£1.2k")).toBeInTheDocument();
   });
 

@@ -111,7 +111,6 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
   // What is due shows only while the window shown holds today.
   const dueNow = inProgress && upcoming ? upcoming.due : [];
   const dueDays = upcoming && inProgress ? dueByDay([...upcoming.due, ...upcoming.next]) : undefined;
-  const uncheckedDays = new Set(inWindow.filter((t) => t.unchecked).map((t) => t.date));
   const tripDays = new Map<IsoDate, string>();
   for (const trip of trips) {
     const from = trip.startDate > current.start ? trip.startDate : current.start;
@@ -185,7 +184,10 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
               {view === "calendar" ? picker : null}
               <div className="flex flex-col items-center text-center">
                 <span className="text-caption text-muted">{spentCaption}</span>
-                <Money pence={summary.totalPence} size="card" />
+                {/* Its own line, so the bills chip sits under it for any amount and either language (R38a, B1). */}
+                <span data-spent-total className="block">
+                  <Money pence={summary.totalPence} size="card" />
+                </span>
                 {bills ? (
                   <span className="mt-1.5">
                     <Chip size="tap" tone="brand" href="/expenses/recurring">
@@ -203,7 +205,6 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
                 dayCounts={dayCounts}
                 selected={openDay}
                 due={dueDays}
-                unchecked={uncheckedDays}
                 tripDays={tripDays}
                 onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
               />

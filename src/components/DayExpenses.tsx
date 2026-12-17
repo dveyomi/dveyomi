@@ -41,7 +41,7 @@ type DayExpensesProps = {
 
 /**
  * A tapped past day (B2), or one with nothing spent (B13): "4 expenses" or "No expenses", the date with
- * Show recent, its rows (each opens its edit form, where an unchecked one is checked), then Add expense
+ * Show recent, its rows (each opens its edit form), then Add expense
  * on that day. Long days show six and "Show N more".
  */
 export function DayExpenses({ day, txns, returnTo, onShowRecent }: DayExpensesProps) {

@@ -1,7 +1,7 @@
 import { focusRing } from "./focus";
 import { Icon } from "./Icon";
 
-type Tone = "spent" | "refund" | "unchecked" | "due";
+type Tone = "spent" | "refund" | "due";
 
 type Props = {
   /** The day said in full, with what happened: "Tuesday 24 November, £42.10 spent". */
@@ -23,7 +23,6 @@ type Props = {
 const amountLooks: Record<Tone, string> = {
   spent: "text-cell text-text",
   refund: "text-cell text-positive-fg",
-  unchecked: "rounded-check border border-dashed border-warning-fg px-0.75 text-nano text-warning-fg",
   due: "rounded-check border border-dashed border-accent-soft px-0.75 text-nano text-accent-tint-ink",
 };
 
@@ -43,7 +42,7 @@ export function CalendarDay({ label, day, state, selected = false, amount, bar, 
   const dateInk = selected ? "text-accent-ink" : state === "today" ? "text-accent-tint-ink" : state === "future" ? "text-muted-2" : "text-text";
   const amountLook = !amount
     ? ""
-    : selected && (amount.tone === "due" || amount.tone === "unchecked")
+    : selected && amount.tone === "due"
       ? "rounded-check border border-dashed border-accent-ink px-0.75 text-nano text-accent-ink"
       : selected
         ? "text-cell text-accent-ink"

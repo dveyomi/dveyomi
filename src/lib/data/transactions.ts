@@ -1,6 +1,7 @@
 import { nameKey, periodContaining, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
+import { isAutomatic } from "./automatic";
 import { NameTakenError } from "./budgetEdit";
 import { NotEnoughCashError } from "./cash";
 import { laterPaymentAmounts, RecurringChangedError } from "./recurring";
@@ -21,8 +22,8 @@ export type ExpenseRecord = {
   notes: string | null;
   /** Set when it is a payment of a recurring rule. */
   recurringRuleId: string | null;
-  /** Auto-added by a recurring rule and not yet checked. */
-  unchecked: boolean;
+  /** Added by its recurring rule on its due day (R38a): "Added automatically on its due day". */
+  automatic: boolean;
   /** Its trip: automatic (by date), not in a trip, or added to a trip by hand. */
   trip: TripChoice;
   paidWith: "card" | "cash";
@@ -146,7 +147,7 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
   const { data, error } = await supabase
     .from("transactions")
     .select(
-      "id, name, amount_pence, date, category_id, fund_id, debt_id, account_label, notes, recurring_rule_id, unchecked, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
+      "id, name, amount_pence, date, category_id, fund_id, debt_id, account_label, notes, recurring_rule_id, source, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -163,7 +164,7 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
     accountLabel: data.account_label,
     notes: data.notes,
     recurringRuleId: data.recurring_rule_id,
-    unchecked: data.unchecked,
+    automatic: isAutomatic(data),
     trip: !data.trip_override ? "auto" : (data.trip_id ?? "none"),
     paidWith: data.paid_with === "cash" ? "cash" : "card",
     cash: data.paid_with === "cash" && data.cash_currency && data.cash_amount ? { currency: data.cash_currency, amount: data.cash_amount } : null,

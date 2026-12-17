@@ -1,3 +1,4 @@
+import { isAutomatic } from "./automatic";
 import { expenseWindow, periodContaining, type ExpenseRange, type ExpenseWindow, type IsoDate, type Txn, type YearMonth } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { allRows } from "./paging";
@@ -10,8 +11,8 @@ export type ExpenseTxn = Txn & {
   categoryKind: Kind;
   /** Set when it was paid from a savings fund ("Travel · from Holiday"). */
   fundName: string | null;
-  /** Auto-added by a recurring payment and not yet confirmed (§5.8). */
-  unchecked: boolean;
+  /** Added by a recurring payment on its due day (R38a): an ordinary expense that reads "Automatic". */
+  automatic: boolean;
   paidWith: "card" | "cash";
   /** Paid with cash: the local amount and its currency. */
   cash: { currency: string; amount: number } | null;
@@ -58,7 +59,7 @@ export async function loadExpensesView(
     allRows((count) =>
     supabase
       .from("transactions")
-      .select("id, name, amount_pence, date, category_id, fund_id, unchecked, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)", count)
+      .select("id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)", count)
       .gte("date", window.previous.start)
       .lte("date", window.current.end)
       .order("date", { ascending: false })
@@ -85,7 +86,7 @@ export async function loadExpensesView(
       categoryKind: (t.categories?.kind ?? "want") as Kind,
       fundId: t.fund_id,
       fundName: t.funds?.name ?? null,
-      unchecked: t.unchecked,
+      automatic: isAutomatic(t),
       paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
       cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     })),

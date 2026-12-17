@@ -72,10 +72,8 @@ type ExpenseFormProps = {
   remove?: () => Promise<ActionResult>;
   /** Editing a payment of a recurring rule: a changed amount asks which payments it applies to. */
   recurring?: boolean;
-  /** Auto-added by a recurring payment and not yet checked: offers "Mark as checked". */
-  unchecked?: boolean;
-  /** Clears "unchecked" (given with `unchecked`). */
-  markChecked?: () => Promise<{ error?: string }>;
+  /** Added by its recurring rule on its due day (R38a): one grey line under the amount says so; it asks nothing. */
+  automatic?: boolean;
   /** The cash that can pay for it, by currency, oldest first (editing: with this expense's own cash added back). */
   cashSources?: Record<string, CashSource[]>;
   /** New expenses only: save and stay, for "Add another". */
@@ -131,8 +129,7 @@ function Form({
   save,
   remove,
   recurring = false,
-  unchecked = false,
-  markChecked,
+  automatic = false,
   cashSources = {},
   addAnother,
   undo,
@@ -151,10 +148,9 @@ function Form({
   const [repeat, setRepeat] = useState<Frequency | null>(initialRepeat);
   /** A checked save waiting for "Just this payment" / "This and future payments". */
   const [askingScope, setAskingScope] = useState<Record<string, unknown> | null>(null);
-  const [checking, startChecking] = useTransition();
   const [saving, startSaving] = useTransition();
   const [deleting, startDeleting] = useTransition();
-  const busy = saving || deleting || checking;
+  const busy = saving || deleting;
   const formRef = useRef<HTMLFormElement>(null);
   const categoryRef = useRef<HTMLDivElement>(null);
   /** Set by the Add another button, so the submit it starts saves and stays. */
@@ -325,15 +321,6 @@ function Form({
     if (raw) send({ ...raw, amountScope });
   }
 
-  function confirmChecked() {
-    if (!markChecked) return;
-    startChecking(async () => {
-      const result = await markChecked();
-      if (result.error) setError({ message: result.error });
-      else router.refresh();
-    });
-  }
-
   function confirmDelete() {
     close();
     if (!remove) return;
@@ -359,12 +346,6 @@ function Form({
 
       {error && !error.field ? <FormError>{error.message}</FormError> : null}
 
-      {unchecked && markChecked ? (
-        <Tip tone="amber" action={{ label: checking ? f.marking : f.markChecked, onClick: confirmChecked }}>
-          {f.autoAdded}
-        </Tip>
-      ) : null}
-
       <AmountHero
         key={paidCash ? `cash-${cashCode}` : "card"}
         label={f.amount}
@@ -376,6 +357,12 @@ function Form({
         typingCaption={editing ? undefined : f.typingOnPad}
         error={paidCash && !cashCode ? undefined : fieldError("amount")}
       />
+      {automatic ? (
+        <p data-automatic className="-mt-2 flex items-center justify-center gap-1.5 text-caption text-muted">
+          <Icon name="repeat" size="sm" />
+          {f.addedAutomatically}
+        </p>
+      ) : null}
       {paidCash ? (
         cashCode ? (
           <CashPreview sources={cashSources[cashCode] ?? []} code={cashCode} local={cashLocal} />

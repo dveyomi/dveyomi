@@ -453,6 +453,49 @@ test("a long total (£123,456.78) still fits the ring's hole, in English and Chi
   }
 });
 
+test("the bills chip sits under the spent total, never beside it: short £ and long NT$, English and Chinese (R38a, B1)", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const { data: cats } = await client.from("categories").select("id,name");
+  const housing = cats!.find((c) => c.name === "Housing")!.id;
+  await signIn(page, baseURL!);
+  const check = async (what: string) => {
+    await page.goto("/expenses");
+    const total = page.locator("[data-spent-total]");
+    const chip = total.locator("xpath=..").locator('a[href="/expenses/recurring"]');
+    await expect(chip).toBeVisible();
+    const [t, c] = [(await total.boundingBox())!, (await chip.boundingBox())!];
+    expect(c.y, `${what}: the chip starts below the total`).toBeGreaterThanOrEqual(t.y + t.height - 0.5);
+    if (process.env.E2E_SHOTS) await total.locator("xpath=..").screenshot({ path: `${process.env.E2E_SHOTS}/bills-chip-${what}.png` });
+  };
+  let big: string | null = null;
+  try {
+    for (const [currency, long] of [["GBP", false], ["TWD", true]] as const) {
+      if (long && !big) {
+        const ins = await client.from("transactions").insert({ name: "Deposit", category_id: housing, amount_pence: 12_345_678, date: iso(0) }).select("id").single();
+        if (ins.error) throw ins.error;
+        big = ins.data.id;
+      }
+      for (const locale of ["en-GB", "zh-TW"]) {
+        await admin.from("profiles").update({ language: locale, currency }).eq("user_id", user!.id);
+        await page.context().addCookies([
+          { name: "locale", value: locale, url: baseURL! },
+          { name: "currency", value: currency, url: baseURL! },
+        ]);
+        await check(`${currency}-${locale}`);
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB", currency: "GBP" }).eq("user_id", user!.id);
+    await page.context().addCookies([
+      { name: "locale", value: "en-GB", url: baseURL! },
+      { name: "currency", value: "GBP", url: baseURL! },
+    ]);
+    if (big) await client.from("transactions").delete().eq("id", big);
+  }
+});
+
 test("desktop screenshots, for comparing type sizes (only with E2E_SHOTS)", async ({ page, baseURL }) => {
   test.skip(!process.env.E2E_SHOTS, "set E2E_SHOTS=<folder> to save them");
   await signIn(page, baseURL!);
