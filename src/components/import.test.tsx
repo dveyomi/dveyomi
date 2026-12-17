@@ -164,6 +164,31 @@ describe("ImportWizard (C16)", () => {
     expect(screen.queryByRole("checkbox", { name: /PRET/ })).toBeNull();
   });
 
+  it("a setting changed after a category was picked by hand keeps that pick", async () => {
+    await toPreview();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Import WAGAMAMA, LONDON" }));
+    const pick = await screen.findByRole("dialog", { name: "Category for WAGAMAMA, LONDON" });
+    fireEvent.click(within(pick).getByRole("radio", { name: /Eating out/ }));
+    fireEvent.click(within(pick).getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dates written as DD/MM/YYYY" }));
+    const sheet = await screen.findByRole("dialog", { name: "Dates written as" });
+    await act(async () => {
+      fireEvent.click(within(sheet).getByRole("radio", { name: /MM\/DD\/YYYY/ }));
+    });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("button", { name: "Category for WAGAMAMA, LONDON: Eating out. Change" })).toBeInTheDocument();
+  });
+
+  it("a new file starts from its own suggestions, not the last file's picks", async () => {
+    await toPreview();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Import WAGAMAMA, LONDON" }));
+    const pick = await screen.findByRole("dialog", { name: "Category for WAGAMAMA, LONDON" });
+    fireEvent.click(within(pick).getByRole("radio", { name: /Eating out/ }));
+    fireEvent.click(within(pick).getByRole("button", { name: "Done" }));
+    await upload(csv(BANK, "again.csv"));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Import WAGAMAMA, LONDON" })).not.toBeChecked());
+  });
+
   it("says when the same column is picked twice", async () => {
     await toPreview();
     fireEvent.click(screen.getByRole("button", { name: "Name Description" }));

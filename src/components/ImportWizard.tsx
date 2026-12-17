@@ -98,6 +98,8 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
   const [preview, setPreview] = useState<Preview | null>(null);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const [rowCategory, setRowCategory] = useState<Map<number, RowCategory>>(new Map());
+  // Categories picked by hand, by the row's line in the file: reading it again with other settings keeps them.
+  const [handPicked, setHandPicked] = useState<Map<number, string>>(new Map());
   const [editing, setEditing] = useState<{ index: number; tick: boolean } | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -125,8 +127,8 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const history = useMemo(() => new Map(Object.entries(lastByName)), [lastByName]);
 
-  /** Reads the file with these settings and checks the rows for duplicates. */
-  async function read(f: FileState, s: Settings) {
+  /** Reads the file with these settings and checks the rows for duplicates, keeping the hand-picked categories. */
+  async function read(f: FileState, s: Settings, picks: Map<number, string>) {
     const token = ++build.current;
     setMapError(null);
     setImportError(null);
@@ -148,8 +150,10 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
       const duplicates = new Map(result.duplicates.map((d) => [d.index, d.label] as const));
       const cats = new Map<number, RowCategory>();
       mapped.ok.forEach((r, i) => {
+        const own = picks.get(r.row);
         const hit = suggestionFor(r.name, history, categories);
-        if (hit) cats.set(i, { id: hit.categoryId, suggested: true });
+        if (own && categories.some((c) => c.id === own)) cats.set(i, { id: own, suggested: false });
+        else if (hit) cats.set(i, { id: hit.categoryId, suggested: true });
       });
       setPreview({ rows: mapped.ok, errors: mapped.errors, skipped: mapped.skipped, duplicates });
       setRowCategory(cats);
@@ -180,7 +184,8 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
       setSettings(s);
       setPreview(null);
       setInserted(null);
-      await read(f, s);
+      setHandPicked(new Map());
+      await read(f, s, new Map());
     } catch (e) {
       setUploadError(e instanceof ImportFileError ? e.message : w.unreadable);
     } finally {
@@ -192,7 +197,7 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
     if (!file) return;
     const s = { ...settings, ...next };
     setSettings(s);
-    void read(file, s);
+    void read(file, s, handPicked);
   }
 
   async function runImport() {
@@ -222,6 +227,7 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
   function startAgain() {
     setFile(null);
     setPreview(null);
+    setHandPicked(new Map());
     setInserted(null);
     setMapError(null);
   }
@@ -243,6 +249,8 @@ export function ImportWizard({ categories, today, lastByName = {}, children }: I
     if (!editing) return;
     const { index, tick } = editing;
     setRowCategory((prev) => new Map(prev).set(index, { id, suggested: false }));
+    const line = preview?.rows[index]?.row;
+    if (line !== undefined) setHandPicked((prev) => new Map(prev).set(line, id));
     if (tick) setTicked((prev) => new Set(prev).add(index));
   }
 
