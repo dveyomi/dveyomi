@@ -161,6 +161,13 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   (frame samples in the gallery, dev server only), not only by class names. **(tested: ds BottomNav,
   Icon, tokens)**
 
+- The add screens (`/expenses/new`, `/expenses/voice`) belong to the +, not the Expenses tab: there
+  the + is marked (`Fab active`, `data-active`) and no tab is current. The + toggles its menu. On the
+  phone the menu sits over a scrim with the + turned into ×; on the rail (768 px up) it drops down
+  under Add expense, in the rail, with no scrim and no 64 × button (Add expense, a press outside or
+  Escape closes it). Haptics count as motion: no buzz with reduced motion. Every path the old nav
+  test named stays in the BottomNav path tests. **(tested: ds BottomNav, Fab, haptic; e2e nav.spec)**
+
 - A running trip's status comes from `tripPace` (calc): Used up (red) once more than its spending
   money is spent; from day 3, Spending fast (amber) when the average a day so far would use up the
   money before the end; else On track. Never amber on days 1 and 2 (R30). **(tested: calc tripPlan,

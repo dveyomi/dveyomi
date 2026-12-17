@@ -86,7 +86,15 @@ describe("BottomNav", () => {
     expect(screen.getByRole("link", { name: "Settings" }).querySelector("[data-tab-pop]")).toHaveClass("animate-tab-pop");
   });
 
-  it.each(["/expenses/new", "/expenses/11111111-1111-4111-8111-111111111111", "/review", "/settings/import", "/budget/categories/new"])(
+  it.each([
+    "/expenses/new",
+    "/expenses/11111111-1111-4111-8111-111111111111",
+    "/review",
+    "/settings/import",
+    "/settings/feedback",
+    "/budget/categories/new",
+    "/budget/11111111-1111-4111-8111-111111111111/edit",
+  ])(
     "on a focused screen (%s) hides the phone pill and +, keeping the desktop rail (R80)",
     (path) => {
       pathname = path;
@@ -95,7 +103,20 @@ describe("BottomNav", () => {
     },
   );
 
-  it.each(["/expenses", "/expenses/trips", "/expenses/recurring", "/budget/abc", "/settings", "/settings/imports"])("shows the phone pill on %s", (path) => {
+  it.each([
+    "/expenses",
+    "/expenses/trips",
+    "/expenses/trips/11111111-1111-4111-8111-111111111111",
+    "/expenses/recurring",
+    "/expenses/2026-11",
+    "/expenses/11111111-1111-4111-8111-111111111111/more",
+    "/budget",
+    "/budget/abc",
+    "/settings",
+    "/settings/imports",
+    "/settings/feedbacks",
+    "/reviews",
+  ])("shows the phone pill on %s", (path) => {
     pathname = path;
     render(<BottomNav />);
     const nav = screen.getByRole("navigation", { name: "Main" });
@@ -183,5 +204,68 @@ describe("BottomNav", () => {
     render(<BottomNav />);
     fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
     expect(screen.getByRole("link", { name: "Add by voice" })).toBeInTheDocument();
+  });
+
+  it.each(["/expenses/new", "/expenses/voice"])("on %s marks the +, not the Expenses tab (adding is the +'s place)", (path) => {
+    pathname = path;
+    render(<BottomNav />);
+    expect(screen.getByRole("button", { name: "Add expense", hidden: true })).toHaveAttribute("data-active");
+    for (const link of within(screen.getByRole("navigation", { name: "Main", hidden: true })).getAllByRole("link", { hidden: true }))
+      expect(link).not.toHaveAttribute("aria-current");
+  });
+
+  it("leaves the + unmarked off the add screens", () => {
+    pathname = "/expenses";
+    render(<BottomNav />);
+    expect(screen.getByRole("button", { name: "Add expense" })).not.toHaveAttribute("data-active");
+  });
+
+  it("on the phone, tapping the + again (now ×) closes the menu and focus returns to the +", () => {
+    render(<BottomNav />);
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    expect(screen.getByRole("group", { name: "Add" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add expense" })).toHaveFocus();
+  });
+
+  describe("on the rail (768 px and up)", () => {
+    beforeEach(() => {
+      vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(min-width: 768px)", media: query, addEventListener() {}, removeEventListener() {} }));
+      return () => vi.unstubAllGlobals();
+    });
+
+    it("opens the menu under Add expense, inside the rail, with no scrim and no 64 × button", () => {
+      render(<BottomNav />);
+      const add = screen.getByRole("button", { name: "Add expense" });
+      fireEvent.click(add);
+      const menu = screen.getByRole("group", { name: "Add" });
+      expect(screen.getByRole("navigation", { name: "Main" })).toContainElement(menu);
+      expect(menu).toHaveClass("top-full", "left-0");
+      expect(document.querySelector("[data-scrim]")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+      expect(add).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("tapping Add expense again closes it", () => {
+      render(<BottomNav />);
+      const add = screen.getByRole("button", { name: "Add expense" });
+      fireEvent.click(add);
+      fireEvent.click(add);
+      expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+      expect(add).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("a click outside closes it; Escape closes it and focus returns to Add expense", () => {
+      render(<BottomNav />);
+      const add = screen.getByRole("button", { name: "Add expense" });
+      fireEvent.click(add);
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+      fireEvent.click(add);
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+      expect(add).toHaveFocus();
+    });
   });
 });

@@ -19,4 +19,12 @@ describe("Fab", () => {
     expect(b).toHaveClass("md:h-11", "md:w-full", "md:bg-accent", "md:bg-none");
     expect(screen.getByText("Add expense")).toHaveClass("sr-only", "md:not-sr-only");
   });
+
+  it("`active` marks it while its screen is open (adding an expense) and dims it a touch", () => {
+    const { rerender } = render(<Fab label="Add expense" onClick={() => {}} />);
+    expect(screen.getByRole("button")).not.toHaveAttribute("data-active");
+    rerender(<Fab label="Add expense" onClick={() => {}} active />);
+    expect(screen.getByRole("button")).toHaveAttribute("data-active");
+    expect(screen.getByRole("button")).toHaveClass("brightness-90");
+  });
 });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { AddMenu } from "./AddMenu";
 import { Fab } from "./Fab";
@@ -18,6 +18,12 @@ const tabs: { href: string; key: "expenses" | "budget" | "settings"; icon: IconN
 ];
 
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+/** The add screens are the +'s place, not the Expenses tab's: there the + is marked and no tab is. */
+const ADD_PATHS = ["/expenses/new", "/expenses/voice"];
+
+/** Tailwind's md breakpoint, where the nav becomes the left rail. */
+const RAIL = "(min-width: 768px)";
 
 type BarProps = {
   /** The path whose tab is selected; null while a route with an unknown param prerenders (no tab current). */
@@ -35,8 +41,8 @@ type BarProps = {
  * pressed and its icon squeezes, and a light haptic tap where the browser has one; the timings are
  * tokens and none of the motion runs with reduced motion. It lives in the persistent (app) layout, so
  * it stays mounted across tab changes (a remount loses the slide and the pop).
- * From 768 px it is the left rail: the app's name, the tabs in a column, then Add expense; the rail
- * stays on focused screens.
+ * From 768 px it is the left rail: the app's name, the tabs in a column, then Add expense, whose menu
+ * drops down under it; the rail stays on focused screens. On the add screens the + is marked, not a tab.
  */
 export function BottomNav({ path, ...props }: Omit<BarProps, "pathname"> & { path?: string }) {
   const current = usePathname();
@@ -46,9 +52,11 @@ export function BottomNav({ path, ...props }: Omit<BarProps, "pathname"> & { pat
 /** The nav for a known pathname (BottomNav reads it from the router). */
 export function BottomNavBar({ pathname, trip = null, inline = false }: BarProps) {
   const { m } = useI18n();
-  const [open, setOpen] = useState(false);
+  // Where the + menu is open: over the phone screen, or dropped down under Add expense on the rail.
+  const [open, setOpen] = useState<"phone" | "rail" | null>(null);
   const plus = useRef<HTMLDivElement>(null);
-  const selected = pathname === null ? -1 : tabs.findIndex((tab) => isCurrent(pathname, tab.href));
+  const adding = pathname !== null && ADD_PATHS.includes(pathname);
+  const selected = pathname === null || adding ? -1 : tabs.findIndex((tab) => isCurrent(pathname, tab.href));
   // The pop plays when the selected tab changes, not on the first paint.
   const [shown, setShown] = useState(selected);
   const [popped, setPopped] = useState(false);
@@ -59,9 +67,23 @@ export function BottomNavBar({ pathname, trip = null, inline = false }: BarProps
   const focused = pathname !== null && isFocusedRoute(pathname);
 
   const close = () => {
-    setOpen(false);
+    setOpen(null);
     plus.current?.querySelector("button")?.focus();
   };
+  const toggle = () => {
+    if (open) return close();
+    setOpen(!inline && window.matchMedia?.(RAIL).matches ? "rail" : "phone");
+  };
+
+  // The rail's drop-down has no scrim: a press anywhere outside Add expense and its menu closes it.
+  useEffect(() => {
+    if (open !== "rail") return;
+    const onDown = (event: PointerEvent) => {
+      if (!plus.current?.contains(event.target as Node)) setOpen(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
 
   const place = inline
     ? "flex"
@@ -108,10 +130,10 @@ export function BottomNavBar({ pathname, trip = null, inline = false }: BarProps
           );
         })}
       </div>
-      <div ref={plus} className="md:w-full">
-        <Fab label={m.shell.addExpense} expanded={open} onClick={() => setOpen(true)} rail={!inline} />
+      <div ref={plus} className="relative md:w-full">
+        <Fab label={m.shell.addExpense} expanded={open !== null} active={adding} onClick={toggle} rail={!inline} />
+        <AddMenu open={open !== null} rail={open === "rail"} onClose={close} trip={trip} />
       </div>
-      <AddMenu open={open} onClose={close} trip={trip} />
     </nav>
   );
 }
