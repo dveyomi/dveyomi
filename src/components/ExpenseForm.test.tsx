@@ -301,7 +301,7 @@ describe("ExpenseForm editing (B10)", () => {
     renderEdit();
     expect(screen.getByRole("heading", { name: "Expense" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/expenses");
-    expect(amount()).toHaveValue("12.50");
+    expect(amount()).toHaveValue("£12.50");
     expect(screen.getByLabelText("Note (optional)")).toHaveValue("Weekly shop");
     expect(screen.queryByLabelText("Account")).toBeNull();
     fill({ amount: "30" });

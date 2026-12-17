@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useI18n } from "@/i18n/client";
+import { CURRENCIES } from "@/lib/locale";
 import { FieldError } from "./FieldError";
 
 type Props = {
@@ -18,6 +20,8 @@ type Props = {
   placeholder?: string;
   /** The caption while the amount is being typed (C3): "Typing on your phone's number pad". */
   typingCaption?: string;
+  /** The symbol before the amount: the home currency's by default ("£12.50", "NT$350"); a cash currency's when paying cash. */
+  symbol?: string;
 };
 
 const sizes = {
@@ -27,11 +31,17 @@ const sizes = {
 
 /**
  * The hero amount at the top of a form or a detail screen (DS4 add / edit form): the amount itself is the
- * field, centred and typed with the phone's keypad (`inputMode="decimal"`). Its focus
+ * field, centred and typed with the phone's keypad (`inputMode="decimal"`), its currency symbol before it
+ * as on the boards (B10 "£12.50", C3). Its focus
  * is the brand caret, a brand line under the amount and, where given, the typing caption (C3); never a box
  * round the amount.
  */
-export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption }: Props) {
+export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption, symbol }: Props) {
+  const { currency } = useI18n();
+  const sign = symbol ?? CURRENCIES[currency].symbol;
+  // The symbol is shown, never handed back: the caller keeps just the number ("12.50").
+  const bare = (text: string) => (text.trimStart().startsWith(sign) ? text.trimStart().slice(sign.length).trimStart() : text);
+  const shown = bare(value) ? `${sign}${bare(value)}` : "";
   const [typing, setTyping] = useState(false);
   const shownCaption = typing && typingCaption ? typingCaption : caption;
   const captionId = useId();
@@ -45,9 +55,9 @@ export function AmountHero({ label, value, onChange, size, caption, error, place
         aria-invalid={error ? true : undefined}
         inputMode="decimal"
         autoComplete="off"
-        value={value}
+        value={shown}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(bare(e.target.value))}
         onFocus={() => setTyping(true)}
         onBlur={() => setTyping(false)}
         className={`peer w-full min-w-0 bg-transparent text-center font-semibold text-text caret-accent-fg tabular-nums outline-none placeholder:text-muted-2 ${sizes[size].input}`}

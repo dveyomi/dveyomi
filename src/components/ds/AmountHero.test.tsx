@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "@/i18n/client";
 import { AmountHero } from "./AmountHero";
 
 describe("AmountHero (E7, E8)", () => {
@@ -67,3 +68,40 @@ describe("AmountHero focus (B10, C10, E7, E8)", () => {
     expect(input.nextElementSibling).toBe(line);
   });
 });
+
+describe("AmountHero currency symbol (B10, C3)", () => {
+  it("shows the home currency's symbol before the amount, and hands back only the number", () => {
+    const onChange = vi.fn();
+    render(<AmountHero label="Amount" value="12.50" onChange={onChange} size="form" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveValue("£12.50");
+    fireEvent.change(input, { target: { value: "£12.505" } });
+    expect(onChange).toHaveBeenLastCalledWith("12.505");
+    fireEvent.change(input, { target: { value: "£" } });
+    expect(onChange).toHaveBeenLastCalledWith("");
+  });
+
+  it("never doubles a symbol already in the value, and is empty (placeholder) with no amount", () => {
+    const { rerender } = render(<AmountHero label="Amount" value="£150.00" onChange={() => {}} size="detail" />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("£150.00");
+    rerender(<AmountHero label="Amount" value="" onChange={() => {}} size="form" placeholder="£0" />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("");
+  });
+
+  it("in NT$ as a home currency, and for cash in another currency (`symbol`)", () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <I18nProvider locale="zh-TW" currency="TWD">
+        <AmountHero label="Amount" value="350" onChange={onChange} size="form" />
+      </I18nProvider>,
+    );
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveValue("NT$350");
+    fireEvent.change(input, { target: { value: "NT$3500" } });
+    expect(onChange).toHaveBeenLastCalledWith("3500");
+    unmount();
+    render(<AmountHero label="Amount" value="35" onChange={() => {}} size="form" symbol="NT$" />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("NT$35");
+  });
+});
+

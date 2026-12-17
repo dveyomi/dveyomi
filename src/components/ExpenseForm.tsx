@@ -23,8 +23,8 @@ import {
 } from "@/components/ds";
 import { allocateCash, debtLeft, looksLikeDebt, rateText, suggestionFor, tripOn, type CashSource, type Frequency, type IsoDate, type Suggestion } from "@/lib/calc";
 import type { CategoryHints } from "@/lib/data/transactions";
-import { formatLocal, parseLocal } from "@/lib/cashCurrency";
-import { CURRENCIES, type CurrencyCode } from "@/lib/locale";
+import { formatLocal, parseLocal, symbolOf } from "@/lib/cashCurrency";
+import { CURRENCIES } from "@/lib/locale";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import {
@@ -331,7 +331,9 @@ function Form({
   }
 
   const dateRange = expenseDateRange(today);
-  const placeholder = `${paidCash && cashCode ? (CURRENCIES[cashCode as CurrencyCode]?.symbol ?? cashCode) : CURRENCIES[home].symbol}0`;
+  // The amount's symbol: the cash currency's when paying cash ("NT$", "฿"), else home's (B10 "£12.50").
+  const amountSymbol = paidCash && cashCode ? symbolOf(cashCode, i18n.locale) : CURRENCIES[home].symbol;
+  const placeholder = `${amountSymbol}0`;
   const amountText = paidCash ? (values.cashText ?? "") : values.amountText;
   const tripHint = inTrip === undefined ? null : autoTrip ? f.tripByDate(inTrip.name) : inTrip.startDate > values.date && tripFundId ? f.tripPot(inTrip.name) : null;
   const tripValue = values.trip === "none" ? f.notInTrip : inTrip ? tripName(inTrip) : autoTripLabel(m, trips, values.date);
@@ -351,6 +353,7 @@ function Form({
         label={f.amount}
         size="form"
         value={amountText}
+        symbol={amountSymbol}
         placeholder={placeholder}
         onChange={(text) => update(paidCash ? { cashText: text } : { amountText: text }, "amount")}
         caption={editing ? undefined : amountText.trim() ? f.tapToChange : f.tapToType}
