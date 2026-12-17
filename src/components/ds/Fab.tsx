@@ -26,6 +26,7 @@ export function Fab({
       aria-label={label}
       aria-expanded={expanded}
       data-active={active ? "" : undefined}
+      aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={`inline-flex size-fab shrink-0 items-center justify-center rounded-pill bg-linear-135 from-bar-from to-bar-to text-accent-ink shadow-float ${
         rail ? "md:h-11 md:w-full md:gap-2 md:bg-accent md:bg-none md:text-row md:font-semibold md:shadow-none" : ""

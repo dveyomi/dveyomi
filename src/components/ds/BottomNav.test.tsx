@@ -210,6 +210,8 @@ describe("BottomNav", () => {
     pathname = path;
     render(<BottomNav />);
     expect(screen.getByRole("button", { name: "Add expense", hidden: true })).toHaveAttribute("data-active");
+    // A screen reader hears it as the current place, as a tab would be.
+    expect(screen.getByRole("button", { name: "Add expense", hidden: true })).toHaveAttribute("aria-current", "page");
     for (const link of within(screen.getByRole("navigation", { name: "Main", hidden: true })).getAllByRole("link", { hidden: true }))
       expect(link).not.toHaveAttribute("aria-current");
   });
@@ -218,6 +220,7 @@ describe("BottomNav", () => {
     pathname = "/expenses";
     render(<BottomNav />);
     expect(screen.getByRole("button", { name: "Add expense" })).not.toHaveAttribute("data-active");
+    expect(screen.getByRole("button", { name: "Add expense" })).not.toHaveAttribute("aria-current");
   });
 
   it("on the phone, tapping the + again (now ×) closes the menu and focus returns to the +", () => {
