@@ -76,6 +76,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - A skeleton row copies the skeleton board's own row, not the loaded row it stands in for: SL2's
   category row is two lines beside the circle with the amount centred, and the bar under them
   from the text's edge (12 padding, 8 above the bar). **(tested: BudgetLoading.test.tsx)**
+- A `loading.tsx` wraps every route under its folder, so a tab's skeleton sits in a route group
+  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). A form
+  never shows a skeleton (R111): `/expenses/loading.tsx` once put SL1 on the add form.
+  **(tested: src/design/loadingScope.test.ts)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.
