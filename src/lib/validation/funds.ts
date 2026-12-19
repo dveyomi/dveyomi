@@ -21,6 +21,8 @@ export type MovementField = "amount" | "date" | "note";
 export type FundMoveField = MovementField | "to";
 /** Where a withdrawal goes: into this month's spending money, or just out of the fund. */
 export type WithdrawDestination = "spending" | "out";
+/** Where money added to a fund came from: this month's spending money, or money you already had. */
+export type ContributionSource = "spending" | "elsewhere";
 
 export type FundDetails = {
   name: string;
@@ -114,6 +116,19 @@ export function validateWithdrawal(
   }
   const checked = validateMovement({ ...raw, kind: "withdrawal" }, today, i18n);
   return checked.ok ? { ...checked, destination: raw.destination } : checked;
+}
+
+/** Money added to a fund: a movement (see validateMovement) and where the money came from. */
+export function validateContribution(
+  raw: unknown,
+  today: IsoDate,
+  i18n: I18n = DEFAULT_I18N,
+): { ok: true; input: FundMovementInput; source: ContributionSource } | Failure<MovementField> {
+  if (!isRecord(raw) || (raw.source !== "spending" && raw.source !== "elsewhere")) {
+    return fail(i18n.m.checks.whereMoneyFrom);
+  }
+  const checked = validateMovement({ ...raw, kind: "contribution" }, today, i18n);
+  return checked.ok ? { ...checked, source: raw.source } : checked;
 }
 
 /** Money moved between funds: an amount, a date and an optional note, as validateMovement checks them. */

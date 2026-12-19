@@ -5,7 +5,7 @@ import type { FundView, SavingView, WaitingPrompt } from "@/lib/data/funds";
 const actions = vi.hoisted(() => ({
   confirmSavingsAction: vi.fn(),
   saveFundAction: vi.fn(),
-  addFundMovementAction: vi.fn(),
+  addToFundAction: vi.fn(),
   withdrawFromFundAction: vi.fn(),
   moveBetweenFundsAction: vi.fn(),
 }));
@@ -247,12 +247,26 @@ describe("SavingTab: funds", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Add money" }));
     const sheet = screen.getByRole("dialog", { name: "Add money to Holiday" });
     expect(within(sheet).getByLabelText("Date")).toHaveValue(TODAY);
+    expect(within(sheet).getByRole("radio", { name: "From this month's spending money" })).toBeChecked();
     fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "25" } });
     fireEvent.change(within(sheet).getByLabelText("Note (optional)"), { target: { value: "Gift" } });
     await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Add money" })));
-    expect(actions.addFundMovementAction).toHaveBeenCalledWith("holiday", { kind: "contribution", amountPence: 2500, date: TODAY, note: "Gift" });
+    expect(actions.addToFundAction).toHaveBeenCalledWith("holiday", { amountPence: 2500, date: TODAY, note: "Gift", source: "spending" });
     expect(router.refresh).toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("£25.00 moved from this month's spending money to Holiday")).toBeInTheDocument();
+  });
+
+  it("adds money you already had without touching the budget", async () => {
+    renderTab();
+    menu("Holiday");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add money" }));
+    const sheet = screen.getByRole("dialog", { name: "Add money to Holiday" });
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Money I already had" }));
+    fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "25" } });
+    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Add money" })));
+    expect(actions.addToFundAction).toHaveBeenCalledWith("holiday", { amountPence: 2500, date: TODAY, note: "", source: "elsewhere" });
+    expect(screen.getByText("Added to Holiday")).toBeInTheDocument();
   });
 
   it("withdraws into this month's spending money by default", async () => {

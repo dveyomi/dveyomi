@@ -281,6 +281,48 @@ test("nothing spills out of a fund's screen or its edit form", async ({ page, ba
   expect(await overflowing(page)).toEqual([]);
 });
 
+test("nothing spills out of Add money, with where the money comes from", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/budget?tab=saving");
+  await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
+  await page.getByRole("menuitem", { name: "Add money" }).click();
+  const sheet = page.getByRole("dialog", { name: /^Add money to/ });
+  await expect(sheet.getByRole("radio", { name: "From this month's spending money" })).toBeChecked();
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  if (process.env.E2E_SHOTS) {
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet.png`, fullPage: true });
+    await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
+    await page.getByRole("menuitem", { name: "Add money" }).click();
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet-dark.png`, fullPage: true });
+  }
+});
+
+test("nothing spills out of the Add screen's Saving tab, with Money from", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses/new");
+  await page.getByRole("tab", { name: "Saving" }).click();
+  await page.getByRole("radio", { name: /Taiwan trip/ }).first().click();
+  await expect(page.getByLabel("Money from")).toHaveValue("spending");
+  expect(await overflowing(page)).toEqual([]);
+  expect(await wrappedButtons(page)).toEqual([]);
+  expect(await navOverForm(page), "a form screen hides the floating nav").toEqual([]);
+  if (process.env.E2E_SHOTS) {
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab.png`, fullPage: true });
+    await page.getByLabel("Money from").selectOption("elsewhere");
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-elsewhere.png`, fullPage: true });
+    await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("tab", { name: "Saving" }).click();
+    await page.getByRole("radio", { name: /Taiwan trip/ }).first().click();
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-dark.png`, fullPage: true });
+  }
+});
+
 test("nothing spills out of a debt's screen, or Log a payment with Which debt?", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/budget?tab=debts");

@@ -79,7 +79,7 @@ export type ReviewStatus = {
  * October", the change to this period's money, so −£40.00 for £40 more
  * spent), or money moved in from a fund ("from Emergency fund", positive).
  */
-export type CarryAdjustmentLine = { kind: "late_change" | "from_fund" | "overspend"; label: string; amountPence: number };
+export type CarryAdjustmentLine = { kind: "late_change" | "from_fund" | "to_fund" | "overspend"; label: string; amountPence: number };
 
 /** "from Emergency fund", or "from Rainy Day Fund" when the name already says fund. */
 export function fromFundLabel(name: string | null, i18n: I18n = DEFAULT_I18N): string {
@@ -301,7 +301,11 @@ export async function loadReviewStatus(supabase: Db, today: IsoDate, i18n: I18n 
   };
 }
 
-/** The period's carry adjustments as lines: late changes per reviewed month (oldest first), then money from each fund (by name). */
+/**
+ * The period's carry adjustments as lines: overspends and late changes per
+ * reviewed month (oldest first), then money from each fund, then money to
+ * each fund (both by name).
+ */
 async function loadAdjustments(supabase: Db, periodId: string, i18n: I18n): Promise<CarryAdjustmentLine[]> {
   const { data, error } = await supabase
     .from("carry_adjustments")
@@ -319,6 +323,10 @@ async function loadAdjustments(supabase: Db, periodId: string, i18n: I18n): Prom
   );
   const fromFunds = Map.groupBy(
     data.filter((a) => a.reason === "from_fund"),
+    (a) => a.funds?.name ?? "",
+  );
+  const toFunds = Map.groupBy(
+    data.filter((a) => a.reason === "to_fund"),
     (a) => a.funds?.name ?? "",
   );
   const lines: CarryAdjustmentLine[] = [
@@ -341,6 +349,13 @@ async function loadAdjustments(supabase: Db, periodId: string, i18n: I18n): Prom
       .map(([name, rows]) => ({
         kind: "from_fund" as const,
         label: fromFundLabel(name || null, i18n),
+        amountPence: sumPence(rows.map((r) => r.amount_pence)),
+      })),
+    ...[...toFunds]
+      .toSorted(([a], [b]) => a.localeCompare(b))
+      .map(([name, rows]) => ({
+        kind: "to_fund" as const,
+        label: i18n.m.review.toFund(name || null),
         amountPence: sumPence(rows.map((r) => r.amount_pence)),
       })),
   ];

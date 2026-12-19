@@ -4,13 +4,14 @@ import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { amountRequiredError } from "@/lib/validation/common";
 import { useState, type FormEvent } from "react";
-import { addFundMovementAction, moveBetweenFundsAction, withdrawFromFundAction } from "@/app/(app)/budget/fundActions";
+import { addToFundAction, moveBetweenFundsAction, withdrawFromFundAction } from "@/app/(app)/budget/fundActions";
 import { AmountInput, BottomSheet, Button, Notice, RadioCards, Select, TextField } from "@/components/ui";
 import { type IsoDate } from "@/lib/calc";
 import type { FundView } from "@/lib/data/funds";
 import { expenseDateRange } from "@/lib/validation/expense";
 import {
   MAX_FUND_NOTE_LENGTH,
+  type ContributionSource,
   type FundMoveField,
   type MovementField,
   type WithdrawDestination,
@@ -43,11 +44,20 @@ function destinations(m: Messages) {
   ];
 }
 
+function sources(m: Messages) {
+  return [
+    { value: "spending" as const, title: m.saving.fromSpendingTitle, description: m.saving.fromSpendingBody },
+    { value: "elsewhere" as const, title: m.saving.alreadyHadTitle, description: m.saving.alreadyHadBody },
+  ];
+}
+
 /**
  * Add money to a fund, or take some out: a dated record with an optional
- * note. Adding is fund-only. Taking out asks where the money goes: into this
- * month's spending money (the default, which raises Left to spend) or just
- * out of the fund.
+ * note. Adding asks where the money came from: this month's spending money
+ * (the default, which lowers Left to spend) or money you already had
+ * (fund-only). Taking out asks where the money goes: into this month's
+ * spending money (the default, which raises Left to spend) or just out of the
+ * fund.
  */
 export function FundMovementSheet({ fund, kind, today, onClose, onDone }: MovementSheetProps) {
   const i18n = useI18n();
@@ -57,6 +67,7 @@ export function FundMovementSheet({ fund, kind, today, onClose, onDone }: Moveme
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const [destination, setDestination] = useState<WithdrawDestination>("spending");
+  const [source, setSource] = useState<ContributionSource>("spending");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem<MovementField>>(null);
   const adding = kind === "contribution";
@@ -74,7 +85,7 @@ export function FundMovementSheet({ fund, kind, today, onClose, onDone }: Moveme
     setBusy(true);
     try {
       const result = adding
-        ? await addFundMovementAction(fund.id, { kind, amountPence, date, note })
+        ? await addToFundAction(fund.id, { amountPence, date, note, source })
         : await withdrawFromFundAction(fund.id, { amountPence, date, note, destination });
       if (result.error) {
         setProblem({ message: result.error, field: result.field });
@@ -82,7 +93,9 @@ export function FundMovementSheet({ fund, kind, today, onClose, onDone }: Moveme
       }
       onDone(
         adding
-          ? sv.addedTo(fund.name)
+          ? source === "spending"
+            ? sv.addedFromSpending(fmt.money(amountPence), fund.name)
+            : sv.addedTo(fund.name)
           : destination === "spending"
             ? sv.addedToSpending(fmt.money(amountPence), fund.name)
             : sv.withdrawnFrom(fund.name),
@@ -109,7 +122,9 @@ export function FundMovementSheet({ fund, kind, today, onClose, onDone }: Moveme
           autoFocus
           required
         />
-        {adding ? null : (
+        {adding ? (
+          <RadioCards label={sv.whereMoneyFrom} options={sources(m)} value={source} onChange={setSource} />
+        ) : (
           <RadioCards label={sv.whereMoneyGoes} options={destinations(m)} value={destination} onChange={setDestination} />
         )}
         <TextField
@@ -131,9 +146,6 @@ export function FundMovementSheet({ fund, kind, today, onClose, onDone }: Moveme
           autoComplete="off"
           placeholder={adding ? sv.notePlaceholderAdd : sv.notePlaceholderWithdraw}
         />
-        {adding ? (
-          <p className="text-caption text-muted">{sv.addNote}</p>
-        ) : null}
         <Button type="submit" variant="primary" fullWidth disabled={busy}>
           {busy ? m.common.saving : label}
         </Button>

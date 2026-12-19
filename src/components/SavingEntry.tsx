@@ -4,15 +4,20 @@ import { useI18n } from "@/i18n/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
-import { addFundMovementAction } from "@/app/(app)/budget/fundActions";
-import { AmountInput, Button, ChoiceChip, DateRow, Icon, Notice, TextField } from "@/components/ui";
+import { addToFundAction } from "@/app/(app)/budget/fundActions";
+import { AmountInput, Button, ChoiceChip, DateRow, Icon, Notice, RowGroup, SelectRow, TextField } from "@/components/ui";
 import { focusRing } from "@/components/ui/focus";
 import type { IsoDate } from "@/lib/calc";
 import { amountRequiredError } from "@/lib/validation/common";
+import type { ContributionSource } from "@/lib/validation/funds";
 
 type SavingEntryProps = { funds: { id: string; name: string }[]; today: IsoDate; returnTo: string };
 
-/** The Add screen's Saving tab: an amount set aside into one of your funds. Fund-only, so the budget is untouched. */
+/**
+ * The Add screen's Saving tab: an amount set aside into one of your funds,
+ * from this month's spending money (the default, which lowers Left to spend)
+ * or from money you already had (fund-only).
+ */
 export function SavingEntry({ funds, today, returnTo }: SavingEntryProps) {
   const i18n = useI18n();
   const { m, fmt } = i18n;
@@ -23,6 +28,7 @@ export function SavingEntry({ funds, today, returnTo }: SavingEntryProps) {
   const [fundId, setFundId] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
+  const [source, setSource] = useState<ContributionSource>("spending");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ message: string; field?: string } | null>(null);
   const error = (field: string) => (problem?.field === field ? problem.message : null);
@@ -35,7 +41,7 @@ export function SavingEntry({ funds, today, returnTo }: SavingEntryProps) {
     if (amountPence === null) return setProblem({ message: amountRequiredError(i18n, "25.00"), field: "amount" });
     setBusy(true);
     try {
-      const result = await addFundMovementAction(fundId, { kind: "contribution", amountPence, date, note });
+      const result = await addToFundAction(fundId, { amountPence, date, note, source });
       if (result.error) return setProblem({ message: result.error, field: result.field });
       router.push(returnTo);
     } catch {
@@ -94,9 +100,20 @@ export function SavingEntry({ funds, today, returnTo }: SavingEntryProps) {
         ) : null}
       </div>
       <DateRow label={f.date} shown={dateShown} value={date} max={today} onChange={setDate} error={error("date")} />
+      <RowGroup>
+        <SelectRow
+          label={f.moneyFrom}
+          value={source}
+          onChange={(picked) => setSource(picked as ContributionSource)}
+          options={[
+            { value: "spending", label: f.fromSpending },
+            { value: "elsewhere", label: f.alreadyHad },
+          ]}
+        />
+      </RowGroup>
       <TextField label={f.notes} hideLabel placeholder={f.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} error={error("note")} autoComplete="off" />
       <p className="rounded-md border border-accent-fg/20 bg-accent-tint px-3.5 py-3 text-label text-accent-tint-ink">
-        {chosen ? f.savingHintFor(chosen.name) : f.savingHint}
+        {chosen ? f.savingHintFor(chosen.name, source === "spending") : f.savingHint(source === "spending")}
       </p>
       <div className="mt-auto pt-2">
         <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy || funds.length === 0}>
