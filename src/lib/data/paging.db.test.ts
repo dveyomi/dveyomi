@@ -4,7 +4,7 @@ import { exportUserData } from "./account";
 import { loadBudgetView } from "./budget";
 import { loadCategoryView } from "./category";
 import { loadExpensesView } from "./expenses";
-import { addFundMovement, loadSavingView } from "./funds";
+import { loadSavingView, withdrawFromFund } from "./funds";
 import { existingExpensesFor } from "./imports";
 import { loadDetections } from "./recurring";
 import { tripTransactions } from "./trips";
@@ -105,7 +105,7 @@ describe("reads past 1,000 rows", () => {
   });
 
   it("a withdrawal of the whole balance is allowed (balance read in full)", async () => {
-    await addFundMovement(u.client, fundId, { kind: "withdrawal", amountPence: BALANCE, date: TODAY, note: null });
+    await withdrawFromFund(u.client, TODAY, fundId, { kind: "withdrawal", amountPence: BALANCE, date: TODAY, note: null }, "out");
     const { count } = await admin.from("fund_movements").select("id", { count: "exact", head: true }).eq("kind", "withdrawal").eq("user_id", u.id);
     expect(count).toBe(1);
     const { error } = await admin.from("fund_movements").delete().eq("kind", "withdrawal").eq("user_id", u.id);

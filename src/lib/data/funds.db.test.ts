@@ -8,11 +8,12 @@ import {
   InsufficientFundsError,
   SavingsAlreadyMovedError,
   SplitTotalError,
-  addFundMovement,
+  addToFund,
   confirmSavingsSplit,
   createFund,
   loadSavingView,
   updateFund,
+  withdrawFromFund,
 } from "./funds";
 
 const at = datesFrom("2026-11-21");
@@ -402,23 +403,19 @@ describe("funds and movements outside the prompt", () => {
     );
   });
 
-  it("addFundMovement records a dated contribution or withdrawal with a note, without touching the budget", async () => {
+  it("addToFund with money already had records a dated contribution with a note, without touching the budget", async () => {
     const { u, holiday, nov } = await seedNovember();
-    await addFundMovement(u.client, holiday, { kind: "contribution", amountPence: 5000, date: at("2026-11-20"), note: "Gift" });
-    await addFundMovement(u.client, holiday, { kind: "withdrawal", amountPence: 15000, date: TODAY, note: null });
-    expect(await movements(u)).toEqual([
-      { fund_id: holiday, date: TODAY, kind: "withdrawal", amount_pence: 15000, note: null },
-      { fund_id: holiday, date: at("2026-11-20"), kind: "contribution", amount_pence: 5000, note: "Gift" },
-    ]);
+    await addToFund(u.client, TODAY, holiday, { amountPence: 5000, date: at("2026-11-20"), note: "Gift" }, "elsewhere");
+    expect(await movements(u)).toEqual([{ fund_id: holiday, date: at("2026-11-20"), kind: "contribution", amount_pence: 5000, note: "Gift" }]);
     const view = await loadSavingView(u.client, TODAY);
-    expect(view.funds.find((f) => f.id === holiday)!.balancePence).toBe(0);
+    expect(view.funds.find((f) => f.id === holiday)!.balancePence).toBe(15000);
     expect(view.waiting.map((w) => [w.periodId, w.savingsPence])).toEqual([[nov, 30000]]);
   });
 
   it("refuses a withdrawal larger than the balance", async () => {
     const { u, holiday } = await seedNovember();
     await expect(
-      addFundMovement(u.client, holiday, { kind: "withdrawal", amountPence: 10001, date: TODAY, note: null }),
+      withdrawFromFund(u.client, TODAY, holiday, { kind: "withdrawal", amountPence: 10001, date: TODAY, note: null }, "out"),
     ).rejects.toEqual(new InsufficientFundsError(10000));
     expect(await movements(u)).toEqual([]);
   });
@@ -428,7 +425,7 @@ describe("funds and movements outside the prompt", () => {
     const other = await signIn();
     const theirs = await insertFund(other, "Theirs", 10000);
     await expect(
-      addFundMovement(u.client, theirs, { kind: "contribution", amountPence: 100, date: TODAY, note: null }),
+      addToFund(u.client, TODAY, theirs, { amountPence: 100, date: TODAY, note: null }, "elsewhere"),
     ).rejects.toBeInstanceOf(FundNotFoundError);
   });
 });

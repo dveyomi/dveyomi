@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { confirmSavingsSplit, createFund, updateFund, addFundMovement, withdrawFromFund, moveBetweenFunds, redirect, getUserId, revalidatePath } = vi.hoisted(() => ({
+const { confirmSavingsSplit, createFund, updateFund, addToFund, withdrawFromFund, moveBetweenFunds, redirect, getUserId, revalidatePath } = vi.hoisted(() => ({
   withdrawFromFund: vi.fn(),
   moveBetweenFunds: vi.fn(),
   confirmSavingsSplit: vi.fn(),
   createFund: vi.fn(),
   updateFund: vi.fn(),
-  addFundMovement: vi.fn(),
+  addToFund: vi.fn(),
   getUserId: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn((url: string) => {
@@ -22,7 +22,7 @@ vi.mock("@/lib/data/funds", async (importOriginal) => ({
   confirmSavingsSplit,
   createFund,
   updateFund,
-  addFundMovement,
+  addToFund,
   withdrawFromFund,
   moveBetweenFunds,
 }));
@@ -35,13 +35,13 @@ import {
   SavingsAlreadyMovedError,
   SplitTotalError,
 } from "@/lib/data/funds";
-import { addFundMovementAction, confirmSavingsAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
+import { addToFundAction, confirmSavingsAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
 
 const PERIOD = "33333333-3333-4333-8333-333333333333";
 const FUND = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(() => {
-  for (const f of [confirmSavingsSplit, createFund, updateFund, addFundMovement, withdrawFromFund, moveBetweenFunds, revalidatePath]) f.mockReset();
+  for (const f of [confirmSavingsSplit, createFund, updateFund, addToFund, withdrawFromFund, moveBetweenFunds, revalidatePath]) f.mockReset();
   getUserId.mockReset().mockResolvedValue("user-1");
 });
 
@@ -105,26 +105,34 @@ describe("saveFundAction", () => {
   });
 });
 
-describe("addFundMovementAction", () => {
-  it("records the checked movement", async () => {
-    const raw = { kind: "withdrawal", amountPence: 5000, date: "2026-11-21", note: "" };
-    expect(await addFundMovementAction(FUND, raw)).toEqual({});
-    expect(addFundMovement).toHaveBeenCalledWith({}, FUND, { kind: "withdrawal", amountPence: 5000, date: "2026-11-21", note: null });
+describe("addToFundAction", () => {
+  it("takes the money from this month's spending money, dated as checked, and refreshes", async () => {
+    const raw = { amountPence: 5000, date: "2026-11-21", note: " Gift ", source: "spending" };
+    expect(await addToFundAction(FUND, raw)).toEqual({});
+    expect(addToFund).toHaveBeenCalledWith({}, "2026-11-21", FUND, { kind: "contribution", amountPence: 5000, date: "2026-11-21", note: "Gift" }, "spending");
+    expect(revalidatePath).toHaveBeenCalled();
+  });
+
+  it("records money you already had as fund-only", async () => {
+    expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-20", source: "elsewhere" })).toEqual({});
+    expect(addToFund).toHaveBeenCalledWith({}, "2026-11-21", FUND, { kind: "contribution", amountPence: 5000, date: "2026-11-20", note: null }, "elsewhere");
+  });
+
+  it("asks where the money comes from when that is missing", async () => {
+    expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-21" })).toEqual({ error: "Choose where the money comes from." });
+    expect(addToFund).not.toHaveBeenCalled();
   });
 
   it("refuses a future date with its field", async () => {
-    expect(await addFundMovementAction(FUND, { kind: "contribution", amountPence: 5000, date: "2026-11-22" })).toEqual({
+    expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-22", source: "spending" })).toEqual({
       error: expect.any(String),
       field: "date",
     });
   });
 
-  it("says how much the fund holds when a withdrawal is too large", async () => {
-    addFundMovement.mockRejectedValue(new InsufficientFundsError(10000));
-    expect(await addFundMovementAction(FUND, { kind: "withdrawal", amountPence: 20000, date: "2026-11-21" })).toEqual({
-      error: "You can't withdraw more than the fund holds (£100.00).",
-      field: "amount",
-    });
+  it("says when the fund isn't the user's", async () => {
+    addToFund.mockRejectedValue(new FundNotFoundError());
+    expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-21", source: "spending" })).toEqual({ error: expect.any(String) });
   });
 });
 

@@ -9,7 +9,7 @@ const actions = vi.hoisted(() => ({
   removeFromBudgetAction: vi.fn(),
 }));
 vi.mock("@/app/(app)/budget/actions", () => actions);
-vi.mock("@/app/(app)/budget/fundActions", () => ({ confirmSavingsAction: vi.fn(), saveFundAction: vi.fn(), addFundMovementAction: vi.fn() }));
+vi.mock("@/app/(app)/budget/fundActions", () => ({ confirmSavingsAction: vi.fn(), saveFundAction: vi.fn(), addToFundAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 import { BudgetOverview } from "./BudgetOverview";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateConfirmSplit, validateFund, validateFundMove, validateMovement, validateWithdrawal } from "./funds";
+import { validateConfirmSplit, validateContribution, validateFund, validateFundMove, validateMovement, validateWithdrawal } from "./funds";
 
 const FUND = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -112,6 +112,29 @@ describe("validateWithdrawal", () => {
     expect(validateWithdrawal({ ...ok, destination: "bank" }, "2026-11-21")).toMatchObject({ ok: false });
     expect(validateWithdrawal({ ...ok, destination: undefined }, "2026-11-21")).toMatchObject({ ok: false });
     expect(validateWithdrawal({ ...ok, amountPence: 0 }, "2026-11-21")).toMatchObject({ ok: false, field: "amount" });
+  });
+});
+
+describe("validateContribution", () => {
+  const ok = { amountPence: 500, date: "2026-11-21", note: " Gift ", source: "spending" };
+
+  it("checks the movement and keeps where the money came from", () => {
+    expect(validateContribution(ok, "2026-11-21")).toEqual({
+      ok: true,
+      input: { kind: "contribution", amountPence: 500, date: "2026-11-21", note: "Gift" },
+      source: "spending",
+    });
+    expect(validateContribution({ ...ok, source: "elsewhere" }, "2026-11-21")).toMatchObject({ ok: true, source: "elsewhere" });
+  });
+
+  it("ignores a kind sent with it: it is always a contribution", () => {
+    expect(validateContribution({ ...ok, kind: "withdrawal" }, "2026-11-21")).toMatchObject({ ok: true, input: { kind: "contribution" } });
+  });
+
+  it("refuses a missing or unknown source, and a bad amount on its field", () => {
+    expect(validateContribution({ ...ok, source: "bank" }, "2026-11-21")).toEqual({ ok: false, error: "Choose where the money comes from." });
+    expect(validateContribution({ ...ok, source: undefined }, "2026-11-21")).toMatchObject({ ok: false });
+    expect(validateContribution({ ...ok, amountPence: 0 }, "2026-11-21")).toMatchObject({ ok: false, field: "amount" });
   });
 });
 

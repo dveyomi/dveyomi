@@ -3,6 +3,7 @@ import { datesFrom } from "@/db/testDates";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { loadBudgetView } from "./budget";
 import {
+  addToFund,
   FundNotFoundError,
   InsufficientFundsError,
   loadSavingView,
@@ -17,7 +18,9 @@ import type { Db } from "./types";
  * Fund money movements (David, 2026-11-22): a withdrawal can go into this
  * month's spending money (one transaction: the withdrawal and the current
  * period's carry, with a from_fund adjustment), or just come out; and money
- * can move from one fund to another without touching the budget.
+ * can move from one fund to another without touching the budget. Money
+ * added to a fund can come from this month's spending money (the carry goes
+ * down, with a to_fund adjustment) or from money already had (fund-only).
  */
 
 const at = datesFrom("2026-11-21");
@@ -110,6 +113,52 @@ describe("withdrawFromFund", () => {
     await expect(withdrawFromFund(db(other), TODAY, emergency, withdrawal(100), "spending")).rejects.toBeInstanceOf(
       FundNotFoundError,
     );
+  });
+});
+
+const added = (amountPence: number, note: string | null = null) => ({ amountPence, date: at("2026-11-20"), note });
+
+describe("addToFund", () => {
+  it("from this month's spending: the fund goes up and November's left to spend goes down, together", async () => {
+    const { u, holiday, periodId } = await seed();
+    await addToFund(db(u), TODAY, holiday, added(5000), "spending");
+    const h = await fund(u, holiday);
+    expect(h.balancePence).toBe(25000);
+    expect(h.history[0]).toMatchObject({ direction: "in", amountPence: 5000, note: "From November spending" });
+    expect(await left(u)).toBe(245000);
+    const adj = await u.client.from("carry_adjustments").select("period_id, fund_id, amount_pence, reason");
+    expect(adj.data).toEqual([{ period_id: periodId, fund_id: holiday, amount_pence: -5000, reason: "to_fund" }]);
+    expect((await loadReviewStatus(db(u), TODAY)).adjustments).toEqual([
+      { kind: "to_fund", label: "to Holiday fund", amountPence: -5000 },
+    ]);
+  });
+
+  it("keeps a note typed with it", async () => {
+    const { u, holiday } = await seed();
+    await addToFund(db(u), TODAY, holiday, added(5000, "Flights"), "spending");
+    expect((await fund(u, holiday)).history[0].note).toBe("From November spending · Flights");
+  });
+
+  it("money already had changes only the fund", async () => {
+    const { u, holiday } = await seed();
+    await addToFund(db(u), TODAY, holiday, added(5000, "Gift"), "elsewhere");
+    expect((await fund(u, holiday)).balancePence).toBe(25000);
+    expect((await fund(u, holiday)).history[0].note).toBe("Gift");
+    expect(await left(u)).toBe(250000);
+    expect((await u.client.from("carry_adjustments").select("id")).data).toEqual([]);
+  });
+
+  it("can take left to spend below zero, like any spending", async () => {
+    const { u, holiday } = await seed();
+    await addToFund(db(u), TODAY, holiday, added(260000), "spending");
+    expect(await left(u)).toBe(-10000);
+  });
+
+  it("refuses another user's fund, writing nothing", async () => {
+    const { holiday } = await seed();
+    const { u: other } = await seed();
+    await expect(addToFund(db(other), TODAY, holiday, added(100), "spending")).rejects.toBeInstanceOf(FundNotFoundError);
+    expect(await left(other)).toBe(250000);
   });
 });
 
