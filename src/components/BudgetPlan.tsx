@@ -23,6 +23,8 @@ type Props = {
   leftoverPence: number;
   /** Money moved into this budget from savings (D13, the Saving tab): its own read-only row. */
   fromSavingsPence?: number;
+  /** Money moved out of this budget to savings mid-budget (to_fund), by fund, positive: "To savings − £50.00" rows (D8s). */
+  toSavings?: { name: string; amountPence: number }[];
   rows: Row[];
   /** A tip's "Use £180": that category's amount, filled in. */
   prefill?: { categoryId: string; amountPence: number };
@@ -34,7 +36,7 @@ type Props = {
  * the button reads "Start on Thu 24 Dec"; later, Save budget. It saves this budget (and the next, if
  * planned) as save_budget does.
  */
-export function BudgetPlan({ period, today, fromReview, incomePence, savingsPence, leftoverPence, fromSavingsPence = 0, rows, prefill }: Props) {
+export function BudgetPlan({ period, today, fromReview, incomePence, savingsPence, leftoverPence, fromSavingsPence = 0, toSavings = [], rows, prefill }: Props) {
   const { m, fmt } = useI18n();
   const e = m.editor;
   const [income, setIncome] = useState(fmt.money(incomePence));
@@ -53,7 +55,8 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
 
   const incomeP = fmt.parse(income);
   const savingsP = fmt.parseOptional(savings);
-  const spending = (incomeP ?? 0) - (savingsP ?? 0) + leftoverPence + fromSavingsPence;
+  const toSavingsPence = toSavings.reduce((sum, t) => sum + t.amountPence, 0);
+  const spending = (incomeP ?? 0) - (savingsP ?? 0) + leftoverPence + fromSavingsPence - toSavingsPence;
   const parsed = rows.map((r) => {
     const t = (amounts[r.category.id] ?? "").trim();
     const pence = t === "" ? null : fmt.parseOptional(t);
@@ -96,7 +99,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
           <span className="min-w-0 flex-1 truncate text-row">{e.income}</span>
           <TextInput {...amountField} label={e.income} value={income} error={incomeP === null || incomeP <= 0 ? required : undefined} onChange={(ev) => setIncome(ev.target.value)} />
         </div>
-        <div className={`flex min-h-row flex-wrap items-center gap-x-3 py-2.5 ${leftoverPence !== 0 || fromSavingsPence > 0 ? "border-b border-border" : ""}`}>
+        <div className={`flex min-h-row flex-wrap items-center gap-x-3 py-2.5 ${leftoverPence !== 0 || fromSavingsPence > 0 || toSavings.length > 0 ? "border-b border-border" : ""}`}>
           <IconCircle icon="savings" tone="brand" />
           <span className="min-w-0 flex-1 truncate text-row">{e.savings}</span>
           <TextInput {...amountField} label={e.savings} value={savings} error={savingsP === null ? optional : undefined} onChange={(ev) => setSavings(ev.target.value)} />
@@ -107,10 +110,15 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
             title={leftoverPence > 0 ? e.leftOver : e.wentOver}
             caption={e.fromLast}
             amount={leftoverPence > 0 ? fmt.money(leftoverPence) : `−${fmt.money(-leftoverPence)}`}
-            divider={fromSavingsPence > 0}
+            divider={fromSavingsPence > 0 || toSavings.length > 0}
           />
         ) : null}
-        {fromSavingsPence > 0 ? <ReadOnlyRow icon="savings" title={e.fromSavings} caption={e.movedIn} amount={fmt.money(fromSavingsPence)} divider={false} /> : null}
+        {fromSavingsPence > 0 ? (
+          <ReadOnlyRow icon="savings" title={e.fromSavings} caption={e.movedIn} amount={fmt.money(fromSavingsPence)} divider={toSavings.length > 0} />
+        ) : null}
+        {toSavings.map((t, i) => (
+          <ReadOnlyRow key={t.name} icon="savings" title={e.toSavings} caption={t.name} amount={`− ${fmt.money(t.amountPence)}`} divider={i < toSavings.length - 1} />
+        ))}
       </section>
 
       <p className="flex items-center justify-between px-1 text-row">

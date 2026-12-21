@@ -595,6 +595,7 @@ export const zhTW: Messages = {
     fromLast: "來自上期預算",
     fromSavings: "來自儲蓄",
     movedIn: "已轉入這期預算",
+    toSavings: "轉入儲蓄",
     spendingMoney: "可花用的錢",
     stillToGive: (amount: string) => `還有 ${amount} 未分配`,
     ofSpending: (given: string, total: string) => `${given}／${total}`,

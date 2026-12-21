@@ -43,8 +43,9 @@ export async function EditContent({ searchParams }: EditContentProps) {
       fromReview={one(params.from) === "review"}
       incomePence={budget.incomePence}
       savingsPence={budget.savingsPence}
-      leftoverPence={leftOverFromLast(view.summary, editor.fromSavingsPence)}
+      leftoverPence={leftOverFromLast(view.summary, editor.fromSavingsPence, editor.toSavingsPence)}
       fromSavingsPence={editor.fromSavingsPence}
+      toSavings={editor.toSavings}
       rows={rows}
       prefill={prefill}
     />
