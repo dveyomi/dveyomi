@@ -26,6 +26,11 @@ test if it can be checked automatically) so it doesn't happen again.
   test about calendar maths may keep fixed dates only if it sends the real today to anything that
   checks it, and it must be listed, with its reason, in `src/db/testDates.test.ts`, which fails on
   any other pinned today.
+- **Database tests never write a month name for a shifted date.** A period made with `at("2026-10-01")`
+  is October one day and November the next, so `monthLabel: "October"` goes red as the calendar
+  moves (11 tests would have on 22 Dec). Expect `monthName(at("2026-10-01"))` from
+  `src/db/testDates.ts`. `src/db/testDates.test.ts` fails on a month name in a string in any database
+  test using `datesFrom` (test titles and comments don't count).
 - **A change that alters data shapes updates the database tests in the same change.** Run
   `npm run test:db` (with `npx supabase start`) before opening a pull request, not only `npm test`:
   a category gaining `icon` and `colour` left a database test stale for weeks.

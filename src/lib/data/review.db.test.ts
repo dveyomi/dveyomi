@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, monthName } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { suggestedBudget, type IsoDate } from "@/lib/calc";
 import { loadBudgetView, loadPeriodSummary } from "./budget";
@@ -120,7 +120,7 @@ describe("loadReview", () => {
     const review = (await loadReview(db(u), TODAY))!;
     expect(review.periodId).toBe(october);
     expect(review.period).toEqual({ start: at("2026-10-01"), end: at("2026-10-31"), nextStart: at("2026-11-01") });
-    expect(review.monthLabel).toBe("October");
+    expect(review.monthLabel).toBe(monthName(at("2026-10-01")));
     expect(review.breakdown).toEqual({
       totalPence: 112000,
       sources: [
@@ -161,7 +161,7 @@ describe("older budgets never reviewed (R21, 16 Dec)", () => {
     expect(view.summary!.leftToSpendPence).toBe(250000 + 220000);
     const review = (await loadReview(db(u), TODAY))!;
     expect(review.periodId).toBe(october);
-    expect((await loadReviewStatus(db(u), TODAY)).pending).toEqual({ periodId: october, monthLabel: "October", resultPence: 220000 });
+    expect((await loadReviewStatus(db(u), TODAY)).pending).toEqual({ periodId: october, monthLabel: monthName(at("2026-10-01")), resultPence: 220000 });
   });
 
   it("once the latest is reviewed, the older one doesn't come back", async () => {
@@ -247,7 +247,7 @@ describe("recordLeftover", () => {
     expect(moves.data).toEqual([{ destination: "unassigned", amount_pence: 25000, fund_id: null, carried_to_period_id: november }]);
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
       pending: null,
-      carried: [{ fromLabel: "October", amountPence: 25000 }],
+      carried: [{ fromLabel: monthName(at("2026-10-01")), amountPence: 25000 }],
       nudgePence: 25000,
       adjustments: [],
     });
@@ -262,7 +262,7 @@ describe("recordLeftover", () => {
     expect((await periodRow(u, october)).reviewed_at).not.toBeNull();
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
       pending: null,
-      carried: [{ fromLabel: "October", amountPence: 112000 }],
+      carried: [{ fromLabel: monthName(at("2026-10-01")), amountPence: 112000 }],
       nudgePence: null,
       adjustments: [],
     });
@@ -419,7 +419,7 @@ describe("loadReviewStatus", () => {
   it("names the ended period waiting for review", async () => {
     const { u, october } = await seed();
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
-      pending: { periodId: october, monthLabel: "October", resultPence: 112000 },
+      pending: { periodId: october, monthLabel: monthName(at("2026-10-01")), resultPence: 112000 },
       carried: [],
       nudgePence: null,
       adjustments: [],
@@ -483,9 +483,9 @@ describe("raise suggestions", () => {
 
   it("says which budgets a raise applies to: the current one, and the next when it is already planned", async () => {
     const { u } = await threeEnded();
-    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: "November", nextLabel: null });
+    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: monthName(at("2026-11-01")), nextLabel: null });
     await insertPeriod(u, at("2026-12-01"), at("2026-12-31"), {});
-    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: "November", nextLabel: "December" });
+    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: monthName(at("2026-11-01")), nextLabel: monthName(at("2026-12-01")) });
   });
 
   it("with a different next budget already planned, raises the category in both and changes nothing else in the next", async () => {

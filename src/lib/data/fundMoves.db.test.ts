@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, monthName } from "@/db/testDates";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { loadBudgetView } from "./budget";
 import {
@@ -71,7 +71,7 @@ describe("withdrawFromFund", () => {
     await withdrawFromFund(db(u), TODAY, emergency, withdrawal(10000), "spending");
     const e = await fund(u, emergency);
     expect(e.balancePence).toBe(40000);
-    expect(e.history[0]).toMatchObject({ direction: "out", amountPence: 10000, title: "Withdrawn", note: "Moved to November spending" });
+    expect(e.history[0]).toMatchObject({ direction: "out", amountPence: 10000, title: "Withdrawn", note: `Moved to ${monthName(at("2026-11-01"))} spending` });
     expect(await left(u)).toBe(260000);
     const adj = await u.client.from("carry_adjustments").select("period_id, fund_id, amount_pence, reason");
     expect(adj.data).toEqual([{ period_id: periodId, fund_id: emergency, amount_pence: 10000, reason: "from_fund" }]);
@@ -83,7 +83,7 @@ describe("withdrawFromFund", () => {
   it("keeps a note typed with it", async () => {
     const { u, emergency } = await seed();
     await withdrawFromFund(db(u), TODAY, emergency, withdrawal(10000, "Car repair"), "spending");
-    expect((await fund(u, emergency)).history[0].note).toBe("Moved to November spending · Car repair");
+    expect((await fund(u, emergency)).history[0].note).toBe(`Moved to ${monthName(at("2026-11-01"))} spending · Car repair`);
   });
 
   it("just taking it out leaves the budget alone", async () => {
