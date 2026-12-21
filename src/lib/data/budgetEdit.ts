@@ -37,6 +37,14 @@ export type BudgetEditor = {
    * budget, so D8 shows it as its own "From savings" row.
    */
   fromSavingsPence: number;
+  /**
+   * Money moved out of this budget to savings mid-budget (carry_adjustments 'to_fund': a fund's Add
+   * money "From this month's spending money", live's 0021), as a positive number. It came off the
+   * period's carry but is not the last budget going over, so D8 shows it as "To savings" (D8s, R124).
+   */
+  toSavingsPence: number;
+  /** The same money by fund (by name), one D8 "To savings" row each, each a positive number. */
+  toSavings: { name: string; amountPence: number }[];
 };
 
 /** A category name is already used by another category (names are unique, ignoring case). */
@@ -112,14 +120,26 @@ function sameFigures(a: BudgetFigures, b: BudgetFigures): boolean {
 export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<BudgetEditor | null> {
   const current = await ensureCurrentPeriod(supabase, today);
   if (!current) return null;
-  const [next, budget, all, fromFunds] = await Promise.all([
+  const [next, budget, all, fundMoves] = await Promise.all([
     nextPeriodOf(supabase, current),
     figuresOf(supabase, current),
     supabase.from("categories").select("id, name, kind").order("name"),
-    supabase.from("carry_adjustments").select("amount_pence").eq("period_id", current.id).eq("reason", "from_fund"),
+    supabase
+      .from("carry_adjustments")
+      .select("amount_pence, reason, funds(name)")
+      .eq("period_id", current.id)
+      .in("reason", ["from_fund", "to_fund"]),
   ]);
   if (all.error) throw all.error;
-  if (fromFunds.error) throw fromFunds.error;
+  if (fundMoves.error) throw fundMoves.error;
+  const toFunds = Map.groupBy(
+    fundMoves.data.filter((r) => r.reason === "to_fund"),
+    (r) => r.funds?.name ?? "",
+  );
+  const toSavings = [...toFunds]
+    .map(([name, rows]) => ({ name, amountPence: -rows.reduce((sum, r) => sum + r.amount_pence, 0) }))
+    .filter((r) => r.amountPence !== 0)
+    .toSorted((a, b) => a.name.localeCompare(b.name));
   const nextBudget = next ? await figuresOf(supabase, next) : null;
   const inBudget = new Set(budget.categories.map((c) => c.id));
   return {
@@ -129,7 +149,9 @@ export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<Bu
     nextBudget,
     nextDiffers: nextBudget !== null && !sameFigures(budget, nextBudget),
     outside: all.data.filter((c) => !inBudget.has(c.id)).map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
-    fromSavingsPence: fromFunds.data.reduce((sum, r) => sum + r.amount_pence, 0),
+    fromSavingsPence: fundMoves.data.filter((r) => r.reason === "from_fund").reduce((sum, r) => sum + r.amount_pence, 0),
+    toSavingsPence: toSavings.reduce((sum, r) => sum + r.amountPence, 0),
+    toSavings,
   };
 }
 

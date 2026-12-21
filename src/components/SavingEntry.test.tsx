@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ addFundMovementAction: vi.fn() }));
+const actions = vi.hoisted(() => ({ addToFundAction: vi.fn() }));
 vi.mock("@/app/(app)/budget/fundActions", () => actions);
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
@@ -15,7 +15,7 @@ const funds = [
 ];
 
 beforeEach(() => {
-  actions.addFundMovementAction.mockReset().mockResolvedValue({});
+  actions.addToFundAction.mockReset().mockResolvedValue({});
   push.mockReset();
 });
 
@@ -29,13 +29,13 @@ describe("SavingEntry (C10)", () => {
     render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" />);
     expect(fund("Taiwan")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(fund("Emergency savings"));
-    expect(screen.getByText("Moves money into your Emergency savings fund. Your budget stays as it is.")).toBeInTheDocument();
+    expect(screen.getByText("Moves money into your Emergency savings fund. It comes off Left to spend.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "Bonus" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
     });
-    expect(actions.addFundMovementAction).toHaveBeenCalledWith("f2", { kind: "contribution", amountPence: 5000, date: "2026-12-12", note: "Bonus" });
+    expect(actions.addToFundAction).toHaveBeenCalledWith("f2", { amountPence: 5000, date: "2026-12-12", note: "Bonus", source: "spending" });
     expect(push).toHaveBeenCalledWith("/expenses");
   });
 
@@ -53,7 +53,24 @@ describe("SavingEntry (C10)", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
     });
-    expect(actions.addFundMovementAction).toHaveBeenCalledWith("f3", expect.objectContaining({ amountPence: 2000 }));
+    expect(actions.addToFundAction).toHaveBeenCalledWith("f3", expect.objectContaining({ amountPence: 2000 }));
+  });
+
+  it("takes the money from this month's spending money by default, and can record money you already had", async () => {
+    render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" />);
+    expect(screen.getByText("Moves money into your Taiwan fund. It comes off Left to spend.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Money from Spending money" }));
+    const sheet = screen.getByRole("dialog", { name: "Money from" });
+    expect(within(sheet).getByRole("radio", { name: /From this month's spending money/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Money I already had/ }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Money from Money I already had" })).toBeInTheDocument();
+    expect(screen.getByText("Moves money into your Taiwan fund. Your budget stays as it is.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "20" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
+    });
+    expect(actions.addToFundAction).toHaveBeenCalledWith("f1", { amountPence: 2000, date: "2026-12-12", note: "", source: "elsewhere" });
   });
 
   it("the Date row opens the date picker, up to today", () => {
@@ -64,7 +81,7 @@ describe("SavingEntry (C10)", () => {
   });
 
   it("Set aside waits for an amount, and shows the server's error on it", async () => {
-    actions.addFundMovementAction.mockResolvedValue({ error: "Enter an amount", field: "amount" });
+    actions.addToFundAction.mockResolvedValue({ error: "Enter an amount", field: "amount" });
     render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" />);
     expect(screen.getByRole("button", { name: "Set aside" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "5" } });

@@ -1,10 +1,10 @@
--- 0026: undo_leftover refuses a budget that close_older_reviews closed (0024, R21).
+-- 0027: undo_leftover refuses a budget that close_older_reviews closed (0025, R21).
 --
 -- A closed budget is marked reviewed with closed_unreviewed = true and has no leftover_movements, so
--- 0021's undo_leftover found nothing to block it: it set reviewed_at back to null and left
+-- 0022's undo_leftover found nothing to block it: it set reviewed_at back to null and left
 -- closed_unreviewed true. The late-change trigger could then pick that reopened budget as a target
 -- and the change would be lost, since nothing counts a closed budget. Now it refuses (PT423, "this
--- review can't be undone"), changing nothing. Otherwise the same function as 0021.
+-- review can't be undone"), changing nothing. Otherwise the same function as 0022.
 
 create or replace function public.undo_leftover(p_period_id uuid, p_today date)
 returns void

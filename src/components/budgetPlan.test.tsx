@@ -72,6 +72,17 @@ describe("Set the budget (D8)", () => {
     expect(screen.getByText("Spending money").parentElement).toHaveTextContent("£3,956.83");
   });
 
+  it("shows money moved to savings mid-budget as To savings, never as the last budget going over (D8s)", () => {
+    render(<BudgetPlan {...base} toSavings={[{ name: "Emergency savings", amountPence: 5000 }]} />);
+    const leftover = screen.getByText("Left over").closest("div")!.parentElement!;
+    expect(leftover).toHaveTextContent("£373.83");
+    expect(screen.queryByText("Went over")).toBeNull();
+    const toSavings = screen.getByText("To savings").closest("div")!.parentElement!;
+    expect(toSavings).toHaveTextContent("Emergency savings");
+    expect(toSavings).toHaveTextContent("− £50.00");
+    expect(screen.getByText("Spending money").parentElement).toHaveTextContent("£4,210.06");
+  });
+
   it("lists every category with its amount, and what is still to give out", () => {
     render(<BudgetPlan {...base} />);
     expect(screen.getByLabelText("Budget for Grocery")).toHaveValue("£400.00");

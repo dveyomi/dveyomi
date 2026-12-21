@@ -4,7 +4,7 @@ import type { FundView } from "@/lib/data/funds";
 
 const actions = vi.hoisted(() => ({
   saveFundAction: vi.fn(),
-  addFundMovementAction: vi.fn(),
+  addToFundAction: vi.fn(),
   withdrawFromFundAction: vi.fn(),
   moveBetweenFundsAction: vi.fn(),
 }));

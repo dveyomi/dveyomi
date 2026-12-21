@@ -12,7 +12,7 @@ import {
   SameFundError,
   SavingsAlreadyMovedError,
   SplitTotalError,
-  addFundMovement,
+  addToFund,
   confirmSavingsSplit,
   createFund,
   moveBetweenFunds,
@@ -24,9 +24,9 @@ import { getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
 import {
   validateConfirmSplit,
+  validateContribution,
   validateFund,
   validateFundMove,
-  validateMovement,
   validateWithdrawal,
   type FundField,
   type FundMoveField,
@@ -85,21 +85,22 @@ export async function saveFundAction(fundId: unknown, raw: unknown): Promise<Fun
   return {};
 }
 
-/** Adds money to or withdraws money from a fund. Fund-only bookkeeping: the budget is untouched. */
-export async function addFundMovementAction(fundId: unknown, raw: unknown): Promise<FundActionResult<MovementField>> {
+/**
+ * Adds money to a fund. It came from this month's spending money ("spending",
+ * which lowers Left to spend) or from money the user already had
+ * ("elsewhere", fund-only).
+ */
+export async function addToFundAction(fundId: unknown, raw: unknown): Promise<FundActionResult<MovementField>> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(fundId)) return await UNKNOWN_FUND();
-  const checked = validateMovement(raw, await getToday(), await getServerI18n());
+  const today = await getToday();
+  const checked = validateContribution(raw, today, await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
   try {
-    await addFundMovement(await createClient(), fundId, checked.input);
+    await addToFund(await createClient(), today, fundId, checked.input, checked.source);
   } catch (e) {
-    if (e instanceof InsufficientFundsError) {
-      const { m, fmt } = await getServerI18n();
-      return { error: m.errors.withdrawTooMuch(fmt.money(e.balancePence)), field: "amount" };
-    }
     if (e instanceof FundNotFoundError) return { error: localizeError(e, await getServerI18n()) };
-    console.error("addFundMovement failed", e);
+    console.error("addToFund failed", e);
     return await FAILED();
   }
   revalidatePath("/", "layout");

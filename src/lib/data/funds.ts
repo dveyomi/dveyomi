@@ -8,7 +8,7 @@ import {
   type IsoDate,
   type Txn,
 } from "@/lib/calc";
-import type { FundDetails, FundMovementInput, SplitInputLine, WithdrawDestination } from "@/lib/validation/funds";
+import type { ContributionSource, FundDetails, FundMovementInput, SplitInputLine, WithdrawDestination } from "@/lib/validation/funds";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { allRows } from "./paging";
 import type { Db } from "./types";
@@ -303,26 +303,35 @@ export async function balanceOf(supabase: Db, fundId: string): Promise<number | 
 }
 
 /**
- * Records money added to or taken out of a fund outside the savings prompt.
- * It is fund-only bookkeeping: no budget figure changes. A withdrawal goes
- * through withdrawFromFund ("out"), so its balance check is atomic. Throws
- * InsufficientFundsError for a withdrawal larger than the balance, and
- * FundNotFoundError when the user has no such fund.
+ * Records money added to a fund outside the savings prompt, in one
+ * transaction (`add_to_fund`). "spending" means it came from this month's
+ * spending money: the current period's unassigned carry goes down by the
+ * amount, with a to_fund adjustment the Budget tab lists, and the
+ * contribution is noted "From <Month> spending". "elsewhere" changes only the
+ * fund. Throws FundNotFoundError when the user has no such fund.
  */
-export async function addFundMovement(supabase: Db, fundId: string, input: MovementInput): Promise<void> {
-  if (input.kind === "withdrawal") return withdrawFromFund(supabase, input.date, fundId, input, "out");
-  if ((await balanceOf(supabase, fundId)) === null) throw new FundNotFoundError();
-  const { error } = await supabase.from("fund_movements").insert({
-    fund_id: fundId,
-    date: input.date,
-    kind: input.kind,
-    amount_pence: input.amountPence,
-    note: input.note,
+export async function addToFund(
+  supabase: Db,
+  today: IsoDate,
+  fundId: string,
+  input: Pick<MovementInput, "amountPence" | "date" | "note">,
+  source: ContributionSource,
+): Promise<void> {
+  const period = source === "spending" ? await ensureCurrentPeriod(supabase, today) : null;
+  if (source === "spending" && !period) throw new Error("addToFund: no budget to take the money from");
+  const { error } = await supabase.rpc("add_to_fund", {
+    p_fund_id: fundId,
+    p_date: input.date,
+    p_amount_pence: input.amountPence,
+    ...(input.note ? { p_note: input.note } : {}),
+    ...(period ? { p_from_period_id: period.id } : {}),
   });
-  if (error) throw error;
+  if (!error) return;
+  if (error.code === "PT404") throw new FundNotFoundError();
+  throw error;
 }
 
-export type { WithdrawDestination } from "@/lib/validation/funds";
+export type { ContributionSource, WithdrawDestination } from "@/lib/validation/funds";
 
 /** A withdrawal refused for the balance: the fund's balance now, for the message. */
 async function insufficient(supabase: Db, fundId: string): Promise<InsufficientFundsError> {

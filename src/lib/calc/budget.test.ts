@@ -449,4 +449,11 @@ describe("leftOverFromLast (D8's From your last budget)", () => {
     const s = summarise(budget({ unassignedCarryPence: 37383 + 7060 }), [], period, "2026-11-10")!;
     expect(leftOverFromLast(s, 7060)).toBe(37383);
   });
+
+  it("adds back money moved out to savings mid-budget: £50 to savings is not the last budget going over (D8s)", () => {
+    const s = summarise(budget({ unassignedCarryPence: 37383 - 5000 }), [], period, "2026-11-10")!;
+    expect(leftOverFromLast(s, 0, 5000)).toBe(37383);
+    const none = summarise(budget({ unassignedCarryPence: -5000 }), [], period, "2026-11-10")!;
+    expect(leftOverFromLast(none, 0, 5000)).toBe(0);
+  });
 });

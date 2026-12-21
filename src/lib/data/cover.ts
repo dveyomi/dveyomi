@@ -27,7 +27,7 @@ export class CoverChangedError extends Error {
 }
 
 /**
- * D13: moves money into this budget's overspent categories in one transaction (cover_overspend, 0022/0023).
+ * D13: moves money into this budget's overspent categories in one transaction (cover_overspend, 0023/0024).
  * A category source lowers its own amount; a fund source is withdrawn into this budget. The total
  * raises the over categories' amounts, most over first. Nothing changes if any part is refused.
  */

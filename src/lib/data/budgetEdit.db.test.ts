@@ -12,6 +12,10 @@ import {
   type BudgetEditInput,
 } from "./budgetEdit";
 import { ensureCurrentPeriod } from "./ensurePeriod";
+import { leftOverFromLast } from "@/lib/calc/budget";
+import { loadBudgetView } from "./budget";
+import { addToFund, createFund } from "./funds";
+import type { Db } from "./types";
 
 // Fixed dates on purpose (start-day maths on fixed months; nothing here checks today). Listed in src/db/testDates.test.ts.
 const TODAY = "2026-11-21";
@@ -200,6 +204,31 @@ describe("loadBudgetEditor", () => {
   it("returns null for a user with no budget", async () => {
     const u = await signIn();
     expect(await loadBudgetEditor(u.client, TODAY)).toBeNull();
+  });
+});
+
+describe("loadBudgetEditor after money moved to savings mid-budget (D8s, to_fund)", () => {
+  it("shows £50 to savings on its own row, and Left over stays £373.83, not £323.83 and not an overspend", async () => {
+    const u = await signIn();
+    const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", {}, { income: 428623, savings: 40000 });
+    const carry = await admin.from("budget_periods").update({ unassigned_carry_pence: 37383 }).eq("id", nov);
+    if (carry.error) throw carry.error;
+    const db = u.client as unknown as Db;
+    const emergency = await createFund(db, { name: "Emergency savings", targetPence: null, targetDate: null });
+    await addToFund(db, TODAY, emergency, { amountPence: 5000, date: TODAY, note: null }, "spending");
+
+    const editor = (await loadBudgetEditor(db, TODAY))!;
+    const summary = (await loadBudgetView(db, TODAY)).summary!;
+    expect(editor.fromSavingsPence).toBe(0);
+    expect(editor.toSavingsPence).toBe(5000);
+    expect(editor.toSavings).toEqual([{ name: "Emergency savings", amountPence: 5000 }]);
+    const leftOver = leftOverFromLast(summary, editor.fromSavingsPence, editor.toSavingsPence);
+    expect(leftOver).toBe(37383);
+    const spendingMoney =
+      editor.budget.incomePence - editor.budget.savingsPence + leftOver + editor.fromSavingsPence - editor.toSavingsPence;
+    expect(spendingMoney).toBe(421006);
+    // Budget's own Left to spend agrees: the £50 came off this budget once.
+    expect(summary.leftToSpendPence).toBe(spendingMoney);
   });
 });
 

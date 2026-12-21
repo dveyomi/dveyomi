@@ -3,20 +3,24 @@
 import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
-import { addFundMovementAction } from "@/app/(app)/budget/fundActions";
-import { AmountHero, Button, CategoryPill, DatePickerSheet, FieldError, FormError, PickerRow, TextInput, Tip } from "@/components/ds";
+import { addToFundAction } from "@/app/(app)/budget/fundActions";
+import { AmountHero, Button, CategoryPill, DatePickerSheet, FieldError, FormError, ListPickerSheet, PickerRow, TextInput, Tip } from "@/components/ds";
 import type { IsoDate } from "@/lib/calc";
 import { CURRENCIES } from "@/lib/locale";
 import { amountRequiredError } from "@/lib/validation/common";
 import { MAX_NOTES_LENGTH } from "@/lib/validation/expense";
+import type { ContributionSource } from "@/lib/validation/funds";
 
 type TripPot = { id: string; name: string; flag: string | null; startDate: IsoDate; fundId: string | null };
 type SavingEntryProps = { funds: { id: string; name: string }[]; trips?: TripPot[]; today: IsoDate; returnTo: string };
 
 /**
  * The Add screen's Saving tab (C10): the amount, "Into which fund?" pills (the first picked) with New fund,
- * "Or towards a trip" for a trip's pot before it starts, the Date, a Note, what it does, then Set aside.
- * Fund-only, so the budget is untouched. A trip's own pot is never listed as a fund.
+ * "Or towards a trip" for a trip's pot before it starts, the Date, Money from, a Note, what it does, then
+ * Set aside. The money comes from this month's spending money (the default, which lowers Left to spend)
+ * or from money you already had (fund-only), as the live app's add_to_fund (0021) records it. Money from
+ * is a picker row until C10s's "Where is it from?" cards land (Task 10b). A trip's own pot is never
+ * listed as a fund.
  */
 export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryProps) {
   const i18n = useI18n();
@@ -32,7 +36,8 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
   const [fundId, setFundId] = useState<string | null>(plain[0]?.id ?? null);
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<"date" | "source" | null>(null);
+  const [source, setSource] = useState<ContributionSource>("spending");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ message: string; field?: string } | null>(null);
   const error = (field: string) => (problem?.field === field ? problem.message : undefined);
@@ -45,7 +50,7 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
     if (amountPence === null) return setProblem({ message: amountRequiredError(i18n, "25.00"), field: "amount" });
     setBusy(true);
     try {
-      const result = await addFundMovementAction(fundId, { kind: "contribution", amountPence, date, note });
+      const result = await addToFundAction(fundId, { amountPence, date, note, source });
       if (result.error) return setProblem({ message: result.error, field: result.field });
       router.push(returnTo);
     } catch {
@@ -104,9 +109,10 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
         </div>
       ) : null}
       <div className="flex flex-col gap-1.5">
-        <PickerRow icon="calendar" label={f.date} value={fmt.dateLabel(date, today)} onOpen={() => setPicking(true)} />
+        <PickerRow icon="calendar" label={f.date} value={fmt.dateLabel(date, today)} onOpen={() => setPicking("date")} />
         <FieldError announce>{error("date")}</FieldError>
       </div>
+      <PickerRow icon="wallet" label={f.moneyFrom} value={source === "spending" ? f.fromSpending : f.alreadyHad} onOpen={() => setPicking("source")} />
       <TextInput
         label={f.notePlaceholder}
         placeholder={f.notePlaceholder}
@@ -116,14 +122,25 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
         maxLength={MAX_NOTES_LENGTH}
         autoComplete="off"
       />
-      <Tip tone="info">{chosen ? f.savingHintFor(chosen.name) : f.savingHint}</Tip>
+      <Tip tone="info">{chosen ? f.savingHintFor(chosen.name, source === "spending") : f.savingHint(source === "spending")}</Tip>
       <FormError>{problem && !problem.field ? problem.message : null}</FormError>
       <div className="sticky bottom-0 mt-auto bg-bg pt-4 pb-4">
         <Button size="bottom" variant="primary" type="submit" disabled={busy || funds.length === 0 || !amount.trim()}>
           {busy ? m.common.saving : f.setAside}
         </Button>
       </div>
-      <DatePickerSheet title={f.date} open={picking} onClose={() => setPicking(false)} today={today} value={date} max={today} onChange={setDate} />
+      <DatePickerSheet title={f.date} open={picking === "date"} onClose={() => setPicking(null)} today={today} value={date} max={today} onChange={setDate} />
+      <ListPickerSheet<ContributionSource>
+        title={f.moneyFrom}
+        open={picking === "source"}
+        onClose={() => setPicking(null)}
+        options={[
+          { value: "spending", name: m.saving.fromSpendingTitle, detail: m.saving.fromSpendingBody },
+          { value: "elsewhere", name: m.saving.alreadyHadTitle, detail: m.saving.alreadyHadBody },
+        ]}
+        value={source}
+        onChange={setSource}
+      />
     </form>
   );
 }
