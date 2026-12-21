@@ -150,7 +150,7 @@ export function summarise(
   // record_leftover (supabase/migrations/0012_overspend.sql, first in 0008) checks a review's
   // figure against this same formula in SQL (income − savings + carry − non-fund spending in the
   // period), signed since 0012: below zero is an overspend the review settles. Keep the two in step. The carry may be below zero: a late change to a reviewed period, or money
-  // moved in from a fund, adjusts it (carry_adjustments, supabase/migrations/0011_final.sql).
+  // moved in from or out to a fund, adjusts it (carry_adjustments, supabase/migrations/0011_final.sql, 0021).
   const leftToSpendPence = poolPence + budget.unassignedCarryPence - spentPence;
   const days = daysLeft(period, today);
 

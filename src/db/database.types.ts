@@ -901,6 +901,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_to_fund: {
+        Args: { p_amount_pence: number; p_date: string; p_from_period_id?: string; p_fund_id: string; p_note?: string };
+        Returns: undefined;
+      };
       apply_recurring_price: {
         Args: { p_amount_pence: number; p_checked_id?: string; p_from: string; p_rule_id: string; p_updates: Json };
         Returns: undefined;

@@ -5,7 +5,7 @@ import type { SavingView } from "@/lib/data/funds";
 import type { CategoryRow } from "@/lib/data/types";
 
 vi.mock("@/app/(app)/budget/actions", () => ({ deleteCategoryAction: vi.fn(), removeFromBudgetAction: vi.fn() }));
-vi.mock("@/app/(app)/budget/fundActions", () => ({ confirmSavingsAction: vi.fn(), saveFundAction: vi.fn(), addFundMovementAction: vi.fn() }));
+vi.mock("@/app/(app)/budget/fundActions", () => ({ confirmSavingsAction: vi.fn(), saveFundAction: vi.fn(), addToFundAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), back: vi.fn() }) }));
 
 import { BudgetOverview } from "./BudgetOverview";
