@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "@/i18n/client";
 import { newExpenseValues } from "@/lib/validation/expense";
 
 const push = vi.fn();
@@ -418,6 +419,27 @@ describe("ExpenseForm: paid with cash", () => {
     await submit();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ paidWith: "cash", cash: { currency: "THB", amount: 20000 }, fundId: null }));
     expect(save.mock.calls[0][0]).not.toHaveProperty("repeat");
+  });
+
+  it("in zh-TW, Taiwan cash reads NT$ in the amount and in what is left, never a bare $", () => {
+    const twd = { ...full, localAmount: 500000, leftLocal: 500000, homeAmount: 12500, leftHome: 12500 };
+    render(
+      <I18nProvider locale="zh-TW" currency="GBP">
+        <ExpenseForm categories={categories} funds={FUND} trips={[THAILAND]} today={TODAY} initial={newExpenseValues({ category: RENT }, categories, TODAY)} returnTo="/budget" save={save} cashSources={{ TWD: [twd] }} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^付款方式 / }));
+    const sheet = screen.getByRole("dialog", { name: "付款方式" });
+    fireEvent.click(within(sheet).getByRole("radio", { name: /^現金/ }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "完成" }));
+    const hero = screen.getAllByRole("textbox")[0];
+    expect(hero).toHaveAttribute("placeholder", "NT$0");
+    fireEvent.change(hero, { target: { value: "NT$350" } });
+    expect(hero).toHaveValue("NT$350");
+    expect(document.body.textContent).not.toMatch(/(^|[^T])\$\d/);
+    // Past what's left, the error names the cash in NT$ (formatLocal).
+    fireEvent.change(hero, { target: { value: "6000" } });
+    expect(document.body.textContent).toContain("NT$5,000");
   });
 
   it("a spend crossing two withdrawals shows each part at its own rate", () => {

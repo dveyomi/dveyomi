@@ -1,4 +1,4 @@
-import type { CurrencyCode, Locale } from "@/lib/locale";
+import { CURRENCIES, type CurrencyCode, type Locale } from "@/lib/locale";
 
 /**
  * The currencies cash can be in (spec 2026-12-11): any the browser knows with
@@ -50,23 +50,39 @@ export function parseLocal(text: string, code: string): number | null {
   return Number.isSafeInteger(hundredths) && hundredths > 0 ? hundredths : null;
 }
 
-/** "narrowSymbol", except where that is a bare "$" for a currency that isn't the US dollar (TWD → "NT$", AUD → "A$"). */
-function display(code: string, locale: Locale): "narrowSymbol" | "symbol" {
-  if (code === "USD") return "narrowSymbol";
-  const narrow = new Intl.NumberFormat(locale, { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(0);
-  return narrow.find((p) => p.type === "currency")?.value === "$" ? "symbol" : "narrowSymbol";
+/** The symbols the app's home currencies are known by (locale.ts), for a browser that writes some as a bare "$". */
+const KNOWN: Record<string, string> = Object.fromEntries(Object.entries(CURRENCIES).map(([code, c]) => [code, c.symbol]));
+
+const currencyPart = (code: string, locale: Locale, currencyDisplay: "narrowSymbol" | "symbol") =>
+  new Intl.NumberFormat(locale, { style: "currency", currency: code, currencyDisplay }).formatToParts(0).find((p) => p.type === "currency")?.value ?? code;
+
+/**
+ * The short symbol people know for `code` in `locale`: the narrow one ("¥", "฿"), except where that is a
+ * bare "$" for a currency that isn't the US dollar. Then the locale's longer one ("A$", "AU$"), and where
+ * that is "$" too (TWD in zh-TW) the app's own ("NT$"), else the English one.
+ */
+function symbolFor(code: string, locale: Locale): string {
+  const narrow = currencyPart(code, locale, "narrowSymbol");
+  if (code === "USD" || narrow !== "$") return narrow;
+  const symbol = currencyPart(code, locale, "symbol");
+  if (symbol !== "$") return symbol;
+  return KNOWN[code] ?? currencyPart(code, "en-GB", "symbol");
 }
 
-/** Hundredths of `code` written for people: "¥1,500", "฿200.00", "NT$2,500". */
+/** Hundredths of `code` written for people: "¥1,500", "฿200.00", "NT$2,500" (in English and Chinese). */
 export function formatLocal(hundredths: number, code: string, locale: Locale): string {
   const decimals = currencyDecimals(code);
+  const sign = symbolFor(code, locale);
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: code,
-    currencyDisplay: display(code, locale),
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  }).format(decimals === 0 ? Math.round(hundredths / 100) : hundredths / 100);
+  })
+    .formatToParts(decimals === 0 ? Math.round(hundredths / 100) : hundredths / 100)
+    .map((p) => (p.type === "currency" ? sign : p.value))
+    .join("");
 }
 
 /** Hundredths as the text an amount field starts from: "1500" for JPY, "12.50" for EUR. */
@@ -75,8 +91,7 @@ export function localToInputText(hundredths: number, code: string): string {
   return `${Math.floor(hundredths / 100)}.${String(hundredths % 100).padStart(2, "0")}`;
 }
 
-/** The short symbol people know for `code` in `locale`: "฿", "¥", "€". */
+/** The short symbol people know for `code` in `locale`: "฿", "¥", "€", "NT$". */
 export function symbolOf(code: string, locale: Locale): string {
-  const parts = new Intl.NumberFormat(locale, { style: "currency", currency: code, currencyDisplay: display(code, locale) }).formatToParts(0);
-  return parts.find((p) => p.type === "currency")?.value ?? code;
+  return symbolFor(code, locale);
 }
