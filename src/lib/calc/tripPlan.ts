@@ -7,7 +7,8 @@ import { daysBetween, type IsoDate } from "./dates";
  * what was left over (or how far over it went).
  */
 
-export type TripCost = { plannedPence: number; paidPence: number | null; booked: boolean };
+/** A known cost. `transactionId`: the expense it was paid with (R134), already counted in the cost. */
+export type TripCost = { plannedPence: number; paidPence: number | null; booked: boolean; transactionId?: string | null };
 export type TripStage = "before" | "during" | "after";
 
 export type TripPlan = {
@@ -31,6 +32,15 @@ export type TripPlan = {
 /** What the known costs come to: the price paid once booked, else the estimate. */
 export function knownCostsPence(costs: TripCost[]): number {
   return costs.reduce((sum, c) => sum + (c.booked && c.paidPence !== null ? c.paidPence : c.plannedPence), 0);
+}
+
+/**
+ * What was spent on the trip, leaving out the expenses its booked costs are linked to: those are
+ * already in the known costs, so a £500 flight with its expense counts £500, not £1,000 (R134, FX3).
+ */
+export function tripSpentPence(txns: readonly { id: string; amountPence: number }[], costs: readonly TripCost[]): number {
+  const linked = new Set(costs.map((c) => c.transactionId).filter((id): id is string => !!id));
+  return txns.reduce((sum, t) => (linked.has(t.id) ? sum : sum + t.amountPence), 0);
 }
 
 export function tripStage(start: IsoDate, end: IsoDate, today: IsoDate): TripStage {

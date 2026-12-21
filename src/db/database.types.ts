@@ -752,6 +752,7 @@ export type Database = {
           name: string;
           paid_pence: number | null;
           planned_pence: number;
+          transaction_id: string | null;
           trip_id: string;
           user_id: string;
         };
@@ -764,6 +765,7 @@ export type Database = {
           name: string;
           paid_pence?: number | null;
           planned_pence: number;
+          transaction_id?: string | null;
           trip_id: string;
           user_id?: string;
         };
@@ -775,10 +777,19 @@ export type Database = {
           name?: string;
           paid_pence?: number | null;
           planned_pence?: number;
+          transaction_id?: string | null;
           trip_id?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "trip_costs_transaction_id_user_id_fkey";
+            columns: ["transaction_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       trip_stops: {
         Row: {
@@ -1026,6 +1037,10 @@ export type Database = {
       delete_recurring_rule: { Args: { p_rule_id: string; p_today: string }; Returns: undefined };
       delete_category: { Args: { p_category_id: string; p_period_id: string }; Returns: undefined };
       import_expenses: { Args: { p_filename: string; p_rows: Json; p_today: string }; Returns: Json };
+      mark_trip_cost_paid: {
+        Args: { p_amount_pence?: number; p_category_id?: string; p_cost_id: string; p_date?: string; p_transaction_id?: string };
+        Returns: string;
+      };
       move_between_funds: {
         Args: { p_amount_pence: number; p_date: string; p_from_id: string; p_note?: string; p_to_id: string };
         Returns: undefined;

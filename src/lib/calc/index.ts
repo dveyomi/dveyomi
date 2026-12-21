@@ -76,7 +76,7 @@ export { suggestCategory, suggestionFor } from "./suggestCategory";
 export type { Suggestion } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
 export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
-export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";
+export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripSpentPence, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";
 export type { StopSpending, TripCost, TripPace, TripPlan, TripStage } from "./tripPlan";
 export { flagEmoji, flagFor, searchFlags } from "./flags";
 export type { Country } from "./flags";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan } from "./tripPlan";
+import { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripSpentPence } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -124,5 +124,25 @@ describe("tripPace (R30: running low from day 3, H3-9; used up, H3-10)", () => {
     expect(tripPace({ ...taiwan, dayIndex: 38, spentPence: 193000 + 8640 })).toBe("used_up");
     expect(tripPace({ ...taiwan, dayIndex: 1, spentPence: 193001 })).toBe("used_up");
     expect(tripPace({ ...taiwan, dayIndex: 38, spentPence: 193000 })).toBe("spending_fast");
+  });
+});
+
+describe("a booked cost paid with a linked expense counts once (R134, FX3)", () => {
+  const flights = { plannedPence: 50000, paidPence: 50000, booked: true, transactionId: "t-flights" };
+  const txns = [
+    { id: "t-flights", amountPence: 50000 },
+    { id: "t-ramen", amountPence: 1200 },
+  ];
+
+  it("the trip's spending leaves out the expense a cost is linked to", () => {
+    expect(tripSpentPence(txns, [flights])).toBe(1200);
+    expect(tripSpentPence(txns, [{ ...flights, transactionId: null }])).toBe(51200);
+  });
+
+  it("a £500 cost with its linked expense takes £500 off the trip's Left, not £1,000", () => {
+    const trip = { budgetPence: 200000, costs: [flights], start: "2027-04-04", end: "2027-04-18" };
+    const plan = tripPlan(trip, tripSpentPence(txns, trip.costs), "2027-04-05")!;
+    expect(plan.knownPence).toBe(50000);
+    expect(plan.leftPence).toBe(200000 - 50000 - 1200);
   });
 });
