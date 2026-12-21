@@ -48,8 +48,8 @@ export {
   DETECTION_WINDOW_DAYS,
 } from "./recurring";
 export type { Detection, Frequency, Price, RecurringStatus, Rule } from "./recurring";
-export { leftoverBreakdown, categoriesOverTwiceInThree, suggestedBudget } from "./leftover";
-export type { LeftoverSource } from "./leftover";
+export { freedLines, leftoverBreakdown, categoriesOverTwiceInThree, suggestedBudget } from "./leftover";
+export type { FreedLine, LeftoverSource } from "./leftover";
 export { allocationTotals, splitRemainder } from "./setup";
 export type { AllocationTotals, PlannedAllocation } from "./setup";
 export {

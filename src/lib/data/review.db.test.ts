@@ -133,6 +133,25 @@ describe("loadReview", () => {
     expect(review.breakdown.totalPence).toBe(summary.summary!.leftToSpendPence);
   });
 
+  it("names each paused payment that freed money (R130: Freed by paused payments · Gym), from the rules alone", async () => {
+    const { u, groceries } = await seed();
+    // A second paused payment, £30 a month, due 20 Oct.
+    const gym = await u.client
+      .from("recurring_rules")
+      .insert({ name: "Gym", category_id: groceries, frequency: "monthly", anchor_date: at("2026-10-20"), paused_until: at("2026-12-20") })
+      .select("id")
+      .single();
+    if (gym.error) throw gym.error;
+    const price = await u.client.from("recurring_prices").insert({ rule_id: gym.data.id, effective_from: at("2026-10-20"), amount_pence: 3000 });
+    if (price.error) throw price.error;
+    const review = (await loadReview(db(u), TODAY))!;
+    expect(review.breakdown.sources).toContainEqual({ kind: "freed_by_pause", amountPence: 4500 });
+    expect(review.freedByPayment).toEqual([
+      { ruleId: gym.data.id, name: "Gym", pence: 3000 },
+      { ruleId: expect.any(String), name: "Veg box", pence: 1500 },
+    ]);
+  });
+
   it("lists overspent categories with the amount over", async () => {
     const { u, groceries } = await seed();
     const review = (await loadReview(db(u), TODAY))!;
