@@ -2,6 +2,7 @@ import { addDays, periodContaining, type IsoDate } from "@/lib/calc";
 import { loadPayContext } from "./payday";
 import {
   checkCategoryName,
+  isId,
   type BudgetEditInput,
   type BudgetEditScope,
   type BudgetFigures,
@@ -286,6 +287,42 @@ export async function deleteCategory(supabase: Db, today: IsoDate, categoryId: s
   const { periodId } = await editTarget(supabase, today);
   const { error } = await supabase.rpc("delete_category", { p_category_id: categoryId, p_period_id: periodId });
   if (error?.code === "PT409") throw new CategoryInUseError();
+  if (error) throw error;
+}
+
+/** What Remove from budget took away: enough for Undo to put it back exactly. */
+export type RemovedFromBudget = { categoryId: string; allocations: { periodId: string; amountPence: number }[] };
+
+/**
+ * Remove from budget (R138): the category leaves the budget the user is in and every later one
+ * (`remove_category_from_budget`). Its expenses and earlier budgets stay, so what it spent still
+ * counts and Left to spend doesn't change; the daily figure goes up by what it held back. New
+ * budgets don't copy it (renew_period). Returns what Undo needs. Throws BudgetChangedError when the
+ * category isn't the user's, or was already removed (in another tab).
+ */
+export async function removeCategoryFromBudget(supabase: Db, today: IsoDate, categoryId: string): Promise<RemovedFromBudget> {
+  if (!isId(categoryId)) throw new BudgetChangedError();
+  const current = await ensureCurrentPeriod(supabase, today);
+  if (!current) throw new NoBudgetError();
+  const { data, error } = await supabase.rpc("remove_category_from_budget", { p_category_id: categoryId, p_period_id: current.id });
+  if (error?.code === "P0002" || error?.code === "PT409") throw new BudgetChangedError();
+  if (error) throw error;
+  const rows = data as { period_id: string; amount_pence: number }[];
+  return { categoryId, allocations: rows.map((r) => ({ periodId: r.period_id, amountPence: r.amount_pence })) };
+}
+
+/**
+ * Undo of Remove from budget, in one step: every allocation it took goes back and the category is
+ * in the budgets again. Throws BudgetChangedError when it can't be undone exactly (already undone,
+ * added back since, or a budget it came from is gone); nothing changes then.
+ */
+export async function undoRemoveCategoryFromBudget(supabase: Db, removed: RemovedFromBudget): Promise<void> {
+  if (!isId(removed.categoryId)) throw new BudgetChangedError();
+  const { error } = await supabase.rpc("undo_remove_category_from_budget", {
+    p_category_id: removed.categoryId,
+    p_allocations: removed.allocations.map((a) => ({ period_id: a.periodId, amount_pence: a.amountPence })),
+  });
+  if (error?.code === "P0002" || error?.code === "PT409" || error?.code === "22023") throw new BudgetChangedError();
   if (error) throw error;
 }
 

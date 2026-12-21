@@ -265,6 +265,7 @@ export type Database = {
           id: string;
           kind: string;
           name: string;
+          removed_from: string | null;
           user_id: string;
         };
         ComputedFields: never;
@@ -274,6 +275,7 @@ export type Database = {
           id?: string;
           kind: string;
           name: string;
+          removed_from?: string | null;
           user_id?: string;
         };
         Update: {
@@ -282,6 +284,7 @@ export type Database = {
           id?: string;
           kind?: string;
           name?: string;
+          removed_from?: string | null;
           user_id?: string;
         };
         Relationships: [];
@@ -1046,6 +1049,7 @@ export type Database = {
         Args: { p_amount_pence: number; p_parts: Json; p_period_id: string; p_today: string };
         Returns: undefined;
       };
+      remove_category_from_budget: { Args: { p_category_id: string; p_period_id: string }; Returns: Json };
       remove_from_budget: {
         Args: { p_category_id: string; p_next_end: string; p_period_id: string; p_scope: string };
         Returns: undefined;
@@ -1142,6 +1146,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      undo_remove_category_from_budget: { Args: { p_allocations: Json; p_category_id: string }; Returns: undefined };
       undo_import: { Args: { p_batch_id: string }; Returns: number };
       undo_make_recurring: { Args: { p_rule_id: string }; Returns: undefined };
       undo_leftover: {

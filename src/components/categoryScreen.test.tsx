@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 import { CategoryScreen } from "./CategoryScreen";
 
 const period: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
-const eating: CategoryRow = { id: "eating", name: "Eating out & Socialising", kind: "want", icon: "utensils", colour: null, user_id: "u" };
+const eating: CategoryRow = { id: "eating", name: "Eating out & Socialising", kind: "want", icon: "utensils", colour: null, removed_from: null, user_id: "u" };
 const figure: CategoryFigure = { categoryId: "eating", kind: "want", allocatedPence: 16000, spentPence: 13850, leftPence: 2150, overPence: 0, noBudget: false };
 
 const txn = (name: string, pence: number, date: string): CategoryTxn => ({ id: `${name}-${date}`, name, amountPence: pence, date, fundName: null, paidWith: "card", cash: null });
