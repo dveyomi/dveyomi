@@ -10,6 +10,9 @@ const { saveStartDay, saveHomeTimezone, saveLanguage, saveCurrency } = vi.hoiste
 vi.mock("./settingsActions", () => ({ saveStartDay, saveHomeTimezone, saveLanguage, saveCurrency }));
 
 import { BudgetSection } from "./BudgetSection";
+import { monthlyOn } from "@/lib/calc";
+
+const PAY = { pay: monthlyOn(1), holidays: [] };
 import { DeleteAccount } from "./DeleteAccount";
 import { RegionSection } from "./RegionSection";
 
@@ -20,7 +23,7 @@ beforeEach(() => {
 
 describe("BudgetSection", () => {
   it("shows the saved start day and when a change takes effect", () => {
-    render(<BudgetSection startDay={1} nextBudgetStart="2026-12-01" />);
+    render(<BudgetSection startDay={1} payContext={PAY} nextBudgetStart="2026-12-01" />);
     expect(screen.getByRole("heading", { name: "Budget" })).toBeInTheDocument();
     const select = screen.getByLabelText("Budget start day");
     expect(select).toHaveValue("1");
@@ -29,7 +32,7 @@ describe("BudgetSection", () => {
   });
 
   it("saves a new day and explains the shorter budget in between", async () => {
-    render(<BudgetSection startDay={1} nextBudgetStart="2026-12-01" />);
+    render(<BudgetSection startDay={1} payContext={PAY} nextBudgetStart="2026-12-01" />);
     await act(async () => {
       fireEvent.change(screen.getByLabelText("Budget start day"), { target: { value: "15" } });
     });
@@ -45,7 +48,7 @@ describe("BudgetSection", () => {
 
   it("puts the saved day back and shows the error when saving fails", async () => {
     saveStartDay.mockResolvedValue({ error: "We couldn't save your start day. Check your connection and try again." });
-    render(<BudgetSection startDay={1} nextBudgetStart="2026-12-01" />);
+    render(<BudgetSection startDay={1} payContext={PAY} nextBudgetStart="2026-12-01" />);
     await act(async () => {
       fireEvent.change(screen.getByLabelText("Budget start day"), { target: { value: "15" } });
     });
@@ -54,12 +57,12 @@ describe("BudgetSection", () => {
   });
 
   it("before a budget exists, says the day applies when the budget is set up", () => {
-    render(<BudgetSection startDay={1} nextBudgetStart={null} />);
+    render(<BudgetSection startDay={1} payContext={PAY} nextBudgetStart={null} />);
     expect(screen.queryByText(/Takes effect/)).not.toBeInTheDocument();
   });
 
   it("links to recurring payments", () => {
-    render(<BudgetSection startDay={1} nextBudgetStart="2026-12-01" />);
+    render(<BudgetSection startDay={1} payContext={PAY} nextBudgetStart="2026-12-01" />);
     expect(screen.getByRole("link", { name: /Recurring payments/ })).toHaveAttribute("href", "/expenses/recurring");
   });
 });
@@ -71,7 +74,7 @@ describe("saving quickly in a row", () => {
     saveStartDay
       .mockImplementationOnce(() => new Promise((r) => (resolveB = r)))
       .mockImplementationOnce(() => new Promise((r) => (resolveC = r)));
-    render(<BudgetSection startDay={1} nextBudgetStart="2026-12-01" />);
+    render(<BudgetSection startDay={1} payContext={PAY} nextBudgetStart="2026-12-01" />);
     const select = screen.getByLabelText("Budget start day");
     await act(async () => {
       fireEvent.change(select, { target: { value: "10" } });
@@ -93,7 +96,7 @@ describe("saving quickly in a row, earlier save fails", () => {
     saveStartDay
       .mockImplementationOnce(() => new Promise((r) => (resolveB = r)))
       .mockImplementationOnce(() => new Promise((r) => (resolveC = r)));
-    render(<BudgetSection startDay={1} nextBudgetStart="2026-12-01" />);
+    render(<BudgetSection startDay={1} payContext={PAY} nextBudgetStart="2026-12-01" />);
     const select = screen.getByLabelText("Budget start day");
     await act(async () => {
       fireEvent.change(select, { target: { value: "10" } });

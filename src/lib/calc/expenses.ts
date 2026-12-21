@@ -4,7 +4,7 @@ import { compareToPrevious, type Comparison } from "./comparison";
 import { addDays, daysBetween, type IsoDate } from "./dates";
 import { divRound } from "./money";
 import { monthlyOn, type BankHoliday, type PaySettings } from "./payday";
-import { periodContaining, periodStartingInMonth, previousPeriod, type Period } from "./periods";
+import { payMonthOf, periodContaining, periodStartingInMonth, previousPeriod, type Period } from "./periods";
 import { totalsByCategory, totalsByDay, totalSpent } from "./totals";
 
 /**
@@ -71,7 +71,7 @@ export function expenseWindow(
 ): ExpenseWindow {
   const [s, h] = range === "month" ? [monthlyOn(1), []] : [pay, holidays];
   const current = month ? periodStartingInMonth(month, s, h) : periodContaining(today, s, h);
-  return { month: current.start.slice(0, 7), current, previous: previousPeriod(current, s, h) };
+  return { month: payMonthOf(current.start, s, h), current, previous: previousPeriod(current, s, h) };
 }
 
 /** Monday-first weeks covering `period`; days outside it are null. */

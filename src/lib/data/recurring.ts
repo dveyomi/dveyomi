@@ -9,7 +9,6 @@ import {
   dueOccurrences,
   nameKey,
   nextDue,
-  monthlyOn,
   periodContaining,
   recurringStatus,
   todayIn,
@@ -24,6 +23,7 @@ import {
   type Rule,
 } from "@/lib/calc";
 import { allRows } from "./paging";
+import { loadPayContext } from "./payday";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { loadDebts } from "./debts";
 import type { Db } from "./types";
@@ -460,14 +460,13 @@ export async function confirmOccurrence(supabase: Db, txnId: string): Promise<vo
 
 /** The user's recurring payments for the list, soonest first; ended ones last. */
 export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<RecurringView> {
-  const [profile, rulesRes, categoriesRes, debts] = await Promise.all([
-    supabase.from("profiles").select("budget_start_day").single(),
+  const [{ pay, holidays }, rulesRes, categoriesRes, debts] = await Promise.all([
+    loadPayContext(supabase),
     supabase.from("recurring_rules").select(RULE_COLUMNS).order("name"),
     supabase.from("categories").select("id, name, kind"),
     loadDebts(supabase),
   ]);
   const debtById = new Map([...debts.debts, ...debts.cleared].map((d) => [d.id, { name: d.name, leftPence: d.leftPence }]));
-  if (profile.error) throw profile.error;
   if (rulesRes.error) throw rulesRes.error;
   if (categoriesRes.error) throw categoriesRes.error;
   const names = new Map(categoriesRes.data.map((c) => [c.id, c.name]));
@@ -497,7 +496,7 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
   });
   const order = (r: RecurringItem) => r.nextDue ?? "9999-12-31";
   rules.sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : a.name.localeCompare(b.name)));
-  return { period: periodContaining(today, monthlyOn(profile.data.budget_start_day), []), rules };
+  return { period: periodContaining(today, pay, holidays), rules };
 }
 
 /** A recurring payment already added as an expense this budget. */
@@ -551,14 +550,10 @@ export async function loadBillsDue(supabase: Db, from: IsoDate, to: IsoDate): Pr
  * not due.
  */
 export async function loadUpcoming(supabase: Db, today: IsoDate): Promise<UpcomingView> {
-  const [profile, rulesRes] = await Promise.all([
-    supabase.from("profiles").select("budget_start_day").single(),
-    supabase.from("recurring_rules").select(RULE_COLUMNS),
-  ]);
-  if (profile.error) throw profile.error;
+  const [{ pay, holidays }, rulesRes] = await Promise.all([loadPayContext(supabase), supabase.from("recurring_rules").select(RULE_COLUMNS)]);
   if (rulesRes.error) throw rulesRes.error;
-  const period = periodContaining(today, monthlyOn(profile.data.budget_start_day), []);
-  const nextPeriod = periodContaining(period.nextStart, monthlyOn(profile.data.budget_start_day), []);
+  const period = periodContaining(today, pay, holidays);
+  const nextPeriod = periodContaining(period.nextStart, pay, holidays);
   const rows = rulesRes.data as RuleRow[];
 
   const paidRes = await supabase

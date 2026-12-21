@@ -13,10 +13,12 @@
 --   bank_holidays            GOV.UK's list by region, written only by the server's job
 --                            (/api/cron/bank-holidays, service_role), read by anyone signed in.
 --
--- New profiles get R122's defaults: day before, England and Wales. Profiles that exist when this
--- runs keep their budget dates exactly as they are: nonworking_rule 'none' (a weekend payday
--- doesn't move, as before this migration), so no one's budget changes on release day. Whether they
--- should move to 'before' is David's call (decisions-for-david.md, Task 0b).
+-- nonworking_rule defaults to 'none' for now, existing and new profiles alike: a payday on a
+-- weekend doesn't move, exactly as before this migration, so nobody's budget dates change on
+-- release day. R122's default is 'before'; switching to it moves some budgets' dates (1 May 2027
+-- is a Saturday, so a budget paid on the 1st would end Thu 29 Apr, not Fri 30 Apr), so it waits
+-- for David's yes (decisions-for-david.md, Task 0b). holiday_region gets R122's default for £
+-- budgets, England and Wales; with 'none' it only matters for the last working day.
 
 alter table public.profiles
   add column pay_schedule text not null default 'monthly_date'
@@ -28,12 +30,9 @@ alter table public.profiles
     constraint profiles_holiday_region_check check (holiday_region in ('england-and-wales', 'scotland', 'northern-ireland')),
   add constraint profiles_pay_anchor_check check ((pay_schedule = 'every_4_weeks') = (pay_anchor is not null));
 
--- Existing £ budgets get England and Wales (R122's default; with 'none' it changes nothing until
--- the owner picks a rule). Then the defaults for new profiles.
+-- Existing £ budgets get England and Wales, then new profiles (in £ by default) do too.
 update public.profiles set holiday_region = 'england-and-wales' where currency = 'GBP';
-alter table public.profiles
-  alter column nonworking_rule set default 'before',
-  alter column holiday_region set default 'england-and-wales';
+alter table public.profiles alter column holiday_region set default 'england-and-wales';
 
 -- payday_overrides -------------------------------------------------------------------------------
 -- Keyed to the profile, so the Data API can read a profile with its overrides in one request.

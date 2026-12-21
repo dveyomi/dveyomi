@@ -19,10 +19,11 @@ afterAll(async () => {
 });
 
 describe("profiles: pay settings", () => {
-  it("a new profile is paid on a date each month, the working day before, with England and Wales's bank holidays", async () => {
+  // 'none' until David says yes to R122's 'before' (moving it changes budget dates: decisions-for-david.md, Task 0b).
+  it("a new profile is paid on a date each month, not moved, with England and Wales's bank holidays", async () => {
     const { data, error } = await a.client.from("profiles").select("pay_schedule, pay_anchor, nonworking_rule, holiday_region").single();
     expect(error).toBeNull();
-    expect(data).toEqual({ pay_schedule: "monthly_date", pay_anchor: null, nonworking_rule: "before", holiday_region: "england-and-wales" });
+    expect(data).toEqual({ pay_schedule: "monthly_date", pay_anchor: null, nonworking_rule: "none", holiday_region: "england-and-wales" });
   });
 
   it("the owner can change them", async () => {

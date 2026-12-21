@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DueItem } from "@/lib/calc";
+import { monthlyOn, type DueItem } from "@/lib/calc";
 import type { ExpenseTxn, ExpensesView } from "@/lib/data/expenses";
 import type { UpcomingView } from "@/lib/data/recurring";
 import { ExpensesOverview } from "./ExpensesOverview";
@@ -45,7 +45,7 @@ function data(transactions: ExpenseTxn[], period = PERIOD): ExpensesView {
     range: "period",
     window: { month: "2026-11", current: period, previous: { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" } },
     currentPeriodMonth: "2026-11",
-    budgetStartDay: 24,
+    payContext: { pay: monthlyOn(24), holidays: [] },
     incomePence: 428623,
     transactions,
     categories,

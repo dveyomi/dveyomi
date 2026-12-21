@@ -1,4 +1,5 @@
-import { addDays, periodContaining, type IsoDate, monthlyOn } from "@/lib/calc";
+import { addDays, periodContaining, type IsoDate } from "@/lib/calc";
+import { loadPayContext } from "./payday";
 import {
   checkCategoryName,
   type BudgetEditInput,
@@ -155,14 +156,13 @@ export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<Bu
   };
 }
 
-/** The current period and the end of the one after it (from the start day), for the edit functions. */
+/** The current period and the end of the one after it (from the pay settings), for the edit functions. */
 export async function editTarget(supabase: Db, today: IsoDate): Promise<{ periodId: string; nextEnd: IsoDate }> {
   const current = await ensureCurrentPeriod(supabase, today);
   if (!current) throw new NoBudgetError();
-  const profile = await supabase.from("profiles").select("budget_start_day").single();
-  if (profile.error) throw profile.error;
+  const { pay, holidays } = await loadPayContext(supabase);
   const nextStart = addDays(current.end_date, 1);
-  return { periodId: current.id, nextEnd: periodContaining(nextStart, monthlyOn(profile.data.budget_start_day), []).end };
+  return { periodId: current.id, nextEnd: periodContaining(nextStart, pay, holidays).end };
 }
 
 /** The budget changed elsewhere (e.g. a category was deleted in another tab) since the editor loaded. */

@@ -4,6 +4,7 @@ import { parseCurrency, parseLocale, type CurrencyCode, type Locale } from "@/li
 import { isTimeZone } from "@/lib/timezone";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import type { Db } from "./types";
+import { loadPayContext, type PayContext } from "./payday";
 
 /**
  * Stores the device's zone as the user's home zone, once: only while the
@@ -31,15 +32,18 @@ export type SettingsView = {
   currency: CurrencyCode;
   /** The day the next budget starts (after the latest one already made), or null with no budget yet. */
   nextBudgetStart: IsoDate | null;
+  /** The paydays the budget follows (R122), for when a start-day change applies. */
+  payContext: PayContext;
 };
 
 /** What Settings shows: the profile's budget and region settings, and when a start-day change would apply. */
 export async function loadSettings(supabase: Db, today: IsoDate): Promise<SettingsView> {
   // Renew first, so "next" is counted from the budget the user is really in.
   await ensureCurrentPeriod(supabase, today);
-  const [profile, latest] = await Promise.all([
+  const [profile, latest, payContext] = await Promise.all([
     supabase.from("profiles").select("budget_start_day, timezone, language, currency").single(),
     supabase.from("budget_periods").select("end_date").order("start_date", { ascending: false }).limit(1).maybeSingle(),
+    loadPayContext(supabase),
   ]);
   if (profile.error) throw profile.error;
   if (latest.error) throw latest.error;
@@ -49,6 +53,7 @@ export async function loadSettings(supabase: Db, today: IsoDate): Promise<Settin
     language: parseLocale(profile.data.language),
     currency: parseCurrency(profile.data.currency),
     nextBudgetStart: latest.data ? addDays(latest.data.end_date, 1) : null,
+    payContext,
   };
 }
 

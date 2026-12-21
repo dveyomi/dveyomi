@@ -1,3 +1,4 @@
+import { monthlyOn } from "@/lib/calc";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExpenseTxn, ExpensesView } from "@/lib/data/expenses";
@@ -65,7 +66,7 @@ const standard = [
 ];
 
 function view(transactions: ExpenseTxn[], over: Partial<ExpensesView> = {}): ExpensesView {
-  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", budgetStartDay: 25, incomePence: null, transactions, categories, ...over };
+  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", payContext: { pay: monthlyOn(25), holidays: [] }, incomePence: null, transactions, categories, ...over };
 }
 
 function renderOverview(transactions = standard, opts: { initialView?: "calendar" | "analytics"; over?: Partial<ExpensesView> } = {}) {

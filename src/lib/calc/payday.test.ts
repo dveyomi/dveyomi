@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BANK_HOLIDAYS } from "@/test/bankHolidays";
 import { monthlyOn, parseBankHolidays, paydayFor, paySettingsFrom, type PayProfile, type PaySettings } from "./payday";
-import { periodContaining } from "./periods";
+import { payMonthOf, periodContaining, periodStartingInMonth } from "./periods";
 
 // Review Focus 2 (catch-up plan, 21 Dec): the payday edge cases, against a fixed copy of GOV.UK's
 // list (src/test/fixtures), never the network.
@@ -150,5 +150,25 @@ describe("parseBankHolidays", () => {
     expect(
       parseBankHolidays({ "england-and-wales": { events: [ok] }, scotland: { events: [ok] }, "northern-ireland": { events: [{ ...ok, date: "27/12/2027" }] } }),
     ).toBeNull();
+  });
+});
+
+describe("payMonthOf: the month a budget is paid for (the Expenses tab's key for it)", () => {
+  it("a budget that starts early, in the month before, is still its pay month's", () => {
+    // 1 May 2027 is a Saturday: May's budget starts Fri 30 Apr.
+    expect(payMonthOf("2027-04-30", on(1), BANK_HOLIDAYS)).toBe("2027-05");
+    expect(periodStartingInMonth("2027-05", on(1), BANK_HOLIDAYS).start).toBe("2027-04-30");
+    expect(payMonthOf("2027-04-01", on(1), BANK_HOLIDAYS)).toBe("2027-04");
+  });
+
+  it("a budget that starts late, in the month after, is still its pay month's", () => {
+    // Sun 31 Jan 2027, the working day after: Mon 1 Feb is January's budget.
+    expect(payMonthOf("2027-02-01", on(31, { nonworking: "after" }), BANK_HOLIDAYS)).toBe("2027-01");
+    expect(periodStartingInMonth("2027-01", on(31, { nonworking: "after" }), BANK_HOLIDAYS).start).toBe("2027-02-01");
+  });
+
+  it("is the start's month when nothing moved, and for every 4 weeks", () => {
+    expect(payMonthOf("2026-12-24", on(24), BANK_HOLIDAYS)).toBe("2026-12");
+    expect(payMonthOf("2027-01-29", on(1, { schedule: "every_4_weeks", anchor: "2027-01-01" }), BANK_HOLIDAYS)).toBe("2027-01");
   });
 });

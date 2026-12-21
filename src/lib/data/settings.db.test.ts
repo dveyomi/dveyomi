@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { monthlyOn } from "@/lib/calc";
+import { BANK_HOLIDAYS } from "@/test/bankHolidays";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { loadSettings, setBudgetStartDay, setCurrency, setHomeTimezone, setLanguage } from "./profile";
@@ -47,6 +49,10 @@ describe("loadSettings", () => {
       language: "en-GB",
       currency: "GBP",
       nextBudgetStart: "2026-12-01",
+      payContext: {
+        pay: { ...monthlyOn(1), region: "england-and-wales" },
+        holidays: BANK_HOLIDAYS.filter((h) => h.region === "england-and-wales"),
+      },
     });
   });
 

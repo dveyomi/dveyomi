@@ -15,6 +15,23 @@ export function periodStartingInMonth(yearMonth: string, pay: PaySettings, holid
   return periodContaining(paydayFor(yearMonth, pay, holidays), pay, holidays);
 }
 
+/**
+ * The month whose payday starts the budget beginning on `start`: the key periodStartingInMonth
+ * takes. Usually the start's own month, but a payday moved over a month end keeps its month (1 May
+ * 2027 is a Saturday, so May's budget starts Fri 30 Apr). Every 4 weeks: the start's month.
+ */
+export function payMonthOf(start: IsoDate, pay: PaySettings, holidays: readonly BankHoliday[]): string {
+  const own = start.slice(0, 7);
+  if (pay.schedule === "every_4_weeks" || paydayFor(own, pay, holidays) === start) return own;
+  for (const delta of [1, -1]) {
+    const [y, m] = own.split("-").map(Number);
+    const idx = y * 12 + (m - 1) + delta;
+    const month = `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
+    if (paydayFor(month, pay, holidays) === start) return month;
+  }
+  return own;
+}
+
 /** Days remaining in the period counting `today`; at least 1. */
 export function daysLeft(period: Period, today: IsoDate): number {
   return Math.max(1, daysBetween(today, period.nextStart));

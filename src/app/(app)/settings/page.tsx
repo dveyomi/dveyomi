@@ -24,7 +24,7 @@ async function ProfileSections() {
   const settings = await loadSettings(await createClient(), today);
   return (
     <>
-      <BudgetSection startDay={settings.startDay} nextBudgetStart={settings.nextBudgetStart} />
+      <BudgetSection startDay={settings.startDay} nextBudgetStart={settings.nextBudgetStart} payContext={settings.payContext} />
       <RegionSection
         timezone={settings.timezone}
         zones={Intl.supportedValuesOf("timeZone")}
