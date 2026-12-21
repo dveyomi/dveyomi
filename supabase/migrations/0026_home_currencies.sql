@@ -1,4 +1,4 @@
--- 0025: six home currencies (docs/design/language.md, decided 16 Dec).
+-- 0026: six home currencies (docs/design/language.md, decided 16 Dec).
 --
 -- profiles.currency was limited to GBP and TWD (0015). It now also allows EUR, USD, JPY and NGN.
 -- Amounts are still never converted: the currency only changes how amounts are written (2 decimals

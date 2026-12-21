@@ -1,4 +1,4 @@
--- 0021: the leftover standard (D9, D9d, D9c): split a leftover across the next budget and funds,
+-- 0022: the leftover standard (D9, D9d, D9c): split a leftover across the next budget and funds,
 -- and Undo a review right after it is recorded.
 --
 -- leftover_movements had one row per period (unique (user_id, period_id)); a split writes one row per
@@ -19,7 +19,7 @@
 --   where it was before the review. A carry is taken back off the period it went into; a fund
 --   contribution the review wrote is deleted. Refuses, changing nothing: 42501 not signed in; 22023 a
 --   today more than a day from the server's; P0002 not the caller's period; PT409 not reviewed (nothing
---   to undo); PT423 an overspend review, a review recorded before 0021 (no link to its fund movement),
+--   to undo); PT423 an overspend review, a review recorded before 0022 (no link to its fund movement),
 --   or a later change to the period's spending already carried (undoing would count it twice); PT402 a
 --   fund no longer holds what the review put in.
 --

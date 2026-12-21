@@ -11,7 +11,7 @@ import { createTransaction } from "./transactions";
 import type { Db } from "./types";
 
 // D13 Cover the overspend: money left in other categories, or in savings, moves into the categories
-// that went over, in one transaction (cover_overspend, migration 0022).
+// that went over, in one transaction (cover_overspend, migration 0023).
 
 const at = datesFrom("2026-12-15");
 const TODAY = at("2026-12-15");

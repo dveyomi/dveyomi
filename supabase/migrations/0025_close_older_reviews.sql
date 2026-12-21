@@ -1,4 +1,4 @@
--- 0024: older budgets that were never reviewed are closed as they were (R21, David 16 Dec).
+-- 0025: older budgets that were never reviewed are closed as they were (R21, David 16 Dec).
 --
 -- Only the most recent ended budget waits for a review and counts in Left to spend. Every older
 -- budget that was never reviewed is closed as it was: marked reviewed (reviewed_at) with
