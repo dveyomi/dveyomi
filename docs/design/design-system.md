@@ -19,7 +19,7 @@ Geist only. Weights 400, 500 and 600; no 700. Money uses tabular figures so colu
 ### Category colours
 
 Every category has a tint for its icon circle and an ink for the icon. Same pair everywhere: list rows, pills, charts.
-Used on: D1, D9, B7a, F1
+Used on: D1, D9, B7e, F1
 
 ### Radius, space and shadow
 
@@ -63,7 +63,7 @@ Switch 51×31 for on/off settings. Radio 22: filled brand ring when picked, a 2p
 ### Action inside a tip
 
 ✓ Decided (15 Dec): a Brand text link (14/600), no pill, on every tip. The white-pill exploration was not chosen.
-Used on: D9, D9b-tip
+Used on: D9
 
 ## DS3 · Cards, rows and feedback
 
@@ -118,7 +118,11 @@ Default: periwinkle gradient on a soft track: 8 tall in summary cards everywhere
 
 ### Tips, banners and toasts
 
-Amber tip: heads-up with one action. Info tip: brand tint, explains a default. Banner card: white card with a brand-soft border that links somewhere. Toast: Ink background, radius 16, white text, Undo in brand; it sits at the bottom, just above the nav (24 from the bottom when there is no nav).
+Amber tip: heads-up with one action. Info tip: brand tint, explains a default. Banner card: white card with a brand-soft border that links somewhere. Toast (changed 21 Dec, TS2, TS3, R131): Ink background (`--inverse`), radius 16, white text; a filled check that draws in (path `M4 12l5 5L20 6`); title 15/500, an optional second line 13; Undo in #A9B4FF with a 44 tap area; a thin line along the bottom showing the time left (4 s, 8 s with Undo; pressing pauses it). It springs in over 320 ms (`cubic-bezier(.34,1.3,.64,1)`, from 72 px below at scale .96) and sinks out in 180 ms; reduced motion fades. It sits 100 px from the bottom above the nav, 24 px when there is no nav. One at a time.
+
+Choice boxes (C10s, FA1, FA2): a stacked pair of full-width radio boxes, radius 12, 12/14 padding; title 15/600, one line 13 under it. Selected: brand tint background, 1.5 brand border, both lines in brand ink; the line can carry a live preview ("Left to spend goes down: £2,356.98 → £2,256.98"). Unselected: white, 1 px Control border, the line in Ink 2. Reuse it for every "where is this money from / where does it go" question.
+
+Slim summary bar (D8b): when D8's total card scrolls out of view, a one-line bar sits just above the sticky Start button ("£2,410.06 not in a category yet"), on a gradient that fades the list behind it. It updates as you type.
 
 ## DS4 · Navigation and screen patterns
 

@@ -141,9 +141,9 @@ renderVals() {
     amountHint: typing ? 'Type the amount' : 'Tap to type an amount',
     focusAmount: () => this.setState({ typing: true }),
     blurAmount: () => this.setState({ typing: false, amount }),
-    hint: isTrip ? 'Puts money aside for your ' + fund + ' trip. Your budget stays as it is.'
-        : chosen ? 'Moves money into your ' + fund + ' fund. Your budget stays as it is.'
-                 : 'Moves money into the fund. Your budget stays as it is.',
+    hint: isTrip ? 'Puts money aside for your ' + fund + ' trip. Next, choose where it’s from.'
+        : chosen ? 'Moves money into your ' + fund + ' fund. Next, choose where it’s from.'
+                 : 'Moves money into the fund. Next, choose where it’s from.',
     buttonBottom: typing ? '284px' : '34px',
     saveBg: ready ? '#4A5BD9' : '#DDDFEA',
     saveInk: ready ? '#FFFFFF' : '#6E7080',
