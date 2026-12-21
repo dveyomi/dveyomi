@@ -88,6 +88,26 @@ describe("AmountHero currency symbol (B10, C3)", () => {
     expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("");
   });
 
+  it("a digit typed before the symbol never doubles it: the caller gets the number, the field one symbol", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<AmountHero label="Amount" value="12.50" onChange={onChange} size="form" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    // The caret was before "£12.50" and 5 was typed.
+    fireEvent.change(input, { target: { value: "5£12.50" } });
+    expect(onChange).toHaveBeenLastCalledWith("512.50");
+    // A caller that kept what it was given still shows one symbol.
+    rerender(<AmountHero label="Amount" value="5£12.50" onChange={onChange} size="form" />);
+    expect(input).toHaveValue("£512.50");
+    // Pasted text with its own symbol, or another currency's.
+    fireEvent.change(input, { target: { value: "£ £1,250.00" } });
+    expect(onChange).toHaveBeenLastCalledWith("1,250.00");
+    rerender(
+      <AmountHero label="Amount" value="35" onChange={onChange} size="form" symbol="NT$" />,
+    );
+    fireEvent.change(input, { target: { value: "1NT$35" } });
+    expect(onChange).toHaveBeenLastCalledWith("135");
+  });
+
   it("in NT$ as a home currency, and for cash in another currency (`symbol`)", () => {
     const onChange = vi.fn();
     const { unmount } = render(

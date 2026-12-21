@@ -39,8 +39,10 @@ const sizes = {
 export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption, symbol }: Props) {
   const { currency } = useI18n();
   const sign = symbol ?? CURRENCIES[currency].symbol;
-  // The symbol is shown, never handed back: the caller keeps just the number ("12.50").
-  const bare = (text: string) => (text.trimStart().startsWith(sign) ? text.trimStart().slice(sign.length).trimStart() : text);
+  // The symbol is shown, never handed back: the caller keeps just the number ("12.50"). Everything but
+  // digits and separators goes, wherever it is: a digit typed before the symbol ("5£12.50") or a pasted
+  // symbol would otherwise stay in the value, show twice and fail to parse.
+  const bare = (text: string) => text.replace(/[^\d.,]/g, "");
   const shown = bare(value) ? `${sign}${bare(value)}` : "";
   const [typing, setTyping] = useState(false);
   const shownCaption = typing && typingCaption ? typingCaption : caption;
