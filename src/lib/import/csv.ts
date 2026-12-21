@@ -36,7 +36,8 @@ export type ImportRow = { row: number; date: IsoDate; amountPence: number; name:
 /** A row that isn't imported, and why, in words a person can act on. */
 export type RowNote = { row: number; reason: string };
 
-/** An expense already recorded, as findDuplicates compares it. `source` is 'manual', 'csv' or 'recurring'. */
+/** An expense already recorded, as findDuplicates compares it. `source` is 'manual', 'csv', 'recurring' (added on its due day) or
+ * 'recurring_early' (Add it now); fromRecurringRule() is true for the last two. */
 export type ExistingExpense = { date: IsoDate; amountPence: number; name: string; source: string };
 
 /** A file turned into rows of text fields (CSV, or an Excel sheet). */
