@@ -8,6 +8,7 @@ import {
   iso,
   seedEndedBudget,
   seedExistingUser,
+  seedAutoAdded,
   seedGridEdges,
   seedNewUser,
   seedNoCategories,
@@ -38,6 +39,7 @@ const seeds: Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promi
   "trip-ended": seedTripEnded,
   "repeat-payer": seedRepeatPayer,
   "grid-edges": seedGridEdges,
+  "auto-added": seedAutoAdded,
 };
 
 /** The accounts these shots are shown as. */

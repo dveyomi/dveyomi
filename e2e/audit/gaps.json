@@ -204,6 +204,234 @@
     "needs": "a trip caught while its data loads (the H flow builds its skeleton)"
   },
   {
+    "flow": "B",
+    "board": "FX4",
+    "title": "Expenses: “Spent” is all outgoings, with ⓘ",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "FX4s",
+    "title": "Expenses: the Spent ⓘ breakdown sheet",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B1d",
+    "title": "Expense deleted: back on Expenses, toast with Undo (from B10)",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B7e",
+    "title": "Analytics: Everything, compared with last budget",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B7g",
+    "title": "Analytics: Count spending from (sheet)",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B7f",
+    "title": "Analytics: Budget only, compared with last budget",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "C",
+    "board": "C2n",
+    "title": "Netflix added by hand counts as the recurring payment, not added twice",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "C",
+    "board": "C10s",
+    "title": "Saving mid-budget asks where it’s from (PR #28 wording)",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1o",
+    "title": "One category over, budget not: amber “1 category over” pill, red row, no action asked",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D2o",
+    "title": "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D13o",
+    "title": "Move money into one category (from D2o): Move £12.40 → D1",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1m",
+    "title": "£12.40 moved to Eating out: toast with Undo (from D13o)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1r",
+    "title": "Grocery removed from this budget: toast with Undo (from D2)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D10n",
+    "title": "Over budget, nothing to cover it with: no Move money, comes off the next budget",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D13p",
+    "title": "Cover the overspend: only part can be covered (Still over £70.60)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8b",
+    "title": "Next budget scrolled: slim bar above Start",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8s",
+    "title": "Next budget after moving money to savings: “To savings − £50.00” (PR #28)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8m",
+    "title": "Next budget on a moved payday: why, plus “Change”",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8d",
+    "title": "When does this budget start? (from the dates or “Change”)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8e",
+    "title": "Next budget, no categories yet",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8z",
+    "title": "Next budget, nothing entered",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "ST1d",
+    "title": "First open: changed digits roll down, then pill and “−£84.20” (Replay)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "ST1c",
+    "title": "Starts short: amber pill + “−£84.20”, one ⓘ on “a day”, normal status from day 3",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "ST1e",
+    "title": "One sheet: your plan − over last budget = Left to spend, then the a-day sum",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1w",
+    "title": "Savings waiting to be moved: a dot on the Saving tab (opens F1)",
+    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A1a",
+    "title": "Language sheet (list picker): English, 繁體中文",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A1b",
+    "title": "Before setup: 3 steps, Start or Set up later",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A2p",
+    "title": "Set up: Payday sheet, the 3 ways you’re paid (same as Budget dates, I6)",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A2a",
+    "title": "Home currency sheet (list picker): £ € $ NT$ ¥ ₦",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A5",
+    "title": "Skipped setup: Expenses by month, “Set up your budget” banner",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A6",
+    "title": "EMPTY STATE · Skipped setup: Budget, “No budget yet”",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A7",
+    "title": "Set up later: step 1 again, ✕ to close",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "F",
+    "board": "FA1",
+    "title": "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)",
+    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "F",
+    "board": "FA2",
+    "title": "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)",
+    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "H2",
+    "board": "FX3",
+    "title": "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once",
+    "needs": "Task 11 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "I",
+    "board": "I6s",
+    "title": "If payday isn’t a working day: day before / after / don’t move",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "I",
+    "board": "I9",
+    "title": "Home time zone picker (from I1)",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "I",
+    "board": "I3d",
+    "title": "Data downloaded: toast, no Undo (from I3)",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
     "flow": "A",
     "board": "A3",
     "title": "Set up: categories",

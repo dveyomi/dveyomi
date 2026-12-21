@@ -17,6 +17,7 @@ export const accounts = {
   "trip-ended": "mid-budget, but Taiwan ended yesterday with trip money and NT$415 cash left",
   "repeat-payer": "skipped-setup, plus Netflix £10.99 paid by hand three months running: Expenses asks if it repeats",
   "grid-edges": "mid-budget, plus a £1.2k day and an unchecked Gym payment the day before Taiwan (B4)",
+  "auto-added": "mid-budget, plus Spotify £11.99 added by the app on its due day, today (B1q, B10q)",
 } as const;
 
 export type AccountName = keyof typeof accounts;
@@ -41,45 +42,79 @@ export const builtFlows: string[] = ["B", "C", "CT", "D", "E"];
 /** Boards built ahead of their flow's task (by the task named), held to the same rule as a built flow. */
 export const builtBoards: Record<string, string> = {};
 
+/**
+ * Boards of a built flow that a later task builds (the 21 Dec snapshot added them after their flow's
+ * task ran): reported as not built yet, each with the task the catch-up plan gives it
+ * (docs/superpowers/plans/2026-12-21-catch-up.md). One comes off this list when its screen can be reached.
+ */
+export const laterBoards: Record<string, string> = {
+  FX4: "Task 10b",
+  FX4s: "Task 10b",
+  B1d: "Task 10b",
+  B7e: "Task 10b",
+  B7g: "Task 10b",
+  B7f: "Task 10b",
+  C2n: "Task 10b",
+  C10s: "Task 10b",
+  D1o: "Task 8c",
+  D2o: "Task 8c",
+  D13o: "Task 8c",
+  D1m: "Task 8c",
+  D1r: "Task 8c",
+  D10n: "Task 8c",
+  D13p: "Task 8c",
+  D8b: "Task 8c",
+  D8s: "Task 8c",
+  D8m: "Task 8c",
+  D8d: "Task 8c",
+  D8e: "Task 8c",
+  D8z: "Task 8c",
+  ST1d: "Task 8c",
+  ST1c: "Task 8c",
+  ST1e: "Task 8c",
+  D1w: "Task 12",
+};
+
 const on = (account: AccountName, boards: string[], extra: Omit<Scenario, "account"> = {}): Record<string, Scenario> =>
   Object.fromEntries(boards.map((b) => [b, { account, ...extra }]));
 
 export const scenarios: Record<string, Scenario> = {
-  ...on("signed-out", ["A1", "I4"]),
-  ...on("new-user", ["A2", "A3", "A3b"]),
+  ...on("signed-out", ["A1", "A1a", "A1b", "I4"]),
+  ...on("new-user", ["A2", "A2p", "A2a", "A3", "A3b", "A7"]),
   // Empty states: a set-up budget with nothing in it yet.
-  ...on("skipped-setup", ["A4", "B11", "B12", "D12", "E3", "E4", "E5", "F7", "G6", "H1-1"]),
+  ...on("skipped-setup", ["A4", "A5", "A6", "B11", "B12", "D12", "E3", "E4", "E5", "F7", "G6", "H1-1"]),
   ...on("no-categories", ["D11"]),
   ...on("ended-budget", ["D1b", "D9", "D9s", "D9d"]),
-  ...on("reviewed-budget", ["D9c", "D9r", "D8", "D1c"]),
-  ...on("over-budget", ["D10", "D13"]),
+  ...on("reviewed-budget", ["D9c", "D9r", "D8", "D1c", "D8b", "D8s", "D8m", "D8d", "D8e", "D8z"]),
+  ...on("over-budget", ["D10", "D13", "D1o", "D2o", "D13o", "D1m", "D10n", "D13p", "ST1c", "ST1d", "ST1e"]),
   ...on("repeat-payer", ["E6", "E6y", "E6n"]),
   ...on("grid-edges", ["B4"]),
+  ...on("auto-added", ["B1q", "B10q"]),
   // Add at home (C1–C10) and by voice at home (C11–C17): two days before Taiwan, so today and yesterday are
   // days at home. C9's save goes through save_expense, which doesn't check today.
   ...on("mid-budget", ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C17"], { clock: -11 }),
   ...on("trip-ended", ["H4-2", "H4-3", "H4-3c", "H4-4", "H4-5b", "H4-8"]),
   ...on("mid-budget", [
     // B · Expenses
-    "B1", "B2", "B3", "B5", "B6", "B7", "B7a", "B8", "B9", "B10", "B13", "B1s",
+    "B1", "B2", "B3", "B5", "B6", "B8", "B9", "B10", "B13", "B1s", "FX4", "FX4s", "B1d", "B7e", "B7f", "B7g", "MX7",
     // C · Add, and CT · Add on a trip
-    "C10b", "C16",
+    "C10b", "C16", "C2n", "C10s",
     "CT1", "CT2", "CT2j", "CT4", "CT5", "CT6", "CT11", "CT12", "CT13", "CT14",
     // D · Budget
-    "D1", "D1t", "D1i", "D2", "D3", "D3e", "D4", "D5", "D6", "D7",
+    "D1", "D1t", "D1i", "D2", "D3", "D3e", "D4", "D5", "D6", "D7", "D1w", "D1r",
     // E · Recurring
     "E1", "E2", "E7", "E8",
     // F · Saving and G · Debts
-    "F1", "F2", "F3", "F4", "F6", "F6b", "G1", "G2", "G3", "G4", "G5",
+    "F1", "F2", "F3", "F4", "F6", "F6b", "FA1", "FA2", "G1", "G2", "G3", "G4", "G5",
     // H · Trips
     "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-8", "H1-9", "H1-10", "H1-11", "H1-12", "H1-13",
-    "H2-1", "H2-2", "H2-3", "H2-4",
+    "H2-1", "H2-2", "H2-3", "H2-4", "FX3",
     "H3-1", "H3-2", "H3-3", "H3-4", "H3-5", "H3-5n", "H3-6", "H3-7", "H3-8", "H3-9", "H3-10",
     "H3-11", "H3-11b", "H3-11s", "H3-12", "H3-13", "H3-14", "H3-15", "H3-16", "H3-17", "H3-18", "H3-19",
     "H4-1", "H4-5", "H4-6", "H4-6b", "H4-7", "H4-9", "H4-10", "H4-10b",
     "H5-1", "H5-2", "H5-3", "H5-4", "H5-5", "H5-6",
     // I · Settings, the skeletons and the shared sheets
-    "I1", "I2", "I3", "I5", "I6", "I8", "SL1", "SL2", "SL3", "PK1", "PK2",
+    "I1", "I2", "I3", "I5", "I6", "I8", "I6s", "I9", "I3d", "SL1", "SL2", "SL3", "PK1", "PK2",
   ]),
 };
 

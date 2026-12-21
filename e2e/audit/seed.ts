@@ -69,6 +69,7 @@ export async function idsOf(admin: SupabaseClient, userId: string): Promise<Reco
     ["tripParis", "trips", "Paris"],
     ["txnTrip", "transactions", "7-Eleven"],
     ["txnHome", "transactions", "Waitrose"],
+    ["txnAuto", "transactions", "Spotify"],
     ["catGrocery", "categories", "Grocery"],
     ["catEating", "categories", "Eating out & Socialising"],
     ["ruleNetflix", "recurring_rules", "Netflix"],
@@ -175,6 +176,24 @@ export async function seedGridEdges(stack: Stack, admin: SupabaseClient, today: 
     const cat = (name: string) => cats.find((c) => c.name === name)!.id;
     must(await db.rpc("save_expense", { p_name: "IKEA", p_amount_pence: 25000, p_category_id: cat("Shopping"), p_date: iso(-12, today) }));
     must(await db.from("transactions").insert({ name: "Gym", category_id: cat("Health and fitness"), amount_pence: 3500, date: iso(-10, today), unchecked: true }));
+  });
+}
+
+/**
+ * auto-added: mid-budget plus Spotify £11.99 added by the app on its due day, today (B1q, B10q, R38a): the
+ * job's row (source "recurring", linked to the rule), and the rule marked done through this month's due day,
+ * so it leaves Coming up.
+ */
+export async function seedAutoAdded(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    await fillExistingUser(stack, admin, u, today);
+    const db = await clientFor(stack, u);
+    const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
+    const rule = must(await db.from("recurring_rules").select("id").eq("name", "Spotify").single()) as { id: string };
+    const subscription = cats.find((c) => c.name === "Subscription")!.id;
+    must(await db.from("transactions").insert({ name: "Spotify", category_id: subscription, amount_pence: 1199, date: today, recurring_rule_id: rule.id, source: "recurring" }));
+    // Due in two days on the sample data; the app's row stands for this month's payment, so it's done through then.
+    must(await db.from("recurring_rules").update({ generated_through: iso(2, today) }).eq("id", rule.id));
   });
 }
 
