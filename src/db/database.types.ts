@@ -63,6 +63,25 @@ export type Database = {
           },
         ];
       };
+      bank_holidays: {
+        Row: {
+          date: string;
+          region: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          date: string;
+          region: string;
+          title: string;
+        };
+        Update: {
+          date?: string;
+          region?: string;
+          title?: string;
+        };
+        Relationships: [];
+      };
       budget_periods: {
         Row: {
           end_date: string;
@@ -511,11 +530,42 @@ export type Database = {
           },
         ];
       };
+      payday_overrides: {
+        Row: {
+          day: number;
+          month: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: number;
+          month: number;
+          user_id?: string;
+        };
+        Update: {
+          day?: number;
+          month?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payday_overrides_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           budget_start_day: number;
           currency: string;
+          holiday_region: string | null;
           language: string;
+          nonworking_rule: string;
+          pay_anchor: string | null;
+          pay_schedule: string;
           timezone: string;
           timezone_detected: boolean;
           user_id: string;
@@ -524,7 +574,11 @@ export type Database = {
         Insert: {
           budget_start_day: number;
           currency?: string;
+          holiday_region?: string | null;
           language?: string;
+          nonworking_rule?: string;
+          pay_anchor?: string | null;
+          pay_schedule?: string;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;
@@ -532,7 +586,11 @@ export type Database = {
         Update: {
           budget_start_day?: number;
           currency?: string;
+          holiday_region?: string | null;
           language?: string;
+          nonworking_rule?: string;
+          pay_anchor?: string | null;
+          pay_schedule?: string;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;

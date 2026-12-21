@@ -20,7 +20,7 @@ async function insert(table: string, rows: Row | Row[]): Promise<{ id: string }[
 
 /**
  * Gives `userId` at least one row in every user table (as the service role,
- * so no grant gets in the way): a November budget with allocations, a fund
+ * so no grant gets in the way): December paid on the 20th, a November budget with allocations, a fund
  * with a movement, a savings prompt and a leftover decision, a trip with an
  * expense added to it by hand and one taken out of it (manual overrides), a
  * recurring rule with a price and an occurrence, an import with an imported
@@ -30,6 +30,7 @@ async function insert(table: string, rows: Row | Row[]): Promise<{ id: string }[
 export async function seedEveryTable(userId: string, extraTransactions = 0): Promise<void> {
   const user_id = userId;
   const [cat] = await insert("categories", { user_id, name: "Groceries", kind: "need" });
+  await insert("payday_overrides", { user_id, month: 12, day: 20 });
   const [period] = await insert("budget_periods", {
     user_id,
     start_date: "2026-11-01",

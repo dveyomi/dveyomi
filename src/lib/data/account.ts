@@ -8,6 +8,7 @@ import type { Db } from "./types";
  */
 const TABLE_ORDER = {
   profiles: ["user_id"],
+  payday_overrides: ["month"],
   categories: ["id"],
   budget_periods: ["id"],
   allocations: ["id"],

@@ -6,7 +6,7 @@ import { parseBankHolidays, type BankHoliday } from "@/lib/calc/payday";
  * ever calls GOV.UK. HAND-WRITTEN (21 Dec 2026): the sandbox it was made in couldn't reach gov.uk,
  * so it holds the 2026 and 2027 bank holidays of the three regions, written out in GOV.UK's shape
  * from the published dates. Replace it with a real download when one can be made; the seed check
- * (`supabase/seed.test.ts`) then says to regenerate `supabase/seed.sql`.
+ * (`src/test/seed.test.ts`) then says to regenerate `supabase/seed.sql`.
  */
 export const RECORDED_BANK_HOLIDAYS: unknown = recorded;
 
