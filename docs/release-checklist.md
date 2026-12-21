@@ -18,6 +18,7 @@ Migration `0021_add_to_fund.sql` belongs to the live app (PR #28, merged 20 Dec)
 | 0027 (was 0026) | `undo_leftover` refuses closed budgets (PT423) | Replaces a function |
 | 0028 (was 0027) | `recurring_rules.made_from_suggestion` (default false), `undo_make_recurring`, `save_recurring_rule`, `delete_recurring_rule` | **Drops `create_recurring_rule(text, uuid, text, date, bigint, uuid, uuid[])`** and recreates it with `p_made_from_suggestion` |
 | 0029 | Task 0b: how you're paid (R122). `profiles.pay_schedule` (default `monthly_date`), `pay_anchor`, `nonworking_rule`, `holiday_region`; tables `payday_overrides` (owner's RLS) and `bank_holidays` (signed-in read, service_role writes) | Adds constraints `profiles_pay_schedule_check`, `profiles_nonworking_rule_check`, `profiles_holiday_region_check`, `profiles_pay_anchor_check`. **Changes existing profiles:** sets `holiday_region = 'england-and-wales'` on every £ profile and `nonworking_rule` is `'none'` for every profile, existing and new (no budget's dates move) until David decides on R122's `before`; new profiles get England and Wales. `bank_holidays` starts **empty** on hosted: run the job once after deploy (below) |
+| 0030 | Task 0b: `private.request_bank_holidays_run()` and the pg_cron job `bank-holidays` (Mondays 03:17 UTC) that POSTs to `/api/cron/bank-holidays` with the Vault's `app_url` and `cron_secret` (the same two secrets as the recurring job) | none |
 
 Add each new migration here as it lands, noting any constraint or function it changes or drops.
 
