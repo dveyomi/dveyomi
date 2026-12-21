@@ -385,7 +385,7 @@ test("nothing spills out of the daily amount sheet (D1i)", async ({ page, baseUR
 test("nothing spills out of the + menu or a tapped day", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses");
-  await page.locator('[aria-current="date"]').click();
+  await page.locator('[aria-current="date"]').filter({ visible: true }).click();
   expect(await overflowing(page)).toEqual([]);
   await page.getByRole("button", { name: "Add expense" }).click();
   await expect(page.getByRole("link", { name: "Add by voice" })).toBeVisible();
@@ -418,7 +418,7 @@ async function centreOutsideHole(page: Page): Promise<string[]> {
 test("the ring's centre text stays inside the hole, also with a category in focus", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses?view=analytics");
-  await expect(page.locator('[data-donut-centre]').first()).toBeVisible();
+  await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
   expect(await centreOutsideHole(page)).toEqual([]);
   await page.getByRole("list", { name: "Categories" }).getByRole("button").first().click();
   expect(await centreOutsideHole(page)).toEqual([]);
@@ -440,9 +440,9 @@ test("a long total (£123,456.78) still fits the ring's hole, in English and Chi
       await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
       await page.goto("/expenses?view=analytics");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      await expect(page.locator('[data-donut-centre]').first()).toBeVisible();
+      await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
       expect(await centreOutsideHole(page), `total, ${locale}`).toEqual([]);
-      if (process.env.E2E_SHOTS) await page.locator("figure").first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
+      if (process.env.E2E_SHOTS) await page.locator("figure").filter({ visible: true }).first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
       await page.getByRole("list", { name: /Categories|類別/ }).getByRole("button").first().click();
       expect(await centreOutsideHole(page), `focused, ${locale}`).toEqual([]);
     }
@@ -462,8 +462,8 @@ test("the bills chip sits under the spent total, never beside it: short £ and l
   await signIn(page, baseURL!);
   const check = async (what: string) => {
     await page.goto("/expenses");
-    const total = page.locator("[data-spent-total]");
-    const chip = total.locator("xpath=..").locator('a[href="/expenses/recurring"]');
+    const total = page.locator("[data-spent-total]").filter({ visible: true });
+    const chip = total.locator("xpath=..").locator('a[href="/expenses/recurring"]').filter({ visible: true });
     await expect(chip).toBeVisible();
     const [t, c] = [(await total.boundingBox())!, (await chip.boundingBox())!];
     expect(c.y, `${what}: the chip starts below the total`).toBeGreaterThanOrEqual(t.y + t.height - 0.5);

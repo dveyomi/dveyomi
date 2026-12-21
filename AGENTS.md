@@ -37,6 +37,12 @@ test if it can be checked automatically) so it doesn't happen again.
   private schema but the server's own account (service_role) may not, so such a trigger works in
   the app and fails for admin writes (migration 0019's cash triggers did; 0020 fixed them).
   `src/db/rls.db.test.ts` checks every trigger.
+- **e2e locators exclude hidden copies.** With `cacheComponents`, Next keeps hidden copies of screens in
+  the DOM (Activity, and streamed content not yet revealed), and a CSS `page.locator()` matches them too, so
+  a test fails at random on a cold server (the bills-chip test did). Filter every `page.locator(...)` with
+  `.filter({ visible: true })`, or use `getByRole`, which skips hidden elements
+  (`node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`, "end-to-end testing").
+  `src/design/e2eLocators.test.ts` checks every spec.
 - **GitHub runs every check** (types, lint, unit and database tests) on each pull request and once
   a day (`.github/workflows/checks.yml`). Don't merge with a red check, and don't call a failing
   test "already failing on main": find out why.
