@@ -1,5 +1,5 @@
 import { isAutomatic } from "./automatic";
-import { expenseWindow, periodContaining, type ExpenseRange, type ExpenseWindow, type IsoDate, type Txn, type YearMonth } from "@/lib/calc";
+import { expenseWindow, periodContaining, type ExpenseRange, type ExpenseWindow, type IsoDate, type Txn, type YearMonth, monthlyOn } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { allRows } from "./paging";
 import type { Db } from "./types";
@@ -50,7 +50,7 @@ export async function loadExpensesView(
   if (profile.error) throw profile.error;
   if (categoriesRes.error) throw categoriesRes.error;
 
-  const window = expenseWindow(range, month, profile.data.budget_start_day, today);
+  const window = expenseWindow(range, month, monthlyOn(profile.data.budget_start_day), [], today);
   const income =
     range === "period"
       ? supabase.from("budget_periods").select("income_pence").eq("start_date", window.current.start).maybeSingle()
@@ -74,7 +74,7 @@ export async function loadExpensesView(
     range,
     window,
     incomePence: incomeRes?.data?.income_pence ?? null,
-    currentPeriodMonth: periodContaining(today, profile.data.budget_start_day).start.slice(0, 7),
+    currentPeriodMonth: periodContaining(today, monthlyOn(profile.data.budget_start_day), []).start.slice(0, 7),
     budgetStartDay: profile.data.budget_start_day,
     transactions: data.map((t) => ({
       id: t.id,

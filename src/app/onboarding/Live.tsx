@@ -3,7 +3,7 @@
 import { useI18n } from "@/i18n/client";
 import type { ReactNode } from "react";
 import { Card, Money } from "@/components/ui";
-import { allocationTotals, periodContaining, type IsoDate } from "@/lib/calc";
+import { allocationTotals, periodContaining, type IsoDate, monthlyOn } from "@/lib/calc";
 import type { OnboardingInput } from "@/lib/data/onboarding";
 import { StepHeading } from "./StepHeading";
 
@@ -12,7 +12,7 @@ export function Live({ input, today }: { input: OnboardingInput; today: IsoDate 
   const { fmt, m } = useI18n();
   const o = m.onboarding;
   const totals = allocationTotals(input.incomePence, input.savingsPence, input.categories);
-  const nextOn = fmt.weekdayDate(periodContaining(today, input.startDay).nextStart);
+  const nextOn = fmt.weekdayDate(periodContaining(today, monthlyOn(input.startDay), []).nextStart);
 
   return (
     <section aria-labelledby="step-heading" className="flex flex-col gap-6">

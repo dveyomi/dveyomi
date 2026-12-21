@@ -1,4 +1,4 @@
-import { nameKey, periodContaining, type IsoDate } from "@/lib/calc";
+import { nameKey, periodContaining, type IsoDate, monthlyOn } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
 import { isAutomatic } from "./automatic";
@@ -130,7 +130,7 @@ export async function loadCategoryHints(supabase: Db, today: IsoDate): Promise<C
   ]);
   if (profile.error) throw profile.error;
   if (recent.error) throw recent.error;
-  const period = periodContaining(today, profile.data.budget_start_day);
+  const period = periodContaining(today, monthlyOn(profile.data.budget_start_day), []);
   const lastByName: Record<string, string> = {};
   const usage: Record<string, number> = {};
   for (const t of recent.data) {

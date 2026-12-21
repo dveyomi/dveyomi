@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { ListRow, Select } from "@/components/ui";
-import { periodContaining, periodStartingOn, type IsoDate } from "@/lib/calc";
+import { periodContaining, periodStartingOn, type IsoDate, monthlyOn } from "@/lib/calc";
 import { saveStartDay } from "./settingsActions";
 import { SettingsSection } from "./SettingsSection";
 import { useAutoSave } from "./useAutoSave";
@@ -13,8 +13,8 @@ import { useAutoSave } from "./useAutoSave";
 /** When a start day applies: from the next budget, which runs short (or long) once if it isn't already on that day. */
 function takesEffect(m: Messages, fmt: Format, nextBudgetStart: IsoDate, day: number): string {
   const first = m.settingsPage.takesEffect(fmt.weekdayDate(nextBudgetStart));
-  if (periodContaining(nextBudgetStart, day).start === nextBudgetStart) return first;
-  const next = periodStartingOn(nextBudgetStart, day);
+  if (periodContaining(nextBudgetStart, monthlyOn(day), []).start === nextBudgetStart) return first;
+  const next = periodStartingOn(nextBudgetStart, monthlyOn(day), []);
   return `${first}${m.settingsPage.thenEach(fmt.weekdayDate(next.end), day)}`;
 }
 

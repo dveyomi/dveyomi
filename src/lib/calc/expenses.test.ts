@@ -12,6 +12,7 @@ import {
   shiftYearMonth,
   summariseExpenses,
 } from "./expenses";
+import { monthlyOn } from "./payday";
 import { formatGBPShort } from "./money";
 
 let n = 0;
@@ -46,7 +47,7 @@ describe("year-months", () => {
 
 describe("expenseWindow", () => {
   it("month range: the calendar month of today by default, and the month before as previous", () => {
-    expect(expenseWindow("month", null, 25, "2026-11-21")).toEqual({
+    expect(expenseWindow("month", null, monthlyOn(25), [], "2026-11-21")).toEqual({
       month: "2026-11",
       current: { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" },
       previous: { start: "2026-10-01", end: "2026-10-31", nextStart: "2026-11-01" },
@@ -54,7 +55,7 @@ describe("expenseWindow", () => {
   });
 
   it("month range: a chosen month", () => {
-    expect(expenseWindow("month", "2026-02", 25, "2026-11-21").current).toEqual({
+    expect(expenseWindow("month", "2026-02", monthlyOn(25), [], "2026-11-21").current).toEqual({
       start: "2026-02-01",
       end: "2026-02-28",
       nextStart: "2026-03-01",
@@ -62,7 +63,7 @@ describe("expenseWindow", () => {
   });
 
   it("period range: the budget period containing today by default (periodContaining with the start day)", () => {
-    expect(expenseWindow("period", null, 25, "2026-11-21")).toEqual({
+    expect(expenseWindow("period", null, monthlyOn(25), [], "2026-11-21")).toEqual({
       month: "2026-10",
       current: { start: "2026-10-25", end: "2026-11-24", nextStart: "2026-11-25" },
       previous: { start: "2026-09-25", end: "2026-10-24", nextStart: "2026-10-25" },
@@ -70,7 +71,7 @@ describe("expenseWindow", () => {
   });
 
   it("period range: a chosen month means the period starting in it", () => {
-    expect(expenseWindow("period", "2026-11", 25, "2026-11-21").current).toEqual({
+    expect(expenseWindow("period", "2026-11", monthlyOn(25), [], "2026-11-21").current).toEqual({
       start: "2026-11-25",
       end: "2026-12-24",
       nextStart: "2026-12-25",

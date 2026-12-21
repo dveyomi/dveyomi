@@ -1,4 +1,4 @@
-import { addDays, periodContaining, type IsoDate } from "@/lib/calc";
+import { addDays, periodContaining, type IsoDate, monthlyOn } from "@/lib/calc";
 import {
   checkCategoryName,
   type BudgetEditInput,
@@ -162,7 +162,7 @@ export async function editTarget(supabase: Db, today: IsoDate): Promise<{ period
   const profile = await supabase.from("profiles").select("budget_start_day").single();
   if (profile.error) throw profile.error;
   const nextStart = addDays(current.end_date, 1);
-  return { periodId: current.id, nextEnd: periodContaining(nextStart, profile.data.budget_start_day).end };
+  return { periodId: current.id, nextEnd: periodContaining(nextStart, monthlyOn(profile.data.budget_start_day), []).end };
 }
 
 /** The budget changed elsewhere (e.g. a category was deleted in another tab) since the editor loaded. */

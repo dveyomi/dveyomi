@@ -9,6 +9,7 @@ import {
   dueOccurrences,
   nameKey,
   nextDue,
+  monthlyOn,
   periodContaining,
   recurringStatus,
   todayIn,
@@ -496,7 +497,7 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
   });
   const order = (r: RecurringItem) => r.nextDue ?? "9999-12-31";
   rules.sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : a.name.localeCompare(b.name)));
-  return { period: periodContaining(today, profile.data.budget_start_day), rules };
+  return { period: periodContaining(today, monthlyOn(profile.data.budget_start_day), []), rules };
 }
 
 /** A recurring payment already added as an expense this budget. */
@@ -556,8 +557,8 @@ export async function loadUpcoming(supabase: Db, today: IsoDate): Promise<Upcomi
   ]);
   if (profile.error) throw profile.error;
   if (rulesRes.error) throw rulesRes.error;
-  const period = periodContaining(today, profile.data.budget_start_day);
-  const nextPeriod = periodContaining(period.nextStart, profile.data.budget_start_day);
+  const period = periodContaining(today, monthlyOn(profile.data.budget_start_day), []);
+  const nextPeriod = periodContaining(period.nextStart, monthlyOn(profile.data.budget_start_day), []);
   const rows = rulesRes.data as RuleRow[];
 
   const paidRes = await supabase

@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { addDays, type IsoDate } from "../../src/lib/calc/dates";
+import { monthlyOn } from "../../src/lib/calc/payday";
 import { periodContaining, previousPeriod } from "../../src/lib/calc/periods";
 import { seedSignedInUser, type SeededUser, type Stack } from "../session";
 
@@ -96,7 +97,7 @@ const R15: [string, "need" | "want", number][] = [
 /** Onboards `u` with a budget starting today (start day = today's day), as setup would. */
 async function onboardToday(db: SupabaseClient, today: IsoDate, o: { incomePence: number; savingsPence: number; categories: [string, "need" | "want", number][]; funds: { name: string; amount_pence: number; already_saved_pence: number }[] }) {
   const startDay = Number(today.slice(8, 10));
-  const p = periodContaining(today, startDay);
+  const p = periodContaining(today, monthlyOn(startDay), []);
   must(
     await db.rpc("complete_onboarding", {
       p_start_day: startDay,
@@ -216,9 +217,9 @@ export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { 
   return seeded(stack, admin, async (u) => {
     const db = await clientFor(stack, u);
     const startDay = Number(today.slice(8, 10));
-    const current = periodContaining(today, startDay);
-    const last = previousPeriod(current, startDay);
-    const earlier = previousPeriod(last, startDay);
+    const current = periodContaining(today, monthlyOn(startDay), []);
+    const last = previousPeriod(current, monthlyOn(startDay), []);
+    const earlier = previousPeriod(last, monthlyOn(startDay), []);
     // The last budget: £2,497.21 income less £300 savings = £2,197.21 to spend, £1,823.38 spent, £373.83 left.
     must(
       await db.rpc("complete_onboarding", {
@@ -302,7 +303,7 @@ export async function seedOverBudget(stack: Stack, admin: SupabaseClient, today:
     const db = await clientFor(stack, u);
     const start = iso(boardDays.budgetStart, today);
     const startDay = Math.min(Number(start.slice(8, 10)), 28);
-    const p = periodContaining(today, startDay);
+    const p = periodContaining(today, monthlyOn(startDay), []);
     must(
       await db.rpc("complete_onboarding", {
         p_start_day: startDay,

@@ -1,5 +1,5 @@
 import { DEFAULT_I18N, type I18n } from "@/i18n/format";
-import { periodContaining, splitRemainder, type IsoDate } from "@/lib/calc";
+import { periodContaining, splitRemainder, type IsoDate, monthlyOn } from "@/lib/calc";
 import {
   MAX_CATEGORIES,
   MAX_FUNDS,
@@ -148,7 +148,7 @@ export async function hasBudget(supabase: Db): Promise<boolean> {
  * nothing, when the user already has a budget.
  */
 export async function completeOnboarding(supabase: Db, input: OnboardingInput, today: IsoDate): Promise<void> {
-  const period = periodContaining(today, input.startDay);
+  const period = periodContaining(today, monthlyOn(input.startDay), []);
   const { error } = await supabase.rpc("complete_onboarding", {
     p_start_day: input.startDay,
     p_start: period.start,

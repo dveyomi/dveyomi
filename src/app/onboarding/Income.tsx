@@ -2,7 +2,7 @@
 
 import { AmountInput, Card, Select } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
-import { periodContaining, type IsoDate } from "@/lib/calc";
+import { periodContaining, type IsoDate, monthlyOn } from "@/lib/calc";
 import { StepHeading } from "./StepHeading";
 
 
@@ -20,7 +20,7 @@ export function Income({ today, startDay, onStartDay, incomeText, onIncome, inco
   const { m, fmt } = useI18n();
   const o = m.onboarding;
   const dayOptions = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: m.dates.startDay(i + 1) }));
-  const nextOn = fmt.weekdayDate(periodContaining(today, startDay).nextStart);
+  const nextOn = fmt.weekdayDate(periodContaining(today, monthlyOn(startDay), []).nextStart);
   return (
     <section aria-labelledby="step-heading" className="flex flex-col gap-6">
       <StepHeading

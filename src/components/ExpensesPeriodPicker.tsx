@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { PeriodPicker } from "@/components/ds";
-import { expenseWindow, shiftYearMonth, type ExpenseRange, type IsoDate, type YearMonth } from "@/lib/calc";
+import { expenseWindow, shiftYearMonth, type ExpenseRange, type IsoDate, type YearMonth, monthlyOn } from "@/lib/calc";
 import type { ExpensesView } from "@/lib/data/expenses";
 
 type ExpensesPeriodPickerProps = {
@@ -26,8 +26,8 @@ export function ExpensesPeriodPicker({ data, today, hrefFor }: ExpensesPeriodPic
   const thisMonth = today.slice(0, 7);
   const lastMonth = shiftYearMonth(thisMonth, -1);
   const lastPeriodMonth = shiftYearMonth(currentPeriodMonth, -1);
-  const thisBudget = expenseWindow("period", currentPeriodMonth, budgetStartDay, today).current;
-  const lastBudget = expenseWindow("period", lastPeriodMonth, budgetStartDay, today).current;
+  const thisBudget = expenseWindow("period", currentPeriodMonth, monthlyOn(budgetStartDay), [], today).current;
+  const lastBudget = expenseWindow("period", lastPeriodMonth, monthlyOn(budgetStartDay), [], today).current;
   const atLatest = win.current.end >= today;
   return (
     <PeriodPicker

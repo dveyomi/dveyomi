@@ -1,5 +1,6 @@
 import {
   addDays,
+  monthlyOn,
   periodContaining,
   summarise,
   sumPence,
@@ -43,7 +44,7 @@ export async function loadBudgetView(supabase: Db, today: IsoDate): Promise<Budg
   if (!row) {
     const profile = await supabase.from("profiles").select("budget_start_day").single();
     if (profile.error) throw profile.error;
-    return { period: periodContaining(today, profile.data.budget_start_day), summary: null, categories, pendingLeftoverPence: 0 };
+    return { period: periodContaining(today, monthlyOn(profile.data.budget_start_day), []), summary: null, categories, pendingLeftoverPence: 0 };
   }
 
   const pendingLeftoverPence = await pendingLeftover(supabase, today);

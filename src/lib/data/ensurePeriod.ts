@@ -1,4 +1,4 @@
-import { addDays, periodContaining, type IsoDate } from "@/lib/calc";
+import { addDays, periodContaining, type IsoDate, monthlyOn } from "@/lib/calc";
 import type { Db, PeriodRow } from "./types";
 
 /**
@@ -36,7 +36,7 @@ export async function ensureCurrentPeriod(supabase: Db, today: IsoDate): Promise
   const profile = await supabase.from("profiles").select("budget_start_day").single();
   if (profile.error) throw profile.error;
 
-  const computed = periodContaining(today, profile.data.budget_start_day);
+  const computed = periodContaining(today, monthlyOn(profile.data.budget_start_day), []);
   const start = computed.start <= latest.data.end_date ? addDays(latest.data.end_date, 1) : computed.start;
 
   const renewed = await supabase.rpc("renew_period", { p_start: start, p_end: computed.end });
