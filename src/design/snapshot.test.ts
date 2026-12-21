@@ -10,18 +10,18 @@ const boards = [...read(path.join(DESIGN, "inventory.md")).matchAll(/^### (\S+) 
   (m) => ({ id: m[1], kind: m[2] }),
 );
 
-describe("the 15 Dec design snapshot", () => {
+describe("the 21 Dec design snapshot", () => {
   it("every board in the inventory has its image and its source", () => {
-    expect(boards.length).toBeGreaterThanOrEqual(195);
+    expect(boards.length).toBeGreaterThanOrEqual(251);
     const missing = boards.flatMap(({ id }) =>
       [`boards/${id}.png`, `source/${id}.html`].filter((f) => !existsSync(path.join(DESIGN, f))),
     );
     expect(missing).toEqual([]);
   });
 
-  it("counts 51 NEW and 112 redesigned boards", () => {
-    expect(boards.filter((b) => b.kind === "NEW")).toHaveLength(51);
-    expect(boards.filter((b) => b.kind === "redesigned")).toHaveLength(112);
+  it("counts 86 NEW and 116 redesigned boards", () => {
+    expect(boards.filter((b) => b.kind === "NEW")).toHaveLength(86);
+    expect(boards.filter((b) => b.kind === "redesigned")).toHaveLength(116);
   });
 
   it("rules.md numbers every rule once", () => {
@@ -29,7 +29,7 @@ describe("the 15 Dec design snapshot", () => {
       Number(m[1]),
     );
     expect([...numbers].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 111 }, (_, i) => i + 1),
+      Array.from({ length: 138 }, (_, i) => i + 1),
     );
   });
 

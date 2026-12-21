@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Txn } from "./budget";
 import {
+  needsWants,
   calendarWeeks,
+  dayBars,
   expenseWindow,
   foldCategories,
   formatMonth,
@@ -189,5 +191,66 @@ describe("month names in Traditional Chinese", () => {
     const { formatMonth, formatMonthYear } = await import("./expenses");
     expect(formatMonth("2026-11", "zh-TW")).toBe("11月");
     expect(formatMonthYear("2026-11", "zh-TW")).toBe("2026年11月");
+  });
+});
+
+describe("dayBars (B1, B4: the 3-tall bar under each past day)", () => {
+  // The board's own days (B1): a normal day is the average of the days with spending, leaving out the biggest.
+  const board = new Map(
+    Object.entries({
+      "2026-11-24": 4210, "2026-11-25": 1250, "2026-11-27": 8640, "2026-11-28": 2300, "2026-11-30": 1580,
+      "2026-12-01": 95000, "2026-12-02": 3120, "2026-12-04": 6475, "2026-12-05": 3250, "2026-12-06": 12840,
+      "2026-12-07": 1800, "2026-12-08": 960, "2026-12-09": 5430, "2026-12-10": 1250, "2026-12-12": 4180, "2026-12-13": 640,
+    }),
+  );
+
+  it("fills each bar against 3x a normal day, as the board draws them", () => {
+    const bars = dayBars(board);
+    expect(bars.get("2026-11-24")).toEqual({ percent: 36, broken: false });
+    expect(bars.get("2026-11-27")).toEqual({ percent: 75, broken: false });
+    expect(bars.get("2026-12-09")).toEqual({ percent: 47, broken: false });
+    expect(bars.get("2026-12-13")).toEqual({ percent: 6, broken: false });
+  });
+
+  it("stops a bigger day at the full bar with a break mark (£950, £128.40)", () => {
+    const bars = dayBars(board);
+    expect(bars.get("2026-12-01")).toEqual({ percent: 100, broken: true });
+    expect(bars.get("2026-12-06")).toEqual({ percent: 100, broken: true });
+  });
+
+  it("draws no bar for a day with nothing spent or money back (+£20 is never a minus bar)", () => {
+    const bars = dayBars(new Map([["2026-12-08", -2000], ["2026-12-09", 5000], ["2026-12-10", 0]]));
+    expect(bars.has("2026-12-08")).toBe(false);
+    expect(bars.has("2026-12-10")).toBe(false);
+    expect(bars.get("2026-12-09")).toEqual({ percent: 33, broken: false });
+  });
+
+  it("one day on its own is a third of the way", () => {
+    expect(dayBars(new Map([["2026-12-01", 1000]])).get("2026-12-01")).toEqual({ percent: 33, broken: false });
+  });
+});
+
+describe("needsWants (B7a)", () => {
+  const cats = [
+    { categoryId: "housing", pence: 95000, percent: 62 },
+    { categoryId: "grocery", pence: 31243, percent: 20 },
+    { categoryId: "eat", pence: 13850, percent: 9 },
+    { categoryId: "transport", pence: 6200, percent: 4 },
+    { categoryId: "shop", pence: 5430, percent: 4 },
+    { categoryId: "subs", pence: 1202, percent: 1 },
+  ];
+  const kinds = new Map<string, "need" | "want">([["housing", "need"], ["grocery", "need"], ["transport", "need"], ["eat", "want"], ["shop", "want"], ["subs", "want"]]);
+
+  it("splits spending into needs and wants, each as a share of income, largest categories first", () => {
+    const nw = needsWants(cats, kinds, 428623);
+    expect(nw.needs).toEqual({ pence: 132443, percent: 31, guidePercent: 50, categoryIds: ["housing", "grocery", "transport"], over: false });
+    expect(nw.wants).toEqual({ pence: 20482, percent: 5, guidePercent: 30, categoryIds: ["eat", "shop", "subs"], over: false });
+  });
+
+  it("is over a guide past its share, and measures against spending when there is no income", () => {
+    const nw = needsWants(cats, kinds, 200000);
+    expect(nw.needs.over).toBe(true);
+    expect(nw.wants.over).toBe(false);
+    expect(needsWants(cats, kinds, null).needs.percent).toBe(87);
   });
 });

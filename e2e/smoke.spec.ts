@@ -23,7 +23,7 @@ test.afterAll(async () => {
 
 /** The Budget card's "Left to spend" figure, as "£2,500.00 left". */
 async function leftToSpend(page: Page): Promise<string | null> {
-  const card = page.locator("section").filter({ has: page.getByText("Left to spend", { exact: true }) }).first();
+  const card = page.locator("section").filter({ visible: true }).filter({ has: page.getByText("Left to spend", { exact: true }) }).first();
   const amount = (await card.textContent())?.match(/Left to spend(£[\d,]+\.\d{2})/);
   return amount ? `${amount[1]} left` : null;
 }
@@ -71,8 +71,8 @@ test("onboarding → budget → log £12.50 → Budget, Expenses and export agre
   await expect(page).toHaveURL(/\/expenses\/new/);
   await page.getByRole("textbox", { name: "Amount" }).fill("12.50");
   await page.getByRole("textbox", { name: "Name" }).fill("Smoke test lunch");
-  await page.getByRole("radio", { name: "Groceries" }).first().click();
-  await page.getByRole("button", { name: /^Save( expense)?$/ }).last().click();
+  await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "Groceries" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   // The save is done once the form has gone.
   await page.waitForURL((url) => !url.pathname.startsWith("/expenses/new"));
 
@@ -83,9 +83,10 @@ test("onboarding → budget → log £12.50 → Budget, Expenses and export agre
   // Expenses calendar: today's tile shows £12.50.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Expenses" }).click();
   await expect(page).toHaveURL(/\/expenses/);
-  const today = page.locator('[aria-current="date"]');
+  const today = page.locator('[aria-current="date"]').filter({ visible: true });
   await expect(today).toHaveAccessibleName(/: £12\.50 spent, 1 expense$/);
-  await expect(today).toContainText("£12.50");
+  // The tile shows whole pounds (B1); its name says the exact amount.
+  await expect(today).toContainText("£13");
 
   // Settings → Export: a JSON file holding that expense.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, monthName } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { todayIn, type IsoDate } from "@/lib/calc";
 import { loadBudgetView } from "./budget";
@@ -184,7 +184,7 @@ describe("a late change to a reviewed period", () => {
     await createTransaction(db(u), groceries(categoryId));
     await createTransaction(db(u), groceries(categoryId, { amountPence: 1000 }));
     expect((await loadReviewStatus(db(u), TODAY)).adjustments).toEqual([
-      { kind: "late_change", label: "Adjustment for October", amountPence: -5000 },
+      { kind: "late_change", label: `Adjustment for ${monthName(at("2026-10-01"))}`, amountPence: -5000 },
     ]);
   });
 

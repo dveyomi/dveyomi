@@ -2,8 +2,8 @@ import { categoryInk, categoryTint } from "./categoryInk";
 import { Icon, type IconName } from "./Icon";
 import type { Series } from "./series";
 
-/** A category's colour slot, the brand (Spending money, a banner), or sky (a trip). */
-export type CircleTone = Series | "brand" | "sky";
+/** A category's colour slot, the brand (Spending money, a banner), sky (a trip), or working: brand-filled while something is being read (C12). */
+export type CircleTone = Series | "brand" | "sky" | "working";
 
 const sizes = {
   // 40 in every list; 48 only in a detail header; 28 only inside the small trip-money cards (R59).
@@ -17,6 +17,7 @@ const sizes = {
 function look(tone: CircleTone): string {
   if (tone === "brand") return "bg-accent-tint text-accent-tint-ink";
   if (tone === "sky") return "bg-sky-tint text-sky-ink";
+  if (tone === "working") return "bg-accent text-accent-ink";
   return `${categoryTint(tone)} ${categoryInk(tone)}`;
 }
 

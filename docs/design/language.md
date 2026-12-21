@@ -1,4 +1,4 @@
-# Pocket: language and copy (15 Dec 2026)
+# Pocket: language and copy (15–21 Dec 2026)
 
 The app speaks English (UK) and Traditional Chinese (Taiwan). `src/i18n/messages/en-GB.ts` is the source of the keys; `zh-TW.ts` must have every key (the type check fails otherwise; rule R100). This file keeps the Chinese natural and consistent while the redesign adds and changes copy.
 
@@ -53,6 +53,7 @@ Where the current `zh-TW.ts` uses two words for one term, this list wins; the fl
 | Fund · Add fund · Emergency savings | 基金 · 新增基金 · 緊急預備金 | |
 | Move money · Set aside | 轉移金額 · 存起來 | existing |
 | Spending money (trip) | 零用錢 | existing |
+| Spending money (budget) | 可花用的錢 | decided in Task 9 |
 | Paid from · Paid with · Card · Cash | 付款來源 · 付款方式 · 刷卡 · 現金 | align trips' filter 卡片 to 刷卡 |
 | Take out cash | 提領現金 | existing |
 | Left over | 還剩 | 還剩 £373.83 |
@@ -129,6 +130,30 @@ Default category names (seeded, not in the dictionary): Housing 居住 · Grocer
 | Not in a trip | 不算旅程 |
 | Date for all | 統一日期 |
 
+### One category over, and Starts short (David, 16–17 Dec)
+| English | zh-TW |
+|---|---|
+| 1 category over · 2 categories over | 1 個類別超支 · 2 個類別超支 |
+| £12.40 over | 超支 £12.40 |
+| £172.40 of £160 | £160 中已花 £172.40 |
+| Edit · Move money · Delete category | 編輯 · 轉移金額 · 刪除類別 |
+| Move £12.40 | 轉移 £12.40 |
+| Starts £84.20 short (pill and sheet title) | 這期少 £84.20 |
+| Your last budget went £84.20 over. You chose to take it off this one. | 上期預算超支 £84.20，你選擇從這期扣。 |
+| Your plan · Spending money for 1–31 Jan | 原本的計畫 · 1月1日 – 1月31日可花用的錢 |
+| Over last budget · 1–31 Dec | 上期超支 · 12月1日 – 12月31日 |
+| Left to spend · Done | 還能花 · 完成 |
+| From 3 Jan this pill shows how your spending is going instead. | 1月3日起，這裡會改成顯示你的花費進度。 |
+| £84.20 less, because the last budget went over (screen reader) | 少了 £84.20，因為上期超支 |
+
+Check the layout in both languages with a long amount.
+
+### Payments added automatically (David, 17 Dec)
+| English | zh-TW |
+|---|---|
+| Automatic | 自動扣款 |
+| Added automatically on its due day | 扣款日自動記上的 |
+
 ### Getting started and Settings (Task 7)
 | English | zh-TW |
 |---|---|
@@ -155,6 +180,83 @@ Default category names (seeded, not in the dictionary): Housing 居住 · Grocer
 | Appearance · System · Follows your phone · Light · Always light · Dark · Always dark | 外觀 · 跟隨系統 · 跟手機一樣 · 淺色 · 一直用淺色 · 深色 · 一直用深色 |
 
 Currencies (decided 16 Dec): Pound sterling £ GBP, Euro € EUR, US dollar $ USD, New Taiwan dollar NT$ TWD, Japanese yen ¥ JPY and Nigerian naira ₦ NGN. The app stores GBP and TWD today, so adding the other four is a data change (allowed values, formatting, `currencyNames`, the trip exchange rates); Task 7 makes it. Names: 英鎊 · 歐元 · 美元 · 新台幣 · 日圓 · 奈及利亞奈拉.
+
+### Decided 18–21 Dec (rules R121–R138)
+
+Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (decided in Task 9). `{Name}` is the person's own category, fund or payment name, shown as they typed it.
+
+**Payday and budget dates (Task 7, Task 8)**
+| English | zh-TW |
+|---|---|
+| How are you paid? | 你的薪水怎麼發？ |
+| On a date each month · The 24th, when you get paid | 每月固定日期 · 每月 24 號發薪 |
+| On the last working day · For salaries paid at the end of the month | 每月最後一個工作日 · 適合月底發薪 |
+| Every 4 weeks · On Thursdays, from 24 Dec | 每 4 週一次 · 從 12月24日起，每逢週四 |
+| Day of the month · 24th | 每月幾號 · 24 號 |
+| If payday is a weekend or bank holiday, your budget starts the working day before. You can change this in Settings. | 發薪日遇到週末或國定假日，預算會提前到前一個工作日開始。可以在「設定」裡修改。 |
+| Budget dates · Payday, moved for weekends and bank holidays | 預算日期 · 發薪日遇假日會自動調整 |
+| Each budget starts | 每期預算從哪天開始 |
+| When it isn't a working day · Weekend or bank holiday · Day before | 遇到非工作日 · 週末或國定假日 · 提前一天 |
+| The working day before · most employers | 提前到前一個工作日 · 大多數公司這樣發 |
+| The working day after | 延到下一個工作日 |
+| Don't move it · Start on the date, even at a weekend | 不調整 · 就算是週末也照原日期開始 |
+| Bank holidays · England and Wales · Scotland · Northern Ireland | 國定假日 · 英格蘭和威爾斯 · 蘇格蘭 · 北愛爾蘭 |
+| Months paid on a different day · December 20th · Add a month | 特定月份改日發薪 · 12月 20 號 · 新增月份 |
+| Your next budget starts Fri 18 Dec: December pay is on the 20th, which is a Sunday. | 下期預算從 12月18日（週五）開始：12月的薪水 20 號發，那天是週日。 |
+| Starts Fri 18 Dec: your December pay day, the 20th, is a Sunday. Change | 12月18日（週五）開始：12月發薪日 20 號是週日。修改 |
+| Start on Fri 18 Dec | 12月18日開始 |
+| When does this budget start? | 這期預算哪天開始？ |
+| Your payday · Today · Paid early · runs to 23 Jan, 3 days longer · Another day · Pick a date | 發薪日 · 今天 · 提早發薪，到 1月23日，多 3 天 · 其他日期 · 選一天 |
+| Home time zone · When your budget days start and end · UK time | 所在時區 · 預算每天從幾點開始算 · 英國時間 |
+| Your budget days start and end in this time zone, even when you travel. | 就算出國，預算的每一天也照這個時區算。 |
+| Search by city | 搜尋城市 |
+
+**Next budget (Task 8)**
+| English | zh-TW |
+|---|---|
+| Spending money for this budget | 這期可花用的錢 |
+| £1,850.00 in categories · £2,410.06 for anything | 已分到類別 £1,850.00 · 自由花用 £2,410.06 |
+| Where it comes from | 錢從哪裡來 |
+| To savings · Emergency savings − £50.00 | 轉入儲蓄 · 緊急預備金 − £50.00 |
+| £2,410.06 not in a category yet | 還有 £2,410.06 沒分到類別 |
+| All of it is free to spend on anything. | 全部都可以自由花用。 |
+| Add your income below and this fills in. | 在下面填入收入，這裡就會算好。 |
+| Give some of it a job, like rent or groceries. Anything you don't plan stays free to spend. | 幫一部分的錢安排用途，像房租或買菜。沒安排的就是自由花用。 |
+
+**Budget (Task 8)**
+| English | zh-TW |
+|---|---|
+| £1,529.25 spent from your budget (tooltip) | 預算已花 £1,529.25 |
+| Remove from budget · Delete category | 從預算移除 · 刪除類別 |
+| {Grocery} removed from budget · Its £312.43 spent still counts | 已將「{Grocery}」從預算移除 · 已花的 £312.43 照樣計算 |
+| Moved £12.40 to {Eating out} · From {Shopping} · both limits updated | 已轉 £12.40 到「{Eating out}」· 從「{Shopping}」轉出，兩邊的上限都已更新 |
+| Nothing left to move. The £84.20 comes off your next budget. | 沒有錢可以轉了，這 £84.20 會從下期預算扣。 |
+| Still over · Comes off your next budget | 還超支 · 從下期預算扣 |
+| Move £13.60 | 轉移 £13.60 |
+| Not spent in categories · Freed by paused payments · Gym · Kept from an earlier budget | 類別裡沒花完 · 暫停扣款省下 · 健身房 · 前幾期留下的 |
+| 1 category over · 2 categories over | 1 個類別超支 · 2 個類別超支 |
+| Your plan · Over last budget · You chose to take it from this one | 原本的預算 · 上期超支 · 你選擇從這期扣 |
+
+**Saving, funds and Expenses (Tasks 10, 11, 12)**
+| English | zh-TW |
+|---|---|
+| Where is it from? | 這筆錢從哪裡來？ |
+| From this month's spending money · Left to spend goes down: £2,356.98 → £2,256.98 | 從這期可花用的錢 · 還能花會變少：£2,356.98 → £2,256.98 |
+| Money I already had · A gift, a bonus, savings in the bank. Your budget stays as it is | 本來就有的錢 · 紅包、獎金或銀行裡的存款，預算不受影響 |
+| Where does it go? | 這筆錢要去哪裡？ |
+| Add to this month's spending money · Left to spend goes up | 加回這期可花用的錢 · 還能花會變多 |
+| Just take it out · Spent outside Pocket or moved to your bank. Your budget stays as it is | 單純領出 · 在 Pocket 以外花掉或轉回銀行，預算不受影響 |
+| Add money to Emergency savings · Add £100.00 | 存入緊急預備金 · 存入 £100.00 |
+| Withdraw from Emergency savings · Withdraw £100.00 | 從緊急預備金領出 · 領出 £100.00 |
+| £100.00 moved from this month's spending money to Emergency savings | 已從這期可花用的錢轉 £100.00 到緊急預備金 |
+| This is your Netflix payment due Sun 20 Dec, so it won't be added again. · It's a different payment | 這筆就是 12月20日（週日）要扣的 Netflix，不會再重複記一次。· 這是另一筆 |
+| Spent · From your budget · Counts in Left to spend · Its own money, on the trip page · Taken out of the fund · Total | 已花 · 從預算 · 算在還能花裡 · 旅程自己的錢，在旅程頁 · 從基金領出 · 合計 |
+| Everything · includes trips and funds · Budget only · what Left to spend counts | 全部 · 含旅程和基金 · 只看預算 · 跟還能花一樣的算法 |
+| Count spending from | 支出計算範圍 |
+| £40.10 more · £38.30 less · Same · Not last time | 多 £40.10 · 少 £38.30 · 持平 · 上期沒有 |
+| ✓ Paid · in Expenses | ✓ 已付 · 已記入支出 |
+| Deleted · Waitrose £12.50 · Undo | 已刪除 · Waitrose £12.50 · 復原 |
+| Downloaded · pocket-data.zip · In your Downloads folder | 已下載 · pocket-data.zip · 在「下載」資料夾 |
 
 ## Checking the fit and the feel
 

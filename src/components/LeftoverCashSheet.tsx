@@ -9,6 +9,7 @@ import { formatLocal } from "@/lib/cashCurrency";
 import type { CashPot } from "@/lib/data/cash";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { validateCloseCash, type CloseCashField } from "@/lib/validation/cash";
+import { FormError } from "@/components/ds";
 
 type How = "spent" | "exchanged";
 
@@ -60,9 +61,9 @@ export function LeftoverCashSheet({ pot, categories, open, onClose }: LeftoverCa
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <p className="text-body text-muted">{c.leftoverBody(formatLocal(pot.leftLocal, pot.currency, locale), fmt.money(pot.leftHome))}</p>
         {error && (!error.field || error.field === "how") ? (
-          <p role="alert" className="text-body text-danger-fg">
+          <FormError>
             {error.message}
-          </p>
+          </FormError>
         ) : null}
         <RadioCards
           label={c.leftoverChoice}

@@ -3,6 +3,7 @@
 import { useI18n } from "@/i18n/client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, Card, Icon, IconButton, Money, ProgressBar } from "@/components/ui";
+import { FormError } from "@/components/ds";
 import { allocationTotals, type IsoDate } from "@/lib/calc";
 import { checkBasics, checkCategories, checkSavings, validateOnboarding } from "@/lib/data/onboarding";
 import type { CurrencyCode, Locale } from "@/lib/locale";
@@ -235,9 +236,9 @@ export function OnboardingWizard({ today }: { today: IsoDate }) {
         <footer className="sticky bottom-0 mt-6 border-t border-border bg-bg pt-4 pb-safe md:static md:border-0 md:bg-transparent md:pb-12">
           <div className="mx-auto flex w-full max-w-phone flex-col gap-3 px-4 md:max-w-2xl md:items-end md:px-8">
             {stepError ? (
-              <p role="alert" className="text-caption text-danger-fg md:self-stretch">
-                {stepError}
-              </p>
+              <div className="md:self-stretch">
+                <FormError>{stepError}</FormError>
+              </div>
             ) : null}
             {!welcomed ? (
               <Button variant="primary" size="lg" fullWidth onClick={start} className="md:w-auto md:min-w-48">

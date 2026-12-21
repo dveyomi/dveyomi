@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { builtBoards, builtFlows, scenarios } from "../../e2e/audit/scenarios";
+import { builtBoards, builtFlows, laterBoards, scenarios } from "../../e2e/audit/scenarios";
 import { noBoard, shots } from "../../e2e/audit/shots";
 
 /**
@@ -33,12 +33,21 @@ const built = inventory.filter((b) => b.kind === "NEW" || b.kind === "redesigned
 const gaps: { board: string; flow: string; reason?: string }[] = JSON.parse(readFileSync(join(root, "e2e/audit/gaps.json"), "utf8"));
 const shotIds = new Set(shots.map((s) => s.board));
 /**
- * A board's flow is the inventory's, so a mislabelled shot can't exempt it. Only the boards the
- * inventory files under DS (shared sheets, pickers, skeletons) take their shot's flow: each belongs to
- * the screen it sits on (SL2 is the Budget screen, flow D).
+ * The inventory's shared sections: DS (15 Dec) and MX (21 Dec), holding the shared sheets, pickers,
+ * skeletons and the nav motion.
  */
-const flowOf = (b: Board) => (b.flow === "DS" ? (shots.find((s) => s.board === b.id)?.flow ?? b.flow) : b.flow);
-const isBuilt = (b: Board) => builtFlows.includes(flowOf(b)) || b.id in builtBoards;
+const SHARED = new Set(["DS", "MX"]);
+/**
+ * A board's flow is the inventory's, so a mislabelled shot can't exempt it. Only the boards the
+ * inventory files under a shared section take their shot's flow: each belongs to the screen it sits on
+ * (SL2 is the Budget screen, flow D).
+ */
+const flowOf = (b: Board) => (SHARED.has(b.flow) ? (shots.find((s) => s.board === b.id)?.flow ?? b.flow) : b.flow);
+/**
+ * Built: its flow's task has run (or the board was built ahead of it), and no later task is named for it.
+ * A board added to a built flow after its task ran (the 21 Dec snapshot) waits in `laterBoards`.
+ */
+const isBuilt = (b: Board) => (builtFlows.includes(flowOf(b)) || b.id in builtBoards) && !(b.id in laterBoards);
 /** A shot that can't reach its board: it says what it needs, or its route doesn't exist yet. */
 const unreachable = shots.filter((s) => s.needs || s.route === "new").map((s) => s.board);
 
@@ -46,8 +55,9 @@ describe("every board we build can be compared with its board", () => {
   it("reads the inventory", () => {
     expect(inventory.length).toBeGreaterThan(150);
     expect(built.find((b) => b.id === "D9")).toEqual({ id: "D9", kind: "redesigned", flow: "D" });
-    expect(inventory.find((b) => b.id === "D9b-tip")?.kind).toBe("do-not-build");
-    expect(new Set(built.map((b) => b.flow))).toEqual(new Set(["A", "B", "C", "CT", "D", "DS", "E", "F", "G", "H1", "H2", "H3", "H4", "H5", "I"]));
+    expect(inventory.find((b) => b.id === "RP1")?.kind).toBe("do-not-build");
+    expect(built.find((b) => b.id === "B1q")).toEqual({ id: "B1q", kind: "NEW", flow: "B" });
+    expect(new Set(built.map((b) => b.flow))).toEqual(new Set(["A", "B", "C", "CT", "D", "E", "F", "G", "H1", "H2", "H3", "H4", "H5", "I", "MX"]));
   });
 
   it("each NEW or redesigned board has a shot in e2e/audit/shots.ts", () => {
@@ -65,7 +75,7 @@ describe("every board we build can be compared with its board", () => {
     const flows = new Map(built.map((b) => [b.id, flowOf(b)]));
     const stillGaps = gaps
       .filter((g) => flows.has(g.board))
-      .filter((g) => builtFlows.includes(flows.get(g.board)!) || g.board in builtBoards)
+      .filter((g) => isBuilt(built.find((b) => b.id === g.board)!))
       .map((g) => g.board);
     expect(stillGaps).toEqual([]);
   });
@@ -81,7 +91,7 @@ describe("every board we build can be compared with its board", () => {
   });
 
   it("a shot in a flow's own section of the inventory carries that flow", () => {
-    const mislabelled = built.filter((b) => b.flow !== "DS").filter((b) => shots.some((s) => s.board === b.id && s.flow !== b.flow));
+    const mislabelled = built.filter((b) => !SHARED.has(b.flow)).filter((b) => shots.some((s) => s.board === b.id && s.flow !== b.flow));
     expect(mislabelled.map((b) => b.id)).toEqual([]);
   });
 
@@ -95,4 +105,28 @@ describe("every board we build can be compared with its board", () => {
     expect(builtFlows.filter((f) => !flows.has(f))).toEqual([]);
     expect(Object.keys(builtBoards).filter((id) => !built.some((b) => b.id === id))).toEqual([]);
   });
+
+  it("laterBoards names only boards of built flows, each waiting for a named task, unreachable for now, and logged for David", () => {
+    const decisions = readFileSync(join(root, "docs/design/decisions-for-david.md"), "utf8");
+    const later = Object.entries(laterBoards);
+    // Only a built flow needs the exemption; a board of a flow still to do is reported by its flow.
+    expect(later.filter(([id]) => !built.some((b) => b.id === id && builtFlows.includes(flowOf(b)))).map(([id]) => id)).toEqual([]);
+    expect(later.filter(([, task]) => !/^Task \d+[a-z]?$/.test(task)).map(([id]) => id)).toEqual([]);
+    // Once its screen can be reached, it comes off the list and is held to the built-flow rules.
+    expect(later.filter(([id]) => !unreachable.includes(id)).map(([id]) => id)).toEqual([]);
+    expect(later.filter(([id]) => !new RegExp(`\\b${id}\\b`).test(decisions)).map(([id]) => id)).toEqual([]);
+  });
+});
+
+/**
+ * What isn't built yet is reported as such, never as passing: one todo per task (laterBoards) and per flow
+ * still to do, naming its boards.
+ */
+describe("not built yet", () => {
+  const byTask = new Map<string, string[]>();
+  for (const [id, task] of Object.entries(laterBoards)) byTask.set(task, [...(byTask.get(task) ?? []), id]);
+  for (const [task, ids] of byTask) it.todo(`${task}: ${ids.join(", ")}`);
+  const byFlow = new Map<string, string[]>();
+  for (const b of built.filter((b) => !isBuilt(b) && !(b.id in laterBoards))) byFlow.set(flowOf(b), [...(byFlow.get(flowOf(b)) ?? []), b.id]);
+  for (const [flow, ids] of byFlow) it.todo(`flow ${flow}: ${ids.join(", ")}`);
 });

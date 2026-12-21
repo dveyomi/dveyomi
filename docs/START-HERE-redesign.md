@@ -1,35 +1,36 @@
-# Pocket redesign: start here (15 Dec 2026)
+# Pocket redesign: start here (updated 21 Dec 2026)
 
-David redesigned the whole app and built a new design system on the canvas
-("Voice entries journey", https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh). This folder is a
-snapshot of it, so a Claude session on any account can build it without the conversation it came
-from.
+David redesigned the whole app on the canvas ("Voice entries journey",
+https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh). This folder is a snapshot of it, so a Claude
+session on any account can build it without the conversation it came from.
 
 ## What's here
 | File | What it is |
 |---|---|
-| `docs/superpowers/specs/2026-12-15-redesign-design.md` | The spec: why, the source of truth, the rules, every decision, the data questions |
-| `docs/superpowers/plans/2026-12-15-redesign.md` | The plan: 14 tasks, one PR each |
+| `docs/HANDOFF-2026-12-21.md` | **Read first.** Where the build is, the database, what will bite, calls waiting for David |
+| `docs/superpowers/plans/2026-12-21-catch-up.md` | The plan from here: finish Task 10, bring in live's PR #28, new data, then the changed and remaining tasks |
+| `docs/design/changes-2026-12-21.md` | Every change since 16 Dec, row by row: boards, rule, and redo / amend / new / database |
+| `docs/superpowers/specs/2026-12-15-redesign-design.md` | The spec: why, the source of truth, what wins when sources disagree |
+| `docs/superpowers/plans/2026-12-15-redesign.md` | The original 14-task plan (still holds where the catch-up plan doesn't change it) |
 | `docs/design/inventory.md` | Every board in flow order: route, NEW or redesigned, what each tap opens, design notes |
-| `docs/design/design-system.md` | The design system in words, with the light and dark token table |
-| `docs/design/rules.md` | Every rule we agreed, numbered R1–R111 (board DS8) |
-| `docs/design/flows.md` | How the flows work: date and event triggers, each flow step by step, the full tap map (board DS9) |
-| `docs/design/language.md` | Taiwan Chinese term list, tone rules and the new copy in both languages |
-| `docs/design/changes-2026-12-15.md` | What changed on 15 Dec and why |
-| `docs/design/boards/<ID>.png` | Every board as the canvas shows it, 390 px wide |
-| `docs/design/source/<ID>.html` | Each board's markup, for exact sizes, colours and words (read as text; it needs the canvas runtime to run) |
+| `docs/design/rules.md` | Every rule, R1–R138 (R114–R138 are new or final on 21 Dec) |
+| `docs/design/flows.md` | Triggers, each flow step by step, what changed on 18–21 Dec, the full tap map |
+| `docs/design/design-system.md` | The design system in words, with the token table (the toast and choice boxes updated 21 Dec) |
+| `docs/design/language.md` | Taiwan Chinese terms, tone and every new string in both languages |
+| `docs/release-checklist.md` | Migrations in order, with the 21 Dec renumbering |
+| `docs/design/boards/<ID>.png` | Every board as the canvas shows it |
+| `docs/design/source/<ID>.html` | Each board's markup, for exact sizes, colours and words (read as text) |
 
-## How to start (Claude Code, on a new branch)
-1. `git checkout -b claude/redesign-2026-12-15` from `claude/gallant-maxwell-2gontg`.
-2. Unzip the handoff pack at the repo root (it only adds files under `docs/`), then commit:
-   `git add docs && git commit -m "docs: 15 Dec redesign snapshot, spec and plan"`.
-3. Paste this prompt:
+## How to bring this pack in
+1. `git checkout claude/redesign-2026-12-15-t10 && git pull`.
+2. Unzip the pack at the repo root. It only touches `docs/`.
+3. Delete the boards that are gone: `git rm docs/design/boards/{B7,B7a,B7b,D9b-tip}.png docs/design/source/{B7,B7a,B7b,D9b-tip}.html`.
+4. `git add docs && git commit -m "docs: 21 Dec design snapshot, catch-up plan"` and push.
 
-> Read `AGENTS.md`, `docs/START-HERE-redesign.md`, the spec `docs/superpowers/specs/2026-12-15-redesign-design.md` and the plan `docs/superpowers/plans/2026-12-15-redesign.md`, `docs/design/rules.md` and `docs/design/flows.md`. Then use superpowers:subagent-driven-development to implement the plan task by task, in order, starting with Task 1. Build every screen one to one from its board in `docs/design/boards/` and its source in `docs/design/source/`, using only components you build in `src/components/ds/` from `docs/design/design-system.md`. Never stand in the closest component from `src/components/ui/`. Don't skip the failing-test steps. Stop and ask me when a board, the design system and the code disagree, when a board needs data the app doesn't store, and at the end of every task (one PR per task, nothing merged without my yes).
-
-Use `superpowers:executing-plans` instead if you want one session to do everything with one review at the end.
+## Prompt for the build session
+> Read `AGENTS.md`, then `docs/HANDOFF-2026-12-21.md`, `docs/START-HERE-redesign.md`, the catch-up plan `docs/superpowers/plans/2026-12-21-catch-up.md`, `docs/design/changes-2026-12-21.md`, `docs/design/rules.md` and `docs/design/flows.md`. Work through the handoff's resume checklist first and tell me what you find. Then use superpowers:subagent-driven-development to carry out the catch-up plan in its order, starting with "Task 10 (finish)". Build every screen one to one from its board in `docs/design/boards/` and its source in `docs/design/source/`, using only `src/components/ds/`. Don't skip the failing-test steps. Never touch the hosted database and never merge into `claude/gallant-maxwell-2gontg`. Stop and ask me when a board, the rules and the code disagree, when a board needs data the app doesn't store, and at the end of every task (one PR per task, nothing merged without my yes).
 
 ## When the canvas changes again
-Re-export the boards (the same pack, newer date), replace `docs/design/`, and add the changes to
-`docs/design/changes-<date>.md`. The structure checks in `e2e/boards.spec.ts` show which screens
-drifted.
+Re-export the boards (the same pack, newer date), replace `docs/design/boards` and `docs/design/source`,
+and add a new `docs/design/changes-<date>.md`. The structure checks in `e2e/boards.spec.ts` show
+which screens drifted.

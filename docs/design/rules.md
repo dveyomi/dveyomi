@@ -1,4 +1,4 @@
-# Pocket: every rule we agreed (15 Dec 2026)
+# Pocket: every rule we agreed (15–21 Dec 2026)
 
 Every product, money, design, copy and process rule decided while redesigning Pocket on the canvas, in one place. The canvas has the same list on board **DS8 · Rules**. How screens connect and what triggers what is in `flows.md` (board **DS9**).
 
@@ -20,15 +20,23 @@ Each rule has an ID (R1, R2 …) so code comments, tests and PRs can point at it
   - Pinned numbers: D1, D1t, D2 = £189.86; D1b, D1c = £86.03; E4 = £201.04. *(D1, D1i)*
 - **R5 · Need or want is the user's choice.** Every category is tagged need or want (the Need/Want switch on the category form, D4/D7). Changing it changes the daily amount straight away. The tag already exists in the code (`kind: "need" | "want"`).
 - **R6 · "How it's worked out".** Tapping the "a day" line opens the D1i sheet. It shows: Left to spend, − Essentials still to buy (each need category listed), − Bills still due (count and date), = Free to spend, ÷ Days left, then the tip "Spend less today and tomorrow's amount goes up." *(D1i)*
-- **R7 · Numbers agree everywhere.** The same figure is the same on every screen. Calendar totals = Analytics totals = Budget (£1,529.25 spent). Bills: "£122.98 in bills by 23 Dec" on both Expenses and Budget.
+- **R7 · Numbers agree everywhere.** The same figure is the same on every screen. Budget money: Budget = Analytics "Budget only" = Calendar day totals for budget spending (£1,529.25 spent). Everything that went out: Expenses "Spent" = Analytics "Everything" (£1,841.65, R135). Bills: "£122.98 in bills by 23 Dec" on both Expenses and Budget. (Changed 21 Dec.)
 - **R8 · Setup puts aside £400 each payday.** This is the same £400 that D8, F1 and F6 split. *(A3b)*
 
 ## 2. Budgets and payday
 
-- **R9 · A budget runs payday to payday** (24 Nov – 23 Dec in the example). Budget dates are set in Settings › Budget dates. *(I6)*
-- **R10 · The budget card says one line.** Label, big amount (34), bar, then one tappable line: "£189.86 a day · 11 days left". There is no "spent of" line and no "Safe to spend". The bar shows how much is spent; tapping the bar shows the tooltip "£1,529.25 spent of £3,886.23". Nothing important lives only in the tooltip. *(D1, D1t)*
+- **R9 · A budget runs payday to payday** (24 Nov – 23 Dec in the example). Budget dates are set in Settings › Budget dates; payday moves by itself for weekends and bank holidays (R122). *(I6)*
+- **R10 · The budget card says one line.** Label, big amount (34), bar, then one tappable line: "£189.86 a day · 11 days left". There is no "spent of" line and no "Safe to spend". The bar shows how much is spent; tapping the bar shows the tooltip "£1,529.25 spent of £3,886.23". Nothing important lives only in the tooltip. *(D1, D1t)* The line ends in ⓘ, not ›: ⓘ opens an explanation sheet (D1i), › opens a new page (R126). The tooltip reads "£1,529.25 spent from your budget" (decided 21 Dec).
 - **R11 · Bills row.** The card ends with "£122.98 in bills by 23 Dec · 5 payments ›", which opens Recurring payments (E1). It is the second way into Recurring. *(D1, E1)*
 - **R12 · Over budget.** A category over its limit shows red "£X over", with an icon and a word, never colour alone. Move money opens Cover the overspend (D13). Red means money actually spent past a limit. When nothing is overspent but essentials and bills still due come to more than is left to spend, the status is amber "Tight" (a heads-up), not red (decided 16 Dec). *(D10, D13)*
+  - **One category over, the budget not (decided 16 Dec, D1o, D2o, D13o).**
+    - When one or more categories are over their limit but the budget as a whole is not, the status pill is amber with the alert icon: "1 category over" / "2 categories over". It is not "Spending fast".
+    - The over category's row shows red "£X over" with the icon, a full red bar and "£spent of £limit".
+    - There is no action row; the "in bills" row stays. Nothing has to be done, because Left to spend and "a day" already take it off.
+    - Every category's ⋯ menu, over or not, reads Edit · Move money · then Remove from budget (it has expenses) or Delete category (nothing logged), never both (R138, decided 21 Dec). Move money opens Move money for that category (D13o). It's optional.
+    - The review suggests a new limit (D9).
+    - Red "Over budget" is for the whole budget only (D10).
+  - **The pill shows one state.** A higher state (Over budget, Action required) wins over a lower one.
 - **R13 · Category screens are one template.** D3 is one layout for every category, fed with data (the data list is the blue note under D3). E7 (recurring payment) and F3 (fund) work the same way. *(D3, E7, F3)*
 - **R14 · Category list: 5, then expand in place.** A category shows 5 expenses, then "See all 9 expenses ⌄", which expands the same card (D3e). "Show less ⌃" folds it back. It doesn't open another screen, and the summary line doesn't repeat the count. *(D3, D3e)*
 - **R15 · One category set everywhere.** The 7 from setup: Housing, Grocery, Eating out & Socialising, Transport, Subscription, Shopping, Health and fitness. Debts is added on top. Grooming & personal care and Miscellaneous are gone from Add expense.
@@ -77,6 +85,11 @@ This covers money left in a budget and money left in a trip's pot.
   - Yes: the card goes and a toast "Netflix is now a recurring payment" appears, with Undo.
   - No: the card goes and a toast "Okay, we won't ask about Netflix again" appears, with Undo.
   - Neither opens the expense. *(E6, E6y, E6n)*
+- **R38a · Payments added automatically (decided 17 Dec).** A recurring payment added on its due day is an ordinary expense. The person already said yes to it (R38), so it asks nothing.
+  - **Expenses row:** the repeat icon as usual, and "Automatic" (13 px, #5D5F6B) under the amount, where the account line goes. No chip, no calendar dot, no banner.
+  - **Its expense screen (B10 layout):** one grey line, centred under the amount, with the repeat icon: "Added automatically on its due day". There is no Confirm and no "Mark as checked". If the amount was different, the person edits it and saves. If the payment never went out, they delete it.
+  - **The `unchecked` flag is never shown:** no "unchecked" badge, no check-icon button on the day list, no "Mark as checked" in the form, and none of its toasts. The database column stays as it is.
+  - **Expenses header:** the spent total is a line of its own, so the "£X in bills by …" chip always sits under it, never beside it, for any amount and either language. *(B1, B1q, B10q)*
 - **R39 · Empty states invite.** With nothing set up, Coming up stays on Expenses as an invitation (E3), and the Budget row invites you too (E4). Until bills exist, the daily amount can't hold money back for them. *(E3, E4, E5)*
 - **R40 · A buy-now-pay-later payment links to its debt.** A Clearpay row says which debt it pays off and links to it. *(E1, G)*
 
@@ -194,3 +207,86 @@ This covers money left in a budget and money left in a trip's pot.
 - **R109 · Skeletons show only data loading.** Titles, tabs, card titles, the nav and + are real from the first frame; each placeholder has the exact shape of what replaces it (40 circles, 64/72 rows, the 34 amount, the 8 bar, calendar cells). *(SL1, SL2, SL3, DS3)*
 - **R110 · How skeletons behave.** Fill colour (#EDEDF3, dark #2A2B35) with a slow sweep, none with reduced motion. Shown only after 300 ms; replaced all at once. Screen readers hear "Loading" once (`aria-busy`). *(DS3)*
 - **R111 · Where skeletons never go.** Not on a form or a sheet the user opened to type into, and never for an action: Save keeps the button's own spinner.
+
+## 17. Starts short (decided 17 Dec)
+
+- **R112 · Starts short.** This applies when a budget starts with an overspend carried from the last one (the "take it off the next budget" choice).
+  - **The pill:** "Starts £X short", amber, with the alert icon, no arrow and no animation.
+    - It shows on the budget's own days 1–2, not the calendar's. From day 3 the normal status takes over (the same rule as R30).
+    - A higher state wins while it applies. If a category goes over on day 2, the pill reads "1 category over". If the carry is larger than the whole plan, it is "Over budget" (red) from day 1.
+  - **The amount:** an amber "−£X" (no icon since 21 Dec) sits beside Left to spend, with a 44 px tap target. It shows on the first visit to that budget only.
+  - **The sheet (changed 21 Dec):** the pill, "−£X" and the "a day ⓘ" line all open one sheet, ST1e: D1i with two rows on top, "Your plan" and "Over last budget · You chose to take it from this one − £X", then Left to spend and the usual a-day sum. One ⓘ per card, always on the "a day" line. Information only, nothing to decide. *(ST1c final state, ST1d first open, ST1e sheet)*
+- **R113 · The starts-short roll (first open of that budget only).**
+  - **Once:** "once" means once per budget per account. It never replays on another device or after a reload, so it is stored with the budget.
+  - **The roll:**
+    - Only the digits of Left to spend that change roll down, from the planned amount to the real one: 0.5 s each, cubic-bezier(.2,.8,.2,1), 60 ms stagger from left to right, starting after 0.3 s.
+    - Meanwhile the number turns amber (#8F5B00), then fades back to ink once the roll lands (0.5 s).
+  - **Digits and layout:**
+    - Digits line up from the right, by place value. When the amount gets shorter or longer (£1,020.00 → £980.00), the extra digit and comma fade out or in. Nothing else slides sideways.
+    - There is one per-digit layout with tabular figures before, during and after the roll, never a swap to plain text at the end, so nothing shifts.
+  - **Screen readers** get the real amount as text, plus "£X less, because the last budget went over".
+  - **After the roll:** when it lands, "−£X" slides 8 px in from the left and fades in: 0.45 s, the same curve, 0.12 s delay. "a day", the pill and everything else stay still.
+  - **Reduced motion:** the final state shows at once.
+  - **Currencies:** it works for every home currency, including NT$ amounts. *(ST1d)*
+
+## 18. Getting started (drafted 15–16 Dec, final 21 Dec)
+
+These were R112–R118 in the 20 Dec pack's draft. They're renumbered because R112–R113 are Starts short.
+
+- **R114 · Language comes first.** Sign-in has a language button at the top right ("English ⌄"). It starts in the phone's language and opens the list picker with English and 繁體中文. The same choice lives in Settings › Language and currency. *(A1, A1a, I2)*
+- **R115 · Before setup, say what it asks.** After sign-in, one screen lists the 3 steps and how long they take, with **Start** and **Set up later**. *(A1b)*
+- **R116 · Home currency is asked once, in step 1,** in a row above the income it applies to. It defaults from the phone's region and opens the list picker: Pound sterling, Euro, US dollar, New Taiwan dollar, Japanese yen, Nigerian naira. The income field's symbol follows it. *(A2, A2a)*
+- **R117 · Setup can be skipped as a whole.** "Set up later" (A1b) skips all 3 steps. Setup progress is kept, so stopping halfway carries on later from where you stopped. *(A1b)*
+- **R118 · Without a budget, the app still works for logging.** Expenses goes by calendar month ("December 2026", "Spent in December"); adding, voice, trips, Saving and Debts all work. Anything that needs a budget stays hidden: the daily amount, the "in bills by" chip, Analytics' comparison with income. The home currency is the phone region's default. *(A5, A6)*
+- **R119 · The way back to setup.** Expenses shows a banner card "Set up your budget · See what you can spend each day · Set up" above the tabs (D1b's card, no pill: nothing is wrong). Budget shows "No budget yet" with Set up budget. Both open setup again with ✕ instead of Back, landing on Budget when done. *(A5, A6, A7)*
+- **R120 · A late first budget is short.** Setting up between paydays starts the first budget today and ends it the day before the next payday.
+
+## 19. Decided 18–21 Dec
+
+### Payday and budget dates
+- **R121 · Payday in setup.** Step 1 keeps one Payday field ("24th of each month ›"). It opens a sheet, "How are you paid?", with the same three cards as Budget dates: On a date each month · On the last working day · Every 4 weeks, plus "Day of the month" (hidden for the last working day). Under the income, one blue line: "If payday is a weekend or bank holiday, your budget starts the working day before. You can change this in Settings." The old "start a budget early" tip is gone. The region and months paid on another day stay in Settings. *(A2, A2p, A7)*
+- **R122 · Payday moves by itself.** Budget dates (I6) holds: how you're paid (a date each month, the last working day, every 4 weeks from a date); "When it isn't a working day: Weekend or bank holiday · Day before" (I6s: the working day before · the working day after · don't move it); "Bank holidays: England and Wales" (or Scotland, or Northern Ireland); and "Months paid on a different day" (e.g. December 20th, "Add a month").
+  - A payday on a weekend or a bank holiday for that region steps back to the previous working day (a bank holiday right after a weekend goes back to the Friday).
+  - Bank holidays come from GOV.UK's list (`https://www.gov.uk/bank-holidays.json`, by region). Fetch it on a schedule and keep a stored copy, so the app never depends on GOV.UK being up.
+  - A non-£ budget moves for weekends only.
+  - Defaults: day before; England and Wales for a £ budget.
+  - The info line explains the next budget in words: "Your next budget starts Fri 18 Dec: December pay is on the 20th, which is a Sunday. It runs to Thu 21 Jan, as 24 Jan is a Sunday and January's pay comes on Fri 22."
+  - The next budget then says why it moved (D8m): "Starts Fri 18 Dec: your December pay day, the 20th, is a Sunday. Change", and its button reads "Start on Fri 18 Dec". *(I6, I6s, D8m)*
+- **R123 · Picking another start.** "I got paid early" is gone. The dates under "Next budget" have a ⌄ that opens "When does this budget start?": Your payday (default) · Today, "Paid early · runs to 23 Jan, 3 days longer" · Another day. Picking today ends the current budget today; the new one still ends on its usual date. *(D8, D8d, D8m)*
+
+### Budget
+- **R124 · The next budget shows the total first.** D8 opens with "Spending money for this budget £4,260.06", a bar, "£1,850.00 in categories" and "£2,410.06 for anything". The inputs follow under "Where it comes from": Income, Savings, "Left over · From your last budget" (read only), and, when money was moved to savings mid-budget, "To savings · Emergency savings − £50.00" (`to_fund`). When the card scrolls away, a slim bar above Start shows "£2,410.06 not in a category yet" and updates as you type. Neutral colours: money not in a category isn't a problem. Empty states: no categories (D8e: "All of it is free to spend on anything", no bar or split); nothing entered (D8z: grey £0.00, Start off until there's an income). The button says the date: "Start on Thu 24 Dec". *(D8, D8b, D8s, D8e, D8z)*
+- **R125 · Home time zone.** Settings › Home time zone ("UK time") opens a list picker: your current zone, the phone's zone when it's different, then search by city. Budget days, "today" and the calendar follow it; it never changes by itself (it is `profiles.timezone`). *(I1, I9)*
+- **R126 · One ⓘ per card.** An explanation opens from ⓘ; › always means a new page. On Budget the ⓘ sits on the "a day" line; on Expenses beside "Spent" (R135). *(D1, ST1e, FX4)*
+- **R127 · (reserved)**
+- **R128 · Savings waiting.** While this budget's savings wait to be moved into funds, the Saving tab shows a small dot. It goes once they're moved. No banner, no count. *(D1w, F1)*
+- **R129 · Status pill order.** One pill; the first that's true wins: 1 Over budget · 2 Action required · 3 "N categories over" · 4 Tight · 5 "Starts £X short" · 6 Spending fast · 7 New budget · 8 On track. No "1 category low". Each pill opens what explains it. *(DP)*
+- **R130 · Where the left-over came from.** The review lists, under "You spent £X of £Y": "Not spent in categories", "Freed by paused payments · Gym" (one line per paused payment) and "Kept from an earlier budget". A line with £0 is not shown. *(D9, D9s)*
+- **R137 · When the whole budget is over.** D10 keeps "Over budget by £84.20", the red bar, the red box and Move money, plus the bills row. Move money opens "Cover the overspend" (D13). When nothing can cover it (no category with money left, no savings), the box says "Nothing left to move. The £84.20 comes off your next budget." and Move money goes; it comes back if money frees up. When only part can be covered, D13's last row reads "Still over · Comes off your next budget · £70.60" and the button moves what it can ("Move £13.60"). Whatever isn't covered comes off the next budget, which starts short (R112). Savings only appear as a source when there are some. *(D10, D10n, D13, D13p)*
+- **R138 · Remove from budget.** On a category with expenses this budget, the ⋯ menu offers "Remove from budget", not Delete. The row leaves this budget's list and every later one; what it already spent still counts, so Left to spend doesn't change and "a day" goes up because it no longer holds money back. Its history stays in Expenses and Analytics. Toast: "Grocery removed from budget · Its £312.43 spent still counts · Undo". A category with nothing logged offers "Delete category" instead. *(D2o, D1r)*
+
+### Money in and out of funds
+- **R132 · Every way into savings asks where the money is from.** Saving mid-budget (C10s), a fund's Add money (FA1) and a trip's Add money (H3-10) ask "Where is it from?":
+  - "From this month's spending money" (default): its line shows Left to spend going down ("£2,356.98 → £2,256.98"). It is `add_to_fund` with the period, a `to_fund` carry adjustment.
+  - "Money I already had": "A gift, a bonus, savings in the bank. Your budget stays as it is". Only the fund changes.
+  - More than is left to spend: the form says so and picks "Money I already had".
+  - Withdraw (FA2) asks "Where does it go?": "Add to this month's spending money" (Left to spend goes up) or "Just take it out" ("Spent outside Pocket or moved to your bank. Your budget stays as it is"). It is `withdraw_from_fund`.
+  - The wording is the live app's (PR #28). Toasts: "£100.00 moved from this month's spending money to Emergency savings" / "£100.00 from Emergency savings added to this month's spending money", both with Undo. *(C10s, FA1, FA2, H3-10)*
+- **R133 · A recurring payment added by hand counts once.** A manual expense that matches a recurring payment (same name, amount within 10%, due within 2 days either side) is saved as that payment: the automatic one isn't added, and it leaves Coming up. The form says so ("This is your Netflix payment due Sun 20 Dec, so it won't be added again.") with "It's a different payment" to keep both. *(C2n)*
+- **R134 · A booked trip cost and its expense are one thing.** Marking a cost paid adds the expense (paid from the trip's money), or links the one already logged, and the cost row reads "✓ Paid · in Expenses". A cost with a linked expense is counted once. *(FX3)*
+
+### Expenses and Analytics
+- **R135 · "Spent" on Expenses is everything that went out.** One number, wherever the money came from (trip money and funds included), with ⓘ. The ⓘ opens a sheet: "From your budget · Counts in Left to spend", each trip ("Its own money, on the trip page"), each fund ("Taken out of the fund"), and the total. Budget's figures still count budget money only. *(FX4, FX4s)*
+- **R136 · Analytics counts everything by default.** The default view is Everything (the same total as Expenses "Spent"); trip and fund spending sits in its real category with the source on the second line ("From Japan trip · 11%", "£100 from savings · 9%"). Each category shows its change since last budget: amber "£X more", green "£X less", grey "Same" or "Not last time"; nothing on your first budget. "Everything ⌄" in the Categories header opens "Count spending from": "Everything · includes trips and funds" or "Budget only · what Left to spend counts", each with its total. The choice is remembered. Needs and wants count budget spending only. *(B7e, B7f, B7g, B8, B9)*
+
+### Feedback
+- **R131 · One toast, used sparingly.** Five rules (TS1):
+  1. Only when the result isn't in view.
+  2. Undo, not "Are you sure?" (deleting an expense has no confirm).
+  3. Never for errors or anything you must act on: those stay on screen.
+  4. One at a time, one action, two lines at most.
+  5. 4 s without an action, 8 s with Undo; touching it pauses the timer; with a screen reader on, a toast with Undo stays until closed; `role="status"`.
+
+  Where: saving an expense or several by voice, deleting an expense, Remove from budget, moving money (categories or funds), the review, recurring changes, trip cost changes (all with Undo); data download (no Undo). Never: adding or editing a category, fund or trip (the row shows it), settings, a new budget, form mistakes, errors.
+
+  Look and motion (TS2, TS3): ink background; a filled check that draws in (path `M4 12l5 5L20 6`); title 15/500, second line 13; Undo in #A9B4FF with a 44 tap area; a thin line showing the time left. In: 320 ms, `cubic-bezier(.34,1.3,.64,1)` from 72 px below at scale .96. Out: 180 ms. 100 px from the bottom above the nav, 24 px where there's no nav. Reduced motion: fade only. *(TS1, TS2, TS3, B1s, B1d, C2, D1m, D1r, D9c, E6y, E6n, H3-11s, I3d)*

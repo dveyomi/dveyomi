@@ -47,20 +47,29 @@ const matches = (key: string, word: string) =>
  * The category to pre-pick for an expense name: the one last used for the same name, else
  * the user's category whose name fits a known shop or word in it, else null. Never asks Claude.
  */
+/** Why a category was suggested (C4, C5): the same name last time, or a known word in it. */
+export type Suggestion = { categoryId: string; why: "history" } | { categoryId: string; why: "word"; word: string };
+
+/** As suggestCategory, with why: the name used before, or the known word it found. */
+export function suggestionFor(name: string, lastByName: ReadonlyMap<string, string>, categories: { id: string; name: string }[]): Suggestion | null {
+  const key = nameKey(name);
+  if (!key) return null;
+  const known = new Set(categories.map((c) => c.id));
+  const last = lastByName.get(key);
+  if (last && known.has(last)) return { categoryId: last, why: "history" };
+  for (const group of GROUPS) {
+    const word = group.words.find((w) => matches(key, w));
+    if (!word) continue;
+    const hit = categories.find((c) => group.category.test(c.name));
+    if (hit) return { categoryId: hit.id, why: "word", word };
+  }
+  return null;
+}
+
 export function suggestCategory(
   name: string,
   lastByName: ReadonlyMap<string, string>,
   categories: { id: string; name: string }[],
 ): string | null {
-  const key = nameKey(name);
-  if (!key) return null;
-  const known = new Set(categories.map((c) => c.id));
-  const last = lastByName.get(key);
-  if (last && known.has(last)) return last;
-  for (const group of GROUPS) {
-    if (!group.words.some((w) => matches(key, w))) continue;
-    const hit = categories.find((c) => group.category.test(c.name));
-    if (hit) return hit.id;
-  }
-  return null;
+  return suggestionFor(name, lastByName, categories)?.categoryId ?? null;
 }

@@ -40,6 +40,8 @@ describe("the Expenses tab in Traditional Chinese with NT$", () => {
       />,
     );
     expect(screen.getByLabelText("金額")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "儲存支出" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "儲存" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "日期 今天，11月22日" })).toBeInTheDocument();
+    expect(screen.getByText("點一下輸入金額")).toBeInTheDocument();
   });
 });

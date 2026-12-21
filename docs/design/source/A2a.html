@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A2a. Home currency</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){.grow{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3"></span><span style="flex: 1"></span></div>
+<div style="height: 90px; background: #FFFFFF; border-radius: 16px"></div>
+<div style="height: 52px; background: #FFFFFF; border-radius: 12px"></div>
+<div style="height: 52px; background: #FFFFFF; border-radius: 12px"></div>
+<div style="height: 52px; background: #FFFFFF; border-radius: 12px"></div>
+</div>
+<div style="position: absolute; inset: 0; background: rgba(30, 31, 43, 0.45)"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 12px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+<span style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #DEDFE7"></span>
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 20px; font-weight: 600">{{title}}</h2></div>
+<span style="font-size: 13px; color: #5D5F6B; margin-top: -8px">{{sub}}</span>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<button onClick="{{r.pick}}" style="border: 0; border-top: {{r.div}}; background: transparent; padding: 12px 0; min-height: 64px; display: flex; align-items: center; gap: 12px; font: inherit; color: inherit; text-align: left">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: {{r.bg}}; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1"><span style="font-size: 14px; font-weight: 600; color: {{r.ink}}">{{r.sym}}</span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{r.name}}</span><span style="font-size: 13px; color: #5D5F6B">{{r.detail}}</span></span>
+<span style="width: 22px; height: 22px; flex: none; box-sizing: border-box; border-radius: 999px; border: {{r.radio}}"></span>
+</button>
+</sc-for>
+</div>
+<button onClick="{{done}}" style="height: 52px; border-radius: 999px; border: 0; background: #4A5BD9; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600">Done</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+  // Built from the list picker (PK2).
+  const opts = [["£", "Pound sterling", "GBP"], ["€", "Euro", "EUR"], ["$", "US dollar", "USD"], ["NT$", "New Taiwan dollar", "TWD"], ["¥", "Japanese yen", "JPY"], ["₦", "Nigerian naira", "NGN"]];
+  const picked = this.state.picked ?? "Pound sterling";
+  const rows = opts.map(([sym, name, detail], i) => ({
+    sym, name, detail, bg: '#EAECFB', ink: '#3D4FC7', div: i ? '1px solid #ECECF2' : '0',
+    radio: name === picked ? '7px solid #4A5BD9' : '2px solid #8A8C99',
+    pick: () => this.setState({ picked: name })
+  }));
+  return { title: "Home currency", sub: "Your budget is kept in this. Money abroad is changed into it.", rows,
+    done: () => { try { window.location.href = 'Flow-A2.dc.html'; } catch (e) {} } };
+}
+}
+</script>
+</body>
+</html>

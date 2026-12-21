@@ -9,7 +9,6 @@ import {
   addEarly,
   cancelRule,
   changePrice,
-  confirmOccurrence,
   createRule,
   deleteRule,
   dismissDetection,
@@ -144,13 +143,6 @@ export async function changeAmountAction(id: unknown, from: unknown, amountPence
   if (!isIsoDate(from)) return { error: i18n.m.recurring.fromDate, field: "from" };
   if (from < (await getToday())) return { error: i18n.m.recurring.changeFromPast, field: "from" };
   return run("changeAmount", (db) => changePrice(db, id, from, amountPence));
-}
-
-/** "Mark as checked" on an auto-added payment. */
-export async function confirmOccurrenceAction(txnId: unknown): Promise<RecurringActionResult> {
-  await signedIn();
-  if (!isId(txnId)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
-  return run("markChecked", (db) => confirmOccurrence(db, txnId));
 }
 
 const isNameKey = (v: unknown): v is string => typeof v === "string" && v.length >= 1 && v.length <= 100;

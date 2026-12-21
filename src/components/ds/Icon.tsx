@@ -25,6 +25,9 @@ import {
   Droplet,
   Dumbbell,
   Ellipsis,
+  FileText,
+  Loader,
+  CircleHelp,
   Euro,
   Film,
   Fuel,
@@ -41,6 +44,7 @@ import {
   Landmark,
   Laptop,
   Lightbulb,
+  History,
   type LucideIcon,
   Mic,
   Minus,
@@ -131,6 +135,10 @@ const icons = {
   mic: Mic,
   bug: Bug,
   idea: Lightbulb,
+  history: History,
+  file: FileText,
+  question: CircleHelp,
+  loader: Loader,
   // Screens
   home: House,
   calendar: Calendar,
@@ -203,8 +211,8 @@ export function currencyIcon(currency: CurrencyCode): IconName {
   return CURRENCY_ICONS[currency];
 }
 
-// empty: 26, only in an empty state's 56 circle (D11, D12).
-const sizes = { xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7", empty: "size-6.5" } as const;
+// empty: 26, only in an empty state's 56 circle (D11, D12). 2xs: 10, the plane on a trip day (B4).
+const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7", empty: "size-6.5" } as const;
 
 export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeof sizes }) {
   const Glyph = icons[name];

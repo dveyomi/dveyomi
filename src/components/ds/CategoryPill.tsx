@@ -5,7 +5,16 @@ import { focusRing } from "./focus";
 import { hitArea } from "./hitArea";
 import { Icon, type IconName } from "./Icon";
 
-type Props = { name: string; icon: IconName; colour: Series | "brand" } & (
+type Props = {
+  name: string;
+  /** Left out on a filter chip (B5). */
+  icon?: IconName;
+  colour: Series | "brand";
+  /** "+ New category" (C7): a dashed brand outline, brand text. */
+  add?: boolean;
+  /** A trip's flag in the icon spot (C10 "Or towards a trip"), in place of an icon. */
+  flag?: string;
+} & (
   | { selected: boolean; onClick: () => void; href?: undefined }
   /** An action pill (More, E8): a plain button, not a toggle. */
   | { selected?: undefined; onClick: () => void; href?: undefined }
@@ -17,13 +26,19 @@ type Props = { name: string; icon: IconName; colour: Series | "brand" } & (
  * DS2 Category pill: 40 tall, white with the light Control border, the category's icon on the left.
  * Selected = brand tint, brand border, brand-dark text. The name is in full (R97).
  */
-export function CategoryPill({ name, icon, colour, selected, onClick, href }: Props) {
+export function CategoryPill({ name, icon, colour, selected, onClick, href, add = false, flag }: Props) {
   const shape = `${hitArea} inline-flex h-pill max-w-full shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-label whitespace-nowrap ${focusRing}`;
   const content = (
     <>
-      <span className={colour === "brand" ? "text-accent-fg" : categoryInk(colour)}>
-        <Icon name={icon} size="sm" />
-      </span>
+      {flag ? (
+        <span data-flag aria-hidden="true" className="text-label">
+          {flag}
+        </span>
+      ) : icon ? (
+        <span className={colour === "brand" ? "text-accent-fg" : categoryInk(colour)}>
+          <Icon name={icon} size="sm" />
+        </span>
+      ) : null}
       <span className="truncate">{name}</span>
     </>
   );
@@ -39,7 +54,7 @@ export function CategoryPill({ name, icon, colour, selected, onClick, href }: Pr
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`${shape} ${selected ? "border-accent-fg bg-accent-tint font-semibold text-accent-tint-ink" : "border-border-control bg-card text-text"}`}
+      className={`${shape} ${add ? "border-dashed border-accent-fg bg-card font-semibold text-accent-fg" : selected ? "border-accent-fg bg-accent-tint font-semibold text-accent-tint-ink" : "border-border-control bg-card text-text"}`}
     >
       {content}
     </button>

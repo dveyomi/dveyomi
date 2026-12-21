@@ -217,6 +217,7 @@ const screens = [
   "/expenses/all",
   "/expenses/new",
   "/expenses/voice",
+  "/settings/import",
   "/expenses/trips/new",
   "/expenses/cash/new",
   "/expenses/recurring",
@@ -254,7 +255,7 @@ for (const path of screens) {
 test("nothing spills out of a day ahead with a payment due", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses");
-  await page.locator("button:has([data-due='true'])").first().click();
+  await page.getByRole("button", { name: /: £[\d.,]+ due/ }).first().click();
   await expect(page.getByRole("button", { name: "Add it now" })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
@@ -265,12 +266,29 @@ test("typing a shop name suggests a category, and nothing spills out", async ({ 
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
   await page.getByPlaceholder("What was it? e.g. Tesco").fill("Tesco Metro");
-  await expect(page.getByText("Suggested")).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Grocery/, checked: true })).toBeVisible();
+  await expect(page.getByText(/^Suggested/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Category" }).getByRole("button", { name: /Grocery/, pressed: true })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-suggested.png`, fullPage: true });
 });
+
+for (const locale of ["en-GB", "zh-TW"] as const) {
+  test(`the category pills on Add never wrap past two lines (${locale})`, async ({ page, baseURL }) => {
+    await signIn(page, baseURL!);
+    await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+    try {
+      await page.goto("/expenses/new");
+      const group = page.getByRole("group").first();
+      await expect(group.getByRole("button").first()).toBeVisible();
+      const lines = await group.evaluate((el) => new Set([...el.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size);
+      expect(lines).toBeLessThanOrEqual(2);
+    } finally {
+      await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    }
+  });
+}
 
 test("nothing spills out of a fund's screen or its edit form", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
@@ -294,8 +312,7 @@ test("nothing spills out of a debt's screen, or Log a payment with Which debt?",
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-screen.png`, fullPage: true });
   await page.getByRole("link", { name: "Log a payment" }).click();
-  await expect(page.getByRole("radiogroup", { name: "Which debt?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Credit card with a long name", checked: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Which debt? Credit card with a long name" })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-payment.png`, fullPage: true });
@@ -368,7 +385,7 @@ test("nothing spills out of the daily amount sheet (D1i)", async ({ page, baseUR
 test("nothing spills out of the + menu or a tapped day", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses");
-  await page.locator('[aria-current="date"]').click();
+  await page.locator('[aria-current="date"]').filter({ visible: true }).click();
   expect(await overflowing(page)).toEqual([]);
   await page.getByRole("button", { name: "Add expense" }).click();
   await expect(page.getByRole("link", { name: "Add by voice" })).toBeVisible();
@@ -381,12 +398,12 @@ async function centreOutsideHole(page: Page): Promise<string[]> {
     const bad: string[] = [];
     for (const fig of document.querySelectorAll("figure")) {
       const svg = fig.querySelector("svg");
-      const centre = fig.querySelector('[data-testid="donut-centre"]');
+      const centre = fig.querySelector('[data-donut-centre]');
       if (!svg || !centre || !(svg as SVGElement).getBoundingClientRect().width) continue;
       const box = svg.getBoundingClientRect();
       const cx = box.left + box.width / 2;
       const cy = box.top + box.height / 2;
-      const hole = (box.width * 32) / 100; // inner edge of a thickened slice, in px
+      const hole = (box.width * 84) / 236; // the ring's inner edge (ds Donut: r96 24 thick, a focused slice r100 32 thick), in px
       for (const el of centre.querySelectorAll("*")) {
         if (el.children.length || !el.textContent?.trim()) continue;
         const r = el.getBoundingClientRect();
@@ -401,7 +418,7 @@ async function centreOutsideHole(page: Page): Promise<string[]> {
 test("the ring's centre text stays inside the hole, also with a category in focus", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses?view=analytics");
-  await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+  await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
   expect(await centreOutsideHole(page)).toEqual([]);
   await page.getByRole("list", { name: "Categories" }).getByRole("button").first().click();
   expect(await centreOutsideHole(page)).toEqual([]);
@@ -423,9 +440,9 @@ test("a long total (£123,456.78) still fits the ring's hole, in English and Chi
       await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
       await page.goto("/expenses?view=analytics");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+      await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
       expect(await centreOutsideHole(page), `total, ${locale}`).toEqual([]);
-      if (process.env.E2E_SHOTS) await page.locator("figure").first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
+      if (process.env.E2E_SHOTS) await page.locator("figure").filter({ visible: true }).first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
       await page.getByRole("list", { name: /Categories|類別/ }).getByRole("button").first().click();
       expect(await centreOutsideHole(page), `focused, ${locale}`).toEqual([]);
     }
@@ -433,6 +450,49 @@ test("a long total (£123,456.78) still fits the ring's hole, in English and Chi
     await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
     await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
     await client.from("transactions").delete().eq("id", big.data.id);
+  }
+});
+
+test("the bills chip sits under the spent total, never beside it: short £ and long NT$, English and Chinese (R38a, B1)", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const { data: cats } = await client.from("categories").select("id,name");
+  const housing = cats!.find((c) => c.name === "Housing")!.id;
+  await signIn(page, baseURL!);
+  const check = async (what: string) => {
+    await page.goto("/expenses");
+    const total = page.locator("[data-spent-total]").filter({ visible: true });
+    const chip = total.locator("xpath=..").locator('a[href="/expenses/recurring"]').filter({ visible: true });
+    await expect(chip).toBeVisible();
+    const [t, c] = [(await total.boundingBox())!, (await chip.boundingBox())!];
+    expect(c.y, `${what}: the chip starts below the total`).toBeGreaterThanOrEqual(t.y + t.height - 0.5);
+    if (process.env.E2E_SHOTS) await total.locator("xpath=..").screenshot({ path: `${process.env.E2E_SHOTS}/bills-chip-${what}.png` });
+  };
+  let big: string | null = null;
+  try {
+    for (const [currency, long] of [["GBP", false], ["TWD", true]] as const) {
+      if (long && !big) {
+        const ins = await client.from("transactions").insert({ name: "Deposit", category_id: housing, amount_pence: 12_345_678, date: iso(0) }).select("id").single();
+        if (ins.error) throw ins.error;
+        big = ins.data.id;
+      }
+      for (const locale of ["en-GB", "zh-TW"]) {
+        await admin.from("profiles").update({ language: locale, currency }).eq("user_id", user!.id);
+        await page.context().addCookies([
+          { name: "locale", value: locale, url: baseURL! },
+          { name: "currency", value: currency, url: baseURL! },
+        ]);
+        await check(`${currency}-${locale}`);
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB", currency: "GBP" }).eq("user_id", user!.id);
+    await page.context().addCookies([
+      { name: "locale", value: "en-GB", url: baseURL! },
+      { name: "currency", value: "GBP", url: baseURL! },
+    ]);
+    if (big) await client.from("transactions").delete().eq("id", big);
   }
 });
 

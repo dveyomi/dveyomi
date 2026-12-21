@@ -120,3 +120,49 @@ export function foldCategories(shares: CategoryShare[], keep: number, totalPence
   const rest = shares.slice(keep).reduce((sum, s) => sum + s.pence, 0);
   return [...shares.slice(0, keep), { categoryId: null, pence: rest, percent: share(rest, totalPence) }];
 }
+
+/** How full a calendar day's bar is, and whether it stops at the scale with a break mark (B1, B4). */
+export type DayBar = { percent: number; broken: boolean };
+
+/**
+ * The 3-tall bar under each day with spending (B1, B4). The scale is 3x a normal day, a normal day being
+ * the average of the days with spending, leaving out the biggest (so one rent day doesn't flatten the rest);
+ * a bigger day fills the bar and gets a break mark. Days with nothing spent or money back get no bar.
+ */
+export function dayBars(byDay: ReadonlyMap<IsoDate, number>): Map<IsoDate, DayBar> {
+  const spent = [...byDay].filter(([, pence]) => pence > 0);
+  const amounts = spent.map(([, pence]) => pence).sort((a, b) => a - b);
+  const rest = amounts.length > 1 ? amounts.slice(0, -1) : amounts;
+  const normal = rest.reduce((sum, p) => sum + p, 0) / Math.max(rest.length, 1);
+  const scale = normal * 3;
+  return new Map(
+    spent.map(([day, pence]) => [day, pence > scale ? { percent: 100, broken: true } : { percent: Math.max(1, Math.round((pence * 100) / scale)), broken: false }]),
+  );
+}
+
+/** One side of Needs and wants (B7a): its spend, its share of income, the guide's share and its categories. */
+export type NeedsWantsSide = { pence: number; percent: number; guidePercent: number; categoryIds: string[]; over: boolean };
+
+/** The common guide: up to 50% of income on needs and 30% on wants (20% saved). */
+const GUIDE = { need: 50, want: 30 } as const;
+
+/**
+ * Needs and wants against income (B7a): each side's spend, its whole-percent share of `incomePence`
+ * (of the spending when there is no income, a calendar month), and whether it is past the guide.
+ * Categories stay largest first; one with no kind counts as a want.
+ */
+export function needsWants(
+  categories: readonly CategoryShare[],
+  kinds: ReadonlyMap<string, "need" | "want">,
+  incomePence: number | null,
+): { needs: NeedsWantsSide; wants: NeedsWantsSide } {
+  const total = categories.reduce((s, c) => s + c.pence, 0);
+  const base = incomePence && incomePence > 0 ? incomePence : total;
+  const side = (kind: "need" | "want"): NeedsWantsSide => {
+    const mine = categories.filter((c) => (kinds.get(c.categoryId) ?? "want") === kind);
+    const pence = mine.reduce((s, c) => s + c.pence, 0);
+    const percent = share(pence, base);
+    return { pence, percent, guidePercent: GUIDE[kind], categoryIds: mine.map((c) => c.categoryId), over: percent > GUIDE[kind] };
+  };
+  return { needs: side("need"), wants: side("want") };
+}

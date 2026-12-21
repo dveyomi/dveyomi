@@ -13,7 +13,6 @@ import {
   ConfirmDialog,
   Donut,
   EmptyState,
-  FileDrop,
   PaceBar,
   PeriodPicker,
   Toast,
@@ -474,9 +473,6 @@ export function DesignGallery({ themeSwitch }: { themeSwitch: ReactNode }) {
           <Checkbox checked={false} onChange={() => {}}>
             <span className="text-body text-text">Unticked</span>
           </Checkbox>
-          <Label>FileDrop: choose or drop one file</Label>
-          <FileDrop label="Bank statement" hint="Up to 2 MB" accept=".csv,.xlsx" onFile={() => {}} />
-          <FileDrop label="With an error" accept=".csv" error="This file is over 2 MB." onFile={() => {}} />
           <SegmentedTabs
             label="Period"
             value={period}

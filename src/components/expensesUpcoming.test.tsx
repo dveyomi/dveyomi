@@ -7,7 +7,7 @@ import { ExpensesOverview } from "./ExpensesOverview";
 import { ExpensesHeader } from "./ExpensesHeader";
 
 vi.mock("@/app/(app)/expenses/actions", () => ({ removeExpenseAction: vi.fn() }));
-const rec = vi.hoisted(() => ({ confirmOccurrenceAction: vi.fn(), addEarlyAction: vi.fn(), skipDateAction: vi.fn() }));
+const rec = vi.hoisted(() => ({ addEarlyAction: vi.fn(), skipDateAction: vi.fn() }));
 vi.mock("@/app/(app)/expenses/recurring/actions", () => rec);
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -23,19 +23,20 @@ const categories = [
 function due(name: string, date: string, pence: number, cat = "bills", ruleId = name): DueItem {
   return { ruleId, name, categoryId: cat, frequency: "monthly", date, pence };
 }
+// B1's Coming up: £122.98 left to pay.
 const FIVE = [
-  due("Netflix", "2026-12-15", 1099, "fun"),
+  due("Spotify", "2026-12-15", 1199, "fun"),
   due("Gym", "2026-12-18", 3500, "fun"),
-  due("Phone", "2026-12-20", 2000),
-  due("Energy", "2026-12-22", 6000),
-  due("Spotify", "2026-12-23", 199, "fun"),
+  due("Netflix", "2026-12-20", 1099, "fun"),
+  due("Phone", "2026-12-22", 2500),
+  due("Clearpay · Zara", "2026-12-23", 4000),
 ];
 
 function txn(id: string, name: string, pence: number, date: string, cat = "bills", extra: Partial<ExpenseTxn> = {}): ExpenseTxn {
   const c = categories.find((x) => x.id === cat)!;
   return {
     id, name, amountPence: pence, date, categoryId: cat, categoryName: c.name, categoryKind: c.kind,
-    fundId: null, fundName: null, unchecked: false, paidWith: "card", cash: null, ...extra,
+    fundId: null, fundName: null, automatic: false, paidWith: "card", cash: null, ...extra,
   };
 }
 
@@ -44,6 +45,8 @@ function data(transactions: ExpenseTxn[], period = PERIOD): ExpensesView {
     range: "period",
     window: { month: "2026-11", current: period, previous: { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" } },
     currentPeriodMonth: "2026-11",
+    budgetStartDay: 24,
+    incomePence: 428623,
     transactions,
     categories,
   };
@@ -76,10 +79,21 @@ describe("Expenses header", () => {
   });
 });
 
-describe("Left to pay under the total", () => {
-  it("says what is left to pay by the last due date", () => {
+describe("Bills under the total (B1)", () => {
+  it("a 28 brand chip says the bills left to pay by the budget's end and opens Recurring", () => {
     show();
-    expect(screen.getByText("£127.98 left to pay by 23 Dec")).toBeInTheDocument();
+    const chip = screen.getByRole("link", { name: "£122.98 in bills by 23 Dec" });
+    expect(chip).toHaveAttribute("href", "/expenses/recurring");
+    expect(chip).toHaveClass("h-chip-tap", "bg-accent-tint");
+  });
+
+  it("the spent total is a line of its own, so the chip always sits under it (R38a, B1)", () => {
+    show();
+    const total = document.querySelector("[data-spent-total]")!;
+    expect(total).toHaveClass("block");
+    expect(total.tagName).toBe("SPAN");
+    const chip = screen.getByRole("link", { name: /in bills by/ });
+    expect(total.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("says Day 1 of 30 on the first day of a budget with nothing due", () => {
@@ -89,7 +103,7 @@ describe("Left to pay under the total", () => {
 
   it("says neither when nothing is due and it is not day 1", () => {
     show({ up: upcoming({ due: [] }) });
-    expect(screen.queryByText(/left to pay by|Day \d+ of/)).toBeNull();
+    expect(screen.queryByText(/in bills by|Day \d+ of/)).toBeNull();
   });
 });
 
@@ -99,11 +113,11 @@ describe("Coming up", () => {
     const card = screen.getByRole("region", { name: "Coming up" });
     const rows = within(card).getAllByRole("link").filter((l) => l.textContent !== "See all");
     expect(rows).toHaveLength(5);
-    expect(rows[0]).toHaveTextContent("Netflix");
+    expect(rows[0]).toHaveTextContent("Spotify");
     expect(rows[0]).toHaveTextContent("Due Tue 15 Dec");
-    expect(rows[0]).toHaveTextContent("£10.99");
+    expect(rows[0]).toHaveTextContent("£11.99");
     expect(within(card).getByRole("link", { name: "See all" })).toHaveAttribute("href", "/expenses/recurring");
-    expect(within(card).getByText("£127.98 left to pay")).toBeInTheDocument();
+    expect(within(card).getByText("£122.98 left to pay")).toBeInTheDocument();
     const recent = screen.getByRole("heading", { name: "Recent" });
     expect(recent.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -118,17 +132,22 @@ describe("Coming up", () => {
   });
 });
 
-describe("A day ahead with a payment due", () => {
-  it("shows the payment with Add it now and Skip this month", async () => {
+describe("A day ahead with a payment due (B3)", () => {
+  it("shows the payment, how often, with Add it now and Skip this month, each going back to Recent", async () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: /^Friday 18 December/ }));
-    const day = screen.getByRole("region", { name: "Fri 18 Dec · Due" });
+    let day = screen.getByRole("region", { name: "Fri 18 Dec" });
+    expect(day).toHaveTextContent("Fri 18 Dec · Due");
     expect(day).toHaveTextContent("Gym");
+    expect(day).toHaveTextContent("Every month");
+    expect(within(day).getByText("£35.00")).toHaveClass("text-accent-tint-ink");
+    expect(screen.queryByRole("region", { name: "Coming up" })).toBeNull();
     fireEvent.click(within(day).getByRole("button", { name: "Add it now" }));
     await vi.waitFor(() => expect(rec.addEarlyAction).toHaveBeenCalledWith("Gym", "2026-12-18"));
-    const skip = within(day).getByRole("button", { name: "Skip this month" });
-    await vi.waitFor(() => expect(skip).toBeEnabled());
-    fireEvent.click(skip);
+    await vi.waitFor(() => expect(screen.getByRole("region", { name: "Recent" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /^Friday 18 December/ }));
+    day = screen.getByRole("region", { name: "Fri 18 Dec" });
+    fireEvent.click(within(day).getByRole("button", { name: "Skip this month" }));
     await vi.waitFor(() => expect(rec.skipDateAction).toHaveBeenCalledWith("Gym", "2026-12-18"));
   });
 

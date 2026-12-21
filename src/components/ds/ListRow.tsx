@@ -26,6 +26,15 @@ type Props = {
   tag?: ReactNode;
   /** Paused (E2): the icon fades and the words turn Ink 2, still 4.5:1. */
   paused?: boolean;
+  /** An add row (B2): the name in brand 15/600 beside a brand + circle. */
+  action?: boolean;
+  /** Under the amount, 13 Ink 2: a category's share on Analytics (B7a). */
+  amountDetail?: ReactNode;
+  /** A row that focuses something (B8): pressed while it is in focus, faded to 45% while another is. */
+  pressed?: boolean;
+  faded?: boolean;
+  /** The button's name when tapping does more than the row shows (C16: "Category for Tesco: Groceries. Change"). */
+  actionLabel?: string;
 };
 
 // "due": still to pay, in brand dark (Coming up, B1, E3).
@@ -36,13 +45,18 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
-export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused }: Props) {
+export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, pressed, faded = false, actionLabel }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
   const ink = paused ? "text-muted" : "";
   const amountEl =
     amount !== undefined || chevron ? (
       <>
-        {amount !== undefined ? (
+        {amount !== undefined && amountDetail !== undefined ? (
+          <span className="flex shrink-0 flex-col items-end">
+            <span className={`text-row font-semibold whitespace-nowrap tabular-nums ${amountTones[amountTone]}`}>{amount}</span>
+            <span className="text-caption whitespace-nowrap text-muted tabular-nums">{amountDetail}</span>
+          </span>
+        ) : amount !== undefined ? (
           <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>
         ) : null}
         {chevron ? (
@@ -82,7 +96,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     <>
       {iconEl}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`block truncate text-row font-medium ${ink}`}>{title}</span>
+        <span className={`block truncate text-row ${action ? "font-semibold text-accent-fg" : "font-medium"} ${ink}`}>{title}</span>
         {detailEl}
         {secondEl}
         {tagEl}
@@ -98,7 +112,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
         {body}
       </Link>
     ) : onClick ? (
-      <button type="button" onClick={onClick} className={`${inner} ${focusRing}`}>
+      <button type="button" onClick={onClick} aria-pressed={pressed} aria-label={actionLabel} className={`${inner} ${focusRing}`}>
         {body}
       </button>
     ) : (
@@ -106,7 +120,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     );
 
   return (
-    <div className={`flex items-center gap-2 border-b border-border last:border-b-0 ${tag !== undefined ? "min-h-row py-2" : tall ? "h-row-tall" : "h-row"}`}>
+    <div className={`flex items-center gap-2 border-b border-border last:border-b-0 transition-opacity duration-200 motion-reduce:transition-none ${faded ? "opacity-45" : ""} ${tag !== undefined ? "min-h-row py-2" : tall ? "h-row-tall" : "h-row"}`}>
       {main}
       {trailing}
     </div>

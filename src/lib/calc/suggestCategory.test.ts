@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestCategory } from "./suggestCategory";
+import { suggestCategory, suggestionFor } from "./suggestCategory";
 
 const cats = [
   { id: "g", name: "Grocery" },
@@ -48,5 +48,21 @@ describe("suggestCategory", () => {
     expect(suggestCategory("房租", none, mine)).toBe("h");
     // No subscriptions category: Netflix is still fun.
     expect(suggestCategory("Netflix", none, mine.filter((c) => c.id !== "s"))).toBe("f");
+  });
+});
+
+describe("suggestionFor (C4, C5, C6): the category and why", () => {
+  const cats = [
+    { id: "g", name: "Grocery" },
+    { id: "t", name: "Transport" },
+  ];
+  it("says a name used before was chosen last time", () => {
+    expect(suggestionFor("Waitrose", new Map([["waitrose", "g"]]), cats)).toEqual({ categoryId: "g", why: "history" });
+  });
+  it("names the known word it found", () => {
+    expect(suggestionFor("Uber to the airport", new Map(), cats)).toEqual({ categoryId: "t", why: "word", word: "uber" });
+  });
+  it("has nothing for no match", () => {
+    expect(suggestionFor("Birthday card", new Map(), cats)).toBeNull();
   });
 });

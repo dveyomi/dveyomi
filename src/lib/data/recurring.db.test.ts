@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import type { IsoDate } from "@/lib/calc";
+import { isAutomatic } from "./automatic";
 import { loadBudgetView } from "./budget";
 import { createCategory } from "./category";
 import {
@@ -42,7 +43,7 @@ const LONDON = "Europe/London";
 async function rows(u: TestUser, ruleId: string) {
   const { data, error } = await u.client
     .from("transactions")
-    .select("id, date, amount_pence, unchecked, source, name, category_id")
+    .select("id, date, amount_pence, unchecked, source, name, category_id, recurring_rule_id")
     .eq("recurring_rule_id", ruleId)
     .order("date");
   if (error) throw error;
@@ -100,6 +101,8 @@ describe("generateDue", () => {
       expect.objectContaining({ date: "2026-11-02", amount_pence: 3000, unchecked: true, source: "recurring", name: "Gym", category_id: categoryId }),
       expect.objectContaining({ date: "2026-11-09", unchecked: true }),
     ]);
+    // R38a: a payment added on its due day reads Automatic.
+    expect((await rows(u, ruleId)).every(isAutomatic)).toBe(true);
     const view = await loadBudgetView(u.client, "2026-11-10");
     expect(view.summary!.categories.find((c) => c.categoryId === categoryId)?.spentPence).toBe(6000);
   });
@@ -548,6 +551,8 @@ describe("addEarly and skipDate", () => {
     await addEarly(u.client, ruleId, "2026-12-18", "2026-12-13");
     const added = await rows(u, ruleId);
     expect(added.map((r) => [r.date, r.amount_pence, r.unchecked])).toEqual([["2026-12-13", 3500, false]]);
+    // Added early by the person, not on its due day: an ordinary expense, never "Automatic" (R38a).
+    expect(isAutomatic(added[0])).toBe(false);
     const view = await loadUpcoming(u.client, "2026-12-13");
     expect(view.due.map((d) => d.date)).not.toContain("2026-12-18");
   });

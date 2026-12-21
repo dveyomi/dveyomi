@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { saveBudgetAction } from "@/app/(app)/budget/edit/actions";
-import { Button, Icon, IconCircle, ScreenHeader, TextInput, currencyIcon, focusRing, type IconName } from "@/components/ds";
+import { Button, Icon, IconCircle, ScreenHeader, TextInput, currencyIcon, focusRing, type IconName, FormError } from "@/components/ds";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import type { IsoDate, Period } from "@/lib/calc";
 import type { CategoryRow } from "@/lib/data/types";
@@ -158,9 +158,9 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
       </section>
 
       {error ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       ) : null}
 
       <div className="mt-auto">

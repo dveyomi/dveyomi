@@ -6,7 +6,6 @@ const data = vi.hoisted(() => ({
   skipNext: vi.fn(),
   cancelRule: vi.fn(),
   changePrice: vi.fn(),
-  confirmOccurrence: vi.fn(),
   acceptDetection: vi.fn(),
   dismissDetection: vi.fn(),
   skipDate: vi.fn(),
@@ -42,7 +41,6 @@ import {
   skipDateAction,
   cancelAction,
   changeAmountAction,
-  confirmOccurrenceAction,
   dismissDetectionAction,
   pauseAction,
   resumeAction,
@@ -70,7 +68,7 @@ describe("recurring actions", () => {
   });
 
   it("refuse a malformed id", async () => {
-    for (const run of [() => resumeAction("x"), () => skipNextAction(1), () => cancelAction(null), () => confirmOccurrenceAction("x")]) {
+    for (const run of [() => resumeAction("x"), () => skipNextAction(1), () => cancelAction(null)]) {
       expect(await run()).toEqual({ error: expect.any(String) });
     }
     expect(data.resumeRule).not.toHaveBeenCalled();

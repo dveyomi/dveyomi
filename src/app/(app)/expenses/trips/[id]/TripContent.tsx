@@ -1,3 +1,4 @@
+import { VoiceSavedToast } from "@/components/VoiceSavedToast";
 import { getServerI18n } from "@/i18n/server";
 import { notFound, redirect } from "next/navigation";
 import { TripMenu } from "@/components/TripEditor";
@@ -108,6 +109,7 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
           />
         }
       />
+      <VoiceSavedToast tripName={trip.name} />
     </>
   );
 }

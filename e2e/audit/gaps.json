@@ -6,88 +6,10 @@
     "needs": "a budget that starts today with nothing spent"
   },
   {
-    "flow": "B",
-    "board": "B4",
-    "title": "Edge cases on the grid",
-    "needs": "a refund day, an unchecked payment and a £1k+ day"
-  },
-  {
-    "flow": "B",
-    "board": "B11",
-    "title": "Analytics: nothing spent yet",
-    "needs": "a set-up budget with nothing spent"
-  },
-  {
-    "flow": "B",
-    "board": "B12",
-    "title": "See all: no expenses yet",
-    "needs": "a set-up budget with nothing spent"
-  },
-  {
-    "flow": "C",
-    "board": "B1s",
-    "title": "Saved by voice at home: Expenses with the saved toast",
-    "needs": "a voice save (needs the voice flow built)"
-  },
-  {
-    "flow": "C",
-    "board": "C9",
-    "title": "After Add another",
-    "needs": "a saved expense with Add another"
-  },
-  {
     "flow": "H2",
     "board": "C10b",
     "title": "Set aside from a trip: the trip is picked",
     "needs": "the Saving tab with a trip picked (new in this redesign)"
-  },
-  {
-    "flow": "C",
-    "board": "C12",
-    "title": "Claude reads it",
-    "needs": "a voice recording being read"
-  },
-  {
-    "flow": "C",
-    "board": "C13",
-    "title": "Check the entries",
-    "needs": "a voice recording read"
-  },
-  {
-    "flow": "C",
-    "board": "C14",
-    "title": "Fix one row",
-    "needs": "a voice recording read"
-  },
-  {
-    "flow": "C",
-    "board": "C17",
-    "title": "Voice: nothing understood",
-    "needs": "a voice recording with nothing understood"
-  },
-  {
-    "flow": "CT",
-    "board": "CT2j",
-    "title": "Japan before the trip: add a cost paid from the Japan pot",
-    "needs": "adding a cost to a coming trip from its pot (new in this redesign)"
-  },
-  {
-    "flow": "CT",
-    "board": "CT12",
-    "title": "Claude reads it: NT$ is cash",
-    "needs": "a voice recording being read"
-  },
-  {
-    "flow": "CT",
-    "board": "CT13",
-    "title": "Check the entries on a trip",
-    "needs": "a voice recording read"
-  },
-  {
-    "flow": "CT",
-    "board": "CT14",
-    "title": "Fix one row on a trip",
-    "needs": "a voice recording read"
   },
   {
     "flow": "F",
@@ -172,12 +94,6 @@
     "board": "H3-10",
     "title": "Trip money used up",
     "needs": "a running trip over its budget"
-  },
-  {
-    "flow": "CT",
-    "board": "H3-11s",
-    "title": "Saved by voice on a trip: Expenses tab with the saved toast",
-    "needs": "a voice save on a trip (needs the voice flow built)"
   },
   {
     "flow": "H3",
@@ -282,16 +198,238 @@
     "needs": "a trip with one huge day and a refund"
   },
   {
-    "flow": "B",
-    "board": "SL1",
-    "title": "Skeleton: Expenses loading",
-    "needs": "Expenses caught while its data loads (the B flow builds its skeleton)"
-  },
-  {
     "flow": "H3",
     "board": "SL3",
     "title": "Skeleton: a trip loading",
     "needs": "a trip caught while its data loads (the H flow builds its skeleton)"
+  },
+  {
+    "flow": "B",
+    "board": "FX4",
+    "title": "Expenses: “Spent” is all outgoings, with ⓘ",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "FX4s",
+    "title": "Expenses: the Spent ⓘ breakdown sheet",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B1d",
+    "title": "Expense deleted: back on Expenses, toast with Undo (from B10)",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B7e",
+    "title": "Analytics: Everything, compared with last budget",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B7g",
+    "title": "Analytics: Count spending from (sheet)",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "B",
+    "board": "B7f",
+    "title": "Analytics: Budget only, compared with last budget",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "C",
+    "board": "C2n",
+    "title": "Netflix added by hand counts as the recurring payment, not added twice",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "C",
+    "board": "C10s",
+    "title": "Saving mid-budget asks where it’s from (PR #28 wording)",
+    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1o",
+    "title": "One category over, budget not: amber “1 category over” pill, red row, no action asked",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D2o",
+    "title": "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D13o",
+    "title": "Move money into one category (from D2o): Move £12.40 → D1",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1m",
+    "title": "£12.40 moved to Eating out: toast with Undo (from D13o)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1r",
+    "title": "Grocery removed from this budget: toast with Undo (from D2)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D10n",
+    "title": "Over budget, nothing to cover it with: no Move money, comes off the next budget",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D13p",
+    "title": "Cover the overspend: only part can be covered (Still over £70.60)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8b",
+    "title": "Next budget scrolled: slim bar above Start",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8s",
+    "title": "Next budget after moving money to savings: “To savings − £50.00” (PR #28)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8m",
+    "title": "Next budget on a moved payday: why, plus “Change”",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8d",
+    "title": "When does this budget start? (from the dates or “Change”)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8e",
+    "title": "Next budget, no categories yet",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D8z",
+    "title": "Next budget, nothing entered",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "ST1d",
+    "title": "First open: changed digits roll down, then pill and “−£84.20” (Replay)",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "ST1c",
+    "title": "Starts short: amber pill + “−£84.20”, one ⓘ on “a day”, normal status from day 3",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "ST1e",
+    "title": "One sheet: your plan − over last budget = Left to spend, then the a-day sum",
+    "needs": "Task 8c builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "D",
+    "board": "D1w",
+    "title": "Savings waiting to be moved: a dot on the Saving tab (opens F1)",
+    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A1a",
+    "title": "Language sheet (list picker): English, 繁體中文",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A1b",
+    "title": "Before setup: 3 steps, Start or Set up later",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A2p",
+    "title": "Set up: Payday sheet, the 3 ways you’re paid (same as Budget dates, I6)",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A2a",
+    "title": "Home currency sheet (list picker): £ € $ NT$ ¥ ₦",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A5",
+    "title": "Skipped setup: Expenses by month, “Set up your budget” banner",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A6",
+    "title": "EMPTY STATE · Skipped setup: Budget, “No budget yet”",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "A",
+    "board": "A7",
+    "title": "Set up later: step 1 again, ✕ to close",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "F",
+    "board": "FA1",
+    "title": "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)",
+    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "F",
+    "board": "FA2",
+    "title": "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)",
+    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "H2",
+    "board": "FX3",
+    "title": "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once",
+    "needs": "Task 11 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "I",
+    "board": "I6s",
+    "title": "If payday isn’t a working day: day before / after / don’t move",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "I",
+    "board": "I9",
+    "title": "Home time zone picker (from I1)",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
+  },
+  {
+    "flow": "I",
+    "board": "I3d",
+    "title": "Data downloaded: toast, no Undo (from I3)",
+    "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
   },
   {
     "flow": "A",
@@ -304,55 +442,6 @@
     "flow": "A",
     "board": "A3b",
     "title": "Set up: savings fund",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B2",
-    "title": "Tap a past day",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B3",
-    "title": "Tap a day ahead",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B6",
-    "title": "Tap the period",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B8",
-    "title": "Analytics: a slice focused",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B9",
-    "title": "Analytics: tap the period",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "B",
-    "board": "B13",
-    "title": "A past day with nothing spent",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "C",
-    "board": "C10",
-    "title": "Saving tab: into a fund",
     "reason": "step",
     "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   },
@@ -395,20 +484,6 @@
     "flow": "I",
     "board": "I8",
     "title": "Appearance",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "PK",
-    "board": "PK1",
-    "title": "Date picker sheet",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "PK",
-    "board": "PK2",
-    "title": "List picker sheet",
     "reason": "step",
     "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   }

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { saveCategoryAction } from "@/app/(app)/budget/actions";
-import { Button, ColourSwatches, Icon, IconPicker, ScreenHeader, SegmentedControl, TextInput, type IconName, type Series } from "@/components/ds";
+import { Button, ColourSwatches, FieldError, Icon, IconPicker, ScreenHeader, SegmentedControl, TextInput, type IconName, type Series } from "@/components/ds";
 import { iconNames } from "@/components/ds/Icon";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { CATEGORY_ICONS, categoryIcon, parseColour, suggestIcon } from "./categoryIcon";
@@ -89,11 +89,7 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null, cl
           required
           aria-invalid={error ? true : undefined}
         />
-        {error ? (
-          <span role="alert" className="text-caption text-danger-fg">
-            {error}
-          </span>
-        ) : null}
+        <FieldError announce>{error}</FieldError>
       </label>
 
       <div className="flex flex-col gap-2">

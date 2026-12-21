@@ -58,7 +58,7 @@ describe("zh-TW wording (language.md)", () => {
     const card = all.filter(([, en]) => /\bCard\b/.test(en)).map(([path]) => path);
     const account = all.filter(([, en]) => /\bAccount\b/.test(en)).map(([path]) => path);
     expect(card).toEqual(expect.arrayContaining(["trips.filterCard", "trips.cardAmount", "trips.splitPercent"]));
-    expect(account).toEqual(expect.arrayContaining(["expenseForm.accountShort", "expenseChecks.accountLength"]));
+    expect(account).toEqual(expect.arrayContaining(["expenseChecks.accountLength"]));
   });
 
   it("says 刷卡 wherever the English says Card", () => {

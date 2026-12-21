@@ -52,6 +52,55 @@ const whileLoading = (path: string, link: string) => async (page: Page) => {
   await page.getByRole("link", { name: link, exact: true }).click();
   await page.waitForTimeout(1_000);
 };
+/** Add by voice (C12–C14, CT12–CT14, C17): types what was said and reads it (the local stand-in reader). */
+const say = (text: string, then?: (page: Page) => Promise<void>) => async (page: Page) => {
+  await page.getByRole("textbox").first().fill(text);
+  await page.getByRole("button", { name: /^Read my expenses$|^讀取/ }).click();
+  await page.waitForTimeout(1_500);
+  if (then) await then(page);
+};
+/** C12, CT12: the words are sent, and the read is held, so "Sorting it out" stays up. */
+const whileReading = (text: string) => async (page: Page) => {
+  await page.route(
+    (url) => url.pathname === "/expenses/voice",
+    async (route) => {
+      if (route.request().method() !== "POST") await route.continue();
+      // The read is never answered: the reading screen stays.
+    },
+  );
+  await page.getByRole("textbox").first().fill(text);
+  await page.getByRole("button", { name: /^Read my expenses$|^讀取/ }).click();
+  await page.waitForTimeout(1_000);
+};
+const C11_WORDS = "Yesterday. Tesco 34.20, Pret 6.95, Uber home 142, which was 14.20, cinema 24, popcorn 6.50, and boats 8.99";
+const CT11_WORDS =
+  "Yesterday at the night market. Sweet potato 35 Taiwanese dollars, hammer game 200, gun game 110, lottery 200, guava drink 600, which was 60, squares 100, and a key ring game 80. And on my card, a phone case 12.99 pounds, and Spotify 11.99";
+/** B1s's date line: yesterday, as the toast's "dated Sat 12 Dec". */
+const yesterday = () => new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+/** C9: what Add another saved, removed again for the next variant. */
+const removePret = async ({ admin, userId }: { admin: SupabaseClient; userId: string }) => {
+  const { error } = await admin.from("transactions").delete().eq("user_id", userId).eq("name", "Pret");
+  if (error) throw new Error(`Removing C9's Pret: ${error.message}`);
+};
+/** C16: a bank export chosen, its first four rows the board's and three already in Pocket (mid-budget's). */
+const chooseBankFile = async (page: Page) => {
+  const day = (offset: number) => {
+    const d = new Date(Date.now() + offset * 86_400_000);
+    return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  };
+  const rows: [number, string, string][] = [
+    [-3, "Tesco Express", "-8.40"],
+    [-3, "TfL travel", "-5.00"],
+    [-2, "Pret A Manger", "-6.95"],
+    [-2, "AMZN MKTP UK", "-23.99"],
+    [-18, "WAITROSE 0412", "-36.50"],
+    [-15, "DISHOOM KINGS X", "-42.00"],
+    [-14, "UNIQLO OXFORD ST", "-39.99"],
+  ];
+  const csv = ["Date,Description,Amount", ...rows.map(([d, name, amount]) => `${day(d)},${name},${amount}`)].join("\r\n");
+  await page.locator("input[type=file]").setInputFiles({ name: "monzo-december.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("heading", { name: /^Preview$|^預覽$/ }).waitFor();
+};
 const trip = (key: string, view?: string) => (i: Record<string, string>) => `/expenses/trips/${i[key]}${view ? `?view=${view}` : ""}`;
 
 const setUp = "a set-up budget with";
@@ -85,20 +134,19 @@ export const shots: Shot[] = [
   { flow: "A", board: "A4", title: "First day of a new budget: empty Expenses", needs: "a budget that starts today with nothing spent" },
   // B · Expenses
   { flow: "B", board: "B1", title: "Expenses home", path: "/expenses" },
-  { flow: "B", board: "B2", title: "Tap a past day", path: "/expenses", steps: async (p) => p.getByRole("gridcell").filter({ hasText: /£/ }).first().click() },
-  { flow: "B", board: "B3", title: "Tap a day ahead", path: "/expenses", steps: async (p) => p.getByRole("gridcell").last().click() },
-  { flow: "B", board: "B4", title: "Edge cases on the grid", needs: "a refund day, an unchecked payment and a £1k+ day" },
+  { flow: "B", board: "B2", title: "Tap a past day", path: "/expenses", steps: async (p) => p.getByRole("button", { name: /^Sunday \d+ December: .* spent/ }).first().click() },
+  { flow: "B", board: "B3", title: "Tap a day ahead", path: "/expenses", steps: async (p) => p.getByRole("button", { name: /: £[\d.,]+ due/ }).nth(1).click() },
+  { flow: "B", board: "B4", title: "Edge cases on the grid", path: "/expenses" },
   { flow: "B", board: "B5", title: "See all: every expense, grouped by day", path: "/expenses/all" },
-  { flow: "B", board: "B6", title: "Tap the period", path: "/expenses", steps: click(/–/) },
-  { flow: "B", board: "B7", title: "Analytics tab", path: "/expenses?view=analytics" },
-  { flow: "B", board: "B7a", title: "Analytics tab, needs and wants", path: "/expenses?view=analytics" },
-  { flow: "B", board: "B8", title: "Analytics: a slice focused", path: "/expenses?view=analytics", steps: clickText(/eating out/i) },
-  { flow: "B", board: "B9", title: "Analytics: tap the period", path: "/expenses?view=analytics", steps: click(/–/) },
+  { flow: "B", board: "B6", title: "Tap the period", path: "/expenses", steps: click(/ – /) },
+  { flow: "B", board: "B8", title: "Analytics: a slice focused", path: "/expenses?view=analytics", steps: click(/^Eating out/) },
+  { flow: "B", board: "B9", title: "Analytics: tap the period", path: "/expenses?view=analytics", steps: click(/ – /) },
   { flow: "B", board: "B10", title: "Tap an expense: view and edit it", path: (i) => `/expenses/${i.txnHome}` },
-  { flow: "B", board: "B11", title: "Analytics: nothing spent yet", needs: `${setUp} nothing spent` },
-  { flow: "B", board: "B12", title: "See all: no expenses yet", needs: `${setUp} nothing spent` },
-  { flow: "B", board: "B13", title: "A past day with nothing spent", path: "/expenses", steps: async (p) => p.getByRole("gridcell").filter({ hasNotText: /£/ }).first().click() },
-  { flow: "C", board: "B1s", title: "Saved by voice at home: Expenses with the saved toast", needs: "a voice save (needs the voice flow built)" },
+  { flow: "B", board: "B11", title: "Analytics: nothing spent yet", path: "/expenses?view=analytics" },
+  { flow: "B", board: "B12", title: "See all: no expenses yet", path: "/expenses/all?range=month" },
+  { flow: "B", board: "B13", title: "A past day with nothing spent", path: "/expenses", steps: async (p) => p.getByRole("button", { name: /: no expenses$/ }).first().click() },
+  // The toast a voice save leaves (the save itself is C13's Save): Expenses opened as the save opens it.
+  { flow: "C", board: "B1s", title: "Saved by voice at home: Expenses with the saved toast", path: () => `/expenses?saved=6&total=9484&on=${yesterday()}` },
   // C · Add
   { flow: "C", board: "C1", title: "+ menu", path: "/expenses", steps: click(/add/i) },
   { flow: "C", board: "C2", title: "Add manually: expense", path: "/expenses/new" },
@@ -106,28 +154,40 @@ export const shots: Shot[] = [
   { flow: "C", board: "C4", title: "A name used before", path: "/expenses/new", steps: typeName("Waitrose") },
   { flow: "C", board: "C5", title: "A known word", path: "/expenses/new", steps: typeName("Tesco Express") },
   { flow: "C", board: "C6", title: "No match: most-used first", path: "/expenses/new", steps: typeName("Zxq shop") },
-  { flow: "C", board: "C7", title: "More categories", path: "/expenses/new", steps: clickText(/more/i) },
-  { flow: "C", board: "C8", title: "Repeat", path: "/expenses/new", steps: clickText(/repeat/i) },
-  { flow: "C", board: "C9", title: "After Add another", needs: "a saved expense with Add another" },
-  { flow: "C", board: "C10", title: "Saving tab: into a fund", path: "/expenses/new", steps: click(/saving/i) },
+  { flow: "C", board: "C7", title: "More categories", path: "/expenses/new", steps: click(/^More$|^更多/) },
+  { flow: "C", board: "C8", title: "Repeat", path: "/expenses/new", steps: click(/^Repeat|^重複/) },
+  {
+    flow: "C",
+    board: "C9",
+    title: "After Add another",
+    path: "/expenses/new",
+    steps: async (p) => {
+      await p.getByRole("textbox").first().fill("4.50");
+      await typeName("Pret")(p);
+      await p.getByRole("button", { name: /^Add another$|^再記一筆/ }).click();
+      await p.waitForTimeout(1_000);
+    },
+    after: removePret,
+  },
+  { flow: "C", board: "C10", title: "Saving tab: into a fund", path: "/expenses/new", steps: async (p) => p.getByRole("radio", { name: /^Saving$|^儲蓄/ }).click() },
   { flow: "H2", board: "C10b", title: "Set aside from a trip: the trip is picked", needs: "the Saving tab with a trip picked (new in this redesign)" },
   { flow: "C", board: "C11", title: "Add by voice: talk", path: "/expenses/voice" },
-  { flow: "C", board: "C12", title: "Claude reads it", needs: "a voice recording being read" },
-  { flow: "C", board: "C13", title: "Check the entries", needs: "a voice recording read" },
-  { flow: "C", board: "C14", title: "Fix one row", needs: "a voice recording read" },
-  { flow: "C", board: "C16", title: "Import from a file", path: "/settings/import" },
-  { flow: "C", board: "C17", title: "Voice: nothing understood", needs: "a voice recording with nothing understood" },
+  { flow: "C", board: "C12", title: "Claude reads it", path: "/expenses/voice", steps: whileReading(C11_WORDS) },
+  { flow: "C", board: "C13", title: "Check the entries", path: "/expenses/voice", steps: say(C11_WORDS) },
+  { flow: "C", board: "C14", title: "Fix one row", path: "/expenses/voice", steps: say(C11_WORDS, click(/^Boots\?/)) },
+  { flow: "C", board: "C16", title: "Import from a file", path: "/settings/import", steps: chooseBankFile },
+  { flow: "C", board: "C17", title: "Voice: nothing understood", path: "/expenses/voice", steps: say("Um, so at the market we got some stuff and then the games after…") },
   // CT · Add on a trip (Taiwan is running in the sample data, so these open the trip versions)
   { flow: "CT", board: "CT1", title: "+ menu on a trip", path: "/expenses", steps: click(/add/i) },
   { flow: "CT", board: "CT2", title: "Add manually on a trip", path: "/expenses/new" },
-  { flow: "CT", board: "CT2j", title: "Japan before the trip: add a cost paid from the Japan pot", needs: "adding a cost to a coming trip from its pot (new in this redesign)" },
+  { flow: "CT", board: "CT2j", title: "Japan before the trip: add a cost paid from the Japan pot", path: (i) => `/expenses/new?trip=${i.tripJapan}` },
   { flow: "CT", board: "CT4", title: "A name used before, on a trip", path: "/expenses/new", steps: typeName("Waitrose") },
   { flow: "CT", board: "CT5", title: "A known word, on a trip", path: "/expenses/new", steps: typeName("Tesco Express") },
   { flow: "CT", board: "CT6", title: "No match, on a trip", path: "/expenses/new", steps: typeName("Zxq shop") },
   { flow: "CT", board: "CT11", title: "Add by voice on a trip", path: "/expenses/voice" },
-  { flow: "CT", board: "CT12", title: "Claude reads it: NT$ is cash", needs: "a voice recording being read" },
-  { flow: "CT", board: "CT13", title: "Check the entries on a trip", needs: "a voice recording read" },
-  { flow: "CT", board: "CT14", title: "Fix one row on a trip", needs: "a voice recording read" },
+  { flow: "CT", board: "CT12", title: "Claude reads it: NT$ is cash", path: "/expenses/voice", steps: whileReading(CT11_WORDS) },
+  { flow: "CT", board: "CT13", title: "Check the entries on a trip", path: "/expenses/voice", steps: say(CT11_WORDS) },
+  { flow: "CT", board: "CT14", title: "Fix one row on a trip", path: "/expenses/voice", steps: say(CT11_WORDS, click(/^Squid\?/)) },
   // D · Budget
   { flow: "D", board: "D1", title: "Budget mid-month", path: "/budget" },
   { flow: "D", board: "D1t", title: "Budget: bar tapped shows a tooltip", path: "/budget", steps: click("Show amount spent") },
@@ -240,7 +300,8 @@ export const shots: Shot[] = [
   { flow: "H3", board: "H3-10", title: "Trip money used up", needs: "a running trip over its budget" },
   { flow: "H3", board: "H3-11", title: "Expenses tab: where it went", path: trip("tripTaiwan", "expenses") },
   { flow: "H3", board: "H3-11b", title: "Japan: Expenses tab", path: trip("tripJapan", "expenses") },
-  { flow: "CT", board: "H3-11s", title: "Saved by voice on a trip: Expenses tab with the saved toast", needs: "a voice save on a trip (needs the voice flow built)" },
+  // The toast a voice save on a trip leaves (the save itself is CT13's Save), on the trip's Expenses tab.
+  { flow: "CT", board: "H3-11s", title: "Saved by voice on a trip: Expenses tab with the saved toast", path: (i) => `${trip("tripTaiwan", "expenses")(i)}&saved=9&total=4421&toTrip=8&toBudget=1` },
   { flow: "H3", board: "H3-12", title: "Add an expense while away", path: "/expenses/new" },
   { flow: "H3", board: "H3-13", title: "Edit an expense on a trip", path: (i) => `/expenses/${i.txnTrip}` },
   { flow: "H3", board: "H3-14", title: "Take out cash", path: "/expenses/cash/new" },
@@ -280,12 +341,55 @@ export const shots: Shot[] = [
   { flow: "I", board: "I6", title: "Settings: budget dates", path: "/settings", steps: clickText(/budget dates|payday/i) },
   { flow: "I", board: "I8", title: "Appearance", path: "/settings", steps: clickText(/appearance/i) },
   // Skeletons while a screen loads (filed under DS on the canvas; each belongs to its screen's flow)
-  { flow: "B", board: "SL1", title: "Skeleton: Expenses loading", needs: "Expenses caught while its data loads (the B flow builds its skeleton)" },
+  // The 21 Dec snapshot's new boards. B1q and B10q (R38a) and MX7 (the nav) are built; the rest wait for
+  // the task the catch-up plan gives them (scenarios.ts laterBoards, or their flow's task).
+  { flow: "B", board: "B1q", title: "Payment added automatically: quiet “Automatic” label", path: "/expenses" },
+  { flow: "B", board: "B10q", title: "Its expense screen: “Added automatically on its due day”", path: (i) => `/expenses/${i.txnAuto}` },
+  { flow: "B", board: "MX7", title: "Selected tab motion (the bottom nav)", path: "/expenses" },
+  { flow: "B", board: "FX4", title: "Expenses: “Spent” is all outgoings, with ⓘ", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "B", board: "FX4s", title: "Expenses: the Spent ⓘ breakdown sheet", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "B", board: "B1d", title: "Expense deleted: back on Expenses, toast with Undo (from B10)", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "B", board: "B7e", title: "Analytics: Everything, compared with last budget", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "B", board: "B7g", title: "Analytics: Count spending from (sheet)", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "B", board: "B7f", title: "Analytics: Budget only, compared with last budget", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "C", board: "C2n", title: "Netflix added by hand counts as the recurring payment, not added twice", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "C", board: "C10s", title: "Saving mid-budget asks where it’s from (PR #28 wording)", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D1o", title: "One category over, budget not: amber “1 category over” pill, red row, no action asked", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D2o", title: "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D13o", title: "Move money into one category (from D2o): Move £12.40 → D1", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D1m", title: "£12.40 moved to Eating out: toast with Undo (from D13o)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D1r", title: "Grocery removed from this budget: toast with Undo (from D2)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D10n", title: "Over budget, nothing to cover it with: no Move money, comes off the next budget", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D13p", title: "Cover the overspend: only part can be covered (Still over £70.60)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D8b", title: "Next budget scrolled: slim bar above Start", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D8s", title: "Next budget after moving money to savings: “To savings − £50.00” (PR #28)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D8m", title: "Next budget on a moved payday: why, plus “Change”", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D8d", title: "When does this budget start? (from the dates or “Change”)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D8e", title: "Next budget, no categories yet", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D8z", title: "Next budget, nothing entered", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "ST1d", title: "First open: changed digits roll down, then pill and “−£84.20” (Replay)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "ST1c", title: "Starts short: amber pill + “−£84.20”, one ⓘ on “a day”, normal status from day 3", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "ST1e", title: "One sheet: your plan − over last budget = Left to spend, then the a-day sum", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D1w", title: "Savings waiting to be moved: a dot on the Saving tab (opens F1)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
+  { flow: "A", board: "A1a", title: "Language sheet (list picker): English, 繁體中文", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "A", board: "A1b", title: "Before setup: 3 steps, Start or Set up later", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "A", board: "A2p", title: "Set up: Payday sheet, the 3 ways you’re paid (same as Budget dates, I6)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "A", board: "A2a", title: "Home currency sheet (list picker): £ € $ NT$ ¥ ₦", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "A", board: "A5", title: "Skipped setup: Expenses by month, “Set up your budget” banner", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "A", board: "A6", title: "EMPTY STATE · Skipped setup: Budget, “No budget yet”", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "A", board: "A7", title: "Set up later: step 1 again, ✕ to close", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "F", board: "FA1", title: "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
+  { flow: "F", board: "FA2", title: "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
+  { flow: "H2", board: "FX3", title: "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once", needs: "Task 11 builds it (new on the 21 Dec snapshot)" },
+  { flow: "I", board: "I6s", title: "If payday isn’t a working day: day before / after / don’t move", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "I", board: "I9", title: "Home time zone picker (from I1)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "I", board: "I3d", title: "Data downloaded: toast, no Undo (from I3)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
+  { flow: "B", board: "SL1", title: "Skeleton: Expenses loading", path: "/budget", steps: whileLoading("/expenses", "Expenses") },
   { flow: "D", board: "SL2", title: "Skeleton: Budget loading", path: "/expenses", steps: whileLoading("/budget", "Budget") },
   { flow: "H3", board: "SL3", title: "Skeleton: a trip loading", needs: "a trip caught while its data loads (the H flow builds its skeleton)" },
   // Shared sheets
   { flow: "PK", board: "PK1", title: "Date picker sheet", path: "/expenses/new", steps: clickText(/date/i) },
-  { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: clickText(/paid (with|from)/i) },
+  { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: clickText(/^paid from/i) },
 ];
 
 /** Screens with no board of their own: captured for the audit, never compared. */

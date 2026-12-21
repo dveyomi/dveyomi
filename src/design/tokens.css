@@ -23,7 +23,8 @@
   --text-title: 20px;
   --text-body: 16px;
   --text-caption: 13px;
-  --text-nano: 10px; /* day totals on calendar tiles */
+  --text-nano: 10px; /* a payment due on a calendar tile */
+  --text-cell: 11px; /* a day's amount on a calendar tile (B1) */
   --text-micro: 12px; /* bar dates, "Today" */
   --text-label: 14px; /* chips, switches, text buttons */
   --text-row: 15px; /* list rows */
@@ -34,6 +35,7 @@
   --text-hero: 44px; /* left to spend */
   --text-hero-cents: 26px; /* the pence after it */
   --text-amount-card: 34px; /* the amount on every card */
+  --text-ring: 28px; /* the total in the spending ring (B7a) */
   --text-figure: 24px; /* two figures side by side in a summary card: Left to pay, Paid (E1) */
   --text-page: 22px; /* page title on a tab screen (R83) */
   --leading-display: 1.1;
@@ -84,12 +86,15 @@
   --size-bar: 8px; /* summary */
   --size-bar-row: 6px;
   --size-bar-cal: 3px; /* calendar */
+  --size-stripe-gap: 5px; /* a trip day's stripes (B4): clear band */
+  --size-stripe-step: 7px; /* a trip day's stripes (B4): clear band plus stripe */
   --size-switch-width: 51px; /* on/off switch track */
   --size-switch-height: 31px;
   --size-switch-thumb: 27px;
   --size-radio: 22px;
   --size-checkbox: 24px;
   --size-label: 124px; /* labels next to inputs (R73) */
+  --size-textarea: 188px; /* what you spent, typed or said (C11) */
   --size-nav: 278px; /* the floating nav pill */
 
   /* Border widths */

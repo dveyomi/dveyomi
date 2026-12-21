@@ -117,3 +117,13 @@ describe("SummaryCard with two figures (E1)", () => {
     expect(values[1].parentElement).toHaveClass("border-l", "border-border-line");
   });
 });
+
+describe("SummaryCard with a smaller amount (C13)", () => {
+  it("puts the label over a 24 amount, with the status beside both", () => {
+    render(<SummaryCard label="Total" amountPence={9484} amountSize="figure" status={<p>From this budget</p>} />);
+    const amount = screen.getByText("£94.84");
+    expect(amount.closest("[data-figure]")).toHaveClass("text-figure", "font-semibold");
+    expect(screen.getByText("Total").parentElement).toContainElement(amount);
+    expect(screen.getByText("Total").parentElement).not.toContainElement(screen.getByText("From this budget"));
+  });
+});

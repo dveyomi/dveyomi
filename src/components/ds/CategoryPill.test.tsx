@@ -58,4 +58,26 @@ describe("CategoryPill as an action (More, E8)", () => {
     fireEvent.click(pill);
     expect(onClick).toHaveBeenCalled();
   });
+
+  it("without an icon it is a filter chip (B5): the name alone, pressed when picked", () => {
+    const onClick = vi.fn();
+    render(<CategoryPill name="Grocery" colour="brand" selected onClick={onClick} />);
+    const pill = screen.getByRole("button", { name: "Grocery" });
+    expect(pill.querySelector("svg")).toBeNull();
+    expect(pill).toHaveAttribute("aria-pressed", "true");
+    expect(pill).toHaveClass("h-pill", "bg-accent-tint");
+  });
+
+  it("add: a dashed brand pill that opens a form (C7 + New category)", () => {
+    render(<CategoryPill name="New category" icon="plus" colour="brand" add onClick={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "New category" })).toHaveClass("border-dashed", "border-accent-fg", "text-accent-fg", "font-semibold");
+  });
+
+  it("flag: a trip pill has its flag in the icon spot (C10 Or towards a trip)", () => {
+    render(<CategoryPill name="Japan" flag="🇯🇵" colour="brand" selected={false} onClick={vi.fn()} />);
+    const b = screen.getByRole("button", { name: "Japan" });
+    expect(b.querySelector("[data-flag]")).toHaveTextContent("🇯🇵");
+    expect(b.querySelector("[data-flag]")).toHaveAttribute("aria-hidden", "true");
+    expect(b.querySelector("svg")).toBeNull();
+  });
 });

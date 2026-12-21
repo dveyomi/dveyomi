@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { datesFrom, pinnedToday, realToday } from "./testDates";
+import { datesFrom, monthName, namesAShiftedMonth, pinnedToday, realToday } from "./testDates";
 import { queryRows } from "./queryRows";
 
 /**
@@ -41,6 +41,34 @@ describe("database tests don't pin today", () => {
     expect(at("2026-11-21")).toBe(realToday());
     const gap = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
     expect(gap(at("2026-11-01"), at("2026-11-30"))).toBe(29);
+  });
+});
+
+describe("database tests don't pin a month name", () => {
+  // A shifted date's month changes as the calendar moves: "November" was right on 17 Dec and wrong on
+  // 21 Dec (fundMoves, review). Expected labels come from monthName(at(...)).
+  it("spots a month name written into an expectation, not one in a comment", () => {
+    expect(namesAShiftedMonth('expect(x).toEqual({ currentLabel: "November" });')).toBe(true);
+    expect(namesAShiftedMonth('note: "Moved to December spending" })')).toBe(true);
+    expect(namesAShiftedMonth("// November (current) and October")).toBe(false);
+    expect(namesAShiftedMonth('  it("deleting it restores November\'s left to spend", async () => {')).toBe(false);
+    expect(namesAShiftedMonth("expect(x).toBe(`Moved to ${monthName(at(\"2026-11-01\"))} spending`)")).toBe(false);
+  });
+
+  it("names a date's month as the app does in English", () => {
+    expect(monthName("2026-11-03")).toBe("November");
+    expect(monthName("2027-01-31")).toBe("January");
+  });
+
+  it("no database test using datesFrom hard-codes a month name in a string (outside the calendar files)", () => {
+    const named = dbTests(join(process.cwd(), "src"))
+      .filter((f) => !(f.split("/").pop()! in CALENDAR_FILES))
+      .flatMap((f) => {
+        const source = readFileSync(f, "utf8");
+        if (!source.includes("datesFrom(")) return [];
+        return source.split("\n").flatMap((line, i) => (namesAShiftedMonth(line) ? [`${f.split("/").pop()}:${i + 1}`] : []));
+      });
+    expect(named).toEqual([]);
   });
 });
 

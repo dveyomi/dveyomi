@@ -82,4 +82,28 @@ describe("ListRow amount still to pay (B1, E3 Coming up)", () => {
     render(<ListRow icon={icon} title="Spotify" detail="Due Tue 15 Dec" amount="£11.99" amountTone="due" />);
     expect(screen.getByText("£11.99")).toHaveClass("text-accent-tint-ink");
   });
+
+  it("action: an add row, its name brand 15/600 beside the + circle (B2 Add expense on Sun 6 Dec)", () => {
+    render(<ListRow icon={<IconCircle icon="plus" tone="brand" />} title="Add expense on Sun 6 Dec" href="/expenses/new" action />);
+    expect(screen.getByText("Add expense on Sun 6 Dec")).toHaveClass("text-accent-fg", "font-semibold");
+    expect(screen.getByRole("link", { name: "Add expense on Sun 6 Dec" })).toHaveAttribute("href", "/expenses/new");
+  });
+
+  it("a category row on Analytics (B7a, B8): amount over its share, pressed when in focus, faded when another is", () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<ListRow icon={icon} title="Grocery" detail="9 expenses" amount="£312.43" amountDetail="20%" onClick={onClick} pressed />);
+    const row = screen.getByRole("button", { name: /Grocery/ });
+    expect(row).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("20%")).toHaveClass("text-caption", "text-muted");
+    rerender(<ListRow icon={icon} title="Grocery" detail="9 expenses" amount="£312.43" amountDetail="20%" onClick={onClick} pressed={false} faded />);
+    expect(screen.getByRole("button", { name: /Grocery/ })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: /Grocery/ }).parentElement).toHaveClass("opacity-45");
+  });
+});
+
+describe("ListRow actionLabel (C16)", () => {
+  it("names the row's button when what it does is more than the row shows", () => {
+    render(<ListRow icon={<span />} title="PRET A MANGER" detail="Eating out" onClick={() => {}} actionLabel="Category for PRET A MANGER: Eating out. Change" />);
+    expect(screen.getByRole("button", { name: "Category for PRET A MANGER: Eating out. Change" })).toBeInTheDocument();
+  });
 });

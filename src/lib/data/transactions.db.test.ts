@@ -100,7 +100,7 @@ describe("createTransaction", () => {
       accountLabel: "Amex",
       notes: "Lisbon",
       recurringRuleId: null,
-      unchecked: false,
+      automatic: false,
       trip: "auto",
       paidWith: "card",
       cash: null,
@@ -134,7 +134,7 @@ describe("createCategory", () => {
 });
 
 describe("loadExpenseOptions", () => {
-  it("lists the user's categories and funds by name", async () => {
+  it("lists the user's categories (with their icon and colour) and funds by name", async () => {
     const u = await signIn();
     const b = await createCategory(u.client, { name: "Rent", kind: "need" });
     const a = await createCategory(u.client, { name: "Gifts", kind: "want" });
@@ -143,8 +143,8 @@ describe("loadExpenseOptions", () => {
     await createCategory(other.client, { name: "Other's", kind: "need" });
     expect(await loadExpenseOptions(u.client)).toEqual({
       categories: [
-        { id: a, name: "Gifts", kind: "want" },
-        { id: b, name: "Rent", kind: "need" },
+        { id: a, name: "Gifts", kind: "want", icon: null, colour: null },
+        { id: b, name: "Rent", kind: "need", icon: null, colour: null },
       ],
       funds: [{ id: fund!.id, name: "Holiday" }],
     });

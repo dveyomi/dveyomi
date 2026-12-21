@@ -27,4 +27,16 @@ describe("ListPickerSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it("check look (C8 Repeat): a tick on the picked row, Done in the header, no radios", () => {
+    const onClose = vi.fn();
+    render(
+      <ListPickerSheet look="check" title="Repeat" subtitle="The app adds it for you on these dates." open onClose={onClose} options={[{ value: "never", name: "Never" }, { value: "monthly", name: "Monthly" }]} value="never" onChange={vi.fn()} />,
+    );
+    const sheet = screen.getByRole("dialog", { name: "Repeat" });
+    expect(within(sheet).getByRole("radio", { name: "Never" }).querySelector("[data-check]")).not.toBeNull();
+    expect(within(sheet).getByRole("radio", { name: "Monthly" }).querySelector("[data-check]")).toBeNull();
+    expect(sheet.querySelectorAll("[data-radio-mark]")).toHaveLength(0);
+    expect(within(sheet).getAllByRole("button", { name: "Done" })).toHaveLength(1);
+  });
 });

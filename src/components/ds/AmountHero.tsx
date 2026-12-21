@@ -1,5 +1,9 @@
-import { useId } from "react";
-import { focusRing } from "./focus";
+"use client";
+
+import { useId, useState } from "react";
+import { useI18n } from "@/i18n/client";
+import { CURRENCIES } from "@/lib/locale";
+import { FieldError } from "./FieldError";
 
 type Props = {
   /** Names the field for screen readers ("Amount"). */
@@ -14,6 +18,10 @@ type Props = {
   error?: string;
   /** Shown in Ink 3 while empty: "£0.00" (E8). */
   placeholder?: string;
+  /** The caption while the amount is being typed (C3): "Typing on your phone's number pad". */
+  typingCaption?: string;
+  /** The symbol before the amount: the home currency's by default ("£12.50", "NT$350"); a cash currency's when paying cash. */
+  symbol?: string;
 };
 
 const sizes = {
@@ -23,12 +31,24 @@ const sizes = {
 
 /**
  * The hero amount at the top of a form or a detail screen (DS4 add / edit form): the amount itself is the
- * field, centred and typed with the phone's keypad (`inputMode="decimal"`), with a line under it.
+ * field, centred and typed with the phone's keypad (`inputMode="decimal"`), its currency symbol before it
+ * as on the boards (B10 "£12.50", C3). Its focus
+ * is the brand caret, a brand line under the amount and, where given, the typing caption (C3); never a box
+ * round the amount.
  */
-export function AmountHero({ label, value, onChange, size, caption, error, placeholder }: Props) {
+export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption, symbol }: Props) {
+  const { currency } = useI18n();
+  const sign = symbol ?? CURRENCIES[currency].symbol;
+  // The symbol is shown, never handed back: the caller keeps just the number ("12.50"). Everything but
+  // digits and separators goes, wherever it is: a digit typed before the symbol ("5£12.50") or a pasted
+  // symbol would otherwise stay in the value, show twice and fail to parse.
+  const bare = (text: string) => text.replace(/[^\d.,]/g, "");
+  const shown = bare(value) ? `${sign}${bare(value)}` : "";
+  const [typing, setTyping] = useState(false);
+  const shownCaption = typing && typingCaption ? typingCaption : caption;
   const captionId = useId();
   const errorId = useId();
-  const described = [caption ? captionId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  const described = [shownCaption ? captionId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex flex-col items-center text-center">
       <input
@@ -37,21 +57,22 @@ export function AmountHero({ label, value, onChange, size, caption, error, place
         aria-invalid={error ? true : undefined}
         inputMode="decimal"
         autoComplete="off"
-        value={value}
+        value={shown}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className={`w-full min-w-0 rounded-field bg-transparent text-center font-semibold text-text tabular-nums placeholder:text-muted-2 ${focusRing} ${sizes[size].input}`}
+        onChange={(e) => onChange(bare(e.target.value))}
+        onFocus={() => setTyping(true)}
+        onBlur={() => setTyping(false)}
+        className={`peer w-full min-w-0 bg-transparent text-center font-semibold text-text caret-accent-fg tabular-nums outline-none placeholder:text-muted-2 ${sizes[size].input}`}
       />
-      {caption ? (
+      {/* The focus cue on every screen, typing caption or not: invisible at rest, as on the boards, brand
+          while the amount has focus. It takes no room, so nothing moves. */}
+      <span data-focus-line aria-hidden="true" className="-mb-0.5 h-0.5 w-12 rounded-pill bg-transparent peer-focus:bg-accent" />
+      {shownCaption ? (
         <span id={captionId} className={`text-muted ${sizes[size].caption}`}>
-          {caption}
+          {shownCaption}
         </span>
       ) : null}
-      {error ? (
-        <p id={errorId} className="pt-1 text-caption text-danger-fg">
-          {error}
-        </p>
-      ) : null}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }

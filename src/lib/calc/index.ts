@@ -52,15 +52,17 @@ export { allocationTotals, splitRemainder } from "./setup";
 export type { AllocationTotals, PlannedAllocation } from "./setup";
 export {
   calendarWeeks,
+  dayBars,
   expenseWindow,
   foldCategories,
   formatMonth,
   formatMonthYear,
   isYearMonth,
+  needsWants,
   shiftYearMonth,
   summariseExpenses,
 } from "./expenses";
-export type { CategoryShare, CategorySlice, ExpenseRange, ExpensesSummary, ExpenseWindow, YearMonth } from "./expenses";
+export type { CategoryShare, CategorySlice, DayBar, ExpenseRange, ExpensesSummary, ExpenseWindow, NeedsWantsSide, YearMonth } from "./expenses";
 export { formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
 export type { TripRange, TripSummary } from "./trips";
 export { averagePerDay, comparePerDay, paidSplit, shortTripRange, tripDaysSoFar } from "./tripFacts";
@@ -68,7 +70,8 @@ export { allocateCash, rateText } from "./cash";
 export type { CashSource, CashPart } from "./cash";
 export { dueBetween, dueByDay, leftToPay } from "./upcoming";
 export type { DueItem, DueRule } from "./upcoming";
-export { suggestCategory } from "./suggestCategory";
+export { suggestCategory, suggestionFor } from "./suggestCategory";
+export type { Suggestion } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
 export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
 export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, monthName } from "@/db/testDates";
 import { createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import type { IsoDate } from "@/lib/calc";
 import { carriedPence, leftOverFromLast } from "@/lib/calc/budget";
@@ -90,7 +90,7 @@ describe("Decide later: the leftover stays in the new budget until it is decided
 
   it("says how much is waiting on the banner", async () => {
     const { u, november } = await seed();
-    expect((await loadReviewStatus(db(u), TODAY)).pending).toEqual({ periodId: november, monthLabel: "November", resultPence: 37383 });
+    expect((await loadReviewStatus(db(u), TODAY)).pending).toEqual({ periodId: november, monthLabel: monthName(at("2026-11-01")), resultPence: 37383 });
   });
 
   it("keeps the same left to spend once it is carried over, and drops it once it goes to a fund", async () => {

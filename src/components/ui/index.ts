@@ -15,7 +15,6 @@ export { ConfirmDialog } from "./ConfirmDialog";
 export { Donut, SERIES, SeriesSwatch, seriesFill, seriesInk, seriesTint } from "./Donut";
 export type { DonutSlice, Series } from "./Donut";
 export { EmptyState } from "./EmptyState";
-export { FileDrop } from "./FileDrop";
 export { Icon, iconNames } from "../ds/Icon";
 export type { IconName } from "../ds/Icon";
 export { IconButton } from "./IconButton";

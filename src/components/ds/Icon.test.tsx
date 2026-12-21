@@ -62,3 +62,9 @@ describe("recurring payment icons (E7, E8)", () => {
     expect(iconNames).toEqual(expect.arrayContaining(["pause", "credit-card", "tag"]));
   });
 });
+
+describe("import icons (C16)", () => {
+  it("has file and question", () => {
+    expect(iconNames).toEqual(expect.arrayContaining(["file", "question", "loader"]));
+  });
+});

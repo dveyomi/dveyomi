@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fund detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){.grow{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif">
+
+<!-- Top bar: back, ⋯ -->
+<div style="display: flex; justify-content: space-between; padding: 16px 16px 0">
+<a href="Flow-F1.dc.html" aria-label="Back to funds" style="width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+<a href="Flow-F2.dc.html" aria-label="More for {{name}}" style="width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></a>
+</div>
+
+<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
+
+<!-- Hero: icon, name, the one number that matters -->
+<div style="text-align: center">
+<span style="width: 56px; height: 56px; border-radius: 999px; background: {{tint}}; display: inline-flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="{{colour}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icon}}"></path></svg></span>
+<div style="font-size: 17px; font-weight: 600; margin-top: 8px">{{name}}</div>
+<div style="font-size: 13px; color: #5D5F6B; margin-top: 10px">{{bigLabel}}</div>
+<div style="font-size: 44px; font-weight: 600; letter-spacing: -1.2px">{{big}}</div>
+</div>
+
+<!-- Progress card -->
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">{{progressLeft}}</span><span style="color: #5D5F6B">{{progressRight}}</span></div>
+<div style="height: 8px; border-radius: 999px; background: #E6E8F5; overflow: hidden"><div class="grow" style="height: 100%; width: {{pct}}; border-radius: 999px; background: {{colour}}"></div></div>
+<p style="margin: 2px 0 0; border-radius: 12px; background: #EAECFB; padding: 10px 12px; font-size: 14px; line-height: 1.4; color: #3D4FC7">{{plan}}</p>
+</div>
+
+<!-- Actions -->
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<span style="height: 52px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600">{{primary}}</span>
+<span style="height: 52px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">Withdraw</span>
+</div>
+
+<!-- History -->
+<div>
+<h2 style="margin: 4px 4px 8px; font-size: 14px; font-weight: 600; color: #5D5F6B">Money in and out</h2>
+<ul style="list-style: none; margin: 0; padding: 0; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05)">
+<sc-for list="{{history}}" as="h" hint-placeholder-count="3">
+<li style="min-height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-top: {{h.divider}}">
+<span style="width: 36px; height: 36px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{h.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{h.what}}</span><span style="display: block; font-size: 13px; color: #5D5F6B">{{h.when}}</span></span>
+<span style="font-size: 15px; font-weight: 600; color: {{h.ink}}; white-space: nowrap">{{h.amount}}</span>
+</li>
+</sc-for>
+</ul>
+</div>
+</div>
+<button aria-label="Close" style="position: absolute; inset: 0px; border: 0px; padding: 0px; background: rgba(30, 31, 43, 0.45); z-index: 30;"></button><div role="dialog" aria-label="Withdraw from Emergency savings" style="position: absolute; left: 0px; right: 0px; bottom: 0px; z-index: 31; background: #FFFFFF; border-radius: 24px 24px 0px 0px; padding: 10px 16px 34px; display: flex; flex-direction: column; gap: 14px"><span style="align-self: center; width: 40px; height: 5px; border-radius: 999px; background: #D9D9D5;"></span><h2 style="margin: 2px 0 0; font-size: 18px; font-weight: 600">Withdraw from Emergency savings</h2><div><div style="font-size: 13px; font-weight: 600; color: #5D5F6B; margin-bottom: 8px">Amount</div><div style="display: flex; align-items: center; gap: 12px"><span class="tnum" style="flex: 1; height: 52px; box-sizing: border-box; border-radius: 12px; border: 1.5px solid #4A5BD9; padding: 0 14px; display: flex; align-items: center; font-size: 17px; font-weight: 600">£100.00<span style="width: 1.5px; height: 20px; background: #4A5BD9; margin-left: 2px"></span></span><span style="font-size: 13px; color: #5D5F6B; white-space: nowrap">of £1,900.00 saved</span></div></div><div role="radiogroup" aria-label="Where does it go?"><div style="font-size: 13px; font-weight: 600; color: #5D5F6B; margin-bottom: 8px">Where does it go?</div><div style="display: flex; flex-direction: column; gap: 8px"><button role="radio" aria-checked="true" style="display: block; width: 100%; text-align: left; border-radius: 12px; border: 1.5px solid #4A5BD9; background: #EAECFB; padding: 12px 14px; font-family: inherit"><span style="display: block; font-size: 15px; font-weight: 600; color: #3D4FC7">Add to this month’s spending money</span><span style="display: block; font-size: 13px; color: #3D4FC7; margin-top: 2px; line-height: 1.35">Left to spend goes up: £2,356.98 → £2,456.98</span></button><button role="radio" aria-checked="false" style="display: block; width: 100%; text-align: left; border-radius: 12px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 12px 14px; font-family: inherit"><span style="display: block; font-size: 15px; font-weight: 600; color: #1E1F2B">Just take it out</span><span style="display: block; font-size: 13px; color: #5D5F6B; margin-top: 2px; line-height: 1.35">Spent outside Pocket or moved to your bank. Your budget stays as it is</span></button></div></div><div style="height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px"><span style="display: flex; align-items: center; gap: 8px; color: #5D5F6B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path></svg>Date</span><span style="display: flex; align-items: center; gap: 6px; font-weight: 500">Today, 13 Dec<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div><div style="height: 44px; box-sizing: border-box; border-radius: 12px; border: 1px solid #8A8C99; display: flex; align-items: center; padding: 0 14px; font-size: 15px; color: #5D5F6B">Note (optional)</div><a href="Flow-F3.dc.html" style="height: 52px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 600; margin-top: 4px">Withdraw £100.00</a></div>
+</div>
+<div data-design-note="true" role="note" style="margin: 16px; border: 1.5px dashed #C99700; background: #FFF6D6; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: #5C4A00; width: 358px; box-sizing: border-box"><div style="font-size: 11px; font-weight: 700; letter-spacing: .06em; margin-bottom: 4px">DESIGN NOTE · NOT PART OF THE SCREEN</div>Decided 21 Dec. The mirror of FA1 for Withdraw (live app: withdraw_from_fund, its “spending” choice adds to the carry). Same sheet, same choice boxes, titles in the live app’s wording. Can’t take more than the fund holds: the amount field says so. Toast “£100.00 from Emergency savings added to this month’s spending money”, with Undo. History row: “Taken out”, with the note if there is one. Move to another fund (F2’s ⋯ menu) is a separate sheet the live app already has; it doesn’t touch the budget, so it needs no question.</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"select","options":["saving","debt"],"default":"saving"},"$preview":{"width":390,"height":844}}'>
+// One fund's own screen (tap a row): the number that matters, progress, a plan line, two actions, history.
+class Component extends DCLogic {
+renderVals() {
+  const debt = (this.props.kind ?? 'saving') === 'debt';
+  const up = 'M5 12l7-7 7 7M12 19V5', down = 'M12 5v14M19 12l-7 7-7-7', bag = 'M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z';
+  const h = (what, when, amount, icon, ink) => ({ what, when, amount, icon, ink });
+  const d = debt ? {
+    name: 'Debts repayment', colour: '#C9577A', tint: '#F9E6EC',
+    icon: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM2 10L22 10M6 14h2',
+    bigLabel: 'Left to pay', big: '£1,400.00', pct: '30%',
+    progressLeft: '£600 paid off', progressRight: 'of £2,000',
+    plan: 'Pay about £200 a month to be clear by March 2027.',
+    primary: 'Add payment',
+    history: [h('Budget savings', '24 Nov', '+£200.00', up, '#1C6B52'), h('Payment', '2 Nov', '+£200.00', up, '#1C6B52'), h('Payment', '24 Oct', '+£200.00', up, '#1C6B52')]
+  } : {
+    name: 'Emergency savings', colour: '#2F8A9B', tint: '#E1F2F4',
+    icon: 'M12 13v7a2 2 0 0 0 4 0M12 2v2M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z',
+    bigLabel: 'Saved', big: '£1,900.00', pct: '38%',
+    progressLeft: '38% of £5,000', progressRight: 'No date',
+    plan: '£3,100 to go. At £200 a budget, about 16 budgets.',
+    primary: 'Add money',
+    history: [h('Budget savings', '24 Nov', '+£200.00', up, '#1C6B52'), h('Budget savings', '24 Oct', '+£200.00', up, '#1C6B52'), h('Taken out · Car repair', '9 Oct', '−£250.00', down, '#1E1F2B')]
+  };
+  d.history = d.history.map((x, i) => ({ ...x, divider: i ? '1px solid #ECECF2' : 'none' }));
+  return d;
+}
+}
+</script>
+</body>
+</html>

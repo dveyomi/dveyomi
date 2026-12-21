@@ -13,6 +13,12 @@ export type VoiceEntry = {
   /** One of the user's categories, or null when nothing fitted. */
   categoryId: string | null;
   date: IsoDate;
+  /** The word as it was heard, when the name was fixed from it ("boats" for Boots): the check screen asks. */
+  heard?: string;
+  /** The amount said first and then corrected ("142, which was 14.20" → "142"). */
+  correctedFrom?: string;
+  /** A pounds bill paid from home even on a trip's dates (Spotify, rent): starts At home (R26). */
+  atHome?: true;
 };
 
 export type VoiceContext = {
@@ -35,13 +41,16 @@ export const VOICE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "amount", "currency", "categoryId", "date"],
+        required: ["name", "amount", "currency", "categoryId", "date", "heard", "correctedFrom", "atHome"],
         properties: {
           name: { type: "string", description: "What was bought, short, as the person would name it, with mishearings fixed." },
           amount: { type: "string", description: "The final amount as plain digits with an optional decimal point, e.g. 35 or 3.50." },
           currency: { type: "string", description: "ISO 4217 code." },
           categoryId: { type: ["string", "null"], description: "The id of the best-fitting category, or null." },
           date: { type: "string", description: "YYYY-MM-DD." },
+          heard: { type: ["string", "null"], description: "The word as heard, when the name was fixed from a mishearing; else null." },
+          correctedFrom: { type: ["string", "null"], description: "The amount said first, when it was corrected; else null." },
+          atHome: { type: "boolean", description: "True for a bill or subscription paid from home, e.g. Spotify or rent." },
         },
       },
     },
@@ -69,7 +78,10 @@ Rules:
 - Dates: today unless they say otherwise ("yesterday", "on Friday", "12 Dec"), worked out from today's date above. A day said once, including at the top before a list (e.g. "Yesterday:" then the purchases), applies to every purchase after it until another day is said. Never a future date.
 - Pick the category whose name fits best from this list, by id. Use null only if none fits at all.
 ${categories}
-- Leave out anything that isn't a purchase with an amount.`;
+- Leave out anything that isn't a purchase with an amount.
+- "heard": when you fixed a misheard name, the word as it was heard (e.g. "squares"); otherwise null.
+- "correctedFrom": when they corrected an amount, the first amount said (e.g. "600"); otherwise null.
+- "atHome": true only for a bill or subscription paid from home whatever the date (e.g. Spotify, Netflix, rent, a phone bill); otherwise false.`;
   return { system, user: text };
 }
 
@@ -89,7 +101,19 @@ export function normaliseEntries(raw: unknown, ctx: VoiceContext): VoiceEntry[] 
     if (amount === null || amount <= 0) continue;
     const date = typeof r.date === "string" && isIsoDate(r.date) && r.date <= ctx.today && r.date >= min ? r.date : ctx.today;
     const categoryId = typeof r.categoryId === "string" && ids.has(r.categoryId) ? r.categoryId : null;
-    out.push({ name, paidWith: currency === ctx.home ? "card" : "cash", currency, amount, categoryId, date });
+    const heard = typeof r.heard === "string" ? r.heard.trim().slice(0, 40) : "";
+    const correctedFrom = typeof r.correctedFrom === "string" ? r.correctedFrom.trim().slice(0, 20) : "";
+    out.push({
+      name,
+      paidWith: currency === ctx.home ? "card" : "cash",
+      currency,
+      amount,
+      categoryId,
+      date,
+      ...(heard ? { heard } : {}),
+      ...(correctedFrom ? { correctedFrom } : {}),
+      ...(r.atHome === true ? { atHome: true as const } : {}),
+    });
   }
   return out;
 }

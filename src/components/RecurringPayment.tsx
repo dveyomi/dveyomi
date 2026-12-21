@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { deleteRuleAction, pauseAction, resumeAction, saveRuleAction } from "@/app/(app)/expenses/recurring/actions";
-import { AmountHero, BottomSheet, Button, DatePickerSheet, Icon, ScreenHeader } from "@/components/ds";
+import { AmountHero, BottomSheet, Button, DatePickerSheet, Icon, ScreenHeader, FieldError, FormError } from "@/components/ds";
 import { addDays } from "@/lib/calc";
 import type { RecurringItem } from "@/lib/data/recurring";
 import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
@@ -117,7 +117,7 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
         categoryIcon={look?.icon}
         oftenWords={m.repeat.frequency}
       />
-      {errors.next ? <p className="text-caption text-danger-fg">{errors.next}</p> : null}
+      {errors.next ? <FieldError announce>{errors.next}</FieldError> : null}
       <div className="flex">
         <Button
           size="card"
@@ -131,9 +131,9 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
         </Button>
       </div>
       {general ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {general}
-        </p>
+        </FormError>
       ) : null}
       <div className="mt-auto flex gap-2.5 pt-4">
         <Button size="bottom" variant="danger" disabled={pending} onClick={() => setSheet("delete")}>

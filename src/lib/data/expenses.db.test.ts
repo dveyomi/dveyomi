@@ -28,10 +28,15 @@ async function seed() {
   const id = (name: string) => cats.data.find((c) => c.name === name)!.id;
   const fund = await u.client.from("funds").insert({ name: "Holiday" }).select("id").single();
   if (fund.error) throw fund.error;
+  // Spotify was added by its recurring rule on its due day (R38a); Tesco is a manual expense linked to a rule later.
+  const rule = await u.client.from("recurring_rules").insert({ name: "Spotify", category_id: id("Groceries"), frequency: "monthly", anchor_date: "2026-11-03" }).select("id").single();
+  if (rule.error) throw rule.error;
+  const linked = await u.client.from("recurring_rules").insert({ name: "Tesco", category_id: id("Groceries"), frequency: "monthly", anchor_date: "2026-11-03" }).select("id").single();
+  if (linked.error) throw linked.error;
   const ins = await u.client.from("transactions").insert([
     { name: "Flights", amount_pence: 30000, date: "2026-11-12", category_id: id("Travel"), fund_id: fund.data.id },
-    { name: "Spotify", amount_pence: 1199, date: "2026-11-03", category_id: id("Groceries"), unchecked: true },
-    { name: "Tesco", amount_pence: 2500, date: "2026-11-03", category_id: id("Groceries") },
+    { name: "Spotify", amount_pence: 1199, date: "2026-11-03", category_id: id("Groceries"), recurring_rule_id: rule.data.id, source: "recurring", unchecked: true },
+    { name: "Tesco", amount_pence: 2500, date: "2026-11-03", category_id: id("Groceries"), recurring_rule_id: linked.data.id, source: "manual" },
     { name: "October shop", amount_pence: 4000, date: "2026-10-02", category_id: id("Groceries") },
     { name: "September", amount_pence: 999, date: "2026-09-30", category_id: id("Groceries") },
     { name: "December", amount_pence: 999, date: "2026-12-01", category_id: id("Groceries") },
@@ -41,7 +46,7 @@ async function seed() {
 }
 
 describe("loadExpensesView", () => {
-  it("month range: this and last calendar month's expenses, newest first, with category, fund and unchecked", async () => {
+  it("month range: this and last calendar month's expenses, newest first, with category, fund and whether it was added automatically", async () => {
     const { u, travel, groceries, fundId } = await seed();
     const view = await loadExpensesView(u.client, "2026-11-21", { range: "month", month: null });
 
@@ -63,12 +68,13 @@ describe("loadExpensesView", () => {
       categoryKind: "want",
       fundId,
       fundName: "Holiday",
-      unchecked: false,
+      automatic: false,
       paidWith: "card",
       cash: null,
     });
     const spotify = view.transactions.find((t) => t.name === "Spotify")!;
-    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, unchecked: true });
+    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, automatic: true });
+    expect(view.transactions.find((t) => t.name === "Tesco")).toMatchObject({ automatic: false });
     expect(view.categories).toEqual([
       { id: groceries, name: "Groceries", kind: "need", icon: null, colour: null },
       { id: travel, name: "Travel", kind: "want", icon: null, colour: null },

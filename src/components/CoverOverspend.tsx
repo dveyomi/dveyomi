@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { coverOverspendAction } from "@/app/(app)/budget/cover/actions";
-import { Button, Icon, IconCircle, ScreenHeader, SummaryCard, TextInput, focusRing, type CircleTone, type IconName } from "@/components/ds";
+import { Button, Icon, IconCircle, ScreenHeader, SummaryCard, TextInput, focusRing, type CircleTone, type IconName, FormError } from "@/components/ds";
 import { parseColour } from "./categoryIcon";
 import { fundIcon } from "./SavingTab";
 
@@ -141,9 +141,9 @@ export function CoverOverspend({ over, categories, funds }: Props) {
       )}
 
       {error ? (
-        <p role="alert" className="text-label text-danger-fg">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       ) : null}
 
       <div className="mt-auto flex flex-col items-center gap-1">

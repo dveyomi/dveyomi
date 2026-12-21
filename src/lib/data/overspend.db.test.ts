@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, monthName } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import type { IsoDate } from "@/lib/calc";
 import { loadBudgetView } from "./budget";
@@ -84,7 +84,7 @@ describe("an overspent month's review", () => {
       pending: null,
       carried: [],
       nudgePence: null,
-      adjustments: [{ kind: "overspend", label: "October overspend", amountPence: -3000 }],
+      adjustments: [{ kind: "overspend", label: `${monthName(at("2026-10-01"))} overspend`, amountPence: -3000 }],
     });
   });
 
@@ -95,7 +95,7 @@ describe("an overspent month's review", () => {
     expect(await carry(u, november)).toBe(0);
     expect(await left(u)).toBe(before + 3000);
     const m = await u.client.from("fund_movements").select("fund_id, date, kind, amount_pence, note");
-    expect(m.data).toEqual([{ fund_id: fundId, date: TODAY, kind: "withdrawal", amount_pence: 3000, note: "Covered October overspend" }]);
+    expect(m.data).toEqual([{ fund_id: fundId, date: TODAY, kind: "withdrawal", amount_pence: 3000, note: `Covered ${monthName(at("2026-10-01"))} overspend` }]);
     const moves = await u.client.from("leftover_movements").select("kind, destination, fund_id, amount_pence");
     expect(moves.data).toEqual([{ kind: "overspend", destination: "fund", fund_id: fundId, amount_pence: 3000 }]);
     expect((await u.client.from("carry_adjustments").select("id")).data).toEqual([]);

@@ -76,6 +76,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - A skeleton row copies the skeleton board's own row, not the loaded row it stands in for: SL2's
   category row is two lines beside the circle with the amount centred, and the bar under them
   from the text's edge (12 padding, 8 above the bar). **(tested: BudgetLoading.test.tsx)**
+- A `loading.tsx` wraps every route under its folder, so a tab's skeleton sits in a route group
+  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). A form
+  never shows a skeleton (R111): `/expenses/loading.tsx` once put SL1 on the add form.
+  **(tested: src/design/loadingScope.test.ts)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.
@@ -106,6 +110,8 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   markup. If two screens need the same thing, it becomes one component there.
 - When a shared component replaces an old one, delete the old one and its
   tests in the same change. No parallel versions.
+- Never copy a ds piece's class string into a screen: use the piece. A card's amount is
+  `<Money size="card">`, not `text-amount-card` by hand (B1 once had it). **(tested: tokens.test.ts)**
 - A detail screen's top row is `ScreenHeader kind="back" centred`: a round Back, the title centred,
   and an optional round action (⋯) on the right. A screen's options live in that ⋯ sheet, not in a
   row of Edit / Delete buttons.
@@ -161,6 +167,22 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   (frame samples in the gallery, dev server only), not only by class names. **(tested: ds BottomNav,
   Icon, tokens)**
 
+- The add screens (`/expenses/new`, `/expenses/voice`) belong to the +, not the Expenses tab: there
+  the + is marked (`Fab active`, `data-active`) and no tab is current. The + toggles its menu. On the
+  phone the menu sits over a scrim with the + turned into ×; on the rail (768 px up) it drops down
+  under Add expense, in the rail, with no scrim and no 64 × button (Add expense, a press outside or
+  Escape closes it). Haptics count as motion: no buzz with reduced motion. Every path the old nav
+  test named stays in the BottomNav path tests. **(tested: ds BottomNav, Fab, haptic; e2e nav.spec)**
+
+- A recurring payment added on its due day is an ordinary expense (R38a): its row says "Automatic"
+  under the amount (where Card goes), its screen one grey line with the repeat icon under the amount,
+  "Added automatically on its due day". The database's `unchecked` flag is never shown: no badge, no
+  amber calendar chip (CalendarDay has no such tone), no Mark as checked. "Automatic" is a rule's own
+  payment (`recurring_rule_id` and source `recurring`, `isAutomatic`), not `unchecked`, which an edit
+  clears. The spent total on Expenses is a block of its own, so the bills chip is always under it.
+  **(tested: TransactionList, expenses, ExpenseForm, CalendarDay, expensesUpcoming, expenses.db; e2e
+  layout.spec bills chip)**
+
 - A running trip's status comes from `tripPace` (calc): Used up (red) once more than its spending
   money is spent; from day 3, Spending fast (amber) when the average a day so far would use up the
   money before the end; else On track. Never amber on days 1 and 2 (R30). **(tested: calc tripPlan,
@@ -180,6 +202,11 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 The Add expense form is the standard for every form (audit:
 `docs/superpowers/specs/2026-12-13-form-audit.md`).
 
+- Every field shows focus on its own, not only through a caption some screens pass. The hero
+  amount (AmountHero) has no box, so a brand line under it lights while it has focus; at rest it is
+  invisible and takes no room, so the boards don't move. B10, C10, E7 and E8 had no focus cue but
+  the caret. **(tested: ds AmountHero)**
+
 - A form row's label (Date, Currency, Paid from) stays on one line; a long value truncates
   instead. "Paid from" wrapped onto two lines beside a long trip name. The layout check flags any
   `[data-row-label]` that wraps.
@@ -187,7 +214,7 @@ The Add expense form is the standard for every form (audit:
   gives it the same padding as the rows around it (the New trip budget switch sat flush to the edge).
 
 - A full-screen form uses `FormPage` (✕ on the left, title centred) and is
-  listed in `Nav.tsx`'s focused routes, so the bottom bar never covers Save.
+  listed in `ds/focusedRoutes.ts`, so the bottom bar never covers Save.
   **(tested: the layout check fails when anything covers a Save button; it caught
   New fund and New debt)**
   **(tested)**
@@ -362,7 +389,15 @@ The Add expense form is the standard for every form (audit:
 - A confirmation sheet says what it will do in its body, passed as the sheet's `description` so it is the dialog's accessible description. **(tested, ds BottomSheet)**
 - A sheet that changes something (Pause until…) acts only on its own Done or confirm button. A tap outside, Escape or the close button only closes it (E7 paused on close). **(tested, ds DatePickerSheet `onDone`, recurringScreens)**
 - A list of rows sits in the ds `ListCard`, and a card that asks a question uses `BannerCard`'s surface (`bannerSurface`). Never rebuild a card from `rounded-lg bg-card shadow-card`. **(tested, ds ListCard)**
+- Any other white card (a summary, a chart, a calendar) is the ds `Card` (`padding` card, list or sides, `layout` for what is inside). Task 10 found seven hand-built in B and moved them; the files of flows still to do are listed in `src/design/cards.test.ts` and come off as their tasks run. **(tested, design/cards)**
+- An amount in the ring's hole is `Money size="fitRing"` (28, smaller for a long amount; the Donut centre is a size container), never a fixed text size: a £123,456.78 total poked out of B7a's ring. **(tested, ds Money, ds Donut, e2e layout)**
+- The hero amount shows it is being typed by its brand caret and the typing caption ("Typing on your phone’s number pad", C3, C9), never a focus box round the amount. **(tested, ds AmountHero)**
+- Pills inside a sheet (C14's Check this one) are words only, the row's own category first and then the most used; the Add form's pills keep their icons (C2). **(tested, VoiceEntry)**
+- A step that is being worked on (C12's reading) shows the `working` icon circle: brand-filled with the loader, not a tinted idea bulb. **(tested, ds IconCircle)**
 - A `ListCard` that starts with a row, not a heading, is `startsWith="row"` (4 above and below, E7). One under a heading has none on top (E1, E2). **(tested, ds ListCard)**
+- An error line is the ds `FieldError` (under its field, 13 danger ink, the field's `aria-describedby` points at it,
+  or `announce` when nothing does) or `FormError` (the one line above the buttons). Never a hand-built
+  `<p className="text-caption text-danger-fg">` (Task 9 left eight in the E forms). **(tested: ds FieldError)**
 - A recurring payment shows the amount of its next payment (`nextPence`), not today's price. Once a new price is set from a date, the next payment is charged at that price everywhere (E2, E7, Coming up). **(tested, recurringScreens, recurringEdit.db)**
 
 ## 10. Words

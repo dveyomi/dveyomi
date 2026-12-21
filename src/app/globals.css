@@ -73,6 +73,8 @@
   --text-caption--line-height: var(--leading-caption);
   --text-nano: var(--text-nano);
   --text-nano--line-height: var(--leading-caption);
+  --text-cell: var(--text-cell);
+  --text-cell--line-height: var(--leading-caption);
   --text-micro: var(--text-micro);
   --text-micro--line-height: var(--leading-caption);
   --text-label: var(--text-label);
@@ -93,6 +95,8 @@
   --text-hero-cents--line-height: var(--leading-display);
   --text-amount-card: var(--text-amount-card);
   --text-amount-card--line-height: var(--leading-display);
+  --text-ring: var(--text-ring);
+  --text-ring--line-height: var(--leading-display);
   --text-figure: var(--text-figure);
   --text-figure--line-height: var(--leading-title);
   --text-page: var(--text-page);
@@ -127,6 +131,7 @@
   --spacing-radio: var(--size-radio);
   --spacing-checkbox: var(--size-checkbox);
   --spacing-label: var(--size-label);
+  --spacing-textarea: var(--size-textarea);
   --spacing-nav: var(--size-nav);
 
   --radius-*: initial;
@@ -189,6 +194,11 @@
   to {
     background-position: -150% 0;
   }
+}
+
+/* A trip day on the calendar (B4): thin brand stripes over the cell's fill. */
+@utility trip-stripes {
+  background-image: repeating-linear-gradient(135deg, transparent 0 var(--size-stripe-gap), color-mix(in srgb, var(--accent) 10%, transparent) var(--size-stripe-gap) var(--size-stripe-step));
 }
 
 /* The bottom nav's tint pill slides to the new tab (R80, MX7); none with reduced motion. */

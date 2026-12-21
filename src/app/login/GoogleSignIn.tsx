@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { FormError } from "@/components/ds";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
 import { createClient } from "@/lib/supabase/client";
@@ -10,11 +11,7 @@ function SignInBody({ error, onClick, pending }: { error: string | null; onClick
   const { m } = useI18n();
   return (
     <div className="flex flex-col gap-3">
-      {error ? (
-        <p role="alert" className="text-body text-danger-fg">
-          {error}
-        </p>
-      ) : null}
+      <FormError>{error}</FormError>
       <Button variant="primary" size="lg" fullWidth onClick={onClick} disabled={pending || !onClick}>
         {pending ? m.auth.openingGoogle : m.auth.continueWithGoogle}
       </Button>

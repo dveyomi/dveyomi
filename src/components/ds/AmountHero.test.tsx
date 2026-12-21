@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "@/i18n/client";
 import { AmountHero } from "./AmountHero";
 
 describe("AmountHero (E7, E8)", () => {
@@ -37,3 +38,90 @@ describe("AmountHero empty (E8)", () => {
     expect(input).toHaveClass("placeholder:text-muted-2");
   });
 });
+
+describe("AmountHero while typing (C3, C9)", () => {
+  it("shows focus by its brand caret and the typing caption, not a box", () => {
+    render(<AmountHero label="Amount" value="" onChange={() => {}} size="form" caption="Tap to type an amount" typingCaption="Typing on your phone's number pad" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveClass("caret-accent-fg");
+    expect(input).toHaveClass("outline-none");
+    expect(input.className).not.toContain("focus-visible:");
+    expect(input).toHaveAccessibleDescription("Tap to type an amount");
+    fireEvent.focus(input);
+    expect(input).toHaveAccessibleDescription("Typing on your phone's number pad");
+    fireEvent.blur(input);
+    expect(input).toHaveAccessibleDescription("Tap to type an amount");
+  });
+});
+
+describe("AmountHero focus (B10, C10, E7, E8)", () => {
+  it.each(["form", "detail"] as const)("always shows focus (%s): a brand line under the amount lights on focus, with or without a typing caption", (size) => {
+    render(<AmountHero label="Amount" value="£10.99" onChange={() => {}} size={size} caption="Every month" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveClass("peer");
+    const line = input.parentElement!.querySelector("[data-focus-line]")!;
+    expect(line).toHaveAttribute("aria-hidden", "true");
+    // At rest the line is invisible, as on the boards; on focus it is brand (focus is never colour of text alone).
+    expect(line).toHaveClass("bg-transparent", "peer-focus:bg-accent");
+    // It takes no room, so the boards' spacing doesn't move.
+    expect(line).toHaveClass("h-0.5", "-mb-0.5");
+    expect(input.nextElementSibling).toBe(line);
+  });
+});
+
+describe("AmountHero currency symbol (B10, C3)", () => {
+  it("shows the home currency's symbol before the amount, and hands back only the number", () => {
+    const onChange = vi.fn();
+    render(<AmountHero label="Amount" value="12.50" onChange={onChange} size="form" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveValue("£12.50");
+    fireEvent.change(input, { target: { value: "£12.505" } });
+    expect(onChange).toHaveBeenLastCalledWith("12.505");
+    fireEvent.change(input, { target: { value: "£" } });
+    expect(onChange).toHaveBeenLastCalledWith("");
+  });
+
+  it("never doubles a symbol already in the value, and is empty (placeholder) with no amount", () => {
+    const { rerender } = render(<AmountHero label="Amount" value="£150.00" onChange={() => {}} size="detail" />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("£150.00");
+    rerender(<AmountHero label="Amount" value="" onChange={() => {}} size="form" placeholder="£0" />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("");
+  });
+
+  it("a digit typed before the symbol never doubles it: the caller gets the number, the field one symbol", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<AmountHero label="Amount" value="12.50" onChange={onChange} size="form" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    // The caret was before "£12.50" and 5 was typed.
+    fireEvent.change(input, { target: { value: "5£12.50" } });
+    expect(onChange).toHaveBeenLastCalledWith("512.50");
+    // A caller that kept what it was given still shows one symbol.
+    rerender(<AmountHero label="Amount" value="5£12.50" onChange={onChange} size="form" />);
+    expect(input).toHaveValue("£512.50");
+    // Pasted text with its own symbol, or another currency's.
+    fireEvent.change(input, { target: { value: "£ £1,250.00" } });
+    expect(onChange).toHaveBeenLastCalledWith("1,250.00");
+    rerender(
+      <AmountHero label="Amount" value="35" onChange={onChange} size="form" symbol="NT$" />,
+    );
+    fireEvent.change(input, { target: { value: "1NT$35" } });
+    expect(onChange).toHaveBeenLastCalledWith("135");
+  });
+
+  it("in NT$ as a home currency, and for cash in another currency (`symbol`)", () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <I18nProvider locale="zh-TW" currency="TWD">
+        <AmountHero label="Amount" value="350" onChange={onChange} size="form" />
+      </I18nProvider>,
+    );
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveValue("NT$350");
+    fireEvent.change(input, { target: { value: "NT$3500" } });
+    expect(onChange).toHaveBeenLastCalledWith("3500");
+    unmount();
+    render(<AmountHero label="Amount" value="35" onChange={() => {}} size="form" symbol="NT$" />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("NT$35");
+  });
+});
+
