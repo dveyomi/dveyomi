@@ -72,7 +72,12 @@ test("mid-budget: the Saving tab lists the board's funds", async ({ page, baseUR
 test("mid-budget: the budget, bills, categories and Taiwan plan are the boards' numbers", async () => {
   const uid = user("mid-budget").id;
   const period = await q(admin.from("budget_periods").select("id,start_date,end_date,income_pence,savings_pence").eq("user_id", uid).single());
-  expect({ start: period.start_date, end: period.end_date }).toEqual({ start: iso(boardDays.budgetStart), end: iso(boardDays.budgetEnd) });
+  // It ends the day before its start day next month: 23 Dec on the boards (24 Nov starts it), a day later when
+  // the month it starts in has 31 days (2 Dec - 1 Jan), so boardDays.budgetEnd holds only after a 30-day month.
+  const start = iso(boardDays.budgetStart);
+  const [y, m, d] = start.split("-").map(Number);
+  const end = new Date(Date.UTC(y, m, d - 1)).toISOString().slice(0, 10);
+  expect({ start: period.start_date, end: period.end_date }).toEqual({ start, end });
   expect(period.income_pence - period.savings_pence).toBe(388623); // £3,886.23
 
   const txns = await q(admin.from("transactions").select("amount_pence,fund_id,date").eq("user_id", uid).gte("date", period.start_date).lte("date", period.end_date));
