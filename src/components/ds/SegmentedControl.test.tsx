@@ -53,4 +53,24 @@ describe("SegmentedControl", () => {
     render(<Harness size="card" />);
     for (const r of screen.getAllByRole("radio")) expect(has44Target(r), r.textContent!).toBe(true);
   });
+
+  it("an option can carry a small brand dot after its label, named for screen readers (D1w)", () => {
+    render(
+      <SegmentedControl
+        label="Budget view"
+        size="screen"
+        value="spending"
+        onChange={() => {}}
+        options={[
+          { value: "spending", label: "Spending" },
+          { value: "saving", label: "Saving", dot: "£400.00 waiting to be moved" },
+        ]}
+      />,
+    );
+    const saving = screen.getByRole("radio", { name: "Saving, £400.00 waiting to be moved" });
+    const dot = saving.querySelector("[data-dot]")!;
+    expect(dot).toHaveAttribute("aria-hidden", "true");
+    expect(dot).toHaveClass("size-2", "rounded-pill", "bg-accent", "ml-1.5", "shrink-0");
+    expect(screen.getByRole("radio", { name: "Spending" }).querySelector("[data-dot]")).toBeNull();
+  });
 });

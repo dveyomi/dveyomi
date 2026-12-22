@@ -18,6 +18,11 @@ export type FundHistoryItem = FundEntry & {
   /** "Added", "Withdrawn", or the expense's name. */
   title: string;
   note: string | null;
+  /**
+   * What the row says (F3): "budget" a budget's savings moved in (no note, not added by hand), "added"
+   * added by hand, "withdrawn" taken out, "expense" spending paid from the fund.
+   */
+  source: "budget" | "added" | "withdrawn" | "expense";
 };
 
 export type FundView = {
@@ -59,7 +64,14 @@ export type WaitingPrompt = {
   prefillFrom: "last_period" | "setup" | "none";
 };
 
-export type SavingView = { funds: FundView[]; waiting: WaitingPrompt[] };
+export type SavingView = {
+  funds: FundView[];
+  waiting: WaitingPrompt[];
+  /** The savings of the budget `today` is in, moved or not ("+£400.00 this budget", F1); 0 without one. */
+  thisBudgetPence?: number;
+  /** What each fund got from the latest budget's savings that were moved ("At £200 a budget", F3). */
+  perBudget?: Record<string, number>;
+};
 
 /** A line of a confirmed split: an existing fund, or a new one created in the same confirm. */
 export type ConfirmLine = SplitInputLine;
@@ -143,7 +155,7 @@ function splitLines(split: unknown, fundIds: Set<string>): SplitLine[] {
  * confirmed split of an earlier period, else its own split (from onboarding).
  */
 export async function loadSavingView(supabase: Db, today: IsoDate): Promise<SavingView> {
-  const [fundsRes, movementRows, txnRows, promptsRes, tripsRes] = await Promise.all([
+  const [fundsRes, movementRows, txnRows, promptsRes, tripsRes, additionsRes] = await Promise.all([
     supabase.from("funds").select("id, name, opening_pence, target_pence, target_date, icon, colour, kind").order("name"),
     allRows((count) => supabase.from("fund_movements").select("id, fund_id, date, kind, amount_pence, note", count).order("id")),
     allRows((count) =>
@@ -151,8 +163,10 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
     ),
     supabase.from("savings_prompts").select("period_id, status, split, budget_periods(start_date, end_date, savings_pence)"),
     supabase.from("trips").select("id, fund_id").not("fund_id", "is", null),
+    allRows((count) => supabase.from("fund_additions").select("id, movement_id", count).order("id")),
   ]);
   for (const r of [fundsRes, promptsRes, tripsRes]) if (r.error) throw r.error;
+  const addedByHand = new Set(additionsRes.map((a) => a.movement_id));
   const tripOf = new Map(tripsRes.data!.map((t) => [t.fund_id!, t.id]));
 
   const movementsBy = Map.groupBy(movementRows, (m) => m.fund_id);
@@ -193,6 +207,14 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
         ...e,
         title: e.label === "expense" ? nameOf.get(e.refId)! : e.label === "contribution" ? "Added" : "Withdrawn",
         note: e.label === "expense" ? null : (noteOf.get(e.refId) ?? null),
+        source:
+          e.label === "expense"
+            ? ("expense" as const)
+            : e.label === "withdrawal"
+              ? ("withdrawn" as const)
+              : noteOf.get(e.refId) == null && !addedByHand.has(e.refId)
+                ? ("budget" as const)
+                : ("added" as const),
       })),
     };
   });
@@ -225,7 +247,10 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
       };
     });
 
-  return { funds, waiting };
+  const current = prompts.find((p) => p.period.start_date <= today && today <= p.period.end_date);
+  const latest = confirmed.at(-1);
+  const perBudget = Object.fromEntries((latest ? splitLines(latest.split, fundIds) : []).map((l) => [l.fundId, l.amountPence]));
+  return { funds, waiting, thisBudgetPence: current?.period.savings_pence ?? 0, perBudget };
 }
 
 /**

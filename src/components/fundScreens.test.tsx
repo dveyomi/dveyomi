@@ -27,7 +27,7 @@ const taiwan: FundView = {
   icon: "plane",
   colour: "1",
   kind: "saving",
-  history: [{ date: "2026-12-01", direction: "in", amountPence: 40000, label: "contribution", refId: "m1", title: "Added", note: null }],
+  history: [{ date: "2026-12-01", direction: "in", amountPence: 40000, label: "contribution", refId: "m1", title: "Added", note: null, source: "added" }],
 };
 
 beforeEach(() => {

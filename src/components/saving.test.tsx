@@ -36,9 +36,9 @@ function fund(over: Partial<FundView> = {}): FundView {
 
 const holiday = fund({
   history: [
-    { date: "2026-11-12", direction: "out", amountPence: 12000, label: "expense", refId: "t1", title: "Flights", note: null },
-    { date: "2026-11-02", direction: "out", amountPence: 5000, label: "withdrawal", refId: "m2", title: "Withdrawn", note: null },
-    { date: "2026-10-05", direction: "in", amountPence: 30000, label: "contribution", refId: "m1", title: "Added", note: "Birthday money" },
+    { date: "2026-11-12", direction: "out", amountPence: 12000, label: "expense", refId: "t1", title: "Flights", note: null, source: "expense" },
+    { date: "2026-11-02", direction: "out", amountPence: 5000, label: "withdrawal", refId: "m2", title: "Withdrawn", note: null, source: "withdrawn" },
+    { date: "2026-10-05", direction: "in", amountPence: 30000, label: "contribution", refId: "m1", title: "Added", note: "Birthday money", source: "added" },
   ],
 });
 const emergency = fund({
