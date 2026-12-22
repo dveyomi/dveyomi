@@ -292,9 +292,19 @@ for (const locale of ["en-GB", "zh-TW"] as const) {
   });
 }
 
+/**
+ * The Saving tab once it has settled. The seed's "Taiwan trip" is named like a place, so "Is Taiwan trip a
+ * trip?" (T1f) shows above the funds. It reads this device's choice, so it appears only after hydration,
+ * and it moves the list down. A click before then can land on the card instead of the fund.
+ */
+async function openSavingTab(page: Page) {
+  await page.goto("/budget?tab=saving");
+  await expect(page.getByRole("region", { name: "Is Taiwan trip a trip?" })).toBeVisible();
+}
+
 test("nothing spills out of a fund's screen or its edit form", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto("/budget?tab=saving");
+  await openSavingTab(page);
   await page.getByRole("link", { name: /Taiwan trip/ }).first().click();
   await expect(page.getByText("Money in and out")).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
@@ -307,7 +317,7 @@ test("nothing spills out of a fund's screen or its edit form", async ({ page, ba
 
 test("nothing spills out of Add money, with where the money comes from", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto("/budget?tab=saving");
+  await openSavingTab(page);
   await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
   await page.getByRole("menuitem", { name: "Add money" }).click();
   const sheet = page.getByRole("dialog", { name: /^Add money to/ });
@@ -318,7 +328,7 @@ test("nothing spills out of Add money, with where the money comes from", async (
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet.png`, fullPage: true });
     await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("region", { name: "Is Taiwan trip a trip?" })).toBeVisible();
     await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
     await page.getByRole("menuitem", { name: "Add money" }).click();
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet-dark.png`, fullPage: true });
