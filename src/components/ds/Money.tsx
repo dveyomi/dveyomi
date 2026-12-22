@@ -89,14 +89,21 @@ export function rolledDigits(from: string, to: string): number {
 function Roll({ from, to, className }: { from: string; to: string; className: string }) {
   // Lined up from the right by place value: index i counts from the end.
   const chars = [...to].map((c, k) => ({ c, was: from[from.length - to.length + k] as string | undefined }));
+  // Characters only the longer old amount has (the "£1" of £1,020.00 → £980.00) keep their place and fade out.
+  const gone = [...from.slice(0, Math.max(0, from.length - to.length))];
   let changed = 0;
   return (
     <span className={`tabular-nums whitespace-nowrap ${className}`}>
       <span className="sr-only">{to}</span>
       <span aria-hidden="true" data-roll className="inline-flex animate-short-ink motion-reduce:animate-none">
+        {gone.map((c, k) => (
+          <span key={`gone-${k}`} data-gone className="animate-short-fade-out motion-reduce:invisible motion-reduce:animate-none" style={{ animationDelay: rollDelay(k) }}>
+            {c}
+          </span>
+        ))}
         {chars.map(({ c, was }, k) => {
           if (was === c) return <span key={k}>{c}</span>;
-          const delay = rollDelay(changed++);
+          const delay = rollDelay(gone.length + changed++);
           // A digit the old amount didn't have fades in; a changed one rolls down from the old digit.
           if (was === undefined || !/\d/.test(was) || !/\d/.test(c)) {
             return (

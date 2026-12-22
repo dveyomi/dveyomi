@@ -30,4 +30,15 @@ describe("Money fitRing (B7a)", () => {
     expect(el).toHaveClass("font-semibold");
     expect(el.getAttribute("style")).toContain("min(var(--text-ring), calc(100cqi / 6.60))");
   });
+
+  it("the starts-short roll: digits the shorter amount doesn't have stay in place and fade out (R113, £1,020.00 → £980.00)", () => {
+    const { container } = render(<Money pence={98000} rollFrom={102000} size="card" />);
+    const roll = container.querySelector("[data-roll]")!;
+    const gone = [...roll.querySelectorAll("[data-gone]")];
+    expect(gone.map((g) => g.textContent).join("")).toBe("£1");
+    for (const g of gone) expect(g).toHaveClass("animate-short-fade-out");
+    // Kept before the rest, so nothing slides sideways.
+    expect(roll.firstElementChild).toBe(gone[0]);
+    expect(screen.getByText("£980.00")).toHaveClass("sr-only");
+  });
 });

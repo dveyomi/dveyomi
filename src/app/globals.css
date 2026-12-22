@@ -202,6 +202,8 @@
   --animate-short-roll: short-roll var(--motion-short-roll) var(--ease-short) both;
   --animate-short-in: short-in var(--motion-short-in) var(--ease-short) both;
   --animate-short-fade: fade var(--motion-short-roll) var(--ease-short) both;
+  /* A digit the new amount doesn't have: the same fade, backwards, and it stays gone (keeping its place). */
+  --animate-short-fade-out: fade var(--motion-short-roll) var(--ease-short) reverse both;
   /* Amber while it rolls (about 1.4 s for a few digits), then back to ink over the last 0.5 s. */
   --animate-short-ink: short-ink calc(var(--delay-short-roll) + var(--motion-short-roll) * 2 + var(--motion-short-ink)) linear both;
   @keyframes short-roll {
