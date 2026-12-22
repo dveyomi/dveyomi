@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 import { I18nProvider } from "@/i18n/client";
 import { BudgetPlan } from "./BudgetPlan";
 
-const cat = (id: string, name: string, kind: "need" | "want", icon: string): CategoryRow => ({ id, name, kind, icon, colour: null, user_id: "u" });
+const cat = (id: string, name: string, kind: "need" | "want", icon: string): CategoryRow => ({ id, name, kind, icon, colour: null, removed_from: null, user_id: "u" });
 const rows = [
   { category: cat("11111111-1111-4111-8111-111111111111", "Grocery", "need", "cart"), amountPence: 40000 },
   { category: cat("22222222-2222-4222-8222-222222222222", "Eating out & Socialising", "want", "utensils"), amountPence: 16000 },

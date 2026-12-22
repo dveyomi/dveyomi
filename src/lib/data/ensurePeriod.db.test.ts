@@ -14,7 +14,8 @@ type Seed = { start: string; end: string; income?: number; savings?: number };
 
 async function signIn(startDay = 1): Promise<TestUser> {
   user = await createSignedInUser("period");
-  const { error } = await user.client.from("profiles").update({ budget_start_day: startDay }).eq("user_id", user.id);
+  // Paydays don't move here: these tests are about renewing periods, on dates 'before' (the default) would move.
+  const { error } = await user.client.from("profiles").update({ budget_start_day: startDay, nonworking_rule: "none" }).eq("user_id", user.id);
   if (error) throw error;
   return user;
 }

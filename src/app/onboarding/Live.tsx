@@ -4,15 +4,16 @@ import { useI18n } from "@/i18n/client";
 import type { ReactNode } from "react";
 import { Card, Money } from "@/components/ui";
 import { allocationTotals, periodContaining, type IsoDate } from "@/lib/calc";
+import type { PayContext } from "@/lib/data/payday";
 import type { OnboardingInput } from "@/lib/data/onboarding";
 import { StepHeading } from "./StepHeading";
 
 /** Step 4: a short summary of the budget about to go live. */
-export function Live({ input, today }: { input: OnboardingInput; today: IsoDate }) {
+export function Live({ input, today, pay }: { input: OnboardingInput; today: IsoDate; pay: PayContext }) {
   const { fmt, m } = useI18n();
   const o = m.onboarding;
   const totals = allocationTotals(input.incomePence, input.savingsPence, input.categories);
-  const nextOn = fmt.weekdayDate(periodContaining(today, input.startDay).nextStart);
+  const nextOn = fmt.weekdayDate(periodContaining(today, pay.pay, pay.holidays).nextStart);
 
   return (
     <section aria-labelledby="step-heading" className="flex flex-col gap-6">

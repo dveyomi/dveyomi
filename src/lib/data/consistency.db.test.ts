@@ -5,6 +5,7 @@ import {
   addDays,
   leftToSpendPercent,
   leftoverBreakdown,
+  monthlyOn,
   periodContaining,
   previousPeriod,
   summarise,
@@ -30,8 +31,8 @@ import { createTrip } from "./trips";
 const TODAY = realToday();
 const START_DAY = Number(addDays(TODAY, -20).slice(8));
 const NOW = new Date(`${TODAY}T12:00:00Z`);
-const NOVEMBER: Period = periodContaining(TODAY, START_DAY);
-const OCTOBER: Period = previousPeriod(NOVEMBER, START_DAY);
+const NOVEMBER: Period = periodContaining(TODAY, monthlyOn(START_DAY), []);
+const OCTOBER: Period = previousPeriod(NOVEMBER, monthlyOn(START_DAY), []);
 /** Day `n` (1 = the first) of this budget period, or of the one before. */
 const nov = (n: number) => addDays(NOVEMBER.start, n - 1);
 const oct = (n: number) => addDays(OCTOBER.start, n - 1);

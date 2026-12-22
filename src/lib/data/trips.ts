@@ -1,4 +1,4 @@
-import { formatTripRange, tripPlan, daysBetween, type IsoDate } from "@/lib/calc";
+import { formatTripRange, tripPlan, tripSpentPence, daysBetween, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/trip";
 import { loadSavingView, moveBetweenFunds, withdrawFromFund } from "./funds";
@@ -33,7 +33,8 @@ export type Trip = {
   leftoverHandledAt: string | null;
 };
 
-export type TripCostView = TripCostInput & { id: string };
+/** A known cost; `transactionId` is the expense it was paid with (R134), whose amount is its price. */
+export type TripCostView = TripCostInput & { id: string; transactionId?: string | null };
 export type TripStopView = TripStopInput & { id: string };
 /** A trip's known costs (oldest first) and stops (in date order). */
 export type TripPlanRows = { costs: TripCostView[]; stops: TripStopView[] };
@@ -204,18 +205,65 @@ export async function updateTrip(supabase: Db, id: string, input: TripInput): Pr
 /** A trip's known costs and stops. */
 export async function loadTripPlan(supabase: Db, tripId: string): Promise<TripPlanRows> {
   const [costs, stops] = await Promise.all([
-    supabase.from("trip_costs").select("id, name, planned_pence, paid_pence, booked").eq("trip_id", tripId).order("created_at").order("id"),
+    supabase
+      .from("trip_costs")
+      .select("id, name, planned_pence, paid_pence, booked, transaction_id, transactions(amount_pence)")
+      .eq("trip_id", tripId)
+      .order("created_at")
+      .order("id"),
     supabase.from("trip_stops").select("id, place, flag, start_date, end_date").eq("trip_id", tripId).order("start_date").order("id"),
   ]);
   if (costs.error) throw costs.error;
   if (stops.error) throw stops.error;
   return {
-    costs: costs.data.map((c) => ({ id: c.id, name: c.name, plannedPence: c.planned_pence, paidPence: c.paid_pence, booked: c.booked })),
+    // A cost paid with an expense costs what the expense says, even after the expense is edited.
+    costs: costs.data.map((c) => ({
+      id: c.id,
+      name: c.name,
+      plannedPence: c.planned_pence,
+      paidPence: c.transactions?.amount_pence ?? c.paid_pence,
+      booked: c.booked,
+      transactionId: c.transaction_id,
+    })),
     stops: stops.data.map((t) => ({ id: t.id, place: t.place, flag: t.flag, startDate: t.start_date, endDate: t.end_date })),
   };
 }
 
 const costRow = (c: TripCostInput) => ({ name: c.name, planned_pence: c.plannedPence, paid_pence: c.booked ? c.paidPence : null, booked: c.booked });
+
+/** The cost is already paid with an expense, or the expense already pays another cost. */
+export class TripCostLinkedError extends Error {
+  constructor() {
+    super("This is already paid with an expense.");
+    this.name = "TripCostLinkedError";
+  }
+}
+
+/**
+ * "Mark as paid" on a known cost (R134, FX3): adds its expense (named after the cost, paid from the
+ * trip's money, in the trip) or links one already logged, and books the cost at that amount, in one
+ * step (`mark_trip_cost_paid`). The trip then counts it once. Returns the expense's id. Throws
+ * TripNotFoundError for a cost, expense or category that isn't the user's, and TripCostLinkedError
+ * when either side is already linked.
+ */
+export async function markTripCostPaid(
+  supabase: Db,
+  costId: string,
+  how: { link: string } | { add: { amountPence: number; date: IsoDate; categoryId: string } },
+): Promise<string> {
+  const ids = "link" in how ? [costId, how.link] : [costId, how.add.categoryId];
+  if (!ids.every(isId)) throw new TripNotFoundError();
+  const { data, error } = await supabase.rpc(
+    "mark_trip_cost_paid",
+    "link" in how
+      ? { p_cost_id: costId, p_transaction_id: how.link }
+      : { p_cost_id: costId, p_amount_pence: how.add.amountPence, p_date: how.add.date, p_category_id: how.add.categoryId },
+  );
+  if (error?.code === "P0002") throw new TripNotFoundError();
+  if (error?.code === "PT409") throw new TripCostLinkedError();
+  if (error) throw error;
+  return data as string;
+}
 
 export async function addTripCost(supabase: Db, tripId: string, cost: TripCostInput): Promise<string> {
   const { data, error } = await supabase.from("trip_costs").insert({ trip_id: tripId, ...costRow(cost) }).select("id").single();
@@ -224,8 +272,10 @@ export async function addTripCost(supabase: Db, tripId: string, cost: TripCostIn
   return data.id;
 }
 
+/** Saves a cost. Un-booking it unlinks its expense, which then counts as the trip's spending again (R134). */
 export async function updateTripCost(supabase: Db, costId: string, cost: TripCostInput): Promise<void> {
-  const { data, error } = await supabase.from("trip_costs").update(costRow(cost)).eq("id", costId).select("id");
+  const row = cost.booked ? costRow(cost) : { ...costRow(cost), transaction_id: null };
+  const { data, error } = await supabase.from("trip_costs").update(row).eq("id", costId).select("id");
   if (error) throw error;
   if (data.length === 0) throw new TripNotFoundError();
 }
@@ -412,7 +462,8 @@ export async function loadTripBanner(
     tripTransactions(supabase, trip.id),
     trip.budgetPence !== null ? loadTripPlan(supabase, trip.id) : Promise.resolve(null),
   ]);
-  const spentPence = txns.reduce((sum, t) => sum + t.amountPence, 0);
+  // A cost's linked expense is in its known costs already (R134): it isn't spending as well.
+  const spentPence = tripSpentPence(txns, plan?.costs ?? []);
   const figures = plan ? tripPlan({ budgetPence: trip.budgetPence, costs: plan.costs, start: trip.startDate, end: trip.endDate }, spentPence, today) : null;
   return {
     trip,

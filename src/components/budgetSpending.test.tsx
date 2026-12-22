@@ -15,7 +15,7 @@ const period: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "202
 const today = "2026-12-13";
 const noSaving: SavingView = { funds: [], waiting: [] };
 
-const cat = (id: string, name: string, kind: "need" | "want", icon: string): CategoryRow => ({ id, name, kind, icon, colour: null, user_id: "u" });
+const cat = (id: string, name: string, kind: "need" | "want", icon: string): CategoryRow => ({ id, name, kind, icon, colour: null, removed_from: null, user_id: "u" });
 const categories = [
   cat("housing", "Housing", "need", "home"),
   cat("grocery", "Grocery", "need", "cart"),

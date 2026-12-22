@@ -12,8 +12,8 @@ import { BudgetOverview } from "@/components/BudgetOverview";
 
 const period: Period = { start: "2026-10-25", end: "2026-11-24", nextStart: "2026-11-25" };
 const categories: CategoryRow[] = [
-  { id: "rent", name: "房租", kind: "need", icon: null, colour: null, user_id: "u1" },
-  { id: "fun", name: "外食", kind: "want", icon: null, colour: null, user_id: "u1" },
+  { id: "rent", name: "房租", kind: "need", icon: null, colour: null, removed_from: null, user_id: "u1" },
+  { id: "fun", name: "外食", kind: "want", icon: null, colour: null, removed_from: null, user_id: "u1" },
 ];
 const summary: BudgetSummary = {
   poolPence: 3000000,

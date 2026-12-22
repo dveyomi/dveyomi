@@ -1,6 +1,6 @@
 import {
   addDays,
-  periodContaining,
+  budgetPeriodContaining,
   summarise,
   sumPence,
   type Allocation,
@@ -10,6 +10,7 @@ import {
   type Txn,
 } from "@/lib/calc";
 import { ensureCurrentPeriod } from "./ensurePeriod";
+import { loadPayContext } from "./payday";
 import { allRows } from "./paging";
 import { loadBillsDue } from "./recurring";
 import type { CategoryRow, Db, PeriodRow } from "./types";
@@ -41,9 +42,7 @@ export async function loadBudgetView(supabase: Db, today: IsoDate): Promise<Budg
   const categories = categoriesRes.data as CategoryRow[];
 
   if (!row) {
-    const profile = await supabase.from("profiles").select("budget_start_day").single();
-    if (profile.error) throw profile.error;
-    return { period: periodContaining(today, profile.data.budget_start_day), summary: null, categories, pendingLeftoverPence: 0 };
+    return { period: budgetPeriodContaining(today, await loadPayContext(supabase)), summary: null, categories, pendingLeftoverPence: 0 };
   }
 
   const pendingLeftoverPence = await pendingLeftover(supabase, today);

@@ -527,7 +527,8 @@ describe("loadUpcoming", () => {
   it("next budget uses the next period", async () => {
     const { u } = await setup(24);
     const view = await loadUpcoming(u.client, "2026-12-13");
-    expect(view.nextPeriod).toMatchObject({ start: "2026-12-24", end: "2027-01-23" });
+    // Sun 24 Jan 2027 moves back to Fri 22 Jan ('before', the default), so the next budget ends Thu 21 Jan.
+    expect(view.nextPeriod).toMatchObject({ start: "2026-12-24", end: "2027-01-21" });
     expect(view.next.map((d) => [d.name, d.date])).toEqual([["Rent", "2027-01-01"], ["Gym", "2027-01-18"]]);
   });
 

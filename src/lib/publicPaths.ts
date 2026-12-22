@@ -1,7 +1,8 @@
 /**
  * Paths a signed-out visitor may open: sign-in, the auth round trip, the
- * privacy notice, and the hourly recurring-payments run (pg_cron has no
- * session; the route checks CRON_SECRET itself).
+ * privacy notice, and the scheduled jobs: the hourly recurring-payments run and
+ * the weekly bank-holidays run (pg_cron has no session; each route checks
+ * CRON_SECRET itself).
  */
 export function isPublic(pathname: string): boolean {
   return (
@@ -9,6 +10,7 @@ export function isPublic(pathname: string): boolean {
     pathname === "/privacy" ||
     pathname === "/auth" ||
     pathname === "/api/cron/recurring" ||
+    pathname === "/api/cron/bank-holidays" ||
     pathname.startsWith("/auth/")
   );
 }

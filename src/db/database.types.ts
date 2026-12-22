@@ -63,6 +63,25 @@ export type Database = {
           },
         ];
       };
+      bank_holidays: {
+        Row: {
+          date: string;
+          region: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          date: string;
+          region: string;
+          title: string;
+        };
+        Update: {
+          date?: string;
+          region?: string;
+          title?: string;
+        };
+        Relationships: [];
+      };
       budget_periods: {
         Row: {
           end_date: string;
@@ -246,6 +265,7 @@ export type Database = {
           id: string;
           kind: string;
           name: string;
+          removed_from: string | null;
           user_id: string;
         };
         ComputedFields: never;
@@ -255,6 +275,7 @@ export type Database = {
           id?: string;
           kind: string;
           name: string;
+          removed_from?: string | null;
           user_id?: string;
         };
         Update: {
@@ -263,6 +284,7 @@ export type Database = {
           id?: string;
           kind?: string;
           name?: string;
+          removed_from?: string | null;
           user_id?: string;
         };
         Relationships: [];
@@ -511,11 +533,42 @@ export type Database = {
           },
         ];
       };
+      payday_overrides: {
+        Row: {
+          day: number;
+          month: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: number;
+          month: number;
+          user_id?: string;
+        };
+        Update: {
+          day?: number;
+          month?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payday_overrides_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           budget_start_day: number;
           currency: string;
+          holiday_region: string | null;
           language: string;
+          nonworking_rule: string;
+          pay_anchor: string | null;
+          pay_schedule: string;
           timezone: string;
           timezone_detected: boolean;
           user_id: string;
@@ -524,7 +577,11 @@ export type Database = {
         Insert: {
           budget_start_day: number;
           currency?: string;
+          holiday_region?: string | null;
           language?: string;
+          nonworking_rule?: string;
+          pay_anchor?: string | null;
+          pay_schedule?: string;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;
@@ -532,7 +589,11 @@ export type Database = {
         Update: {
           budget_start_day?: number;
           currency?: string;
+          holiday_region?: string | null;
           language?: string;
+          nonworking_rule?: string;
+          pay_anchor?: string | null;
+          pay_schedule?: string;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;
@@ -691,6 +752,7 @@ export type Database = {
           name: string;
           paid_pence: number | null;
           planned_pence: number;
+          transaction_id: string | null;
           trip_id: string;
           user_id: string;
         };
@@ -703,6 +765,7 @@ export type Database = {
           name: string;
           paid_pence?: number | null;
           planned_pence: number;
+          transaction_id?: string | null;
           trip_id: string;
           user_id?: string;
         };
@@ -714,10 +777,19 @@ export type Database = {
           name?: string;
           paid_pence?: number | null;
           planned_pence?: number;
+          transaction_id?: string | null;
           trip_id?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "trip_costs_transaction_id_user_id_fkey";
+            columns: ["transaction_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       trip_stops: {
         Row: {
@@ -965,6 +1037,10 @@ export type Database = {
       delete_recurring_rule: { Args: { p_rule_id: string; p_today: string }; Returns: undefined };
       delete_category: { Args: { p_category_id: string; p_period_id: string }; Returns: undefined };
       import_expenses: { Args: { p_filename: string; p_rows: Json; p_today: string }; Returns: Json };
+      mark_trip_cost_paid: {
+        Args: { p_amount_pence?: number; p_category_id?: string; p_cost_id: string; p_date?: string; p_transaction_id?: string };
+        Returns: string;
+      };
       move_between_funds: {
         Args: { p_amount_pence: number; p_date: string; p_from_id: string; p_note?: string; p_to_id: string };
         Returns: undefined;
@@ -988,6 +1064,7 @@ export type Database = {
         Args: { p_amount_pence: number; p_parts: Json; p_period_id: string; p_today: string };
         Returns: undefined;
       };
+      remove_category_from_budget: { Args: { p_category_id: string; p_period_id: string }; Returns: Json };
       remove_from_budget: {
         Args: { p_category_id: string; p_next_end: string; p_period_id: string; p_scope: string };
         Returns: undefined;
@@ -1084,6 +1161,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      undo_remove_category_from_budget: { Args: { p_allocations: Json; p_category_id: string }; Returns: undefined };
       undo_import: { Args: { p_batch_id: string }; Returns: number };
       undo_make_recurring: { Args: { p_rule_id: string }; Returns: undefined };
       undo_leftover: {

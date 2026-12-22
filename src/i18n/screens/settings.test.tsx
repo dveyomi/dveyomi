@@ -11,6 +11,7 @@ vi.mock("@/app/(app)/settings/settingsActions", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 import { BudgetSection } from "@/app/(app)/settings/BudgetSection";
+import { monthlyOn } from "@/lib/calc";
 import { RegionSection } from "@/app/(app)/settings/RegionSection";
 import { ThemeCard } from "@/app/(app)/settings/ThemeSection";
 
@@ -20,7 +21,7 @@ describe("Settings in Traditional Chinese", () => {
   it("headings, the language list and the currency warning are in Chinese", () => {
     zh(
       <>
-        <BudgetSection startDay={25} nextBudgetStart="2026-11-25" />
+        <BudgetSection startDay={25} nextBudgetStart="2026-11-25" payContext={{ pay: monthlyOn(25), holidays: [], stored: [] }} />
         <RegionSection timezone="Asia/Taipei" zones={["Asia/Taipei", "Europe/London"]} language="zh-TW" currency="GBP" />
         <ThemeCard>{null}</ThemeCard>
       </>,

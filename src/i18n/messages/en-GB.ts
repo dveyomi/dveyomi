@@ -1597,6 +1597,7 @@ export const enGB = {
     tripOverlap: (name: string, range: string) => `These dates overlap your trip “${name}” (${range}). Trips can't overlap.`,
     tripOverlapAny: "These dates overlap another trip. Trips can't overlap.",
     tripNotFound: "This trip no longer exists. It may have been deleted in another tab.",
+    tripCostLinked: "This is already paid with an expense.",
     notEnoughCash: (left: string) => `You have ${left} in cash. Take out more cash first, or lower the amount.`,
     withdrawalUsed: "Some of this cash is already spent, so only the note can change.",
     withdrawalNotFound: "This cash withdrawal no longer exists. It may have been deleted in another tab.",

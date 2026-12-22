@@ -7,6 +7,7 @@ import { FormError } from "@/components/ds";
 import { allocationTotals, type IsoDate } from "@/lib/calc";
 import { checkBasics, checkCategories, checkSavings, validateOnboarding } from "@/lib/data/onboarding";
 import type { CurrencyCode, Locale } from "@/lib/locale";
+import type { PayContext } from "@/lib/data/payday";
 import { saveCurrency, saveLanguage, type SaveResult } from "@/app/(app)/settings/settingsActions";
 import { completeOnboardingAction } from "./actions";
 import { livePence, toInput, type CategoryDraft, type Draft, type FundDraft } from "./draft";
@@ -25,7 +26,7 @@ const STEP_COUNT = 4;
  * steps. Answers live here, client-side, until the last step's confirm sends
  * them to the server in one go.
  */
-export function OnboardingWizard({ today }: { today: IsoDate }) {
+export function OnboardingWizard({ today, payContext }: { today: IsoDate; payContext: PayContext }) {
   const i18n = useI18n();
   const o = i18n.m.onboarding;
   const [welcomed, setWelcomed] = useState(false);
@@ -99,6 +100,12 @@ export function OnboardingWizard({ today }: { today: IsoDate }) {
     draft.categories.map((c) => ({ kind: c.kind, amountPence: livePence(c.amountText, i18n.currency) })),
   );
   const input = toInput(draft, i18n.currency);
+  // The new budget's paydays: the profile's settings with the day picked here; bank holidays only in £ (R122).
+  const pay = {
+    pay: { ...payContext.pay, startDay: draft.startDay, region: currency === "GBP" ? payContext.pay.region : null },
+    holidays: payContext.holidays,
+    stored: payContext.stored,
+  };
 
   // Each step runs the same check the server runs on the whole input.
   function next() {
@@ -185,6 +192,7 @@ export function OnboardingWizard({ today }: { today: IsoDate }) {
           ) : step === 0 ? (
             <Income
               today={today}
+              pay={pay}
               startDay={draft.startDay}
               onStartDay={(startDay) => update({ startDay })}
               incomeText={draft.incomeText}
@@ -229,7 +237,7 @@ export function OnboardingWizard({ today }: { today: IsoDate }) {
               onRemoveFund={(id) => update({ funds: draft.funds.filter((f) => f.id !== id) })}
             />
           ) : (
-            <Live input={input} today={today} />
+            <Live input={input} today={today} pay={pay} />
           )}
         </div>
 

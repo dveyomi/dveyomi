@@ -12,6 +12,10 @@ const CALENDAR_FILES: Record<string, string> = {
   "budgetEdit.db.test.ts": "start-day maths on fixed months; nothing here checks today",
   "imports.db.test.ts": "import_expenses gets NOW, the real today",
   "paging.db.test.ts": "fixed calendar months; nothing here checks today",
+  "storedPeriods.db.test.ts": "payday weekdays on fixed dates (Sun 20 Dec 2026, Sun 24 Jan 2027); nothing it calls refuses a far-off today",
+  "payday.db.test.ts": "payday weekdays on fixed dates (R122); real today only where ensureCurrentPeriod renews",
+  "onboarding.db.test.ts": "first-budget start days on fixed weekdays; complete_onboarding doesn't check today",
+  "paydayParity.db.test.ts": "compares the SQL and TS payday rule over 2026-27; no today at all",
 };
 
 function dbTests(dir: string): string[] {

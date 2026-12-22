@@ -13,8 +13,10 @@ export {
   todayIn,
 } from "./dates";
 export type { IsoDate } from "./dates";
-export { periodContaining, periodStartingInMonth, periodStartingOn, daysLeft, previousPeriod, startDayLabel } from "./periods";
-export type { Period } from "./periods";
+export { budgetPeriodContaining, budgetPeriodInMonth, payMonthOf, periodContaining, periodStartingInMonth, periodStartingOn, daysLeft, previousPeriod, startDayLabel } from "./periods";
+export type { Paydays, Period, StoredPeriod } from "./periods";
+export { HOLIDAY_REGIONS, budgetContaining, NONWORKING_RULES, PAY_SCHEDULES, monthlyOn, parseBankHolidays, paydayFor, paySettingsFrom } from "./payday";
+export type { BankHoliday, HolidayRegion, NonworkingRule, PayProfile, PaySchedule, PaySettings } from "./payday";
 export { dailyAllowance, heldBack, pace, summarise } from "./budget";
 export { percentLeft, leftToSpendPercent, overBudgetPence, displaySafeToSpend, sharePercent } from "./figures";
 export type {
@@ -46,8 +48,8 @@ export {
   DETECTION_WINDOW_DAYS,
 } from "./recurring";
 export type { Detection, Frequency, Price, RecurringStatus, Rule } from "./recurring";
-export { leftoverBreakdown, categoriesOverTwiceInThree, suggestedBudget } from "./leftover";
-export type { LeftoverSource } from "./leftover";
+export { freedLines, leftoverBreakdown, categoriesOverTwiceInThree, suggestedBudget } from "./leftover";
+export type { FreedLine, LeftoverSource } from "./leftover";
 export { allocationTotals, splitRemainder } from "./setup";
 export type { AllocationTotals, PlannedAllocation } from "./setup";
 export {
@@ -74,7 +76,7 @@ export { suggestCategory, suggestionFor } from "./suggestCategory";
 export type { Suggestion } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
 export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
-export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";
+export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripSpentPence, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";
 export type { StopSpending, TripCost, TripPace, TripPlan, TripStage } from "./tripPlan";
 export { flagEmoji, flagFor, searchFlags } from "./flags";
 export type { Country } from "./flags";

@@ -1,12 +1,13 @@
-import { addDays, periodContaining, type IsoDate } from "@/lib/calc";
+import { budgetPeriodContaining, type IsoDate } from "@/lib/calc";
+import { loadPayContext } from "./payday";
 import type { Db, PeriodRow } from "./types";
 
 /**
  * The user's budget period containing `today`, creating it if needed.
  *
  * An existing period that contains today is returned as is, whatever the
- * current start day. Otherwise the period is the one containing today for the
- * profile's start day, except that it never starts on or before the latest
+ * current pay settings. Otherwise the period is the one containing today for the
+ * profile's pay settings (R122: paydays moved for weekends and bank holidays), except that it never starts on or before the latest
  * period's end: after a start-day change, the new period starts the day after
  * the latest one ends, so the change applies from the next period. Missed
  * periods are skipped, not back-filled.
@@ -33,13 +34,10 @@ export async function ensureCurrentPeriod(supabase: Db, today: IsoDate): Promise
   if (!latest.data) return null;
   if (latest.data.end_date >= today) return latest.data;
 
-  const profile = await supabase.from("profiles").select("budget_start_day").single();
-  if (profile.error) throw profile.error;
+  // Fitted around the stored budgets, so it starts after the latest one ends.
+  const { start, end } = budgetPeriodContaining(today, await loadPayContext(supabase));
 
-  const computed = periodContaining(today, profile.data.budget_start_day);
-  const start = computed.start <= latest.data.end_date ? addDays(latest.data.end_date, 1) : computed.start;
-
-  const renewed = await supabase.rpc("renew_period", { p_start: start, p_end: computed.end });
+  const renewed = await supabase.rpc("renew_period", { p_start: start, p_end: end });
   if (renewed.error) throw renewed.error;
   // A new budget has started, so the one before the last is no longer the latest ended: close it
   // too, if it was never reviewed (R21).

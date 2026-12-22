@@ -10,6 +10,9 @@ vi.mock("./actions", () => ({ completeOnboardingAction }));
 vi.mock("@/app/(app)/settings/settingsActions", () => ({ saveLanguage, saveCurrency }));
 
 import { OnboardingWizard } from "./Wizard";
+import { monthlyOn } from "@/lib/calc";
+
+const PAY = { pay: monthlyOn(1), holidays: [], stored: [] };
 
 const TODAY = "2026-11-21";
 
@@ -22,7 +25,7 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 
 /** Opens the wizard and passes the welcome screen, as most tests start at step 1. */
 function renderWizard() {
-  render(<OnboardingWizard today={TODAY} />);
+  render(<OnboardingWizard today={TODAY} payContext={PAY} />);
   click("Start setting up");
 }
 
@@ -45,7 +48,7 @@ describe("OnboardingWizard: welcome", () => {
   });
 
   it("opens on a welcome screen asking for the language, then the currency", () => {
-    render(<OnboardingWizard today={TODAY} />);
+    render(<OnboardingWizard today={TODAY} payContext={PAY} />);
     expect(screen.getByRole("heading", { name: "Welcome" })).toBeInTheDocument();
     const language = screen.getByLabelText("Language · 語言");
     expect(within(language).getByRole("option", { name: "繁體中文（台灣）" })).toHaveValue("zh-TW");
@@ -55,7 +58,7 @@ describe("OnboardingWizard: welcome", () => {
   });
 
   it("saves a language or currency as soon as it is chosen", async () => {
-    render(<OnboardingWizard today={TODAY} />);
+    render(<OnboardingWizard today={TODAY} payContext={PAY} />);
     await act(async () => fireEvent.change(screen.getByLabelText("Language · 語言"), { target: { value: "zh-TW" } }));
     expect(saveLanguage).toHaveBeenCalledWith("zh-TW");
     await act(async () => fireEvent.change(screen.getByLabelText("Currency"), { target: { value: "TWD" } }));
@@ -63,7 +66,7 @@ describe("OnboardingWizard: welcome", () => {
   });
 
   it("Start setting up saves both current choices and opens step 1 of 4", async () => {
-    render(<OnboardingWizard today={TODAY} />);
+    render(<OnboardingWizard today={TODAY} payContext={PAY} />);
     await act(async () => click("Start setting up"));
     expect(saveLanguage).toHaveBeenCalledWith("en-GB");
     expect(saveCurrency).toHaveBeenCalledWith("GBP");
@@ -82,7 +85,7 @@ describe("OnboardingWizard: welcome", () => {
 
   it("shows the error when a choice can't be saved", async () => {
     saveLanguage.mockResolvedValueOnce({ error: "We couldn't save your language." } as never);
-    render(<OnboardingWizard today={TODAY} />);
+    render(<OnboardingWizard today={TODAY} payContext={PAY} />);
     await act(async () => fireEvent.change(screen.getByLabelText("Language · 語言"), { target: { value: "zh-TW" } }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("We couldn't save your language."));
   });

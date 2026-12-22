@@ -3,7 +3,8 @@ import type { Txn } from "./budget";
 import { compareToPrevious, type Comparison } from "./comparison";
 import { addDays, daysBetween, type IsoDate } from "./dates";
 import { divRound } from "./money";
-import { periodContaining, periodStartingInMonth, previousPeriod, type Period } from "./periods";
+import { monthlyOn, type BankHoliday, type PaySettings } from "./payday";
+import { budgetPeriodContaining, budgetPeriodInMonth, payMonthOf, type Paydays, type Period, type StoredPeriod } from "./periods";
 import { totalsByCategory, totalsByDay, totalSpent } from "./totals";
 
 /**
@@ -59,17 +60,24 @@ export type ExpenseWindow = {
 /**
  * The dates the Expenses tab shows. "month": calendar month `month` (today's
  * by default). "period": the budget period starting in `month`, by default the
- * one containing today (periodContaining with the user's start day).
+ * one containing today: a stored budget keeps its dates (`budgetPeriodContaining`), others follow the pay settings.
  */
 export function expenseWindow(
   range: ExpenseRange,
   month: YearMonth | null,
-  startDay: number,
+  pay: PaySettings,
+  holidays: readonly BankHoliday[],
   today: IsoDate,
+  stored: readonly StoredPeriod[] = [],
 ): ExpenseWindow {
-  const day = range === "month" ? 1 : startDay;
-  const current = month ? periodStartingInMonth(month, day) : periodContaining(today, day);
-  return { month: current.start.slice(0, 7), current, previous: previousPeriod(current, day) };
+  // A calendar month is the 1st to the month's end; a budget is the stored one where there is one.
+  const paydays: Paydays = range === "month" ? { pay: monthlyOn(1), holidays: [], stored: [] } : { pay, holidays, stored };
+  const current = month ? budgetPeriodInMonth(month, paydays) : budgetPeriodContaining(today, paydays);
+  return {
+    month: payMonthOf(current.start, paydays.pay, paydays.holidays),
+    current,
+    previous: budgetPeriodContaining(addDays(current.start, -1), paydays),
+  };
 }
 
 /** Monday-first weeks covering `period`; days outside it are null. */

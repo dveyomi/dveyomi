@@ -8,7 +8,7 @@ import { TripStops } from "@/components/TripStops";
 import { TripSummaryTab } from "@/components/TripSummaryTab";
 import { TripTabs, type TripView } from "@/components/TripTabs";
 import { ScreenHeader } from "@/components/ui";
-import { daysBetween, flagFor, formatTripRange, tripLength } from "@/lib/calc";
+import { daysBetween, flagFor, formatTripRange, tripLength, tripSpentPence } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { loadCashView } from "@/lib/data/cash";
 import { loadSavingView } from "@/lib/data/funds";
@@ -41,7 +41,8 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
   const others = await startedTripTotals(supabase, trips.filter((t) => t.id !== trip.id), today);
   const tripFund = saving?.funds.find((f) => f.id === trip.fundId) ?? null;
   const savingFunds = (saving?.funds ?? []).filter((f) => f.kind === "saving").map((f) => ({ id: f.id, name: f.name }));
-  const spentPence = txns.reduce((sum, t) => sum + t.amountPence, 0);
+  // A booked cost's linked expense is in the plan's known costs already: counted once (R134).
+  const spentPence = tripSpentPence(txns, plan.costs);
   const tripCurrencies = new Set(txns.flatMap((t) => (t.cash ? [t.cash.currency] : [])));
   const cashLeft = cash.pots.filter((p) => tripCurrencies.has(p.currency)).map((p) => ({ currency: p.currency, leftLocal: p.leftLocal }));
   const days = tripLength({ start: trip.startDate, end: trip.endDate });

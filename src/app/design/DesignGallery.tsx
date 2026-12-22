@@ -34,7 +34,7 @@ import {
   Toggle,
 } from "@/components/ui";
 import { Calendar } from "@/components/Calendar";
-import { periodStartingInMonth } from "@/lib/calc";
+import { periodStartingInMonth, monthlyOn } from "@/lib/calc";
 import { DsGallery } from "./DsGallery";
 import { DsGallery2 } from "./DsGallery2";
 
@@ -116,7 +116,7 @@ const categories = [
 ];
 
 /** A sample month for the Calendar: every tile state, with today on the 18th. */
-const calendarPeriod = periodStartingInMonth("2026-11", 1);
+const calendarPeriod = periodStartingInMonth("2026-11", monthlyOn(1), []);
 const calendarToday = "2026-11-18";
 const calendarTotals = new Map<string, number>([
   ["2026-11-01", 9600],

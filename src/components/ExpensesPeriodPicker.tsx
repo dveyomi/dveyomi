@@ -6,7 +6,7 @@ import { expenseWindow, shiftYearMonth, type ExpenseRange, type IsoDate, type Ye
 import type { ExpensesView } from "@/lib/data/expenses";
 
 type ExpensesPeriodPickerProps = {
-  data: Pick<ExpensesView, "range" | "window" | "currentPeriodMonth" | "budgetStartDay">;
+  data: Pick<ExpensesView, "range" | "window" | "currentPeriodMonth" | "payContext">;
   today: IsoDate;
   /** The URL for a range and month (null: the current one). */
   hrefFor: (range: ExpenseRange, month: YearMonth | null) => string;
@@ -20,14 +20,15 @@ type ExpensesPeriodPickerProps = {
 export function ExpensesPeriodPicker({ data, today, hrefFor }: ExpensesPeriodPickerProps) {
   const { m, fmt } = useI18n();
   const o = m.overview;
-  const { range, window: win, currentPeriodMonth, budgetStartDay } = data;
+  const { range, window: win, currentPeriodMonth, payContext } = data;
   const isPeriod = range === "period";
   const unit = isPeriod ? "period" : "month";
   const thisMonth = today.slice(0, 7);
   const lastMonth = shiftYearMonth(thisMonth, -1);
   const lastPeriodMonth = shiftYearMonth(currentPeriodMonth, -1);
-  const thisBudget = expenseWindow("period", currentPeriodMonth, budgetStartDay, today).current;
-  const lastBudget = expenseWindow("period", lastPeriodMonth, budgetStartDay, today).current;
+  const { pay, holidays, stored } = payContext;
+  const thisBudget = expenseWindow("period", currentPeriodMonth, pay, holidays, today, stored).current;
+  const lastBudget = expenseWindow("period", lastPeriodMonth, pay, holidays, today, stored).current;
   const atLatest = win.current.end >= today;
   return (
     <PeriodPicker

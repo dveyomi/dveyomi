@@ -255,6 +255,7 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | Count spending from | 支出計算範圍 |
 | £40.10 more · £38.30 less · Same · Not last time | 多 £40.10 · 少 £38.30 · 持平 · 上期沒有 |
 | ✓ Paid · in Expenses | ✓ 已付 · 已記入支出 |
+| This is already paid with an expense. (a trip cost, R134) | 這筆已付，已記入支出。 |
 | Deleted · Waitrose £12.50 · Undo | 已刪除 · Waitrose £12.50 · 復原 |
 | Downloaded · pocket-data.zip · In your Downloads folder | 已下載 · pocket-data.zip · 在「下載」資料夾 |
 

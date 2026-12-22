@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 import { LeftoverSplit, ReviewOutcomeView, ReviewQuestion } from "./ReviewScreens";
 
 const period: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
-const cat = (id: string, name: string, icon: string): CategoryRow => ({ id, name, kind: "want", icon, colour: null, user_id: "u" });
+const cat = (id: string, name: string, icon: string): CategoryRow => ({ id, name, kind: "want", icon, colour: null, removed_from: null, user_id: "u" });
 const categories = [cat("eat", "Eating out & Socialising", "utensils"), cat("groc", "Grocery", "cart")];
 const fig = (categoryId: string, allocatedPence: number, spentPence: number): CategoryFigure => ({
   categoryId,

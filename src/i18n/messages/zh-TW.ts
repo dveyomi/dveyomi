@@ -1561,6 +1561,7 @@ export const zhTW: Messages = {
     tripOverlap: (name: string, range: string) => `這些日期和你的旅程「${name}」（${range}）重疊了。旅程不能重疊。`,
     tripOverlapAny: "這些日期和另一段旅程重疊了。旅程不能重疊。",
     tripNotFound: "這段旅程已不存在，可能已在另一個分頁中刪除。",
+    tripCostLinked: "這筆已付，已記入支出。",
     notEnoughCash: (left: string) => `你手上的現金只有 ${left}。請先記錄提領現金，或降低金額。`,
     withdrawalUsed: "這筆現金已經用掉一部分，所以只能修改備註。",
     withdrawalNotFound: "這筆現金提領已不存在，可能已在另一個分頁中刪除。",

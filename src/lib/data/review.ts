@@ -2,12 +2,14 @@ import {
   addDays,
   categoriesOverTwiceInThree,
   freedInPeriod,
+  freedLines,
   leftoverBreakdown,
   overBudgetPence,
   suggestedBudget,
   sumPence,
   type Frequency,
   type IsoDate,
+  type FreedLine,
   type LeftoverSource,
   type CategoryFigure,
   type Period,
@@ -52,6 +54,8 @@ export type Review = {
   monthLabel: string;
   /** The leftover (one whole amount) and where it came from, in calc order. */
   breakdown: { totalPence: number; sources: LeftoverSource[] };
+  /** The freed_by_pause source, one line per paused payment, largest first (R130: "Freed by paused payments · Gym"). */
+  freedByPayment: FreedLine[];
   /** How far the whole period went over (overBudgetPence); 0 unless left to spend ended below zero. */
   overspendPence: number;
   overspent: Overspend[];
@@ -143,12 +147,15 @@ export class LeftoverChangedError extends Error {
 
 const monthOf = (start: IsoDate, i18n: I18n = DEFAULT_I18N) => i18n.fmt.month(start.slice(0, 7));
 
-/** What the period's paused and skipped recurring payments (not fund-paid) kept out of its spending. */
-async function freedByPauses(supabase: Db, period: Period): Promise<number> {
+/**
+ * What each paused or skipped recurring payment (not fund-paid) kept out of the period's spending,
+ * worked out from the rules as they are now (freedInPeriod): no pause history is stored.
+ */
+async function freedByPauses(supabase: Db, period: Period): Promise<FreedLine[]> {
   const [rulesRes, paidRes] = await Promise.all([
     supabase
       .from("recurring_rules")
-      .select("id, frequency, anchor_date, end_date, paused_until, skipped_dates, recurring_prices(effective_from, amount_pence)")
+      .select("id, name, frequency, anchor_date, end_date, paused_until, skipped_dates, recurring_prices(effective_from, amount_pence)")
       .is("fund_id", null),
     supabase
       .from("transactions")
@@ -160,11 +167,12 @@ async function freedByPauses(supabase: Db, period: Period): Promise<number> {
   if (rulesRes.error) throw rulesRes.error;
   if (paidRes.error) throw paidRes.error;
   const paid = Map.groupBy(paidRes.data, (t) => t.recurring_rule_id!);
-  return sumPence(
-    rulesRes.data
+  return rulesRes.data
       .filter((r) => r.recurring_prices.length > 0)
-      .map((r) =>
-        freedInPeriod(
+      .map((r) => ({
+        ruleId: r.id,
+        name: r.name,
+        pence: freedInPeriod(
           {
             frequency: r.frequency as Frequency,
             anchorDate: r.anchor_date,
@@ -176,8 +184,8 @@ async function freedByPauses(supabase: Db, period: Period): Promise<number> {
           period,
           (paid.get(r.id) ?? []).map((t) => t.date),
         ),
-      ),
-  );
+      }))
+      .filter((f) => f.pence > 0);
 }
 
 /**
@@ -241,7 +249,9 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
   const byId = new Map(categories.map((c) => [c.id, c]));
 
   const { period, summary, budgeted, suggestions } = await reportUpTo(supabase, ended, target, categories, allocationsRes.data!);
-  const freed = await freedByPauses(supabase, period);
+  const freedPerPayment = await freedByPauses(supabase, period);
+  const breakdown = leftoverBreakdown(summary, target.unassigned_carry_pence, sumPence(freedPerPayment.map((f) => f.pence)));
+  const freedCounted = breakdown.sources.find((x) => x.kind === "freed_by_pause")?.amountPence ?? 0;
   const currentAllocations = allocationsRes.data!.flatMap((a) => {
     const c = byId.get(a.category_id);
     return c ? [{ categoryId: c.id, kind: c.kind, amountPence: a.amount_pence }] : [];
@@ -251,7 +261,8 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
     periodId: target.id,
     period,
     monthLabel: monthOf(target.start_date, i18n),
-    breakdown: leftoverBreakdown(summary, target.unassigned_carry_pence, freed),
+    breakdown,
+    freedByPayment: freedLines(freedPerPayment, freedCounted),
     overspendPence: overBudgetPence(summary),
     overspent: budgeted
       .at(-1)!

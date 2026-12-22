@@ -3,11 +3,14 @@
 import { AmountInput, Card, Select } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
 import { periodContaining, type IsoDate } from "@/lib/calc";
+import type { PayContext } from "@/lib/data/payday";
 import { StepHeading } from "./StepHeading";
 
 
 type IncomeProps = {
   today: IsoDate;
+  /** The paydays the new budget follows, with the start day picked here. */
+  pay: PayContext;
   startDay: number;
   onStartDay: (day: number) => void;
   incomeText: string;
@@ -16,11 +19,11 @@ type IncomeProps = {
 };
 
 /** Step 1: the budget period (fixed to monthly), its start day and the monthly income. */
-export function Income({ today, startDay, onStartDay, incomeText, onIncome, incomeError }: IncomeProps) {
+export function Income({ today, pay, startDay, onStartDay, incomeText, onIncome, incomeError }: IncomeProps) {
   const { m, fmt } = useI18n();
   const o = m.onboarding;
   const dayOptions = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: m.dates.startDay(i + 1) }));
-  const nextOn = fmt.weekdayDate(periodContaining(today, startDay).nextStart);
+  const nextOn = fmt.weekdayDate(periodContaining(today, pay.pay, pay.holidays).nextStart);
   return (
     <section aria-labelledby="step-heading" className="flex flex-col gap-6">
       <StepHeading
