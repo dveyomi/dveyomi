@@ -371,3 +371,8 @@ Calls made while building the redesign overnight, in the form: what was decided,
 ### David's answers (22 Dec, Task 8c)
 - **D8d · "Another day" waits for the paid-early board.** Every start other than payday would re-date a budget that is already stored and reviewed, which changes its expenses and its leftover. The coming paid-early board settles what happens to the review and "Left over" when dates move, so D8d ("Your payday" and "Another day") is built with "Today · Paid early" then. Until then D8 and D8m show no ⌄ or "Change", and D8d stays in `laterBoards`. Cost if wrong: none; nothing is half-built.
 - **ST1e · Keep the "Spent" row.** The board has no "Spent" row, but without it the sheet doesn't add up once anything is spent. The row (Spent / 已花) shows when spent > 0. This deviates from the board on purpose.
+
+### David's answers (22 Dec)
+- **Budget tab · No '−£50.00 to Taiwan fund' lines (David, 22 Dec: 'Lets leave it').** Money moved to a fund mid-budget lowers Left to spend and shows on the fund. The review and the next budget (D8 'To savings') explain it. The Budget tab gets no line for it, as the boards show. Cost if wrong: a small row added later.
+
+### Task 10b
