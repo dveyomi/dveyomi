@@ -1820,6 +1820,7 @@ export const enGB = {
     debtTaken: (name: string) => `You already have a debt called ${name}.`,
     debtTakenAny: "You already have a debt with that name.",
     insufficientFunds: "You can't withdraw more than the fund holds.",
+    fundChangeGone: "That money has moved since, so this can't be undone.",
     sameFund: "Choose a different fund to move the money to.",
     importNotFound: "This import no longer exists. It may have been undone in another tab.",
     alreadyOnboarded: "You already have a budget.",

@@ -6,6 +6,7 @@ import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  FundChangeGoneError,
   FundNameTakenError,
   FundNotFoundError,
   InsufficientFundsError,
@@ -14,6 +15,7 @@ import {
   SplitTotalError,
   addMoneyToFund,
   undoAddMoneyToFund,
+  undoFundChange,
   confirmSavingsSplit,
   createFund,
   moveBetweenFunds,
@@ -40,15 +42,18 @@ const FAILED = async () => ({ error: (await getServerI18n()).m.checks.failed });
 const UNKNOWN_FUND = async () => ({ error: (await getServerI18n()).m.checks.fundNotFound });
 
 export type FundActionResult<F extends string = never> = { error?: string; field?: F };
+/** A change with an Undo on its toast: the id undoFundChangeAction takes. */
+export type UndoableResult<F extends string = never> = FundActionResult<F> & { undoId?: string };
 
 /** Moves a period's waiting savings into funds ("Move your savings"), dated the user's today. */
-export async function confirmSavingsAction(periodId: unknown, rawSplit: unknown): Promise<FundActionResult> {
+export async function confirmSavingsAction(periodId: unknown, rawSplit: unknown): Promise<UndoableResult> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(periodId)) return { error: (await getServerI18n()).m.checks.savingsNotRecognised };
   const checked = validateConfirmSplit(rawSplit, await getServerI18n());
   if (!checked.ok) return { error: checked.error };
+  let undoId: string | null;
   try {
-    await confirmSavingsSplit(await createClient(), periodId, checked.lines, await getToday());
+    undoId = await confirmSavingsSplit(await createClient(), periodId, checked.lines, await getToday());
   } catch (e) {
     if (
       e instanceof SplitTotalError ||
@@ -62,7 +67,7 @@ export async function confirmSavingsAction(periodId: unknown, rawSplit: unknown)
     return await FAILED();
   }
   revalidatePath("/", "layout");
-  return {};
+  return undoId ? { undoId } : {};
 }
 
 /** Creates a fund (`fundId` null) or changes one's name, target and target date. */
@@ -127,14 +132,15 @@ export async function undoAddToFundAction(id: unknown): Promise<FundActionResult
  * which raises Left to spend) or just out ("out", fund-only). The balance is
  * checked in the same transaction.
  */
-export async function withdrawFromFundAction(fundId: unknown, raw: unknown): Promise<FundActionResult<MovementField>> {
+export async function withdrawFromFundAction(fundId: unknown, raw: unknown): Promise<UndoableResult<MovementField>> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(fundId)) return await UNKNOWN_FUND();
   const today = await getToday();
   const checked = validateWithdrawal(raw, today, await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
+  let undoId: string;
   try {
-    await withdrawFromFund(await createClient(), today, fundId, checked.input, checked.destination);
+    undoId = await withdrawFromFund(await createClient(), today, fundId, checked.input, checked.destination);
   } catch (e) {
     if (e instanceof InsufficientFundsError) {
       const { m, fmt } = await getServerI18n();
@@ -145,17 +151,18 @@ export async function withdrawFromFundAction(fundId: unknown, raw: unknown): Pro
     return await FAILED();
   }
   revalidatePath("/", "layout");
-  return {};
+  return { undoId };
 }
 
 /** Moves money from one fund to another. Fund-only: the budget is untouched. */
-export async function moveBetweenFundsAction(fromId: unknown, toId: unknown, raw: unknown): Promise<FundActionResult<FundMoveField>> {
+export async function moveBetweenFundsAction(fromId: unknown, toId: unknown, raw: unknown): Promise<UndoableResult<FundMoveField>> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(fromId) || !isId(toId)) return await UNKNOWN_FUND();
   const checked = validateFundMove(raw, await getToday(), await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
+  let undoId: string;
   try {
-    await moveBetweenFunds(await createClient(), fromId, toId, checked.input);
+    undoId = await moveBetweenFunds(await createClient(), fromId, toId, checked.input);
   } catch (e) {
     if (e instanceof InsufficientFundsError) {
       const { m, fmt } = await getServerI18n();
@@ -164,6 +171,21 @@ export async function moveBetweenFundsAction(fromId: unknown, toId: unknown, raw
     if (e instanceof SameFundError) return { error: localizeError(e, await getServerI18n()), field: "to" };
     if (e instanceof FundNotFoundError) return { error: localizeError(e, await getServerI18n()) };
     console.error("moveBetweenFunds failed", e);
+    return await FAILED();
+  }
+  revalidatePath("/", "layout");
+  return { undoId };
+}
+
+/** Undo on a withdrawal's, a move's or Move to funds' toast (0041): the money goes back where it was. */
+export async function undoFundChangeAction(id: unknown): Promise<FundActionResult> {
+  if (!(await getUserId())) redirect("/login");
+  if (!isId(id)) return await FAILED();
+  try {
+    await undoFundChange(await createClient(), id);
+  } catch (e) {
+    if (e instanceof FundChangeGoneError) return { error: localizeError(e, await getServerI18n()) };
+    console.error("undoFundChange failed", e);
     return await FAILED();
   }
   revalidatePath("/", "layout");

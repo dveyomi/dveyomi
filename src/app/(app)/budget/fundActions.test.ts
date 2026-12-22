@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { confirmSavingsSplit, createFund, updateFund, addMoneyToFund, undoAddMoneyToFund, withdrawFromFund, moveBetweenFunds, redirect, getUserId, revalidatePath } = vi.hoisted(() => ({
+const { confirmSavingsSplit, createFund, updateFund, addMoneyToFund, undoAddMoneyToFund, undoFundChange, withdrawFromFund, moveBetweenFunds, redirect, getUserId, revalidatePath } = vi.hoisted(() => ({
+  undoFundChange: vi.fn(),
   withdrawFromFund: vi.fn(),
   moveBetweenFunds: vi.fn(),
   confirmSavingsSplit: vi.fn(),
@@ -25,11 +26,13 @@ vi.mock("@/lib/data/funds", async (importOriginal) => ({
   updateFund,
   addMoneyToFund,
   undoAddMoneyToFund,
+  undoFundChange,
   withdrawFromFund,
   moveBetweenFunds,
 }));
 
 import {
+  FundChangeGoneError,
   FundNameTakenError,
   FundNotFoundError,
   InsufficientFundsError,
@@ -37,19 +40,20 @@ import {
   SavingsAlreadyMovedError,
   SplitTotalError,
 } from "@/lib/data/funds";
-import { addToFundAction, confirmSavingsAction, undoAddToFundAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
+import { addToFundAction, confirmSavingsAction, undoAddToFundAction, undoFundChangeAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
 
 const PERIOD = "33333333-3333-4333-8333-333333333333";
 const FUND = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(() => {
-  for (const f of [confirmSavingsSplit, createFund, updateFund, addMoneyToFund, undoAddMoneyToFund, withdrawFromFund, moveBetweenFunds, revalidatePath]) f.mockReset();
+  for (const f of [confirmSavingsSplit, createFund, updateFund, addMoneyToFund, undoAddMoneyToFund, undoFundChange, withdrawFromFund, moveBetweenFunds, revalidatePath]) f.mockReset();
   getUserId.mockReset().mockResolvedValue("user-1");
 });
 
 describe("confirmSavingsAction", () => {
-  it("confirms the checked split dated the server's today and refreshes", async () => {
-    expect(await confirmSavingsAction(PERIOD, [{ fundId: FUND, amountPence: 30000 }])).toEqual({});
+  it("confirms the checked split dated the server's today and refreshes, with the id Undo needs (F6)", async () => {
+    confirmSavingsSplit.mockResolvedValue("undo-1");
+    expect(await confirmSavingsAction(PERIOD, [{ fundId: FUND, amountPence: 30000 }])).toEqual({ undoId: "undo-1" });
     expect(confirmSavingsSplit).toHaveBeenCalledWith({}, PERIOD, [{ fundId: FUND, amountPence: 30000 }], "2026-11-21");
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
@@ -155,10 +159,29 @@ describe("undoAddToFundAction (R132's Undo)", () => {
 
 const OTHER = "22222222-2222-4222-8222-222222222222";
 
+describe("undoFundChangeAction (Undo on a withdrawal's, a move's and Move to funds' toast)", () => {
+  it("puts the money back and refreshes", async () => {
+    expect(await undoFundChangeAction(OTHER)).toEqual({});
+    expect(undoFundChange).toHaveBeenCalledWith({}, OTHER);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("says when the money has moved on since", async () => {
+    undoFundChange.mockRejectedValue(new FundChangeGoneError());
+    expect(await undoFundChangeAction(OTHER)).toEqual({ error: "That money has moved since, so this can't be undone." });
+  });
+
+  it("refuses an id that isn't one", async () => {
+    expect(await undoFundChangeAction("nope")).toEqual({ error: expect.any(String) });
+    expect(undoFundChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("withdrawFromFundAction", () => {
   it("withdraws into this month's spending money, dated as checked, and refreshes", async () => {
     const raw = { amountPence: 10000, date: "2026-11-21", note: " Car ", destination: "spending" };
-    expect(await withdrawFromFundAction(FUND, raw)).toEqual({});
+    withdrawFromFund.mockResolvedValue("undo-2");
+    expect(await withdrawFromFundAction(FUND, raw)).toEqual({ undoId: "undo-2" });
     expect(withdrawFromFund).toHaveBeenCalledWith(
       {},
       "2026-11-21",
@@ -170,7 +193,8 @@ describe("withdrawFromFundAction", () => {
   });
 
   it("just takes it out", async () => {
-    expect(await withdrawFromFundAction(FUND, { amountPence: 100, date: "2026-11-21", destination: "out" })).toEqual({});
+    withdrawFromFund.mockResolvedValue("undo-3");
+    expect(await withdrawFromFundAction(FUND, { amountPence: 100, date: "2026-11-21", destination: "out" })).toEqual({ undoId: "undo-3" });
     expect(withdrawFromFund).toHaveBeenCalledWith({}, "2026-11-21", FUND, expect.anything(), "out");
   });
 
@@ -200,7 +224,8 @@ describe("withdrawFromFundAction", () => {
 
 describe("moveBetweenFundsAction", () => {
   it("moves the checked amount and refreshes", async () => {
-    expect(await moveBetweenFundsAction(FUND, OTHER, { amountPence: 5000, date: "2026-11-21", note: "" })).toEqual({});
+    moveBetweenFunds.mockResolvedValue("undo-4");
+    expect(await moveBetweenFundsAction(FUND, OTHER, { amountPence: 5000, date: "2026-11-21", note: "" })).toEqual({ undoId: "undo-4" });
     expect(moveBetweenFunds).toHaveBeenCalledWith({}, FUND, OTHER, { amountPence: 5000, date: "2026-11-21", note: null });
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });

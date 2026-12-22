@@ -485,3 +485,6 @@ Calls made while building the redesign overnight, in the form: what was decided,
 - **The new tables are writable by their owners** (`trip_leftovers`, `trip_cash_answers`, `fund_additions`): the functions are security invoker, so the grants are needed. An owner could forge a row that an Undo then acts on, harming only their own data. A definer function or a check on the row is the fix if you want it.
 - **FundToTrip is still on `components/ui`.** Task 12 or 14.
 - **Add money's wording** ("存入") waits for Task 12, which settles FA1.
+
+### Task 12
+- **FA2, F2, F6 · Every move of money in or out of a fund has Undo (migration 0041).** R131 gives a withdrawal's, a move's and Move to funds' toast an Undo, but the app kept no record of what each wrote. `withdraw_from_fund`, `move_between_funds` and `confirm_savings_split` now return an id that `undo_fund_change` takes: the movements go, money that went into this month's spending money comes back out (a balancing carry line, as 0035 does), and moved savings wait to be moved again with the same split offered. It refuses ("That money has moved since, so this can't be undone.") once a fund no longer holds what it got. Like `fund_additions`, the new `fund_undos` rows are writable by their owner (see Task 11's deferred note). Cost if wrong: a migration.

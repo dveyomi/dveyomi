@@ -242,8 +242,8 @@ export async function confirmSavingsSplit(
   periodId: string,
   split: ConfirmLine[],
   today: IsoDate,
-): Promise<void> {
-  const { error } = await supabase.rpc("confirm_savings_split", {
+): Promise<string | null> {
+  const { data, error } = await supabase.rpc("confirm_savings_split", {
     p_period_id: periodId,
     p_date: today,
     p_split: split.map((line) =>
@@ -252,7 +252,7 @@ export async function confirmSavingsSplit(
         : { new_name: line.newFund.name, new_target_pence: line.newFund.targetPence, amount_pence: line.amountPence },
     ),
   });
-  if (!error) return;
+  if (!error) return (data as string | null) ?? null;
   if (error.code === "PT409" || error.code === "P0002") throw new SavingsAlreadyMovedError();
   if (error.code === "PT422") throw new SplitTotalError();
   if (error.code === "PT404") throw new FundNotFoundError();
@@ -383,17 +383,17 @@ export async function withdrawFromFund(
   fundId: string,
   input: MovementInput,
   destination: WithdrawDestination,
-): Promise<void> {
+): Promise<string> {
   const period = destination === "spending" ? await ensureCurrentPeriod(supabase, today) : null;
   if (destination === "spending" && !period) throw new Error("withdrawFromFund: no budget to add the money to");
-  const { error } = await supabase.rpc("withdraw_from_fund", {
+  const { data, error } = await supabase.rpc("withdraw_from_fund", {
     p_fund_id: fundId,
     p_date: input.date,
     p_amount_pence: input.amountPence,
     ...(input.note ? { p_note: input.note } : {}),
     ...(period ? { p_to_period_id: period.id } : {}),
   });
-  if (!error) return;
+  if (!error) return data as string;
   if (error.code === "PT404") throw new FundNotFoundError();
   if (error.code === "PT422") throw await insufficient(supabase, fundId);
   throw error;
@@ -411,17 +411,37 @@ export async function moveBetweenFunds(
   fromId: string,
   toId: string,
   input: Pick<MovementInput, "amountPence" | "date" | "note">,
-): Promise<void> {
+): Promise<string> {
   if (fromId === toId) throw new SameFundError();
-  const { error } = await supabase.rpc("move_between_funds", {
+  const { data, error } = await supabase.rpc("move_between_funds", {
     p_from_id: fromId,
     p_to_id: toId,
     p_date: input.date,
     p_amount_pence: input.amountPence,
     ...(input.note ? { p_note: input.note } : {}),
   });
-  if (!error) return;
+  if (!error) return data as string;
   if (error.code === "PT404") throw new FundNotFoundError();
   if (error.code === "PT422") throw await insufficient(supabase, fromId);
+  throw error;
+}
+
+/** The money has moved on since (a fund holds less than it got, or it was undone already): Undo can't put it back. */
+export class FundChangeGoneError extends Error {
+  constructor() {
+    super("That money has moved since, so this can't be undone.");
+    this.name = "FundChangeGoneError";
+  }
+}
+
+/**
+ * Undo on a withdrawal's, a move's or Move to funds' toast (`undo_fund_change`, 0041): the movements go and
+ * the budget is as it was; moved savings wait to be moved again. Throws FundChangeGoneError once the money
+ * has moved on.
+ */
+export async function undoFundChange(supabase: Db, id: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_fund_change", { p_id: id });
+  if (!error) return;
+  if (error.code === "PT409") throw new FundChangeGoneError();
   throw error;
 }

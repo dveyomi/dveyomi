@@ -1759,6 +1759,7 @@ export const zhTW: Messages = {
     debtTaken: (name: string) => `你已經有一筆叫「${name}」的債務了。`,
     debtTakenAny: "你已經有同名的債務了。",
     insufficientFunds: "提領金額不能超過基金餘額。",
+    fundChangeGone: "這筆錢之後有變動，這次無法復原。",
     sameFund: "請選擇另一個基金來轉入。",
     importNotFound: "這次匯入已不存在，可能已在另一個分頁中復原。",
     alreadyOnboarded: "你已經有預算了。",
