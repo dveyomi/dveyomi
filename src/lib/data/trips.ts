@@ -182,9 +182,10 @@ export async function createTrip(supabase: Db, input: TripInput): Promise<string
   const { data, error } = await supabase.from("trips").insert(columns(input)).select("id").single();
   if (error?.code === "23P01") throw await overlapError(supabase, input, null);
   if (error) throw error;
+  let fundId: string | null = null;
   try {
     if (input.budgetPence) {
-      const fundId = await createTripFund(supabase, { ...input, budgetPence: input.budgetPence });
+      fundId = await createTripFund(supabase, { ...input, budgetPence: input.budgetPence });
       const linked = await supabase.from("trips").update({ fund_id: fundId }).eq("id", data.id);
       if (linked.error) throw linked.error;
     }
@@ -192,8 +193,9 @@ export async function createTrip(supabase: Db, input: TripInput): Promise<string
     // New trip's stops (H3-15), in date order: the same rules as adding one later.
     for (const stop of [...(input.stops ?? [])].sort((a, b) => (a.startDate < b.startDate ? -1 : 1))) await addTripStop(supabase, data.id, stop);
   } catch (e) {
-    // All or nothing: a half-made trip is taken away again (its money, if made, stays: it is empty).
+    // All or nothing: a half-made trip is taken away again, and its money with it (made just now, so empty).
     await supabase.from("trips").delete().eq("id", data.id);
+    if (fundId) await supabase.from("funds").delete().eq("id", fundId);
     throw e;
   }
   return data.id;

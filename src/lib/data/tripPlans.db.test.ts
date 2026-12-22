@@ -96,6 +96,25 @@ describe("planned trips (0019)", () => {
     ]);
   });
 
+  it("a new trip that fails leaves no pot behind: its money goes with it", async () => {
+    const u = await signIn();
+    await createTrip(db(u), { ...JAPAN, name: "Lisbon", flag: null, startDate: "2027-05-01", endDate: "2027-05-05" });
+    await expect(
+      createTrip(db(u), {
+        ...JAPAN,
+        name: "Thailand",
+        flag: null,
+        budgetPence: 200000,
+        // A stop running into Lisbon's dates makes the trip overlap Lisbon, so Create fails.
+        stops: [{ place: "Bangkok", flag: "🇹🇭", startDate: JAPAN.startDate, endDate: "2027-05-02" }],
+      }),
+    ).rejects.toThrow();
+    const { data: trips } = await db(u).from("trips").select("name");
+    expect(trips!.map((t) => t.name)).toEqual(["Lisbon"]);
+    const { data: funds } = await db(u).from("funds").select("name").eq("name", "Thailand");
+    expect(funds).toEqual([]);
+  });
+
   it("keeps stops in date order", async () => {
     const u = await signIn();
     const id = await createTrip(db(u), { ...JAPAN, name: "Southeast Asia", flag: null });
