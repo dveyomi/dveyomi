@@ -9,7 +9,7 @@ import {
   dueOccurrences,
   nameKey,
   nextDue,
-  periodContaining,
+  budgetPeriodContaining,
   recurringStatus,
   todayIn,
   withPriceChange,
@@ -460,7 +460,7 @@ export async function confirmOccurrence(supabase: Db, txnId: string): Promise<vo
 
 /** The user's recurring payments for the list, soonest first; ended ones last. */
 export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<RecurringView> {
-  const [{ pay, holidays }, rulesRes, categoriesRes, debts] = await Promise.all([
+  const [paydays, rulesRes, categoriesRes, debts] = await Promise.all([
     loadPayContext(supabase),
     supabase.from("recurring_rules").select(RULE_COLUMNS).order("name"),
     supabase.from("categories").select("id, name, kind"),
@@ -496,7 +496,7 @@ export async function loadRecurringView(supabase: Db, today: IsoDate): Promise<R
   });
   const order = (r: RecurringItem) => r.nextDue ?? "9999-12-31";
   rules.sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : a.name.localeCompare(b.name)));
-  return { period: periodContaining(today, pay, holidays), rules };
+  return { period: budgetPeriodContaining(today, paydays), rules };
 }
 
 /** A recurring payment already added as an expense this budget. */
@@ -550,10 +550,11 @@ export async function loadBillsDue(supabase: Db, from: IsoDate, to: IsoDate): Pr
  * not due.
  */
 export async function loadUpcoming(supabase: Db, today: IsoDate): Promise<UpcomingView> {
-  const [{ pay, holidays }, rulesRes] = await Promise.all([loadPayContext(supabase), supabase.from("recurring_rules").select(RULE_COLUMNS)]);
+  const [paydays, rulesRes] = await Promise.all([loadPayContext(supabase), supabase.from("recurring_rules").select(RULE_COLUMNS)]);
   if (rulesRes.error) throw rulesRes.error;
-  const period = periodContaining(today, pay, holidays);
-  const nextPeriod = periodContaining(period.nextStart, pay, holidays);
+  // Stored budgets keep their dates; the next one, if not stored yet, follows the pay settings.
+  const period = budgetPeriodContaining(today, paydays);
+  const nextPeriod = budgetPeriodContaining(period.nextStart, paydays);
   const rows = rulesRes.data as RuleRow[];
 
   const paidRes = await supabase

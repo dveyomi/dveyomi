@@ -15,7 +15,7 @@ describe("onboarding in Traditional Chinese with NT$", () => {
   it("walks the first two steps in Chinese, with amounts in NT$", () => {
     render(
       <I18nProvider locale="zh-TW" currency="TWD">
-        <OnboardingWizard today="2026-11-22" payContext={{ pay: monthlyOn(1), holidays: [] }} />
+        <OnboardingWizard today="2026-11-22" payContext={{ pay: monthlyOn(1), holidays: [], stored: [] }} />
       </I18nProvider>,
     );
     expect(screen.getByRole("heading", { name: "歡迎" })).toBeInTheDocument();

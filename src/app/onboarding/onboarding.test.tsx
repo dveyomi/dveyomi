@@ -12,7 +12,7 @@ vi.mock("@/app/(app)/settings/settingsActions", () => ({ saveLanguage, saveCurre
 import { OnboardingWizard } from "./Wizard";
 import { monthlyOn } from "@/lib/calc";
 
-const PAY = { pay: monthlyOn(1), holidays: [] };
+const PAY = { pay: monthlyOn(1), holidays: [], stored: [] };
 
 const TODAY = "2026-11-21";
 

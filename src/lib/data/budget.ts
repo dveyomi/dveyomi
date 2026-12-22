@@ -1,6 +1,6 @@
 import {
   addDays,
-  periodContaining,
+  budgetPeriodContaining,
   summarise,
   sumPence,
   type Allocation,
@@ -42,8 +42,7 @@ export async function loadBudgetView(supabase: Db, today: IsoDate): Promise<Budg
   const categories = categoriesRes.data as CategoryRow[];
 
   if (!row) {
-    const { pay, holidays } = await loadPayContext(supabase);
-    return { period: periodContaining(today, pay, holidays), summary: null, categories, pendingLeftoverPence: 0 };
+    return { period: budgetPeriodContaining(today, await loadPayContext(supabase)), summary: null, categories, pendingLeftoverPence: 0 };
   }
 
   const pendingLeftoverPence = await pendingLeftover(supabase, today);

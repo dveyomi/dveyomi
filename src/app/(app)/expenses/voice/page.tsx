@@ -6,7 +6,7 @@ import { VoiceEntry } from "@/components/VoiceEntry";
 import { loadCashSources } from "@/lib/data/cash";
 import { loadCategoryHints, loadExpenseOptions } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
-import { periodContaining } from "@/lib/calc";
+import { budgetPeriodContaining } from "@/lib/calc";
 import { loadPayContext } from "@/lib/data/payday";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { voiceEnabled } from "@/lib/voice/claude";
@@ -31,7 +31,7 @@ export default function Page() {
 async function Voice() {
   if (!(await getUserId())) redirect("/login");
   const supabase = await createClient();
-  const [{ categories }, cash, today, trips, { pay, holidays }] = await Promise.all([
+  const [{ categories }, cash, today, trips, paydays] = await Promise.all([
     loadExpenseOptions(supabase),
     loadCashSources(supabase, null),
     getToday(),
@@ -39,7 +39,7 @@ async function Voice() {
     loadPayContext(supabase),
   ]);
   const cashSources = Object.fromEntries(Object.entries(cash).filter(([, sources]) => sources.some((s) => s.leftLocal > 0)));
-  const period = periodContaining(today, pay, holidays);
+  const period = budgetPeriodContaining(today, paydays);
   const { usage } = await loadCategoryHints(supabase, today);
   return <VoiceEntry categories={categories} cashSources={cashSources} trips={trips} enabled={voiceEnabled()} today={today} period={period} usage={usage} />;
 }

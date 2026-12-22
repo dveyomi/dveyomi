@@ -104,6 +104,7 @@ export function OnboardingWizard({ today, payContext }: { today: IsoDate; payCon
   const pay = {
     pay: { ...payContext.pay, startDay: draft.startDay, region: currency === "GBP" ? payContext.pay.region : null },
     holidays: payContext.holidays,
+    stored: payContext.stored,
   };
 
   // Each step runs the same check the server runs on the whole input.

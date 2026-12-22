@@ -26,8 +26,9 @@ export function ExpensesPeriodPicker({ data, today, hrefFor }: ExpensesPeriodPic
   const thisMonth = today.slice(0, 7);
   const lastMonth = shiftYearMonth(thisMonth, -1);
   const lastPeriodMonth = shiftYearMonth(currentPeriodMonth, -1);
-  const thisBudget = expenseWindow("period", currentPeriodMonth, payContext.pay, payContext.holidays, today).current;
-  const lastBudget = expenseWindow("period", lastPeriodMonth, payContext.pay, payContext.holidays, today).current;
+  const { pay, holidays, stored } = payContext;
+  const thisBudget = expenseWindow("period", currentPeriodMonth, pay, holidays, today, stored).current;
+  const lastBudget = expenseWindow("period", lastPeriodMonth, pay, holidays, today, stored).current;
   const atLatest = win.current.end >= today;
   return (
     <PeriodPicker

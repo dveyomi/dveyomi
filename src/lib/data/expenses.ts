@@ -24,8 +24,7 @@ export type ExpensesView = {
   window: ExpenseWindow;
   /** The month the budget period containing today starts in, for "This budget" / "Last budget". */
   currentPeriodMonth: YearMonth;
-  /** The day of the month each budget starts on, to name this and last budget's dates (B6). */
-  /** The user's paydays, so the period picker can work out this and last budget. */
+  /** The user's paydays and stored budgets, so the period picker can name this and last budget's dates (B6). */
   payContext: PayContext;
   /** The budget's income when a budget period is shown (Needs and wants, B7a); null for calendar months or no budget. */
   incomePence: number | null;
@@ -51,8 +50,8 @@ export async function loadExpensesView(
   ]);
   if (categoriesRes.error) throw categoriesRes.error;
 
-  const { pay, holidays } = payContext;
-  const window = expenseWindow(range, month, pay, holidays, today);
+  const { pay, holidays, stored } = payContext;
+  const window = expenseWindow(range, month, pay, holidays, today, stored);
   const income =
     range === "period"
       ? supabase.from("budget_periods").select("income_pence").eq("start_date", window.current.start).maybeSingle()
@@ -76,7 +75,7 @@ export async function loadExpensesView(
     range,
     window,
     incomePence: incomeRes?.data?.income_pence ?? null,
-    currentPeriodMonth: expenseWindow("period", null, pay, holidays, today).month,
+    currentPeriodMonth: expenseWindow("period", null, pay, holidays, today, stored).month,
     payContext,
     transactions: data.map((t) => ({
       id: t.id,

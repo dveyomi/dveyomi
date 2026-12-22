@@ -66,7 +66,7 @@ const standard = [
 ];
 
 function view(transactions: ExpenseTxn[], over: Partial<ExpensesView> = {}): ExpensesView {
-  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", payContext: { pay: monthlyOn(25), holidays: [] }, incomePence: null, transactions, categories, ...over };
+  return { range: "month", window: NOVEMBER, currentPeriodMonth: "2026-10", payContext: { pay: monthlyOn(25), holidays: [], stored: [] }, incomePence: null, transactions, categories, ...over };
 }
 
 function renderOverview(transactions = standard, opts: { initialView?: "calendar" | "analytics"; over?: Partial<ExpensesView> } = {}) {

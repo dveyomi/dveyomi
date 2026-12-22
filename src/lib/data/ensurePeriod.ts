@@ -1,4 +1,4 @@
-import { addDays, periodContaining, type IsoDate } from "@/lib/calc";
+import { budgetPeriodContaining, type IsoDate } from "@/lib/calc";
 import { loadPayContext } from "./payday";
 import type { Db, PeriodRow } from "./types";
 
@@ -34,11 +34,10 @@ export async function ensureCurrentPeriod(supabase: Db, today: IsoDate): Promise
   if (!latest.data) return null;
   if (latest.data.end_date >= today) return latest.data;
 
-  const { pay, holidays } = await loadPayContext(supabase);
-  const computed = periodContaining(today, pay, holidays);
-  const start = computed.start <= latest.data.end_date ? addDays(latest.data.end_date, 1) : computed.start;
+  // Fitted around the stored budgets, so it starts after the latest one ends.
+  const { start, end } = budgetPeriodContaining(today, await loadPayContext(supabase));
 
-  const renewed = await supabase.rpc("renew_period", { p_start: start, p_end: computed.end });
+  const renewed = await supabase.rpc("renew_period", { p_start: start, p_end: end });
   if (renewed.error) throw renewed.error;
   // A new budget has started, so the one before the last is no longer the latest ended: close it
   // too, if it was never reviewed (R21).

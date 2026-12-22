@@ -12,7 +12,7 @@ vi.mock("./settingsActions", () => ({ saveStartDay, saveHomeTimezone, saveLangua
 import { BudgetSection } from "./BudgetSection";
 import { monthlyOn } from "@/lib/calc";
 
-const PAY = { pay: monthlyOn(1), holidays: [] };
+const PAY = { pay: monthlyOn(1), holidays: [], stored: [] };
 import { DeleteAccount } from "./DeleteAccount";
 import { RegionSection } from "./RegionSection";
 

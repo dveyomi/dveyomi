@@ -1,4 +1,4 @@
-import { nameKey, periodContaining, type IsoDate } from "@/lib/calc";
+import { budgetPeriodContaining, nameKey, type IsoDate } from "@/lib/calc";
 import { loadPayContext } from "./payday";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
@@ -121,7 +121,7 @@ export type CategoryHints = { lastByName: Record<string, string>; usage: Record<
 const HINT_HISTORY = 400;
 
 export async function loadCategoryHints(supabase: Db, today: IsoDate): Promise<CategoryHints> {
-  const [{ pay, holidays }, recent] = await Promise.all([
+  const [paydays, recent] = await Promise.all([
     loadPayContext(supabase),
     supabase
       .from("transactions")
@@ -130,7 +130,7 @@ export async function loadCategoryHints(supabase: Db, today: IsoDate): Promise<C
       .limit(HINT_HISTORY),
   ]);
   if (recent.error) throw recent.error;
-  const period = periodContaining(today, pay, holidays);
+  const period = budgetPeriodContaining(today, paydays);
   const lastByName: Record<string, string> = {};
   const usage: Record<string, number> = {};
   for (const t of recent.data) {

@@ -45,7 +45,7 @@ function data(transactions: ExpenseTxn[], period = PERIOD): ExpensesView {
     range: "period",
     window: { month: "2026-11", current: period, previous: { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" } },
     currentPeriodMonth: "2026-11",
-    payContext: { pay: monthlyOn(24), holidays: [] },
+    payContext: { pay: monthlyOn(24), holidays: [], stored: [] },
     incomePence: 428623,
     transactions,
     categories,
