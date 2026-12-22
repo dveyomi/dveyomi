@@ -276,7 +276,7 @@ export function CoverOverspend({ over, categories, funds, target }: Props) {
                   {b.comesOffNext}
                 </span>
               </span>
-              <span className="text-row font-semibold text-danger-fg tabular-nums">
+              <span className="text-row font-semibold tabular-nums">
                 {fmt.money(remaining)}
               </span>
             </div>

@@ -121,7 +121,8 @@ describe("Cover the overspend when there isn't enough (D13p, R137)", () => {
     // £92.00 over, only £13.60 to take: Grocery £11.60 and Transport £2.00.
     expect(screen.getByText("Still over")).toBeInTheDocument();
     expect(screen.getByText("Comes off your next budget")).toBeInTheDocument();
-    expect(screen.getByText("£78.40")).toBeInTheDocument();
+    // In ink, as D13p draws it: what's still over is information, not an error.
+    expect(screen.getByText("£78.40")).not.toHaveClass("text-danger-fg");
     expect(screen.queryByText(/still to cover/)).toBeNull();
     expect(screen.queryByText(/ of £92.00/)).toBeNull();
     expect(screen.getByRole("button", { name: "Move £13.60" })).toBeEnabled();
