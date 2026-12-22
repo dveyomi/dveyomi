@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BudgetSummary, CategoryFigure, Period } from "@/lib/calc";
 import type { SavingView } from "@/lib/data/funds";
@@ -254,5 +254,22 @@ describe("Budget: Spending, other states", () => {
     render(<BudgetOverview {...base} categories={[]} summary={{ ...d1c, categories: [], essentials: [] }} period={newPeriod} today="2027-01-02" />);
     expect(screen.queryByText("On track")).toBeNull();
     expect(screen.queryByText("New budget")).toBeNull();
+  });
+});
+
+describe("Budget: the saved notice (the one toast)", () => {
+  it("says Budget saved above the nav, with no Undo, and goes after 4 s", () => {
+    vi.useFakeTimers();
+    try {
+      render(<BudgetOverview {...base} notice="saved" />);
+      const toast = screen.getByRole("status");
+      expect(toast).toHaveTextContent("Budget saved.");
+      expect(toast).toHaveClass("fixed", "bottom-toast-nav");
+      expect(within(toast).queryByRole("button")).toBeNull();
+      act(() => vi.advanceTimersByTime(4_000));
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
