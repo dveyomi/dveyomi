@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/i18n/client";
 import { Toast } from "./Toast";
@@ -212,6 +213,45 @@ describe("Toast: one at a time", () => {
     render(<Toast message="Netflix is now a recurring payment" onUndo={() => {}} />);
     const second = render(<Toast message="6 expenses saved · £94.84" onUndo={() => {}} />);
     second.unmount();
+    expect(status()).toBeNull();
+  });
+});
+
+describe("Toast: a screen kept by Activity (cacheComponents)", () => {
+  const shown = (mode: "visible" | "hidden", message = "Saved") => (
+    <Activity mode={mode}>
+      <Toast message={message} onUndo={() => {}} />
+    </Activity>
+  );
+
+  it("buzzes once per show, not again when its screen is shown again", () => {
+    const vibrate = vi.fn();
+    vi.stubGlobal("navigator", { ...navigator, vibrate });
+    const { rerender } = render(shown("visible"));
+    rerender(shown("hidden"));
+    rerender(shown("visible"));
+    expect(vibrate).toHaveBeenCalledOnce();
+  });
+
+  it("shown again, it doesn't take the turn from a newer toast; it has gone", () => {
+    const kept = render(shown("visible", "Netflix is now a recurring payment"));
+    kept.rerender(shown("hidden", "Netflix is now a recurring payment"));
+    render(<Toast message="6 expenses saved · £94.84" onUndo={() => {}} />);
+    kept.rerender(shown("visible", "Netflix is now a recurring payment"));
+    const all = screen.getAllByRole("status");
+    expect(all).toHaveLength(1);
+    expect(all[0]).toHaveTextContent("6 expenses saved · £94.84");
+  });
+
+  it("shown again with no newer toast, it carries on with the time it had left", () => {
+    const { rerender } = render(shown("visible"));
+    act(() => vi.advanceTimersByTime(5_000));
+    rerender(shown("hidden"));
+    act(() => vi.advanceTimersByTime(60_000));
+    rerender(shown("visible"));
+    act(() => vi.advanceTimersByTime(2_999));
+    expect(status()).not.toBeNull();
+    act(() => vi.advanceTimersByTime(1));
     expect(status()).toBeNull();
   });
 });

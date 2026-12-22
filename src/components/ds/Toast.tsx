@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n/client";
 import { focusRing } from "./focus";
 import { haptic } from "./haptic";
 import { Icon } from "./Icon";
-import { leaveToastTurn, setScreenReader, takeToastTurn, useScreenReader } from "./toastTurn";
+import { leaveToastTurn, retakeToastTurn, setScreenReader, takeToastTurn, toastTurns, useScreenReader } from "./toastTurn";
 
 /** R131 rule 5: 4 s without an action, 8 s with Undo (the time-left line runs over --motion-toast-undo). */
 export const TOAST_MS = 4_000;
@@ -73,9 +73,18 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
   const close = useCallback(() => setPhase((p) => (p === "shown" ? "leaving" : p)), []);
 
   // Take the turn (the toast before goes) and tap once as it appears (TS3; none with reduced motion).
+  // A screen kept by Activity runs this again when shown again: that is the same show, so no second tap,
+  // and if a newer toast came meanwhile this one has gone. (React's Strict Mode rerun takes it straight back.)
+  const shownAt = useRef<number | null>(null);
   useEffect(() => {
-    takeToastTurn(token, () => setPhase("gone"));
-    haptic();
+    const drop = () => setPhase("gone");
+    if (shownAt.current === null) {
+      takeToastTurn(token, drop);
+      shownAt.current = toastTurns();
+      haptic();
+    } else if (toastTurns() !== shownAt.current || !retakeToastTurn(token, drop)) {
+      drop();
+    }
     return () => leaveToastTurn(token);
   }, [token]);
 
