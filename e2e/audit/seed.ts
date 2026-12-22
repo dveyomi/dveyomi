@@ -787,6 +787,13 @@ export async function seedTripSpentMore(stack: Stack, admin: SupabaseClient, how
     const start = boardDays.taiwanStart + tw;
     // low: £1,790 of the £1,930 spent by day 30. over: £2,026.40 in all, £86.40 over the £3,230.
     await spend(db, today, how === "low" ? [["Hualien tour", "Eating out & Socialising", 52586, start + 19]] : [["Hualien tour", "Eating out & Socialising", 24460, start + 34]]);
+    // low is shot on day 30 (the test clock): spending dated after it hasn't happened yet, so it goes,
+    // or the trip would count it and show H3-10's over-budget state instead of H3-9.
+    if (how === "low") {
+      must(await db.from("transactions").delete().gt("date", iso(start + 29, today)));
+      // H3-9's plan has £1,930 of spending money: its flights at the £700 estimate.
+      must(await db.from("trip_costs").update({ paid_pence: 70000 }).eq("name", "Flights"));
+    }
   });
 }
 
