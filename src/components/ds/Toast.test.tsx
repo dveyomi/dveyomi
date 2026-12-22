@@ -200,6 +200,61 @@ describe("Toast (R131): how long it stays", () => {
   });
 });
 
+describe("Toast: where focus goes after Undo (keyboard or screen reader)", () => {
+  it("back to where it was before it came to the toast", () => {
+    render(
+      <>
+        <button type="button">Yes, add it</button>
+        <Toast message="Netflix is now a recurring payment" onUndo={() => {}} />
+      </>,
+    );
+    act(() => screen.getByRole("button", { name: "Yes, add it" }).focus());
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("button", { name: "Yes, add it" })).toHaveFocus();
+  });
+
+  it("to the screen's main content when where it was has gone", () => {
+    render(
+      <main>
+        <h1>Expenses</h1>
+        <Toast message="Netflix is now a recurring payment" onUndo={() => {}} />
+      </main>,
+    );
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("main")).toHaveFocus();
+    expect(document.body).not.toHaveFocus();
+  });
+
+  it("Escape does the same", () => {
+    render(
+      <>
+        <button type="button">Yes, add it</button>
+        <Toast message="Netflix is now a recurring payment" onUndo={() => {}} />
+      </>,
+    );
+    act(() => screen.getByRole("button", { name: "Yes, add it" }).focus());
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    fireEvent.keyDown(screen.getByRole("button", { name: "Undo" }), { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Yes, add it" })).toHaveFocus();
+  });
+
+  it("a screen's own onUndo can put focus somewhere better (C9: the amount)", () => {
+    render(
+      <>
+        <input aria-label="Amount" />
+        <button type="button">Before</button>
+        <Toast message="Saved" onUndo={() => screen.getByLabelText("Amount").focus()} />
+      </>,
+    );
+    act(() => screen.getByRole("button", { name: "Before" }).focus());
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByLabelText("Amount")).toHaveFocus();
+  });
+});
+
 describe("Toast: one at a time", () => {
   it("a new toast replaces the old one, wherever it is on the page", () => {
     render(<Toast message="Netflix is now a recurring payment" onUndo={() => {}} />);

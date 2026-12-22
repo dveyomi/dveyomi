@@ -61,6 +61,9 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
   const [drag, setDrag] = useState<{ dy: number; still: boolean } | null>(null);
   const start = useRef<{ y: number; still: boolean } | null>(null);
   const byPointer = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
+  /** Where focus was before it came into the toast, to give it back when the toast closes under it. */
+  const cameFrom = useRef<HTMLElement | null>(null);
   const remaining = useRef(onUndo ? TOAST_UNDO_MS : TOAST_MS);
   const closed = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -137,8 +140,10 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
     setPressed(false);
     setDrag(null);
   }
-  function focus() {
+  function focus(e: FocusEvent<HTMLDivElement>) {
     setFocused(true);
+    const from = e.relatedTarget as HTMLElement | null;
+    if (from && !e.currentTarget.contains(from)) cameFrom.current = from;
     // Reached without a pointer: keyboard or a screen reader, which needs time to find and use Undo.
     if (!byPointer.current && onUndo) setScreenReader(true);
     byPointer.current = false;
@@ -146,8 +151,22 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
   function blur(e: FocusEvent<HTMLDivElement>) {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
   }
+  // Closing under focus (keyboard or screen reader) would drop it on the page itself: give it back to
+  // where it came from, or to the screen's main content. A caller's onUndo may then move it on (C9).
+  function giveBackFocus() {
+    const el = root.current;
+    if (!el || !el.contains(document.activeElement)) return;
+    const back = cameFrom.current;
+    if (back?.isConnected) return back.focus({ preventScroll: true });
+    const main = document.querySelector("main");
+    if (!main) return;
+    if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+    main.focus({ preventScroll: true });
+  }
   function key(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") close();
+    if (e.key !== "Escape") return;
+    giveBackFocus();
+    close();
   }
 
   const dragging = drag !== null && drag.dy > 0;
@@ -161,6 +180,7 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
 
   return (
     <div
+      ref={root}
       role="status"
       aria-hidden={leaving || undefined}
       data-paused={paused || undefined}
@@ -188,6 +208,7 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
         <button
           type="button"
           onClick={() => {
+            giveBackFocus();
             onUndo();
             close();
           }}

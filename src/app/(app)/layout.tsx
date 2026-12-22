@@ -19,7 +19,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={<BottomNavBar pathname={null} />}>
         <TripNav />
       </Suspense>
-      <main id="main" className="flex flex-1 flex-col pb-nav-clearance md:pb-0 md:pl-60">
+      <main id="main" className="flex flex-1 flex-col pb-nav-clearance outline-none md:pb-0 md:pl-60">
         {children}
       </main>
       {/* Remembers the page for "the page you came from" in a bug report. */}
