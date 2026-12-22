@@ -187,24 +187,27 @@ describe("ensureCurrentPeriod", () => {
     const u = await signIn();
     await insertPeriod(u, { start: "2026-10-01", end: "2026-10-31" });
     const HOLD = 6;
-    // A postgres session holds the profile's lock for HOLD seconds, as a first renewal would.
+    // A postgres session holds the profile's lock for HOLD seconds, as a first renewal would. One statement
+    // (supabase db query takes one): the lock is taken in its FROM and kept until the sleep ends.
     const holder = promisify(execFile)("npx", [
       "supabase", "db", "query",
-      `begin; select 1 from public.profiles where user_id = '${u.id}' for update; select pg_sleep(${HOLD}); commit;`,
+      `select pg_sleep(${HOLD}) from (select 1 from public.profiles where user_id = '${u.id}' for update) as held`,
     ]);
+    const held = holder.then(() => null, (e: Error) => e);
     const sleeping = () =>
       queryAsPostgres<{ n: number }>(`select count(*)::int as n from pg_stat_activity where wait_event = 'PgSleep' and query like '%pg_sleep(${HOLD})%' and pid <> pg_backend_pid()`)[0].n > 0;
-    for (let i = 0; i < 40 && !sleeping(); i++) await new Promise((r) => setTimeout(r, 250));
+    const until = Date.now() + 15_000;
+    while (!sleeping() && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
     expect(sleeping()).toBe(true);
 
     const started = Date.now();
     const renewed = await u.client.rpc("renew_period", { p_start: "2026-11-01", p_end: "2026-11-30" });
     const waited = Date.now() - started;
-    await holder;
+    expect(await held).toBeNull();
     expect(renewed.error).toBeNull();
     // Without the lock it returns at once; with it, only once the holder lets go (at least 2 of its 6 s are left).
     expect(waited).toBeGreaterThan(2000);
-  }, 30_000);
+  }, 60_000);
 
   it("skips a missed month: only the period containing today is created", async () => {
     const u = await signIn();
