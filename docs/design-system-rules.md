@@ -177,7 +177,7 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - There is one toast, ds `Toast` (R131, TS2, TS3); `ui/Toast` and the `done` and `detail` props are gone.
   It times itself (4 s, 8 s with Undo), closes on Undo, and replaces any toast already showing, so a
   screen never keeps its own timer for it: clear your state in `onClose`, and give each new toast a new
-  `key` (the same words twice are still two toasts). Undo closes the toast at once, so a failed Undo is
+  `key` (the same words twice are still two toasts). Every `<Toast` outside ds has a `key`: a gone toast with an unchanged key never shows again (the review's and the old Budget notice didn't). Undo or Escape under focus gives focus back (where it came from, else `main`). Undo closes the toast at once, so a failed Undo is
   said on the screen (a `FormError`), not in the toast; the one exception, the voice Undo's retry, is
   `error` (no tick, no timer). With a nav it sits 100 above the bottom (`above-nav`), without one 24
   (`bottom`), in a form just above the buttons (`inline`). **(tested: ds Toast, design/toast)**
