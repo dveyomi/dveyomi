@@ -33,12 +33,13 @@ export function DailyAmountSheet({ open, onClose, summary, period, names, allBil
     .filter((e) => names.has(e.categoryId))
     .map((e) => `${names.get(e.categoryId)} ${fmt.money(e.pence)}`)
     .join(" · ");
-  // ST1e: your plan − over last budget = Left to spend, then D1i's sum as it is.
+  // ST1e: your plan − over last budget (− what's spent, once anything is) = Left to spend, then D1i's sum as it is.
   const short: Row[] =
     startsShortPence > 0
       ? [
-          { label: b.yourPlan, value: fmt.money(summary.leftToSpendPence + startsShortPence) },
+          { label: b.yourPlan, value: fmt.money(summary.leftToSpendPence + summary.spentPence + startsShortPence) },
           { label: b.overLastBudget, detail: b.choseThisOne, value: `− ${fmt.money(startsShortPence)}`, tone: "warning" },
+          ...(summary.spentPence > 0 ? [{ label: m.category.spent, value: `− ${fmt.money(summary.spentPence)}` }] : []),
         ]
       : [];
   const rows: Row[] = [

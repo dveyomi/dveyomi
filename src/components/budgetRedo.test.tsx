@@ -121,6 +121,19 @@ describe("row 2 · starts short opens one sheet (ST1c, ST1d, ST1e, R112)", () =>
     }
   });
 
+  it("with something spent, Your plan is still the plan, and what's spent comes off before Left to spend", () => {
+    // Plan £3,886.23; £84.20 carried over; £150.00 spent: Left to spend £3,652.03.
+    const spent = { ...fresh, spentPence: 15000, leftToSpendPence: 388623 - 8420 - 15000 };
+    render(<BudgetOverview {...short} summary={spent} startsShort={{ pence: 8420, firstOpen: false }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Starts £84.20 short/ }));
+    const rows = within(screen.getByRole("dialog")).getAllByRole("listitem").map((r) => r.textContent);
+    expect(rows[0]).toBe("Your plan£3,886.23");
+    expect(rows[1]).toContain("Over last budget");
+    expect(rows[1]).toContain("− £84.20");
+    expect(rows[2]).toBe("Spent− £150.00");
+    expect(rows[3]).toBe("Left to spend£3,652.03");
+  });
+
   it("'−£84.20' has no icon of its own", () => {
     render(<BudgetOverview {...short} startsShort={{ pence: 8420, firstOpen: true }} />);
     expect(screen.getByRole("button", { name: "£84.20 less, because the last budget went over" }).querySelector("svg")).toBeNull();
