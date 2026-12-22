@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
-import { AmountHero, Button, Card, DateRangeSheet, Emphasis, FormError, Icon, IconCircle, PickerRow, PlanRow, RowInput, Switch, Toast, focusRing } from "@/components/ds";
-import { addDays, flagFor, formatTripRange, tripPlan, type IsoDate } from "@/lib/calc";
+import { AmountHero, Button, Card, DateRangeSheet, Emphasis, FormError, Icon, IconCircle, NumberedRow, PickerRow, PlanRow, RowInput, Switch, Toast, focusRing } from "@/components/ds";
+import { addDays, flagFor, formatStopRange, formatTripRange, stopTrimmedBy, tripPlan, type IsoDate } from "@/lib/calc";
 import type { TripCostView } from "@/lib/data/trips";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { isIsoDate } from "@/lib/validation/expense";
-import { validateTrip, type TripCostInput, type TripField } from "@/lib/validation/trip";
+import { validateTrip, type TripCostInput, type TripField, type TripStopInput } from "@/lib/validation/trip";
 import { TripBookSheet } from "./TripBookSheet";
 import { TripCostSheet } from "./TripCostSheet";
 import { TripFlagSheet } from "./TripFlagSheet";
+import { StopSheet } from "./TripStops";
 import { costLook } from "./tripLooks";
 
 export type TripFormValues = {
@@ -42,7 +43,7 @@ export type SavedPlan = {
 type TripFormProps = {
   initial: TripFormValues;
   /** Saves the typed values (the server checks them again); returns a problem, or navigates on success. */
-  save: (raw: TripFormValues & { costs?: TripCostInput[] }) => Promise<Result>;
+  save: (raw: TripFormValues & { costs?: TripCostInput[]; stops?: TripStopInput[] }) => Promise<Result>;
   submitLabel: string;
   onSaved?: () => void;
   /** Opened from "Set a budget": the budget switch starts on. */
@@ -71,11 +72,14 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
   const t_ = m.trips;
   const [values, setValues] = useState(initial);
   const [pickedFlag, setPickedFlag] = useState<string | null | undefined>(initial.flag === undefined ? undefined : initial.flag);
-  const [sheet, setSheet] = useState<"flag" | "dates" | "cost" | null>(null);
+  const [sheet, setSheet] = useState<"flag" | "dates" | "cost" | "stop" | null>(null);
   const [booking, setBooking] = useState<number | null>(null);
   const [budgetOn, setBudgetOn] = useState(startWithBudget || Boolean(initial.budgetPence));
   const [budgetText, setBudgetText] = useState(initial.budgetPence ? fmt.inputText(initial.budgetPence) : "");
   const [draft, setDraft] = useState<Cost[]>([]);
+  // New trip's stops (H3-15), kept here until Create like its costs; shown once Add stops is tapped (H1-3).
+  const [stopsOpen, setStopsOpen] = useState(false);
+  const [stops, setStops] = useState<TripStopInput[]>([]);
   const [saving, startSaving] = useTransition();
   const [error, setError] = useState<{ message: string; field?: TripField } | null>(null);
   const [gain, setGain] = useState<{ n: number; index: number; was: Cost; gainPence: number } | null>(null);
@@ -103,7 +107,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
     e.preventDefault();
     if (saving) return;
     const draftCosts = draft.map(({ name, plannedPence, paidPence, booked }) => ({ name, plannedPence, paidPence, booked }));
-    const raw = { ...values, flag, budgetPence, ...(!saved && budgetPence ? { costs: draftCosts } : {}) };
+    const raw = { ...values, flag, budgetPence, ...(!saved && budgetPence ? { costs: draftCosts } : {}), ...(!saved && stops.length > 0 ? { stops } : {}) };
     const checked = validateTrip(raw, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
     if (budgetOn && !budgetPence) return setError({ message: m.tripChecks.budget, field: "budget" });
@@ -113,6 +117,26 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
       if (result) setError({ message: result.error, field: result.field });
       else onSaved?.();
     });
+  }
+
+  /**
+   * A draft stop (H3-15), by a saved trip's rules (`add_trip_stop`): one starting inside the stop before
+   * and running past its end ends that one the day before (the sheet refuses any other overlap), and dates
+   * outside the trip make the trip longer.
+   */
+  function addStop(stop: TripStopInput) {
+    setSheet(null);
+    setStops((all) => {
+      const listed = all.map((s, i) => ({ ...s, id: String(i) }));
+      const trimmed = stopTrimmedBy(listed, stop.startDate, stop.endDate);
+      const kept = all.map((s, i) => (trimmed && String(i) === trimmed.id ? { ...s, endDate: trimmed.endDate } : s));
+      return [...kept, stop].sort((a, b) => (a.startDate < b.startDate ? -1 : 1));
+    });
+    setValues((v) =>
+      datesOk
+        ? { ...v, startDate: stop.startDate < v.startDate ? stop.startDate : v.startDate, endDate: stop.endDate > v.endDate ? stop.endDate : v.endDate }
+        : { ...v, startDate: stop.startDate, endDate: stop.endDate },
+    );
   }
 
   /** The plan with one cost changed or added: spending money (left, while away) and a day. */
@@ -154,8 +178,16 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
     return undefined;
   }
 
-  function detailEnd(c: Cost): string {
+  function detailEnd(c: Cost): ReactNode {
     if (!c.booked) return t_.estimate;
+    // New trip: a green ✓ Booked (H1-13).
+    if (!saved)
+      return (
+        <span className="inline-flex items-center gap-1 text-micro font-semibold text-positive-fg">
+          <Icon name="check" size="xs" />
+          {t_.booked}
+        </span>
+      );
     if (saved?.hasPot && saved.today >= values.startDate) return m.tripView.paid;
     return c.transactionId ? t_.bookedTick : t_.booked;
   }
@@ -202,7 +234,40 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
       <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.flagHint}</p>
       <PickerRow label={t_.dates} value={rangeText} onOpen={() => setSheet("dates")} />
       {datesError ? <FormError>{datesError}</FormError> : null}
-      <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.datesNote}</p>
+      {saved ? (
+        <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.datesNote}</p>
+      ) : stopsOpen ? (
+        <section aria-labelledby="trip-stops-step" className="flex flex-col gap-2.5">
+          <h2 id="trip-stops-step" className="mx-1 -mb-1.5 mt-1 text-caption font-semibold text-muted">
+            {t_.stopsOptional}
+          </h2>
+          {stops.length > 0 ? (
+            <ul aria-labelledby="trip-stops-step" className="flex flex-col gap-2.5">
+              {stops.map((s, i) => (
+                <NumberedRow
+                  key={`${s.startDate}-${s.place}`}
+                  n={i + 1}
+                  name={s.place}
+                  value={i === stops.length - 1 && s.endDate === values.endDate ? t_.stopOnwards(fmt.dayMonth(s.startDate)) : formatStopRange(s.startDate, s.endDate, locale)}
+                />
+              ))}
+            </ul>
+          ) : null}
+          <button type="button" onClick={() => setSheet("stop")} className={`-mt-1.5 flex min-h-icon-button items-center gap-1.5 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
+            <Icon name="plus" size="sm" />
+            {t_.addStop}
+          </button>
+          <p className="-mt-1.5 text-caption text-muted">{t_.firstStopOnly}</p>
+        </section>
+      ) : (
+        <>
+          <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.datesNote}</p>
+          <button type="button" onClick={() => setStopsOpen(true)} className={`-mt-1.5 flex min-h-icon-button items-center gap-1.5 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
+            <Icon name="plus" size="sm" />
+            {t_.addStopsLine}
+          </button>
+        </>
+      )}
       <div className="flex min-h-picker items-center gap-3 rounded-field border border-border-field bg-card py-1.5 pr-3 pl-3.5">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-row">{t_.setBudget}</span>
@@ -299,6 +364,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
             key={gain.n}
             position="inline"
             message={t_.costLess(gain.was.name, fmt.moneyTrim(gain.gainPence)).text}
+            bold={t_.costLess(gain.was.name, fmt.moneyTrim(gain.gainPence)).bold}
             onUndo={() => {
               const { index, was } = gain;
               setDraft((all) => all.map((c, i) => (i === index ? was : c)));
@@ -335,6 +401,9 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
           if (error?.field === "startDate" || error?.field === "endDate") setError(null);
         }}
       />
+      {sheet === "stop" ? (
+        <StopSheet stops={stops.map((st, i) => ({ ...st, id: String(i) }))} firstMonth={firstMonth} busy={saving} onSave={addStop} onClose={() => setSheet(null)} />
+      ) : null}
       <TripCostSheet
         open={sheet === "cost"}
         onClose={() => setSheet(null)}

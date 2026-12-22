@@ -21,11 +21,11 @@ import {
   type TripPlan,
 } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
-import type { Trip, TripCostView, TripTxn } from "@/lib/data/trips";
+import type { Trip, TripCash, TripCostView, TripTxn } from "@/lib/data/trips";
 import { TripDayChart } from "./TripDayChart";
 import { costLook, percentOf } from "./tripLooks";
 
-export type TripCash = { currency: string; leftLocal: number; leftHomePence: number };
+export type { TripCash } from "@/lib/data/trips";
 
 type TripSummaryTabProps = {
   trip: Trip;
@@ -37,8 +37,8 @@ type TripSummaryTabProps = {
   spentPence: number;
   /** The trip's own money (its fund), or null without one. */
   pot: { balancePence: number; openingPence: number } | null;
-  /** Cash still held in the currency of the trip's cash expenses, or null. */
-  cash: TripCash | null;
+  /** The trip's own cash still in hand, a row per currency (`trip_cash`). */
+  cash: TripCash[];
   /** Spending a day on the user's other trips, or null with none to compare. */
   othersAveragePence: number | null;
   /** Opens the Add a cost sheet (H1-11, H3-7). */
@@ -47,6 +47,12 @@ type TripSummaryTabProps = {
   onTopUp?: () => void;
   /** Ended with a budget and money left: the leftover question, its green lines or quiet rows (H4-2, H4-3, H4-5b). */
   ending?: ReactNode;
+  /** Ended: a card per currency of cash still in hand (H4-2, H4-8), under the top card. */
+  cashCards?: ReactNode;
+  /** Ended without the leftover card: what happened to the cash, inside You spent or Over the budget. */
+  endedRows?: ReactNode;
+  /** Ended and nothing left to ask about the leftover: Plan vs spent second (H4-3, H4-4, H4-5b), else last (H4-2). */
+  vsSecond?: boolean;
   /** A cost added while away: "Your plans changed" with its Undo (H3-8), above the pot card. */
   changed?: ReactNode;
   /** The stops card (H3-16), when the trip has stops. */
@@ -88,7 +94,7 @@ const price = (c: TripCostView) => (c.booked && c.paidPence !== null ? c.paidPen
  * cash (H3-5, H3-6, H3-9, H3-10, H3-19), or with no budget what's spent (H3-5n). Ended: the leftover
  * question (H4-2) or what was spent (H4-1, H4-4, H4-5). Then the plan, stops, each day and how you paid.
  */
-export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash, othersAveragePence, onAddCost, onTopUp, ending, changed, stops }: TripSummaryTabProps) {
+export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash, othersAveragePence, onAddCost, onTopUp, ending, cashCards, endedRows, vsSecond = false, changed, stops }: TripSummaryTabProps) {
   const { m, fmt, locale } = useI18n();
   const t_ = m.trips;
   const v = m.tripView;
@@ -102,7 +108,8 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
   const todayPence = txns.reduce((sum, t) => sum + (t.date === today ? t.amountPence : 0), 0);
   const known = knownCostsPence(costs);
   const editHref = `/expenses/trips/${trip.id}/edit`;
-  const cashText = cash ? formatLocal(cash.leftLocal, cash.currency, locale) : null;
+  const cashText = cash.length > 0 ? cash.map((c) => formatLocal(c.leftLocal, c.currency, locale)).join(" · ") : null;
+  const cashHome = cash.reduce((sum, c) => sum + c.leftHomePence, 0);
   const over = plan !== null && (stage === "after" ? plan.leftoverPence < 0 : plan.leftPence < 0);
 
   let top: ReactNode;
@@ -133,11 +140,24 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
         </Row>
       </Card>
     );
-  else if (plan && over) top = <OverCard plan={plan} spentPence={spentPence} ended budgetPence={trip.budgetPence ?? 0} />;
+  else if (plan && over)
+    top = (
+      <OverCard plan={plan} spentPence={spentPence} ended budgetPence={trip.budgetPence ?? 0}>
+        {endedRows}
+      </OverCard>
+    );
   else if (plan && ending) top = ending;
   else
     top = (
-      <TripSpentCard spentPence={spentPence + known} spendingPence={spentPence} days={plan?.days ?? tripDays} costs={plan ? [] : costs} othersAveragePence={plan ? null : othersAveragePence} />
+      <TripSpentCard
+        spentPence={spentPence + known}
+        spendingPence={spentPence}
+        days={plan?.days ?? tripDays}
+        costs={plan ? [] : costs}
+        othersAveragePence={plan ? null : othersAveragePence}
+      >
+        {endedRows}
+      </TripSpentCard>
     );
 
   const size = chartBuckets(trip.startDate, trip.endDate);
@@ -300,12 +320,12 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
       </Card>
     ) : pot ? (
       <div className="grid grid-cols-2 gap-2.5">
-        <MiniCard icon="wallet" tone="brand" label={v.tripMoney} amount={fmt.money(Math.max(0, pot.balancePence - (cash?.leftHomePence ?? 0)))} line={v.forCard} />
+        <MiniCard icon="wallet" tone="brand" label={v.tripMoney} amount={fmt.money(Math.max(0, pot.balancePence - cashHome))} line={v.forCard} />
         <MiniCard
           icon="banknote"
           tone={2}
           label={v.cash}
-          amount={fmt.money(cash?.leftHomePence ?? 0)}
+          amount={fmt.money(cashHome)}
           line={v.cashLeft(cashText ?? fmt.money(0))}
           action={{ label: v.takeOutCash, href: `/expenses/cash/new?trip=${trip.id}` }}
         />
@@ -316,6 +336,7 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
     <div className="flex flex-col gap-4">
       {changed}
       {top}
+      {stage === "after" ? cashCards : null}
       {stage === "before" && plan === null ? (
         <Card layout="flex flex-col items-start gap-2">
           <IconCircle icon="savings" tone="brand" />
@@ -328,11 +349,19 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
       ) : null}
       {money}
       {stage === "after" ? (
-        <>
-          {chart}
-          {paid}
-          {vsCard}
-        </>
+        vsSecond ? (
+          <>
+            {vsCard}
+            {chart}
+            {paid}
+          </>
+        ) : (
+          <>
+            {chart}
+            {paid}
+            {vsCard}
+          </>
+        )
       ) : (
         <>
           {planCard}
@@ -433,7 +462,22 @@ function PotCard({ plan, spentPence, daysSoFar, today, onAddCost }: { plan: Trip
 }
 
 /** Over the budget: while away, the trip's money has run out and Add money tops it up (H3-10); once ended, how far over (H4-4). */
-function OverCard({ plan, spentPence, ended = false, budgetPence = 0, onTopUp }: { plan: TripPlan; spentPence: number; ended?: boolean; budgetPence?: number; onTopUp?: () => void }) {
+function OverCard({
+  plan,
+  spentPence,
+  ended = false,
+  budgetPence = 0,
+  onTopUp,
+  children,
+}: {
+  plan: TripPlan;
+  spentPence: number;
+  ended?: boolean;
+  budgetPence?: number;
+  onTopUp?: () => void;
+  /** Ended: what happened to the cash (quiet rows). */
+  children?: ReactNode;
+}) {
   const { m, fmt } = useI18n();
   const v = m.tripView;
   const overBy = -(ended ? plan.leftoverPence : plan.leftPence);
@@ -453,6 +497,7 @@ function OverCard({ plan, spentPence, ended = false, budgetPence = 0, onTopUp }:
         <>
           <p className="-mt-1 text-caption text-muted">{v.spentOfPct(fmt.moneyTrim(total), fmt.moneyWhole(budgetPence), percentOf(total, budgetPence))}</p>
           <p className="border-t border-border-line pt-3 text-label text-muted">{v.extraFromMonthly}</p>
+          {children}
         </>
       ) : (
         <>

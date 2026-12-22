@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, monthsToSave, runOutDate, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
+import { chartBuckets, knownCostsPence, monthsToSave, runOutDate, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -183,16 +183,27 @@ describe("when the spending money runs out at the pace so far (H3-9)", () => {
   });
 });
 
-describe("stopTrimmedBy (H3-17)", () => {
+describe("stopTrimmedBy and stopClash (H3-17): no two stops share a day", () => {
   const stops = [
     { id: "a", place: "Bangkok", startDate: "2027-03-01" as const, endDate: "2027-03-06" as const },
     { id: "b", place: "Chiang Mai", startDate: "2027-03-07" as const, endDate: "2027-03-28" as const },
   ];
-  it("a new stop starting inside an earlier one ends that one the day before", () => {
-    expect(stopTrimmedBy(stops, "2027-03-20")).toEqual({ id: "b", place: "Chiang Mai", endDate: "2027-03-19" });
+  it("a new stop starting inside an earlier one and running past its end ends that one the day before", () => {
+    expect(stopTrimmedBy(stops, "2027-03-20", "2027-04-02")).toEqual({ id: "b", place: "Chiang Mai", endDate: "2027-03-19" });
+    expect(stopTrimmedBy(stops, "2027-03-20", "2027-03-28")).toEqual({ id: "b", place: "Chiang Mai", endDate: "2027-03-19" });
+    expect(stopClash(stops, "2027-03-20", "2027-04-02")).toBeNull();
   });
-  it("nothing to trim when it starts after every stop, or on a stop's first day", () => {
-    expect(stopTrimmedBy(stops, "2027-03-29")).toBeNull();
-    expect(stopTrimmedBy(stops, "2027-03-07")).toBeNull();
+  it("nothing to trim when it starts after every stop", () => {
+    expect(stopTrimmedBy(stops, "2027-03-29", "2027-04-02")).toBeNull();
+    expect(stopClash(stops, "2027-03-29", "2027-04-02")).toBeNull();
+  });
+  it("a side trip inside a stop would lose its last days: a clash, not a trim", () => {
+    expect(stopTrimmedBy(stops, "2027-03-10", "2027-03-12")).toBeNull();
+    expect(stopClash(stops, "2027-03-10", "2027-03-12")).toEqual(stops[1]);
+  });
+  it("covering a whole stop, ending inside a later one, or starting on a stop's first day clashes", () => {
+    expect(stopClash(stops, "2027-02-27", "2027-03-06")).toEqual(stops[0]);
+    expect(stopClash(stops, "2027-02-27", "2027-03-02")).toEqual(stops[0]);
+    expect(stopClash(stops, "2027-03-07", "2027-04-02")).toEqual(stops[1]);
   });
 });

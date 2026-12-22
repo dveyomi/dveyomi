@@ -431,7 +431,7 @@ export const shots: Shot[] = [
       await admin.from("trips").update({ leftover_handled_at: null }).eq("id", left.trip_id);
     },
   },
-  { flow: "H4", board: "H4-3c", title: "Cash kept", path: (i) => `/expenses/trips/${i.tripTaiwan}?cash=answered` },
+  { flow: "H4", board: "H4-3c", title: "Cash kept", path: (i) => `/expenses/trips/${i.tripTaiwan}?cash=TWD` },
   { flow: "H4", board: "H4-4", title: "Ended over budget", path: trip("tripTaiwan") },
   { flow: "H4", board: "H4-5", title: "A past trip", path: trip("tripParis") },
   { flow: "H4", board: "H4-5b", title: "Taiwan, coming back later", path: trip("tripTaiwan") },
@@ -444,7 +444,7 @@ export const shots: Shot[] = [
   { flow: "H4", board: "H4-10b", title: "Edit trip: Japan", path: (i) => `/expenses/trips/${i.tripJapan}/edit` },
   // H5 · The spending chart
   { flow: "H5", board: "H5-1", title: "Long trip: bars per week", path: trip("tripSEA") },
-  { flow: "H5", board: "H5-2", title: "Tap a week", path: trip("tripSEA"), steps: async (p) => { await p.locator("button:has([data-highlight])").first().click(); await p.waitForTimeout(400); } },
+  { flow: "H5", board: "H5-2", title: "Tap a week", path: trip("tripSEA"), steps: async (p) => { await p.locator("button:has([data-highlight])").filter({ visible: true }).first().click(); await p.waitForTimeout(400); } },
   { flow: "H5", board: "H5-3", title: "During a long trip", path: trip("tripSEA") },
   { flow: "H5", board: "H5-4", title: "Very long trip: bars per month", path: trip("tripGap") },
   { flow: "H5", board: "H5-5", title: "Short trip", path: trip("tripAmsterdam") },

@@ -24,7 +24,7 @@ function txn(id: string, amountPence: number, date: string, cash = false): TripT
 // £312.40 over the first 10 days, £23.17 of it today (13 Dec).
 const TEN_DAYS = [txn("t1", 2317, "2026-12-13"), txn("t2", 27000, "2026-12-08"), txn("t3", 1923, "2026-12-05", true)];
 
-const base = { txns: TEN_DAYS, costs: [FLIGHTS, STAY], spentPence: 31240, pot: { balancePence: 161760, openingPence: 160000 }, cash: { currency: "TWD", leftLocal: 421500, leftHomePence: 10318 }, othersAveragePence: 9200, onAddCost: vi.fn() };
+const base = { txns: TEN_DAYS, costs: [FLIGHTS, STAY], spentPence: 31240, pot: { balancePence: 161760, openingPence: 160000 }, cash: [{ currency: "TWD", leftLocal: 421500, leftHomePence: 10318 }], othersAveragePence: 9200, onAddCost: vi.fn() };
 const show = (props: Partial<Parameters<typeof TripSummaryTab>[0]> = {}) => render(<TripSummaryTab trip={TAIWAN} today="2026-12-13" {...base} {...props} />);
 
 describe("away, with a budget (H3-5)", () => {
@@ -104,7 +104,7 @@ describe("away, no budget (H3-5n)", () => {
 
 describe("coming up (H2-1, H2-2, H2-3, FX3)", () => {
   it("no budget: spent so far, Paid for flights already? Add a cost, and Want to save for it?", () => {
-    show({ trip: LISBON, today: "2026-12-13", txns: [], spentPence: 0, costs: [], pot: null, cash: null });
+    show({ trip: LISBON, today: "2026-12-13", txns: [], spentPence: 0, costs: [], pot: null, cash: [] });
     expect(screen.getByText("Expenses from 20 May are added for you")).toBeInTheDocument();
     expect(screen.getByText("Paid for flights already?")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Want to save for it?" })).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe("coming up (H2-1, H2-2, H2-3, FX3)", () => {
   });
 
   it("on track: saved for this trip, the share, and Set aside £300 a month to have it all by 4 Apr (opens C10b with the trip)", () => {
-    show({ trip: JAPAN, today: "2026-12-13", txns: [], spentPence: 0, costs: [cost("c1", "Flights", 60000, 50000, true)], pot: { balancePence: 80000, openingPence: 80000 }, cash: null });
+    show({ trip: JAPAN, today: "2026-12-13", txns: [], spentPence: 0, costs: [cost("c1", "Flights", 60000, 50000, true)], pot: { balancePence: 80000, openingPence: 80000 }, cash: [] });
     expect(screen.getByText("Saved for this trip")).toBeInTheDocument();
     expect(screen.getByText("On track")).toBeInTheDocument();
     expect(screen.getByText("£800 of £2,000 · 40%")).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe("coming up (H2-1, H2-2, H2-3, FX3)", () => {
   });
 
   it("behind: amber, £900 to go in 2 months · £450 a month, and the lower-the-budget note", () => {
-    show({ trip: JAPAN, today: "2027-02-23", txns: [], spentPence: 0, costs: [cost("c1", "Flights", 60000, 50000, true)], pot: { balancePence: 110000, openingPence: 80000 }, cash: null });
+    show({ trip: JAPAN, today: "2027-02-23", txns: [], spentPence: 0, costs: [cost("c1", "Flights", 60000, 50000, true)], pot: { balancePence: 110000, openingPence: 80000 }, cash: [] });
     expect(screen.getByText("Behind")).toBeInTheDocument();
     expect(screen.getByText("£900 to go", { selector: "b" })).toBeInTheDocument();
     expect(screen.getByText(/in 2 months · £450 a month/)).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("coming up (H2-1, H2-2, H2-3, FX3)", () => {
   });
 
   it("a booked cost paid by an expense says ✓ Paid · in Expenses and opens it (FX3, R134)", () => {
-    show({ trip: JAPAN, today: "2026-12-13", txns: [], spentPence: 0, costs: [cost("c1", "Flights", 60000, 50000, true, "tttttttt-tttt-4ttt-8ttt-tttttttttttt")], pot: { balancePence: 80000, openingPence: 80000 }, cash: null });
+    show({ trip: JAPAN, today: "2026-12-13", txns: [], spentPence: 0, costs: [cost("c1", "Flights", 60000, 50000, true, "tttttttt-tttt-4ttt-8ttt-tttttttttttt")], pot: { balancePence: 80000, openingPence: 80000 }, cash: [] });
     expect(screen.getByRole("link", { name: "✓ Paid · in Expenses" })).toHaveAttribute("href", "/expenses/tttttttt-tttt-4ttt-8ttt-tttttttttttt/edit");
   });
 });

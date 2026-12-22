@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { useI18n } from "@/i18n/client";
+import { Emphasis } from "./Emphasis";
 import { focusRing } from "./focus";
 import { haptic } from "./haptic";
 import { Icon } from "./Icon";
@@ -27,6 +28,8 @@ const positions = {
 type Props = {
   /** What happened, with the number: "Moved £12.40 to Eating out" (TS2). */
   message: string;
+  /** The end of `message` in 600 (H1-13: "…, so **£100 went to spending money.**"). */
+  bold?: string;
   /** An optional second line, 13 in the soft inverse ink: "£10.99 a month · next on 20 Dec" (E6y). */
   subline?: string;
   /** The one action. The toast closes when it is tapped. */
@@ -46,7 +49,7 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
  * reader on, a toast with Undo stays until closed. One at a time: a new one replaces it.
  * Give it a new `key` to show a new toast with the same words.
  */
-export function Toast({ message, subline, onUndo, onClose, position = "above-nav" }: Props) {
+export function Toast({ message, bold, subline, onUndo, onClose, position = "above-nav" }: Props) {
   const { m } = useI18n();
   const screenReader = useScreenReader();
   const [token] = useState(() => ({}));
@@ -194,7 +197,7 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
       </span>
       <p className="min-w-0 flex-1">
         {/* Two lines at most (R131): the title wraps to two on its own, one with a second line (TS2, C9). */}
-        <span className={`block text-row font-medium ${subline ? "truncate" : "line-clamp-2"}`}>{message}</span>
+        <span className={`block text-row font-medium ${subline ? "truncate" : "line-clamp-2"}`}>{bold ? <Emphasis text={message} bold={bold} /> : message}</span>
         {subline ? <span className="mt-0.5 block truncate text-caption text-inverse-soft">{subline}</span> : null}
       </p>
       {onUndo ? (

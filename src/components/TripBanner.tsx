@@ -30,7 +30,7 @@ export function TripBanner({ banner }: { banner: TripBannerData }) {
       icon={<FlagCircle flag={flag} size="banner" />}
       title={`${trip.name} · ${t_.dayOfLower(banner.dayIndex, banner.days)}`}
       detail={detail}
-      action={{ label: t_.open, href: `/expenses/trips/${trip.id}` }}
+      action={{ label: t_.open, href: `/expenses/trips/${trip.id}`, chevron: true }}
     />
   );
 }

@@ -22,6 +22,7 @@ import {
   deleteTrip,
   resetTripOverride,
   TripNotFoundError,
+  StopOverlapError,
   TripOverlapError,
   updateTrip,
   bookTripCost,
@@ -63,6 +64,7 @@ export async function createTripAction(raw: unknown): Promise<TripActionResult> 
     id = await createTrip(await createClient(), checked.input);
   } catch (e) {
     if (e instanceof TripOverlapError) return { error: localizeError(e, await getServerI18n()), field: "startDate" };
+    if (e instanceof StopOverlapError) return { error: localizeError(e, await getServerI18n()) };
     console.error("trips: create failed", e);
     return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.createTrip) };
   }
@@ -163,7 +165,7 @@ export async function addTripStopAction(tripId: unknown, raw: unknown): Promise<
   try {
     await addTripStop(await createClient(), tripId, checked.input);
   } catch (e) {
-    if (e instanceof TripOverlapError) return { error: localizeError(e, i18n) };
+    if (e instanceof TripOverlapError || e instanceof StopOverlapError) return { error: localizeError(e, i18n) };
     throw e;
   }
   revalidatePath("/expenses", "layout");
@@ -207,11 +209,11 @@ export async function answerTripCashAction(tripId: unknown, currency: unknown, a
   });
 }
 
-/** The toast's Undo (H4-3c): the cash back as it was. */
-export async function undoTripCashAnswerAction(tripId: unknown): Promise<TripChangeResult> {
+/** The toast's Undo (H4-3c): that currency's cash back as it was. */
+export async function undoTripCashAnswerAction(tripId: unknown, currency: unknown): Promise<TripChangeResult> {
   await signedIn();
-  if (!isId(tripId)) return { error: (await getServerI18n()).m.tripChecks.missing };
-  return change("undo cash answer", async () => undoTripCashAnswer(await createClient(), tripId));
+  if (!isId(tripId) || typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("undo cash answer", async () => undoTripCashAnswer(await createClient(), tripId, currency));
 }
 
 /** "Turn into trip" (board 2e): the fund becomes the trip's money, then the trip opens. */

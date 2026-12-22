@@ -121,16 +121,57 @@ describe("bookTripCost (H1-12 on a saved trip, FX3)", () => {
     expect(txn).toEqual({ amount_pence: 50000, date: today, category_id: categoryId });
   });
 
-  it("links the trip's own expense of that amount when there is one (logged first, R29), adding nothing", async () => {
+  it("links the trip's own expense of that amount and type when there is one (logged first, R29), adding nothing", async () => {
     const { u, tripId, costId, categoryId } = await setUp();
     const { data: logged } = await u.client
       .from("transactions")
-      .insert({ name: "EVA Air", amount_pence: 50000, date: "2027-01-10", category_id: categoryId, trip_id: tripId, trip_override: true })
+      .insert({ name: "EVA Air flight", amount_pence: 50000, date: "2027-01-10", category_id: categoryId, trip_id: tripId, trip_override: true })
       .select("id")
       .single();
     const txnId = await bookTripCost(db(u), costId, 50000, realToday());
     expect(txnId).toBe(logged!.id);
     const { count } = await admin.from("transactions").select("id", { count: "exact", head: true }).eq("user_id", u.id);
     expect(count).toBe(2);
+  });
+
+  it("never links an expense of another type: a £500 hotel doesn't pay a £500 flight", async () => {
+    const { u, tripId, costId, categoryId } = await setUp();
+    const { data: hotel } = await u.client
+      .from("transactions")
+      .insert({ name: "Hotel Gracery", amount_pence: 50000, date: "2027-01-10", category_id: categoryId, trip_id: tripId, trip_override: true })
+      .select("id")
+      .single();
+    const txnId = await bookTripCost(db(u), costId, 50000, realToday());
+    expect(txnId).not.toBe(hotel!.id);
+    const { count } = await admin.from("transactions").select("id", { count: "exact", head: true }).eq("user_id", u.id);
+    expect(count).toBe(3);
+  });
+
+  it("links the expense the person picked, whatever its name", async () => {
+    const { u, tripId, costId, categoryId } = await setUp();
+    const { data: picked } = await u.client
+      .from("transactions")
+      .insert({ name: "EVA Air", amount_pence: 49000, date: "2027-01-10", category_id: categoryId, trip_id: tripId, trip_override: true })
+      .select("id")
+      .single();
+    expect(await bookTripCost(db(u), costId, 49000, realToday(), picked!.id)).toBe(picked!.id);
+  });
+
+  it("adds the new expense to a category called Travel, never to one that merely sounds like it (Transport)", async () => {
+    const { u, costId } = await setUp();
+    const travel = await u.client.from("categories").insert({ name: "Travel", kind: "want" }).select("id").single();
+    const txnId = await bookTripCost(db(u), costId, 50000, realToday());
+    expect((await admin.from("transactions").select("category_id").eq("id", txnId).single()).data!.category_id).toBe(travel.data!.id);
+  });
+
+  it("with no Travel category, uses the trip's most-used one, not Transport by its name", async () => {
+    const u = await signIn();
+    await u.client.from("categories").insert({ name: "Transport", kind: "need" });
+    const eating = await u.client.from("categories").insert({ name: "Eating out", kind: "want" }).select("id").single();
+    const tripId = await createTrip(db(u), { ...JAPAN, budgetPence: 200000 });
+    const costId = await addTripCost(db(u), tripId, { name: "Flights", plannedPence: 52000, paidPence: null, booked: false });
+    await u.client.from("transactions").insert({ name: "Ramen", amount_pence: 1200, date: ON_THE_TRIP, category_id: eating.data!.id });
+    const txnId = await bookTripCost(db(u), costId, 50000, realToday());
+    expect((await admin.from("transactions").select("category_id").eq("id", txnId).single()).data!.category_id).toBe(eating.data!.id);
   });
 });

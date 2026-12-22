@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { BottomSheet, Button, Card, Chip, DateRangeSheet, FormError, ListRow, PickerRow, RowInput, ScreenHeader, focusRing } from "@/components/ds";
-import { daysBetween, flagFor, formatStopRange, stopSpending, stopTrimmedBy, type IsoDate } from "@/lib/calc";
+import { daysBetween, flagFor, formatStopRange, stopClash, stopSpending, stopTrimmedBy, type IsoDate } from "@/lib/calc";
 import { isIsoDate } from "@/lib/validation/expense";
 import { validateTripStop, type TripStopInput } from "@/lib/validation/trip";
 import Link from "next/link";
@@ -122,7 +122,8 @@ export function TripStops({ trip, stops, txns, today, addStop }: TripStopsProps)
 }
 
 /** Add a stop (H3-17): the place (its flag follows the name), its dates, what that changes, and Add stop. */
-function StopSheet({ stops, firstMonth, busy, onSave, onClose }: { stops: Stop[]; firstMonth: string; busy: boolean; onSave: (stop: TripStopInput) => void; onClose: () => void }) {
+/** Also New trip's (H3-15), for its draft stops. */
+export function StopSheet({ stops, firstMonth, busy, onSave, onClose }: { stops: Stop[]; firstMonth: string; busy: boolean; onSave: (stop: TripStopInput) => void; onClose: () => void }) {
   const i18n = useI18n();
   const { m, fmt, locale } = i18n;
   const t_ = m.trips;
@@ -132,10 +133,14 @@ function StopSheet({ stops, firstMonth, busy, onSave, onClose }: { stops: Stop[]
   const [error, setError] = useState<string | null>(null);
   const flag = flagFor(place);
   const ready = isIsoDate(range.start) && isIsoDate(range.end);
-  const trimmed = isIsoDate(range.start) ? stopTrimmedBy(asCalc(stops), range.start as IsoDate) : null;
+  const trimmed = ready ? stopTrimmedBy(asCalc(stops), range.start as IsoDate, range.end as IsoDate) : null;
+  // No two stops share a day: one that trimming can't fix is named before saving (add_trip_stop, 0040).
+  const clash = ready ? stopClash(asCalc(stops), range.start as IsoDate, range.end as IsoDate) : null;
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    // On New trip the sheet sits inside the trip's form (H3-15): adding a stop doesn't submit the trip.
+    e.stopPropagation();
     const checked = validateTripStop({ place, flag, startDate: range.start, endDate: range.end }, i18n);
     if (!checked.ok) return setError(checked.error);
     onSave(checked.input);
@@ -154,8 +159,8 @@ function StopSheet({ stops, firstMonth, busy, onSave, onClose }: { stops: Stop[]
         />
         <PickerRow label={t_.stopDates} value={ready ? formatStopRange(range.start as IsoDate, range.end as IsoDate, locale) : t_.choose} onOpen={() => setPicking(true)} />
         <p className="px-1 text-caption text-muted">{[trimmed ? t_.stopTrims(trimmed.place, fmt.dayMonth(trimmed.endDate)) : null, t_.stopDatesHint].filter(Boolean).join(" ")}</p>
-        {error ? <FormError>{error}</FormError> : null}
-        <Button size="bottom" variant="primary" type="submit" disabled={busy || !place.trim() || !ready}>
+        {clash ? <FormError>{m.errors.stopOverlap(clash.place)}</FormError> : error ? <FormError>{error}</FormError> : null}
+        <Button size="bottom" variant="primary" type="submit" disabled={busy || !place.trim() || !ready || clash !== null}>
           {t_.saveStop}
         </Button>
       </form>

@@ -7,13 +7,13 @@ import { TripEnding } from "./TripEnding";
 
 const TRIP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const FUNDS = [
-  { id: "f1", name: "Emergency savings" },
-  { id: "f2", name: "Japan" },
+  { id: "f1", name: "Emergency savings", kind: "saving" as const },
+  { id: "f2", name: "Japan", kind: "trip" as const },
 ];
 const props = {
   tripId: TRIP, spentPence: 307180, days: 43, planPence: 323000, potPence: 15820, asking: true,
-  ending: { leftover: null, cash: null }, cash: { currency: "TWD", leftLocal: 124000, leftHomePence: 3035 }, funds: FUNDS,
-  move: vi.fn(async () => ({})), undo: vi.fn(async () => ({})), cashHref: `/expenses/trips/${TRIP}/cash`,
+  ending: { leftover: null, cash: [] }, funds: FUNDS,
+  move: vi.fn(async () => ({})), undo: vi.fn(async () => ({})),
 };
 
 describe("money left after a trip (H4-2)", () => {
@@ -32,13 +32,11 @@ describe("money left after a trip (H4-2)", () => {
     expect(router.push).toHaveBeenCalledWith("/expenses/trips");
   });
 
-  it("the cash card says what's still in your pocket and Decide opens H4-8, with no icon after it", () => {
-    render(<TripEnding {...props} />);
-    expect(screen.getByText("£30.35 cash still in your pocket")).toBeInTheDocument();
-    expect(screen.getByText("NT$1,240 left over")).toBeInTheDocument();
-    const decide = screen.getByRole("link", { name: "Decide" });
-    expect(decide).toHaveAttribute("href", `/expenses/trips/${TRIP}/cash`);
-    expect(decide.querySelector("svg")).toBeNull();
+  it("only a saving fund is Suggested: with just another trip's pot, nothing is, and the budget is picked", () => {
+    render(<TripEnding {...props} funds={[FUNDS[1]]} />);
+    expect(screen.queryByText("Suggested")).toBeNull();
+    expect(screen.getByRole("radio", { name: "Back into this month's budget" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Another trip or fund" })).toBeInTheDocument();
   });
 
   it("Move sends it to the picked fund; back into the budget sends no fund", async () => {
@@ -52,7 +50,7 @@ describe("money left after a trip (H4-2)", () => {
 });
 
 describe("after moving it (H4-3, H4-3c) and coming back later (H4-5b)", () => {
-  const moved = { leftover: { amountPence: 15820, fundName: "Emergency savings" }, cash: null };
+  const moved = { leftover: { amountPence: 15820, fundName: "Emergency savings" }, cash: [] };
   it("right after: the green line and the toast with Undo, which puts the money back", async () => {
     const { rerender } = render(<TripEnding {...props} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Move £158.20" })));
@@ -72,15 +70,14 @@ describe("after moving it (H4-3, H4-3c) and coming back later (H4-5b)", () => {
     expect(screen.getByText("Flights £690 · Stay £600 · Spending £1,781.80")).toBeInTheDocument();
   });
 
-  it("with the cash answered too: two green lines, the second £30.35 cash kept for your next trip (H4-3c)", () => {
-    render(<TripEnding {...props} asking={false} ending={{ ...moved, cash: { answer: "kept", currency: "TWD", localAmount: 124000, homePence: 3035 } }} justAnsweredCash undoCash={vi.fn(async () => ({}))} />);
+  it("with the cash just answered too: two green lines, the second £30.35 cash kept for your next trip (H4-3c)", () => {
+    render(<TripEnding {...props} asking={false} ending={{ ...moved, cash: [{ answer: "kept", currency: "TWD", localAmount: 124000, homePence: 3035 }] }} freshCash="TWD" />);
     expect(screen.getByText("£158.20 left over, moved to Emergency savings")).toBeInTheDocument();
-    expect(screen.getAllByText("£30.35 cash kept for your next trip").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    expect(screen.getByText("£30.35 cash kept for your next trip")).toBeInTheDocument();
   });
 
   it("later: both quiet rows, with no Change link (H4-5b)", () => {
-    render(<TripEnding {...props} asking={false} ending={{ ...moved, cash: { answer: "kept", currency: "TWD", localAmount: 124000, homePence: 3035 } }} />);
+    render(<TripEnding {...props} asking={false} ending={{ ...moved, cash: [{ answer: "kept", currency: "TWD", localAmount: 124000, homePence: 3035 }] }} />);
     expect(screen.getByText("£158.20 left over")).toBeInTheDocument();
     expect(screen.getByText("Moved to Emergency savings")).toBeInTheDocument();
     expect(screen.getByText("£30.35 cash left over")).toBeInTheDocument();

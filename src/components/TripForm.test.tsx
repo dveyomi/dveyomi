@@ -68,6 +68,59 @@ describe("New trip (H1-3, H1-9)", () => {
   });
 });
 
+describe("New trip with stops (H1-3, H3-15)", () => {
+  const thailand = { name: "Thailand", place: "", startDate: "2027-03-01", endDate: "2027-03-28" };
+  function addStop(place: string, start: string, end: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Add a stop" }));
+    const sheet = screen.getByRole("dialog", { name: "Add a stop" });
+    fireEvent.change(within(sheet).getByRole("textbox", { name: "Place" }), { target: { value: place } });
+    fireEvent.click(within(sheet).getByRole("button", { name: /^Dates/ }));
+    const dates = screen.getByRole("dialog", { name: "Dates" });
+    fireEvent.click(within(dates).getByRole("button", { name: start }));
+    fireEvent.click(within(dates).getByRole("button", { name: end }));
+    fireEvent.click(within(dates).getByRole("button", { name: "Done" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add stop" }));
+  }
+
+  it("Add stops opens Stops (optional): numbered stops, the last running on to the end, and only the first needed", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    expect(screen.getByText("Stops (optional)")).toBeInTheDocument();
+    expect(screen.getByText("Only know the first stop? Add the rest when you get there.")).toBeInTheDocument();
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    expect(save).not.toHaveBeenCalled();
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Bangkok1–6 Mar", "2Chiang Mai7 Mar →"]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Thailand",
+        stops: [
+          { place: "Bangkok", flag: "🇹🇭", startDate: "2027-03-01", endDate: "2027-03-06" },
+          { place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-03-07", endDate: "2027-03-28" },
+        ],
+      }),
+    );
+  });
+
+  it("a stop starting inside the last one ends that one the day before, as on a saved trip (H3-17)", () => {
+    show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    addStop("Pai", "Saturday 20 March", "Sunday 28 March");
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Chiang Mai7–19 Mar", "2Pai20 Mar →"]);
+  });
+
+  it("a stop outside the dates makes the trip longer", () => {
+    show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Hanoi", "Monday 29 March", "Wednesday 31 March");
+    expect(screen.getByRole("button", { name: "Dates 1–31 Mar 2027" })).toBeInTheDocument();
+  });
+});
+
 describe("New trip with a budget (H1-10 – H1-13)", () => {
   const japan = { name: "Japan", place: "", startDate: "2027-04-04", endDate: "2027-04-18" };
   function withBudget() {
@@ -107,11 +160,15 @@ describe("New trip with a budget (H1-10 – H1-13)", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: "Mark as booked" }));
     const costs = screen.getByRole("list", { name: "Known costs" });
     expect(within(costs).getByText("£100 under your estimate")).toBeInTheDocument();
-    expect(within(costs).getByText("Booked")).toBeInTheDocument();
+    // A green ✓ Booked (H1-13).
+    const booked = within(costs).getByText("Booked");
+    expect(booked).toHaveClass("text-positive-fg", "font-semibold");
+    expect(booked.querySelector("svg")).not.toBeNull();
     expect(screen.getByText("£1,500")).toBeInTheDocument();
     expect(screen.getByText("from flights, booked for less")).toBeInTheDocument();
     const toast = screen.getByRole("status");
     expect(toast).toHaveTextContent("Flights cost £100 less, so £100 went to spending money.");
+    expect(within(toast).getByText("£100 went to spending money.").tagName).toBe("B");
     fireEvent.click(within(toast).getByRole("button", { name: "Undo" }));
     expect(screen.getByText("£1,400")).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
@@ -148,7 +205,7 @@ describe("Trip ⋯ (H4-6) and Delete (H4-7)", () => {
     budgetPence: 323000, fundId: "f", leftoverHandledAt: null, budgetSetOn: null,
   };
   it("offers Edit name and dates, Change the budget, an expense from before, and Delete trip", () => {
-    render(<TripMenu trip={TRIP} expenseCount={23} potPence={161760} />);
+    render(<TripMenu trip={TRIP} expenseCount={23} pot={{ balancePence: 161760, name: "Taiwan trip" }} />);
     fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
     const sheet = screen.getByRole("dialog", { name: "Taiwan" });
     expect(within(sheet).getByRole("link", { name: "Edit name and dates" })).toHaveAttribute("href", `/expenses/trips/${TRIP.id}/edit`);
@@ -161,17 +218,19 @@ describe("Trip ⋯ (H4-6) and Delete (H4-7)", () => {
   });
 
   it("asks first: the expenses stay, just without the trip, and Keep it", () => {
-    render(<TripMenu trip={TRIP} expenseCount={23} potPence={161760} />);
+    render(<TripMenu trip={TRIP} expenseCount={23} pot={{ balancePence: 161760, name: "Taiwan trip" }} />);
     fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete trip" }));
     const ask = screen.getByRole("alertdialog", { name: "Delete the Taiwan trip?" });
     expect(ask).toHaveTextContent("Your 23 expenses stay, just without the trip.");
+    // The pot's own name: "Taiwan trip" when a fund was already called Taiwan (H4-7).
+    expect(ask).toHaveTextContent("The £1,617.60 left in the trip's pot stays in Saving, as Taiwan trip.");
     expect(within(ask).getByRole("button", { name: "Keep it" })).toBeInTheDocument();
     expect(within(ask).getByRole("button", { name: "Delete trip" })).toBeInTheDocument();
   });
 
   it("without a budget, it's Set a budget", () => {
-    render(<TripMenu trip={{ ...TRIP, budgetPence: null, fundId: null }} expenseCount={0} potPence={null} />);
+    render(<TripMenu trip={{ ...TRIP, budgetPence: null, fundId: null }} expenseCount={0} pot={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
     expect(screen.getByRole("link", { name: "Set a budget" })).toBeInTheDocument();
   });

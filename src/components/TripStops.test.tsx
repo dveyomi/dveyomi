@@ -51,6 +51,21 @@ describe("TripStops (H3-16, H3-17)", () => {
     await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Add stop" })));
     expect(addStop).toHaveBeenCalledWith("t", { place: "Pai", flag: "🇹🇭", startDate: "2027-03-20", endDate: "2027-03-28" });
   });
+
+  it("a side trip inside a stop would share its days: it says so and won't add it", () => {
+    render(<TripStops trip={TRIP} stops={STOPS} txns={TXNS} today="2027-03-09" addStop={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a stop" }));
+    const sheet = screen.getByRole("dialog", { name: "Add a stop" });
+    fireEvent.change(within(sheet).getByRole("textbox", { name: "Place" }), { target: { value: "Pai" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: /^Dates/ }));
+    const dates = screen.getByRole("dialog", { name: "Dates" });
+    fireEvent.click(within(dates).getByRole("button", { name: "Wednesday 10 March" }));
+    fireEvent.click(within(dates).getByRole("button", { name: "Friday 12 March" }));
+    fireEvent.click(within(dates).getByRole("button", { name: "Done" }));
+    expect(sheet).toHaveTextContent("These dates overlap Chiang Mai. Change its dates first, or pick other dates.");
+    expect(sheet).not.toHaveTextContent("Chiang Mai now ends");
+    expect(within(sheet).getByRole("button", { name: "Add stop" })).toBeDisabled();
+  });
 });
 
 describe("StopScreen (H3-18)", () => {

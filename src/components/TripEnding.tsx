@@ -3,11 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
-import { BannerCard, FormError, IconCircle, LeftoverLine, LeftoverRow, ListPickerSheet, QuestionCard, Toast } from "@/components/ds";
-import type { TripEnding as Ending } from "@/lib/data/trips";
-import { formatLocal } from "@/lib/cashCurrency";
-import { TripSpentCard, type TripCash } from "./TripSummaryTab";
-import type { TripCostView } from "@/lib/data/trips";
+import { FormError, LeftoverLine, LeftoverRow, ListPickerSheet, QuestionCard, Toast } from "@/components/ds";
+import type { TripCostView, TripEnding as Ending } from "@/lib/data/trips";
+import { CashAnswerRows } from "./TripCashEnding";
+import { TripSpentCard } from "./TripSummaryTab";
 
 type Change = { error?: string };
 
@@ -15,6 +14,8 @@ type Props = {
   tripId: string;
   /** What was spent all in, and over how many days. */
   spentPence: number;
+  /** The spending alone (all in less the costs), for the comparison with other trips. */
+  spendingPence?: number;
   days: number;
   planPence: number;
   /** What's still in the trip's pot. */
@@ -22,17 +23,12 @@ type Props = {
   /** The leftover hasn't been answered yet. */
   asking: boolean;
   ending: Ending;
-  /** Cash still in hand in the trip's currency, while its question is open. */
-  cash: TripCash | null;
-  /** Saving funds the leftover can go to; the first is suggested. */
-  funds: { id: string; name: string }[];
+  /** Funds the leftover can go to (`leftoverTargets`); the first is suggested when it's a saving fund. */
+  funds: { id: string; name: string; kind?: "saving" | "trip" }[];
   move: (tripId: string, toFundId: string | null) => Promise<Change>;
   undo: (tripId: string) => Promise<Change>;
-  /** H4-8 opens here, then comes back with the answer in the toast (H4-3c). */
-  cashHref: string;
-  /** Just answered on H4-8: show its green line and the toast once. */
-  justAnsweredCash?: boolean;
-  undoCash?: (tripId: string) => Promise<Change>;
+  /** The currency just answered on H4-8: the green lines once (H4-3c; its toast is the trip screen's). */
+  freshCash?: string | null;
   /** The trip's costs, so You spent says what it went on once answered (H4-3, H4-5b). */
   costs?: TripCostView[];
 };
@@ -43,29 +39,23 @@ const BUDGET = "budget";
 
 /**
  * A trip that ended with money left (H4-2): the Left over question card with Emergency savings suggested,
- * another trip or fund, or back into this month's budget, plus a card for the cash still in hand (opens
- * H4-8). Moving it shows the green line and a toast with Undo (H4-3; H4-3c with the cash's line). Coming
- * back later, quiet rows say where each went (H4-5b).
+ * another trip or fund, or back into this month's budget (the cash cards are the trip screen's). Moving it
+ * shows the green line and a toast with Undo (H4-3; H4-3c with the cash's line). Coming back later, quiet
+ * rows say where each went (H4-5b).
  */
-export function TripEnding({ tripId, spentPence, days, planPence, potPence, asking, ending, cash, funds, move, undo, cashHref, justAnsweredCash = false, undoCash, costs = [] }: Props) {
-  const { m, fmt, locale } = useI18n();
+export function TripEnding({ tripId, spentPence, spendingPence = spentPence, days, planPence, potPence, asking, ending, funds, move, undo, freshCash = null, costs = [] }: Props) {
+  const { m, fmt } = useI18n();
   const e = m.tripEnd;
   const router = useRouter();
   const [busy, start] = useTransition();
-  const [choice, setChoice] = useState<string>(funds.length > 0 ? SUGGESTED : BUDGET);
+  // Only a saving fund is suggested, never another trip's pot.
+  const suggested = funds[0] && funds[0].kind !== "trip" ? funds[0] : null;
+  const [choice, setChoice] = useState<string>(suggested ? SUGGESTED : BUDGET);
   const [otherFund, setOtherFund] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ n: number; text: string; undo: () => void } | null>(
-    justAnsweredCash && ending.cash && undoCash ? { n: 0, text: cashLine(), undo: () => run(() => undoCash(tripId)) } : null,
-  );
-  const [fresh, setFresh] = useState(justAnsweredCash);
-
-  function cashLine(): string {
-    if (!ending.cash) return "";
-    const amount = fmt.money(ending.cash.homePence);
-    return ending.cash.answer === "kept" ? e.cashKept(amount) : ending.cash.answer === "exchanged" ? e.cashExchanged(amount) : e.cashSpent(amount);
-  }
+  const [toast, setToast] = useState<{ n: number; text: string; undo: () => void } | null>(null);
+  const [fresh, setFresh] = useState(freshCash !== null);
 
   function run(change: () => Promise<Change>, after?: () => void) {
     start(async () => {
@@ -78,14 +68,13 @@ export function TripEnding({ tripId, spentPence, days, planPence, potPence, aski
     });
   }
 
-  const suggested = funds[0] ?? null;
   const target = choice === SUGGESTED ? (suggested?.id ?? null) : choice === OTHER ? otherFund : null;
   const targetName = funds.find((f) => f.id === target)?.name ?? null;
 
   if (asking) {
     const choices = [
       ...(suggested ? [{ id: SUGGESTED, label: suggested.name, tag: "Suggested" as const }] : []),
-      ...(funds.length > 1 ? [{ id: OTHER, label: otherFund ? (funds.find((f) => f.id === otherFund)?.name ?? e.otherFund) : e.otherFund }] : []),
+      ...(funds.length > (suggested ? 1 : 0) ? [{ id: OTHER, label: otherFund ? (funds.find((f) => f.id === otherFund)?.name ?? e.otherFund) : e.otherFund }] : []),
       { id: BUDGET, label: e.backToBudget },
     ];
     return (
@@ -119,14 +108,6 @@ export function TripEnding({ tripId, spentPence, days, planPence, potPence, aski
           onDecideLater={() => router.push("/expenses/trips")}
         />
         {error ? <FormError>{error}</FormError> : null}
-        {cash && cash.leftLocal > 0 && !ending.cash ? (
-          <BannerCard
-            icon={<IconCircle icon="banknote" tone={2} />}
-            title={e.cashInPocket(fmt.money(cash.leftHomePence))}
-            detail={e.cashLeftOver(formatLocal(cash.leftLocal, cash.currency, locale))}
-            action={{ label: e.decide, href: cashHref }}
-          />
-        ) : null}
         <ListPickerSheet
           open={picking}
           title={e.pickFund}
@@ -147,37 +128,15 @@ export function TripEnding({ tripId, spentPence, days, planPence, potPence, aski
 
   const left = ending.leftover;
   const leftText = left ? (left.fundName ? e.movedTo(fmt.money(left.amountPence), left.fundName) : e.movedToBudget(fmt.money(left.amountPence))) : null;
-  const cashAnswer = ending.cash;
   return (
     <>
-      <TripSpentCard spentPence={spentPence} spendingPence={spentPence} days={days} costs={costs} othersAveragePence={null}>
-        {fresh ? (
-          <>
-            {leftText ? <LeftoverLine>{leftText}</LeftoverLine> : null}
-            {cashAnswer ? <LeftoverLine>{cashLine()}</LeftoverLine> : null}
-          </>
-        ) : (
-          <>
-            {left ? <LeftoverRow amountPence={left.amountPence} label={e.leftOverWord} where={left.fundName ? e.movedToRow(left.fundName) : e.movedToBudgetRow} /> : null}
-            {cashAnswer ? (
-              <LeftoverRow
-                amountPence={cashAnswer.homePence}
-                label={e.cashLeftOverWord}
-                where={cashAnswer.answer === "kept" ? e.keptRow : cashAnswer.answer === "exchanged" ? e.exchangedRow : e.spentRow}
-              />
-            ) : null}
-          </>
-        )}
+      <TripSpentCard spentPence={spentPence} spendingPence={spendingPence} days={days} costs={costs} othersAveragePence={null}>
+        {fresh ? (leftText ? <LeftoverLine>{leftText}</LeftoverLine> : null) : left ? (
+          <LeftoverRow amountPence={left.amountPence} label={e.leftOverWord} where={left.fundName ? e.movedToRow(left.fundName) : e.movedToBudgetRow} />
+        ) : null}
+        <CashAnswerRows answers={ending.cash} fresh={fresh ? true : null} />
       </TripSpentCard>
       {error ? <FormError>{error}</FormError> : null}
-      {cash && cash.leftLocal > 0 && !ending.cash ? (
-        <BannerCard
-          icon={<IconCircle icon="banknote" tone={2} />}
-          title={e.cashInPocket(fmt.money(cash.leftHomePence))}
-          detail={e.cashLeftOver(formatLocal(cash.leftLocal, cash.currency, locale))}
-          action={{ label: e.decide, href: cashHref }}
-        />
-      ) : null}
       {toast ? <Toast key={toast.n} message={toast.text} onUndo={toast.undo} position="above-nav" onClose={() => setToast(null)} /> : null}
     </>
   );

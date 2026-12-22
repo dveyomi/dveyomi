@@ -91,16 +91,16 @@ export function chartBuckets(start: IsoDate, end: IsoDate): "day" | "week" | "mo
   return days <= 45 ? "day" : days <= 120 ? "week" : "month";
 }
 
-/**
- * Before a trip: what to set aside each month to have `neededPence` by `by` (the trip's start),
- * one payment for each month that starts before it (at least one), rounded up to the penny.
- */
 /** Whole months from today's month to the start's, at least 1 ("in 2 months", H2-3). */
 export function monthsToSave(today: IsoDate, by: IsoDate): number {
   const month = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
   return Math.max(1, month(by) - month(today));
 }
 
+/**
+ * Before a trip: what to set aside each month to have `neededPence` by `by` (the trip's start),
+ * one payment for each month that starts before it (at least one), rounded up to the penny.
+ */
 export function monthlyToSave(neededPence: number, today: IsoDate, by: IsoDate): number {
   if (neededPence <= 0) return 0;
   return Math.ceil(neededPence / monthsToSave(today, by));
@@ -160,13 +160,26 @@ export function stopSpending(
 }
 
 /**
- * Adding a stop that starts inside an earlier one ends that one the day before (H3-17: "Chiang Mai now
- * ends on 19 Mar"). A stop starting on another's first day trims nothing (its dates are the user's to fix).
+ * Adding a stop that starts inside an earlier one and runs past its end ends that one the day before
+ * (H3-17: "Chiang Mai now ends on 19 Mar"). Any other overlap is a clash (`stopClash`), never a trim.
  */
 export function stopTrimmedBy<S extends { id: string; place: string; startDate: IsoDate; endDate: IsoDate }>(
   stops: S[],
   start: IsoDate,
+  end: IsoDate,
 ): { id: string; place: string; endDate: IsoDate } | null {
-  const hit = stops.find((s) => s.startDate < start && start <= s.endDate);
+  const hit = stops.find((s) => s.startDate < start && start <= s.endDate && s.endDate <= end);
   return hit ? { id: hit.id, place: hit.place, endDate: addDays(start, -1) } : null;
+}
+
+/**
+ * The first stop a new one would share days with that trimming can't fix: one it covers, one it ends
+ * inside, one it sits inside, or one starting the same day. Null when it fits (`add_trip_stop`, 0040).
+ */
+export function stopClash<S extends { startDate: IsoDate; endDate: IsoDate }>(stops: S[], start: IsoDate, end: IsoDate): S | null {
+  return (
+    [...stops]
+      .sort((a, b) => (a.startDate < b.startDate ? -1 : 1))
+      .find((s) => s.startDate <= end && s.endDate >= start && !(s.startDate < start && s.endDate <= end)) ?? null
+  );
 }

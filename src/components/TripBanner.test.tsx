@@ -10,6 +10,8 @@ describe("TripBanner (H3-1, H3-2)", () => {
     expect(screen.getByText("Taiwan · day 10 of 43")).toBeInTheDocument();
     expect(screen.getByText("£1,617.60 left · £47.57 a day")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", `/expenses/trips/${TRIP.id}`);
+    // H3-1 draws a chevron after Open (the board wins over R69 here; see decisions).
+    expect(screen.getByRole("link", { name: "Open" }).querySelector("svg")).not.toBeNull();
     expect(screen.getByText("🇹🇼")).toBeInTheDocument();
   });
 

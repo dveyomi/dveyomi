@@ -486,6 +486,65 @@ test("the ring's centre text stays inside the hole, also with a category in focu
   expect(await overflowing(page)).toEqual([]);
 });
 
+test("nothing spills out of a trip's ending, its cash, a stop, Edit trip or Take out cash: long names and big amounts, English and Chinese (H4-2, H4-8, H3-18, H4-10, H3-14)", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const must = <T,>(r: { data: T; error: unknown }): NonNullable<T> => {
+    if (r.error || r.data === null || r.data === undefined) throw r.error ?? new Error("no row");
+    return r.data as NonNullable<T>;
+  };
+  const ok = (r: { error: unknown }) => {
+    if (r.error) throw r.error;
+  };
+  const { data: cats } = await client.from("categories").select("id,name");
+  const eating = cats!.find((c) => c.name === "Eating out & Socialising")!.id;
+  // An ended trip with a long name, a £1,234,567.89 budget, £123,456.78 left in its pot and NT$999,999.99 cash.
+  const long = "Southeast Asia and the islands of the Andaman Sea";
+  const fund = must(await client.from("funds").insert({ name: long, kind: "trip", target_pence: 123456789, target_date: iso(-40) }).select("id").single());
+  const ended = must(
+    await client.from("trips").insert({ name: long, flag: "🇹🇭", start_date: iso(-40), end_date: iso(-12), budget_pence: 123456789, fund_id: fund.id }).select("id").single(),
+  );
+  ok(await client.from("fund_movements").insert({ fund_id: fund.id, date: iso(-41), kind: "contribution", amount_pence: 12345678 }));
+  ok(await client.from("trip_costs").insert({ trip_id: ended.id, name: "Flights to Bangkok and back via Singapore", planned_pence: 9876543, paid_pence: 9876543, booked: true }));
+  ok(await client.from("transactions").insert({ name: "Street food in Chiang Mai's night bazaar", category_id: eating, amount_pence: 1234567, date: iso(-20) }));
+  ok(await client.from("cash_withdrawals").insert({ date: iso(-30), currency: "TWD", local_amount: 99999999, home_amount: 2500000 }));
+  // A stop with a long name on the trip running now (H3-18).
+  const japan = must(await client.from("trips").select("id").eq("name", "Japan and the Kansai region").single());
+  const stop = must(await client.from("trip_stops").insert({ trip_id: japan.id, place: "Kyoto and the temples of the Higashiyama district", flag: "🇯🇵", start_date: iso(-9), end_date: iso(33) }).select("id").single());
+  const screensToCheck: [string, string, RegExp | ((p: Page) => ReturnType<Page["getByRole"]>)][] = [
+    ["ending", `/expenses/trips/${ended.id}`, /Where should the rest go\?|剩下的錢要怎麼處理？/],
+    ["cash", `/expenses/trips/${ended.id}/cash?currency=TWD`, /What happened to it\?|後來呢？/],
+    ["stop", `/expenses/trips/${japan.id}/stops/${stop.id}`, /Kyoto and the temples/],
+    ["edit", `/expenses/trips/${ended.id}/edit`, (p) => p.getByRole("textbox", { name: /Name|名稱/ })],
+    ["take-out-cash", `/expenses/cash/new?trip=${japan.id}`, /Take out cash|提領現金/],
+  ];
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      for (const [name, path, ready] of screensToCheck) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await expect(typeof ready === "function" ? ready(page) : page.getByText(ready).filter({ visible: true }).first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
+        expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-${name}-${locale}.png`, fullPage: true });
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+    await client.from("trip_stops").delete().eq("id", stop.id);
+    await client.from("trips").delete().eq("id", ended.id);
+    await client.from("cash_withdrawals").delete().eq("currency", "TWD");
+    await client.from("transactions").delete().eq("name", "Street food in Chiang Mai's night bazaar");
+    await client.from("funds").delete().eq("id", fund.id);
+  }
+});
+
 test("a long total (£123,456.78) still fits the ring's hole, in English and Chinese", async ({ page, baseURL }) => {
   const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
   const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());

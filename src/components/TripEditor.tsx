@@ -38,15 +38,15 @@ type MenuProps = {
   trip: Trip;
   /** How many expenses the trip has, for the delete question (H4-7). */
   expenseCount: number;
-  /** What's in the trip's pot, or null without one. */
-  potPence: number | null;
+  /** The trip's pot: what's in it and its own name (H4-7 names it; "Taiwan trip" when "Taiwan" was taken). */
+  pot: { balancePence: number; name: string } | null;
 };
 
 /**
  * A trip's ⋯ (H4-6): Edit name and dates, Change the budget (or Set a budget), Add an expense from before
  * the trip, and Delete trip, which asks first (H4-7): the expenses stay, just without the trip.
  */
-export function TripMenu({ trip, expenseCount, potPence }: MenuProps) {
+export function TripMenu({ trip, expenseCount, pot }: MenuProps) {
   const { m, fmt } = useI18n();
   const t_ = m.trips;
   const [menu, setMenu] = useState(false);
@@ -97,7 +97,7 @@ export function TripMenu({ trip, expenseCount, potPence }: MenuProps) {
         title={t_.deleteQuestion(trip.name)}
         role="alertdialog"
         dismiss="none"
-        description={[t_.deleteStay(expenseCount), potPence !== null && potPence > 0 ? t_.deletePot(fmt.money(potPence), trip.name) : null].filter(Boolean).join(" ")}
+        description={[t_.deleteStay(expenseCount), pot !== null && pot.balancePence > 0 ? t_.deletePot(fmt.money(pot.balancePence), pot.name) : null].filter(Boolean).join(" ")}
       >
         {error ? <FormError>{error}</FormError> : null}
         <div className="flex flex-col gap-2">

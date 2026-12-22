@@ -1382,6 +1382,9 @@ export const enGB = {
     tripDates: "Trip dates",
     budgetOnLine: "On",
     addStopsLine: "Add stops, for a trip to several places",
+    stopsOptional: "Stops (optional)",
+    firstStopOnly: "Only know the first stop? Add the rest when you get there.",
+    stopOnwards: (date: string) => `${date} →`,
     savedInPot: "Saved in the trip's pot before you left",
     spendingLeftTitle: "Spending money left",
     spendingSumLeft: (budget: string, known: string, names: string, spent: string, days: number) =>
@@ -1500,7 +1503,7 @@ export const enGB = {
     changeBudget: "Change the budget",
     deleteQuestion: (name: string) => `Delete the ${name} trip?`,
     deleteStay: (n: number) => (n === 1 ? "Your 1 expense stays, just without the trip." : `Your ${n} expenses stay, just without the trip.`),
-    /** The trip's money isn't moved on delete: it stays in Saving under the trip's name (H4-7, see decisions). */
+    /** The trip's money isn't moved on delete: it stays in Saving under its own name, as an ordinary pot (H4-7, see decisions). */
     deletePot: (amount: string, name: string) => `The ${amount} left in the trip's pot stays in Saving, as ${name}.`,
     summaryTab: "Summary",
     viewLabel: "Trip view",
@@ -1837,6 +1840,7 @@ export const enGB = {
     duplicateOccurrence: "There's already a payment for this on that date. Choose another date.",
     tripOverlap: (name: string, range: string) => `These dates overlap your trip “${name}” (${range}). Trips can't overlap.`,
     tripOverlapAny: "These dates overlap another trip. Trips can't overlap.",
+    stopOverlap: (place: string) => `These dates overlap ${place}. Change its dates first, or pick other dates.`,
     tripNotFound: "This trip no longer exists. It may have been deleted in another tab.",
     tripCostLinked: "This is already paid with an expense.",
     notEnoughCash: (left: string) => `You have ${left} in cash. Take out more cash first, or lower the amount.`,

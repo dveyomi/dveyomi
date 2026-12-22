@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, realToday } from "@/db/testDates";
 import { addDays } from "@/lib/calc";
 import { loadSavingView } from "./funds";
-import { addTripCost, addTripStop, loadTripBanner, createTrip, deleteTrip, deleteTripCost, moveTripLeftover, loadTrip, loadTripPlan, TripOverlapError, updateTrip, updateTripCost } from "./trips";
+import { addTripCost, addTripStop, StopOverlapError, loadTripBanner, createTrip, deleteTrip, deleteTripCost, moveTripLeftover, loadTrip, loadTripPlan, TripOverlapError, updateTrip, updateTripCost } from "./trips";
 import type { Db } from "./types";
 
 const users: TestUser[] = [];
@@ -74,10 +74,26 @@ describe("planned trips (0019)", () => {
     const id = await createTrip(db(u), JAPAN);
     expect((await loadTrip(db(u), id))!.budgetSetOn).toBeNull();
     await updateTrip(db(u), id, { ...JAPAN, budgetPence: 150000 });
-    const today = new Date().toISOString().slice(0, 10);
-    expect((await loadTrip(db(u), id))!.budgetSetOn).toBe(today);
+    expect((await loadTrip(db(u), id))!.budgetSetOn).toBe(realToday());
     await updateTrip(db(u), id, { ...JAPAN, budgetPence: null });
     expect((await loadTrip(db(u), id))!.budgetSetOn).toBeNull();
+  });
+
+  it("a new trip's stops are added with it, in date order (H3-15)", async () => {
+    const u = await signIn();
+    const id = await createTrip(db(u), {
+      ...JAPAN,
+      name: "Thailand",
+      flag: null,
+      stops: [
+        { place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-04-10", endDate: "2027-04-18" },
+        { place: "Bangkok", flag: "🇹🇭", startDate: "2027-04-04", endDate: "2027-04-09" },
+      ],
+    });
+    expect((await loadTripPlan(db(u), id)).stops.map((s) => [s.place, s.startDate, s.endDate])).toEqual([
+      ["Bangkok", "2027-04-04", "2027-04-09"],
+      ["Chiang Mai", "2027-04-10", "2027-04-18"],
+    ]);
   });
 
   it("keeps stops in date order", async () => {
@@ -102,6 +118,59 @@ describe("planned trips (0019)", () => {
     ]);
   });
 
+  describe("stops never share days", () => {
+    async function chiangMai(u: TestUser) {
+      const id = await createTrip(db(u), { ...JAPAN, name: "Thailand", flag: null });
+      const trip = (await loadTrip(db(u), id))!;
+      // Chiang Mai from day 3 to day 10 of the trip.
+      await addTripStop(db(u), id, { place: "Chiang Mai", flag: "🇹🇭", startDate: addDays(trip.startDate, 2), endDate: addDays(trip.startDate, 9) });
+      const before = (await loadTripPlan(db(u), id)).stops;
+      return { id, trip, before };
+    }
+    const refuses = async (u: TestUser, id: string, start: string, end: string) => {
+      const added = addTripStop(db(u), id, { place: "Bangkok", flag: "🇹🇭", startDate: start, endDate: end });
+      await expect(added).rejects.toBeInstanceOf(StopOverlapError);
+      await expect(added).rejects.toMatchObject({ place: "Chiang Mai" });
+    };
+
+    it("refuses a stop that covers a whole earlier stop, and changes nothing", async () => {
+      const u = await signIn();
+      const { id, trip, before } = await chiangMai(u);
+      await refuses(u, id, trip.startDate, addDays(trip.startDate, 12));
+      expect((await loadTripPlan(db(u), id)).stops).toEqual(before);
+    });
+
+    it("refuses a stop that ends inside a later one", async () => {
+      const u = await signIn();
+      const { id, trip, before } = await chiangMai(u);
+      await refuses(u, id, trip.startDate, addDays(trip.startDate, 4));
+      expect((await loadTripPlan(db(u), id)).stops).toEqual(before);
+    });
+
+    it("refuses a side trip inside a stop rather than losing the stop's last days", async () => {
+      const u = await signIn();
+      const { id, trip, before } = await chiangMai(u);
+      await refuses(u, id, addDays(trip.startDate, 4), addDays(trip.startDate, 6));
+      expect((await loadTripPlan(db(u), id)).stops).toEqual(before);
+    });
+
+    it("a stop starting inside one and running past its end ends that one the day before", async () => {
+      const u = await signIn();
+      const { id, trip } = await chiangMai(u);
+      await addTripStop(db(u), id, { place: "Pai", flag: "🇹🇭", startDate: addDays(trip.startDate, 6), endDate: addDays(trip.startDate, 12) });
+      expect((await loadTripPlan(db(u), id)).stops.map((s) => [s.place, s.startDate, s.endDate])).toEqual([
+        ["Chiang Mai", addDays(trip.startDate, 2), addDays(trip.startDate, 5)],
+        ["Pai", addDays(trip.startDate, 6), addDays(trip.startDate, 12)],
+      ]);
+    });
+
+    it("a stop starting the day the other starts replaces none of it: refused", async () => {
+      const u = await signIn();
+      const { id, trip } = await chiangMai(u);
+      await refuses(u, id, addDays(trip.startDate, 2), addDays(trip.startDate, 12));
+    });
+  });
+
   it("a stop outside the trip's dates makes the trip longer", async () => {
     const u = await signIn();
     const id = await createTrip(db(u), { ...JAPAN, name: "Long way round", flag: null });
@@ -121,12 +190,12 @@ describe("planned trips (0019)", () => {
     expect((await loadTripPlan(db(u), id)).stops).toEqual([]);
   });
 
-  it("deleting a trip keeps its money", async () => {
+  it("deleting a trip keeps its money, as an ordinary saving pot that can become a trip again (H4-7)", async () => {
     const u = await signIn();
     const id = await createTrip(db(u), { ...JAPAN, budgetPence: 200000 });
     const fundId = (await loadTrip(db(u), id))!.fundId;
     await deleteTrip(db(u), id);
-    expect((await loadSavingView(db(u), "2027-01-10")).funds.map((f) => f.id)).toEqual([fundId]);
+    expect((await loadSavingView(db(u), "2027-01-10")).funds.map((f) => [f.id, f.kind])).toEqual([[fundId, "saving"]]);
   });
 
   it("after the trip, moves what is left into another fund once", async () => {

@@ -43,6 +43,7 @@ export { ListCard } from "./ListCard";
 export { ListRow } from "./ListRow";
 export { Money, rollEnd, rolledDigits } from "./Money";
 export { PeriodPicker } from "./PeriodPicker";
+export { NumberedRow } from "./NumberedRow";
 export { PickerRow } from "./PickerRow";
 export { PopoverMenu, type PopoverMenuItem } from "./PopoverMenu";
 export { ProgressBar, type ProgressBarProps } from "./ProgressBar";

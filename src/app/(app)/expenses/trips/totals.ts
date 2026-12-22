@@ -1,6 +1,5 @@
 import { averagePerDay, tripDaysSoFar, type IsoDate } from "@/lib/calc";
-import type { CashPot } from "@/lib/data/cash";
-import { tripTransactions, type Trip, type TripTxn } from "@/lib/data/trips";
+import { tripTransactions, type Trip } from "@/lib/data/trips";
 import type { createClient } from "@/lib/supabase/server";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -30,8 +29,16 @@ export function averageOf(totals: Map<string, TripTotal>, except?: string): numb
   return averagePerDay([...totals].filter(([id, t]) => id !== except && t.spentPence > 0).map(([, t]) => t));
 }
 
-/** The trip's cash: the pot in the currency of its cash expenses, or of cash taken out of its money. */
-export function tripCashPot(pots: CashPot[], txns: TripTxn[], fundId: string | null): CashPot | null {
-  const currencies = new Set(txns.flatMap((t) => (t.cash ? [t.cash.currency] : [])));
-  return pots.find((p) => currencies.has(p.currency) || (fundId !== null && p.withdrawals.some((w) => w.fundId === fundId))) ?? null;
+/**
+ * Where a trip's leftover can go (H4-2), never its own pot: Emergency savings first, then the other
+ * saving funds, then other trips' pots. Only a saving fund can be first, so another trip's pot is never
+ * Suggested.
+ */
+export function leftoverTargets<F extends { id: string; name: string; kind: "saving" | "trip" }>(funds: F[], tripFundId: string | null): { id: string; name: string; kind: "saving" | "trip" }[] {
+  const rank = (f: F) => (f.kind !== "saving" ? 2 : /emergency|應急|緊急/i.test(f.name) ? 0 : 1);
+  return funds
+    .filter((f) => f.id !== tripFundId)
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)
+    .map(({ f }) => ({ id: f.id, name: f.name, kind: f.kind }));
 }

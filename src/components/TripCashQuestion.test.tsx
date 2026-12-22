@@ -13,6 +13,8 @@ describe("Leftover cash (H4-8)", () => {
   it("asks what happened to it: I still have it picked, no Suggested, and Confirm", () => {
     show();
     expect(screen.getByText("Cash still in your pocket")).toBeInTheDocument();
+    // H4-8 draws the banknote in a green circle.
+    expect(document.querySelector(".bg-positive-tint.text-positive-fg")).not.toBeNull();
     expect(screen.getByText("£30.35")).toBeInTheDocument();
     expect(screen.getByText("NT$1,240, at the rate you got · Taiwan trip ended Fri 15 Jan")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "What happened to it?" })).toBeInTheDocument();
@@ -28,7 +30,7 @@ describe("Leftover cash (H4-8)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "I spent it" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm" })));
     expect(answer).toHaveBeenCalledWith(TRIP, "TWD", "spent");
-    expect(router.push).toHaveBeenCalledWith(`/expenses/trips/${TRIP}?cash=answered`);
+    expect(router.push).toHaveBeenCalledWith(`/expenses/trips/${TRIP}?cash=TWD`);
     fireEvent.click(screen.getByRole("button", { name: "Decide later" }));
     expect(router.push).toHaveBeenLastCalledWith(`/expenses/trips/${TRIP}`);
   });

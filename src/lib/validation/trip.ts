@@ -17,7 +17,7 @@ export type TripStopInput = { place: string; flag: string | null; startDate: Iso
 
 /**
  * A checked trip. The place is typed text (null when left empty), never coordinates. `flag` and
- * `budgetPence` are left as they are when not given; `costs` are only read when creating it.
+ * `budgetPence` are left as they are when not given; `costs` and `stops` are only read when creating it.
  */
 export type TripInput = {
   name: string;
@@ -27,6 +27,8 @@ export type TripInput = {
   flag?: string | null;
   budgetPence?: number | null;
   costs?: TripCostInput[];
+  /** New trip's stops (H3-15), added in date order once the trip exists. */
+  stops?: TripStopInput[];
 };
 export type TripField = "name" | "place" | "startDate" | "endDate" | "budget";
 export type TripValidation = { ok: true; input: TripInput } | { ok: false; error: string; field?: TripField };
@@ -62,6 +64,16 @@ export function validateTrip(raw: unknown, i18n: I18n = DEFAULT_I18N): TripValid
       costs.push(checked.input);
     }
   }
+  let stops: TripStopInput[] | undefined;
+  if (raw.stops !== undefined) {
+    if (!Array.isArray(raw.stops) || raw.stops.length > 20) return fail(i18n.m.tripChecks.missing);
+    stops = [];
+    for (const st of raw.stops) {
+      const checked = validateTripStop(st, i18n);
+      if (!checked.ok) return fail(checked.error);
+      stops.push(checked.input);
+    }
+  }
   return {
     ok: true,
     input: {
@@ -72,6 +84,7 @@ export function validateTrip(raw: unknown, i18n: I18n = DEFAULT_I18N): TripValid
       ...(flag !== undefined ? { flag } : {}),
       ...(budget !== undefined ? { budgetPence: (budget as number | null) ?? null } : {}),
       ...(costs ? { costs } : {}),
+      ...(stops ? { stops } : {}),
     },
   };
 }

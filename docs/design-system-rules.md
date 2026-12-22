@@ -350,6 +350,10 @@ The Add expense form is the standard for every form (audit:
 - A chart that a design shows as tappable is built tappable: tapping a slice or
   its row focuses that category (the slice thickens, the rest fade, the centre
   shows its name, amount and share); tapping again goes back. **(tested)**
+- A label that sits above a bar (a trip chart's capped day, "£214") belongs to the chart's box, not
+  the bar: the box leaves room for it at the top (`pt-4`), so the tallest bar's label never leaves the
+  card. It once sat inside the capped bar and stuck out above the card on a cold server.
+  **(tested: layout check, "nothing spills out of a trip's screen while away")**
 
 ## 7. Sheets and dialogs
 

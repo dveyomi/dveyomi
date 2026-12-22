@@ -35,7 +35,7 @@ export function TripCashQuestion({ tripId, tripName, endDate, currency, localTex
   return (
     <>
       <QuestionCard
-        icon={<IconCircle icon="banknote" tone={2} />}
+        icon={<IconCircle icon="banknote" tone="positive" />}
         label={e.cashStill}
         amountPence={homePence}
         context={e.atRate(localText, tripName, fmt.shortDate(endDate))}
@@ -54,7 +54,7 @@ export function TripCashQuestion({ tripId, tripName, endDate, currency, localTex
             start(async () => {
               const result = await answer(tripId, currency, value);
               if (result.error) return setError(result.error);
-              router.push(`${back}?cash=answered`);
+              router.push(`${back}?cash=${currency}`);
             });
           },
         }}

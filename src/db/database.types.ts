@@ -1173,6 +1173,10 @@ export type Database = {
         Args: { p_amount_pence: number; p_date: string; p_from_period_id?: string; p_fund_id: string; p_note?: string };
         Returns: undefined;
       };
+      add_trip_stop: {
+        Args: { p_end: string; p_flag: string; p_place: string; p_start: string; p_trip_id: string };
+        Returns: string;
+      };
       answer_trip_cash: {
         Args: {
           p_answer: string;
@@ -1278,6 +1282,10 @@ export type Database = {
       move_money_to_category: { Args: { p_category_id: string; p_parts: Json; p_period_id: string; p_today: string }; Returns: string };
       count_as_recurring_payment: { Args: { p_due_date: string; p_rule_id: string; p_transaction_id: string }; Returns: undefined };
       delete_expense: { Args: { p_id: string }; Returns: Json };
+      trip_cash: {
+        Args: { p_trip_id: string };
+        Returns: { currency: string; left_home: number; left_local: number }[];
+      };
       undo_add_money_to_fund: { Args: { p_id: string }; Returns: undefined };
       undo_delete_expense: { Args: { p_snapshot: Json }; Returns: string };
       set_expense_repeat: { Args: { p_id: string; p_repeat: string | null; p_today: string }; Returns: undefined };
@@ -1388,7 +1396,7 @@ export type Database = {
         Returns: undefined;
       };
       undo_trip_cash_answer: {
-        Args: { p_trip_id: string };
+        Args: { p_currency: string; p_trip_id: string };
         Returns: undefined;
       };
       undo_trip_leftover: { Args: { p_trip_id: string }; Returns: undefined };

@@ -1,17 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { Emphasis, FormError, ScreenHeader, SegmentedControl, Tip, Toast } from "@/components/ds";
 import { knownCostsPence, tripPlan, type IsoDate } from "@/lib/calc";
-import type { Trip, TripCostView, TripEnding as Ending, TripTxn } from "@/lib/data/trips";
+import type { Trip, TripCash, TripCostView, TripEnding as Ending, TripTxn } from "@/lib/data/trips";
 import type { TripCostInput } from "@/lib/validation/trip";
 import type { FundView } from "@/lib/data/funds";
 import { FundMovementSheet } from "./FundForms";
 import { TripCostSheet } from "./TripCostSheet";
+import { CashAnswerRows, TripCashCards, useCashAnswerLine } from "./TripCashEnding";
 import { TripEnding } from "./TripEnding";
-import { TripSummaryTab, type TripCash } from "./TripSummaryTab";
+import { TripSummaryTab } from "./TripSummaryTab";
 
 export type TripView = "summary" | "expenses";
 type Change = { error?: string };
@@ -30,18 +31,19 @@ type Props = {
   costs: TripCostView[];
   spentPence: number;
   pot: { balancePence: number; openingPence: number } | null;
-  cash: TripCash | null;
+  /** The trip's own cash still in hand, a row per currency not answered yet. */
+  cash: TripCash[];
   othersAveragePence: number | null;
   ending: Ending;
   /** Saving funds the leftover can go to, the suggested one first. */
-  funds: { id: string; name: string }[];
-  /** Back from H4-8 with an answer: its line and toast once (H4-3c). */
-  justAnsweredCash?: boolean;
+  funds: { id: string; name: string; kind?: "saving" | "trip" }[];
+  /** Back from H4-8 with this currency answered (?cash=TWD): its green line and toast once (H4-3c). */
+  answeredCash?: string;
   addCost: (tripId: string, cost: TripCostInput) => Promise<Change & { id?: string }>;
   removeCost: (costId: string) => Promise<Change>;
   moveLeftover: (tripId: string, toFundId: string | null) => Promise<Change>;
   undoLeftover: (tripId: string) => Promise<Change>;
-  undoCash: (tripId: string) => Promise<Change>;
+  undoCash: (tripId: string, currency: string) => Promise<Change>;
   /** The trip's own money, for its Add money sheet (FA1, from H3-10). */
   fund: FundView | null;
   undoTopUp: (id: string) => Promise<Change>;
@@ -62,8 +64,28 @@ export function TripScreen(p: Props) {
   const [sheet, setSheet] = useState<"cost" | "topUp" | null>(null);
   const [changed, setChanged] = useState<{ id: string; name: string; amountPence: number; wasPence: number; nowPence: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ n: number; message: string; id?: string } | null>(null);
+  const cashLine = useCashAnswerLine();
+  const answered = p.answeredCash ? (p.ending.cash.find((c) => c.currency === p.answeredCash) ?? null) : null;
+  const [toast, setToast] = useState<{ n: number; message: string; undo?: () => void } | null>(
+    answered ? { n: 0, message: cashLine(answered), undo: () => runUndo(() => p.undoCash(trip.id, answered.currency)) } : null,
+  );
   const [, start] = useTransition();
+  // The answer's toast shows once: a reload doesn't bring it back (H4-3c).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("cash")) return;
+    url.searchParams.delete("cash");
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  function runUndo(undo: () => Promise<Change>) {
+    start(async () => {
+      const result = await undo();
+      setError(result.error ?? null);
+      router.refresh();
+    });
+  }
+
   const plan = tripPlan({ budgetPence: trip.budgetPence, costs: p.costs, start: trip.startDate, end: trip.endDate }, p.spentPence, today);
   const away = plan?.stage === "during";
 
@@ -120,25 +142,28 @@ export function TripScreen(p: Props) {
 
   const ended = today > trip.endDate;
   const known = knownCostsPence(p.costs);
-  const ending =
-    ended && plan && trip.fundId && plan.leftoverPence >= 0 && (trip.leftoverHandledAt === null ? (p.pot?.balancePence ?? 0) > 0 : true) ? (
-      <TripEnding
-        tripId={trip.id}
-        spentPence={p.spentPence + known}
-        days={plan.days}
-        planPence={trip.budgetPence ?? 0}
-        potPence={Math.max(0, p.pot?.balancePence ?? 0)}
-        asking={trip.leftoverHandledAt === null}
-        ending={p.ending}
-        cash={p.cash}
-        funds={p.funds}
-        move={p.moveLeftover}
-        undo={p.undoLeftover}
-        undoCash={p.undoCash}
-        justAnsweredCash={p.justAnsweredCash}
-        cashHref={`/expenses/trips/${trip.id}/cash`}
-      />
-    ) : undefined;
+  const leftoverCard = ended && plan && trip.fundId && plan.leftoverPence >= 0 && (trip.leftoverHandledAt === null ? (p.pot?.balancePence ?? 0) > 0 : true);
+  const asking = Boolean(leftoverCard) && trip.leftoverHandledAt === null;
+  const ending = leftoverCard ? (
+    <TripEnding
+      tripId={trip.id}
+      spentPence={p.spentPence + known}
+      spendingPence={p.spentPence}
+      days={plan.days}
+      planPence={trip.budgetPence ?? 0}
+      potPence={Math.max(0, p.pot?.balancePence ?? 0)}
+      asking={asking}
+      ending={p.ending}
+      costs={p.costs}
+      funds={p.funds}
+      move={p.moveLeftover}
+      undo={p.undoLeftover}
+      freshCash={answered?.currency ?? null}
+    />
+  ) : undefined;
+  // Over the budget, with no budget or an empty pot there's no leftover card: the cash's answers go in the top card.
+  const endedRows = ended && !leftoverCard && p.ending.cash.length > 0 ? <CashAnswerRows answers={p.ending.cash} fresh={answered?.currency ?? null} /> : null;
+  const cashCards = ended ? <TripCashCards tripId={trip.id} cash={p.cash} /> : null;
 
   const flagged = trip.flag ? `${trip.flag} ${trip.name}` : trip.name;
   return (
@@ -168,6 +193,9 @@ export function TripScreen(p: Props) {
           onAddCost={() => setSheet("cost")}
           onTopUp={p.fund ? () => setSheet("topUp") : undefined}
           ending={ending}
+          cashCards={cashCards}
+          endedRows={endedRows}
+          vsSecond={ended && !asking}
           changed={plansChanged}
           stops={p.stops}
         />
@@ -183,7 +211,7 @@ export function TripScreen(p: Props) {
           onClose={() => setSheet(null)}
           onDone={(message, id) => {
             setSheet(null);
-            setToast((t) => ({ n: (t?.n ?? 0) + 1, message, id }));
+            setToast((t) => ({ n: (t?.n ?? 0) + 1, message, undo: id ? () => runUndo(() => p.undoTopUp(id)) : undefined }));
             router.refresh();
           }}
         />
@@ -194,18 +222,7 @@ export function TripScreen(p: Props) {
           message={toast.message}
           position="above-nav"
           onClose={() => setToast(null)}
-          onUndo={
-            toast.id
-              ? () => {
-                  const id = toast.id!;
-                  start(async () => {
-                    const result = await p.undoTopUp(id);
-                    setError(result.error ?? null);
-                    router.refresh();
-                  });
-                }
-              : undefined
-          }
+          onUndo={toast.undo}
         />
       ) : null}
     </div>

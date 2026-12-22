@@ -19,16 +19,26 @@
 --   since carry adjustments are append-only). The trip is "not handled" again. Refuses PT409 with
 --   nothing to undo, PT402 when the fund no longer holds what went in.
 --
--- trip_cash_answers: what happened to a trip's leftover cash (H4-8), one row per trip.
+-- trip_cash_answers: what happened to a trip's leftover cash (H4-8), one row per trip and currency.
+--   A trip's cash is only its own (private.trip_cash_left): withdrawals with its money, dated inside it,
+--   or drawn on by its cash expenses. trip_cash(trip) lists what's left per currency not answered yet.
 --   answer_trip_cash(trip, currency, answer, category, today, name):
 --     'kept'      nothing changes: the cash stays in its pot for the next trip;
---     'exchanged' the cash is written off its withdrawals at the rate it was bought (no gain or loss);
---     'spent'     one cash expense of everything left, dated the trip's last day, in p_category_id.
+--     'exchanged' the trip's cash is written off its withdrawals at the rate it was bought (no gain or loss);
+--     'spent'     one cash expense of the trip's cash, dated the trip's last day, in p_category_id.
 --   Refuses: 42501; 22023 bad input or the trip hasn't ended; PT404 not the caller's trip; PT409
---   answered already; PT412 no cash left in that currency.
---   undo_trip_cash_answer(trip) puts the cash back exactly: the write-offs are taken off again or the
---   expense is deleted. Refuses PT409 with nothing to undo, or when the cash it wrote off has since
---   changed (a write-off would go below zero).
+--   that currency answered already; PT412 no cash of the trip's left in that currency.
+--   undo_trip_cash_answer(trip, currency) puts the cash back exactly: the write-offs are taken off again
+--   or the expense is deleted. Refuses PT409 with nothing to undo, or when the cash it wrote off has
+--   since changed (a write-off would go below zero).
+--
+-- add_trip_stop(trip, place, flag, start, end): adds a stop in one go. A stop starting inside an earlier
+--   one and running past its end ends that one the day before (H3-17); any other stop sharing a day is
+--   refused (PT409, DETAIL its place), so no two stops share a day. A stop outside the trip's dates makes
+--   the trip longer (23P01 when that overlaps another trip). 42501, 22023, PT404 as above.
+--
+-- Deleting a trip turns its pot back into an ordinary saving pot (kind 'saving'), so it isn't left under
+--   Saving's Trips with no trip behind it and can be turned into a trip again (H4-7).
 --
 -- fund_additions: add_money_to_fund is add_to_fund (0021), the same checks and writes, returning an id; undo_add_money_to_fund(id)
 --   deletes the contribution and, when it came from this month's spending money, puts the money back
@@ -234,7 +244,7 @@ grant execute on function public.undo_trip_leftover(uuid) to authenticated;
 -- trip_cash_answers --------------------------------------------------------------------
 
 create table public.trip_cash_answers (
-  trip_id uuid primary key,
+  trip_id uuid not null,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   currency text not null check (currency ~ '^[A-Z]{3}$'),
   answer text not null check (answer in ('kept', 'exchanged', 'spent')),
@@ -245,6 +255,7 @@ create table public.trip_cash_answers (
   transaction_id uuid,
   written_off jsonb not null default '[]' check (jsonb_typeof(written_off) = 'array'),
   created_at timestamptz not null default now(),
+  primary key (trip_id, currency),
   foreign key (trip_id, user_id) references public.trips (id, user_id) on delete cascade,
   foreign key (transaction_id, user_id) references public.transactions (id, user_id) on delete set null (transaction_id)
 );
@@ -260,6 +271,58 @@ create policy "trip_cash_answers: owner insert" on public.trip_cash_answers for 
   with check ((select auth.uid()) = user_id);
 create policy "trip_cash_answers: owner delete" on public.trip_cash_answers for delete to authenticated
   using ((select auth.uid()) = user_id);
+
+-- The trip's own withdrawals with cash left: taken out with its money (its fund, or tied to it), dated
+-- inside it (unless with another trip's money), or drawn on by a cash expense in the trip (cash kept from
+-- an earlier trip and spent on this one is this trip's now). Cash bought before it for something else
+-- isn't.
+create function private.trip_cash_left(p_user_id uuid, p_trip_id uuid, p_currency text)
+returns table (id uuid, left_local bigint, left_home bigint)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select c.id, c.left_local, c.left_home
+  from public.trips t
+  cross join lateral private.cash_left(p_user_id, p_currency) c
+  join public.cash_withdrawals w on w.id = c.id and w.user_id = p_user_id
+  where t.id = p_trip_id and t.user_id = p_user_id and c.left_local > 0
+    and (w.trip_id = t.id
+         or (t.fund_id is not null and w.fund_id = t.fund_id)
+         or (w.date between t.start_date and t.end_date
+             and not exists (select 1 from public.trips o
+                             where o.user_id = p_user_id and o.id <> t.id and o.fund_id = w.fund_id))
+         or exists (select 1 from public.cash_spends s
+                    join public.transactions x on x.id = s.transaction_id and x.user_id = s.user_id
+                    where s.withdrawal_id = w.id and s.user_id = p_user_id
+                      and ((not x.trip_override and x.date between t.start_date and t.end_date)
+                           or (x.trip_override and x.trip_id = t.id))))
+$$;
+
+revoke execute on function private.trip_cash_left(uuid, uuid, text) from public, anon;
+grant execute on function private.trip_cash_left(uuid, uuid, text) to authenticated;
+
+-- What the trip's cash still holds, a row per currency not answered yet, the most (in pounds) first.
+create function public.trip_cash(p_trip_id uuid)
+returns table (currency text, left_local bigint, left_home bigint)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select cur.currency, sum(c.left_local)::bigint, sum(c.left_home)::bigint
+  from (select distinct w.currency from public.cash_withdrawals w where w.user_id = (select auth.uid())) cur
+  cross join lateral private.trip_cash_left((select auth.uid()), p_trip_id, cur.currency) c
+  where not exists (select 1 from public.trip_cash_answers a
+                    where a.trip_id = p_trip_id and a.currency = cur.currency and a.user_id = (select auth.uid()))
+  group by cur.currency
+  having sum(c.left_local) > 0
+  order by sum(c.left_home) desc, cur.currency
+$$;
+
+revoke execute on function public.trip_cash(uuid) from public, anon;
+grant execute on function public.trip_cash(uuid) to authenticated;
 
 create function public.answer_trip_cash(
   p_trip_id uuid,
@@ -277,6 +340,7 @@ as $$
 declare
   uid uuid := (select auth.uid());
   v_trip public.trips;
+  v_parts jsonb;
   v_local bigint;
   v_home bigint;
   v_txn uuid;
@@ -301,27 +365,36 @@ begin
   if v_trip.end_date >= p_today then
     raise exception 'answer_trip_cash: the trip hasn''t ended' using errcode = '22023';
   end if;
-  if exists (select 1 from public.trip_cash_answers where trip_id = v_trip.id and user_id = uid) then
+  if exists (select 1 from public.trip_cash_answers where trip_id = v_trip.id and currency = p_currency and user_id = uid) then
     raise exception 'answer_trip_cash: answered already' using errcode = 'PT409';
   end if;
 
   perform 1 from public.cash_withdrawals where user_id = uid and currency = p_currency order by id for update;
-  select coalesce(sum(left_local), 0), coalesce(sum(left_home), 0) into v_local, v_home
-  from private.cash_left(uid, p_currency) where left_local > 0;
+  -- Only the trip's own cash: [{withdrawal_id, local, home}], all that is left of each.
+  select coalesce(jsonb_agg(jsonb_build_object('withdrawal_id', c.id, 'local', c.left_local, 'home', c.left_home) order by c.id), '[]'),
+         coalesce(sum(c.left_local), 0), coalesce(sum(c.left_home), 0)
+  into v_parts, v_local, v_home
+  from private.trip_cash_left(uid, v_trip.id, p_currency) c;
   if v_local = 0 then
     raise exception 'answer_trip_cash: no cash left' using errcode = 'PT412';
   end if;
 
   if p_answer = 'spent' then
+    -- save_expense prices cash oldest first from every withdrawal; the trip's own parts replace them.
     v_txn := public.save_expense(p_name, 1, v_trip.end_date, null, p_category_id,
                                  p_paid_with => 'cash', p_cash_currency => p_currency, p_cash_amount => v_local);
+    delete from public.cash_spends where transaction_id = v_txn and user_id = uid;
+    insert into public.cash_spends (user_id, transaction_id, withdrawal_id, local_amount, home_amount)
+    select uid, v_txn, (e ->> 'withdrawal_id')::uuid, (e ->> 'local')::bigint, (e ->> 'home')::bigint
+    from jsonb_array_elements(v_parts) as e;
+    update public.transactions set amount_pence = greatest(v_home, 1) where id = v_txn and user_id = uid;
   elsif p_answer = 'exchanged' then
-    select coalesce(jsonb_agg(jsonb_build_object('withdrawal_id', c.id, 'local', c.left_local)), '[]') into v_off
-    from private.cash_left(uid, p_currency) c where c.left_local > 0;
+    select coalesce(jsonb_agg(jsonb_build_object('withdrawal_id', e ->> 'withdrawal_id', 'local', (e ->> 'local')::bigint)), '[]') into v_off
+    from jsonb_array_elements(v_parts) as e;
     update public.cash_withdrawals w
-    set written_off = w.written_off + c.left_local
-    from private.cash_left(uid, p_currency) c
-    where w.id = c.id and w.user_id = uid and c.left_local > 0;
+    set written_off = w.written_off + (e ->> 'local')::bigint
+    from jsonb_array_elements(v_parts) as e
+    where w.id = (e ->> 'withdrawal_id')::uuid and w.user_id = uid;
   end if;
 
   insert into public.trip_cash_answers (trip_id, user_id, currency, answer, local_amount, home_amount, transaction_id, written_off)
@@ -332,7 +405,7 @@ $$;
 revoke execute on function public.answer_trip_cash(uuid, text, text, uuid, date, text) from public, anon;
 grant execute on function public.answer_trip_cash(uuid, text, text, uuid, date, text) to authenticated;
 
-create function public.undo_trip_cash_answer(p_trip_id uuid)
+create function public.undo_trip_cash_answer(p_trip_id uuid, p_currency text)
 returns void
 language plpgsql
 security invoker
@@ -348,7 +421,7 @@ begin
     raise exception 'undo_trip_cash_answer: not signed in' using errcode = '42501';
   end if;
   perform 1 from public.profiles where user_id = uid for update;
-  select * into v_answer from public.trip_cash_answers where trip_id = p_trip_id and user_id = uid;
+  select * into v_answer from public.trip_cash_answers where trip_id = p_trip_id and currency = p_currency and user_id = uid;
   if not found then
     raise exception 'undo_trip_cash_answer: nothing to undo' using errcode = 'PT409';
   end if;
@@ -371,12 +444,92 @@ begin
       end if;
     end loop;
   end if;
-  delete from public.trip_cash_answers where trip_id = p_trip_id and user_id = uid;
+  delete from public.trip_cash_answers where trip_id = p_trip_id and currency = p_currency and user_id = uid;
 end;
 $$;
 
-revoke execute on function public.undo_trip_cash_answer(uuid) from public, anon;
-grant execute on function public.undo_trip_cash_answer(uuid) to authenticated;
+revoke execute on function public.undo_trip_cash_answer(uuid, text) from public, anon;
+grant execute on function public.undo_trip_cash_answer(uuid, text) to authenticated;
+
+-- add_trip_stop --------------------------------------------------------------------------
+
+create function public.add_trip_stop(p_trip_id uuid, p_place text, p_flag text, p_start date, p_end date)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+  v_trip public.trips;
+  v_clash public.trip_stops;
+  v_id uuid;
+begin
+  if uid is null then
+    raise exception 'add_trip_stop: not signed in' using errcode = '42501';
+  end if;
+  if p_trip_id is null or p_place is null or p_start is null or p_end is null or p_end < p_start then
+    raise exception 'add_trip_stop: a trip, a place and dates in order are needed' using errcode = '22023';
+  end if;
+  perform 1 from public.profiles where user_id = uid for update;
+  select * into v_trip from public.trips where id = p_trip_id and user_id = uid for update;
+  if not found then
+    raise exception 'add_trip_stop: unknown trip' using errcode = 'PT404';
+  end if;
+  perform 1 from public.trip_stops where trip_id = v_trip.id and user_id = uid order by id for update;
+
+  -- Any stop sharing a day that the new one doesn't simply follow on from is refused, by name.
+  select * into v_clash from public.trip_stops s
+  where s.trip_id = v_trip.id and s.user_id = uid
+    and s.start_date <= p_end and s.end_date >= p_start
+    and not (s.start_date < p_start and s.end_date <= p_end)
+  order by s.start_date
+  limit 1;
+  if found then
+    raise exception 'add_trip_stop: the dates overlap another stop' using errcode = 'PT409', detail = v_clash.place;
+  end if;
+  -- One starting inside an earlier stop and running past its end ends that one the day before (H3-17).
+  update public.trip_stops
+  set end_date = p_start - 1
+  where trip_id = v_trip.id and user_id = uid and start_date < p_start and end_date >= p_start;
+
+  -- A stop outside the trip's dates makes the trip longer (23P01 if that overlaps another trip).
+  if p_start < v_trip.start_date or p_end > v_trip.end_date then
+    update public.trips
+    set start_date = least(start_date, p_start), end_date = greatest(end_date, p_end)
+    where id = v_trip.id and user_id = uid;
+  end if;
+
+  insert into public.trip_stops (trip_id, user_id, place, flag, start_date, end_date)
+  values (v_trip.id, uid, p_place, p_flag, p_start, p_end)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+revoke execute on function public.add_trip_stop(uuid, text, text, date, date) from public, anon;
+grant execute on function public.add_trip_stop(uuid, text, text, date, date) to authenticated;
+
+-- Deleting a trip keeps its money as an ordinary saving pot (H4-7): it leaves Saving's Trips group and
+-- can be turned into a trip again. Calls no private function by name (AGENTS.md). Only for a trip deleted
+-- itself (trigger depth 0): when an account is deleted its trips go by cascade, with its funds, as the
+-- auth server's role, which may not write funds.
+create function private.trip_deleted_fund_saving()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if old.fund_id is not null then
+    update public.funds set kind = 'saving' where id = old.fund_id and user_id = old.user_id and kind = 'trip';
+  end if;
+  return old;
+end;
+$$;
+
+create trigger trips_deleted_fund_saving after delete on public.trips
+  for each row when (pg_trigger_depth() < 1) execute function private.trip_deleted_fund_saving();
 
 -- fund_additions -----------------------------------------------------------------------
 

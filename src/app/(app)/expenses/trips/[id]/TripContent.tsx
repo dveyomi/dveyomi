@@ -7,9 +7,8 @@ import { TripScreen, type TripView } from "@/components/TripScreen";
 import { TripStops } from "@/components/TripStops";
 import { daysBetween, flagFor, formatTripRange, tripLength, tripSpentPence } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
-import { loadCashView } from "@/lib/data/cash";
 import { loadSavingView } from "@/lib/data/funds";
-import { listTrips, loadTrip, loadTripEnding, loadTripPlan, removedFromTrip, tripTransactions } from "@/lib/data/trips";
+import { listTrips, loadTrip, loadTripCash, loadTripEnding, loadTripPlan, removedFromTrip, tripTransactions } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { undoAddToFundAction } from "../../../budget/fundActions";
@@ -22,9 +21,10 @@ import {
   undoTripCashAnswerAction,
   undoTripLeftoverAction,
 } from "../actions";
-import { averageOf, startedTripTotals, tripCashPot } from "../totals";
+import { averageOf, leftoverTargets, startedTripTotals } from "../totals";
 
 type Query = { view?: string | string[]; cash?: string | string[] };
+const CURRENCY = /^[A-Z]{3}$/;
 
 /**
  * One trip (H2-*, H3-*, H4-*): a round Back, the flag and name centred with the date line, ⋯ options;
@@ -35,29 +35,23 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
   const [supabase, today, { id }, query] = await Promise.all([createClient(), getToday(), params, searchParams]);
   const trip = await loadTrip(supabase, id);
   if (!trip) notFound();
-  const [txns, removed, categories, cashView, plan, saving, trips, ending] = await Promise.all([
+  const [txns, removed, categories, cash, plan, saving, trips, ending] = await Promise.all([
     tripTransactions(supabase, trip.id),
     removedFromTrip(supabase, trip.id),
     supabase.from("categories").select("id, name, kind, colour, icon").order("name"),
-    loadCashView(supabase),
+    loadTripCash(supabase, trip.id),
     loadTripPlan(supabase, trip.id),
     trip.fundId !== null ? loadSavingView(supabase, today) : Promise.resolve(null),
     listTrips(supabase),
-    today > trip.endDate ? loadTripEnding(supabase, trip.id) : Promise.resolve({ leftover: null, cash: null }),
+    today > trip.endDate ? loadTripEnding(supabase, trip.id) : Promise.resolve({ leftover: null, cash: [] }),
   ]);
   if (categories.error) throw categories.error;
   const others = await startedTripTotals(supabase, trips.filter((t) => t.id !== trip.id), today);
   const fund = saving?.funds.find((f) => f.id === trip.fundId) ?? null;
-  // Where the leftover can go (H4-2): Emergency savings suggested when there is one, then the other funds.
-  const funds = (saving?.funds ?? [])
-    .filter((f) => f.id !== trip.fundId)
-    .map((f) => ({ id: f.id, name: f.name, first: /emergency|應急|緊急/i.test(f.name) && f.kind === "saving" }))
-    .sort((a, b) => Number(b.first) - Number(a.first))
-    .map(({ id, name }) => ({ id, name }));
+  // Where the leftover can go (H4-2): Emergency savings suggested when there is one, never another trip's pot.
+  const funds = leftoverTargets(saving?.funds ?? [], trip.fundId);
   // A booked cost's linked expense is in the plan's known costs already: counted once (R134).
   const spentPence = tripSpentPence(txns, plan.costs);
-  const pot = tripCashPot(cashView.pots, txns, trip.fundId);
-  const cash = pot ? { currency: pot.currency, leftLocal: pot.leftLocal, leftHomePence: pot.leftHome } : null;
   const days = tripLength({ start: trip.startDate, end: trip.endDate });
   const { m, locale } = await getServerI18n();
   const t_ = m.trips;
@@ -77,7 +71,7 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
         today={today}
         subtitle={`${formatTripRange(trip.startDate, trip.endDate, locale)} · ${where}`}
         initial={view}
-        menu={<TripMenu trip={trip} expenseCount={txns.length} potPence={fund?.balancePence ?? null} />}
+        menu={<TripMenu trip={trip} expenseCount={txns.length} pot={fund ? { balancePence: fund.balancePence, name: fund.name } : null} />}
         txns={txns}
         costs={plan.costs}
         spentPence={spentPence}
@@ -86,7 +80,7 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
         othersAveragePence={averageOf(others)}
         ending={ending}
         funds={funds}
-        justAnsweredCash={query.cash === "answered"}
+        answeredCash={typeof query.cash === "string" && CURRENCY.test(query.cash) ? query.cash : undefined}
         fund={fund}
         addCost={addTripCostAction}
         removeCost={removeTripCostAction}

@@ -23,6 +23,11 @@ describe("IconCircle", () => {
 });
 
 describe("IconCircle working (C12)", () => {
+  it("is green for money that's still yours (H4-8's cash)", () => {
+    const { container } = render(<IconCircle icon="banknote" tone="positive" />);
+    expect(container.firstElementChild).toHaveClass("bg-positive-tint", "text-positive-fg");
+  });
+
   it("is brand-filled with the accent ink while something is being worked on", () => {
     const { container } = render(<IconCircle icon="loader" tone="working" />);
     expect(container.firstElementChild).toHaveClass("bg-accent", "text-accent-ink");
