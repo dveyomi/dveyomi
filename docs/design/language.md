@@ -267,6 +267,11 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | ✓ Paid · in Expenses | ✓ 已付 · 已記入支出 |
 | This is already paid with an expense. (a trip cost, R134) | 這筆已付，已記入支出。 |
 | Deleted · Waitrose £12.50 · Undo | 已刪除 · Waitrose £12.50 · 復原 |
+| £361.10 more than last · £48.70 less than last · Same as last (B7e's ring, composed by Task 10b) | 比上期多 £361.10 · 比上期少 £48.70 · 跟上期持平 |
+| Compared with 24 Oct – 23 Nov (B7e, composed by Task 10b) | 對照 10月24日 – 11月23日 |
+| From Japan trip · £100 from savings · £40.00 from Japan trip · £60.00 from trips and savings (B7e line 2, composed by Task 10b) | 來自Japan旅程 · £100 來自儲蓄 · £40.00 來自Japan旅程 · £60.00 來自旅程和儲蓄 |
+| Spent: where it came from (FX4's ⓘ, read out) · 24 Nov – 23 Dec, by where the money came from. (FX4s, composed by Task 10b) | 已花：錢從哪裡來 · 11月24日 – 12月23日，依錢的來源。 |
+| This isn't that payment any more. Tap It's a different payment to save it as its own. (C2n, refused, composed by Task 10b) | 這筆已經對不上那筆固定支出了。點「這是另一筆」就能單獨儲存。 |
 | Downloaded · pocket-data.zip · In your Downloads folder | 已下載 · pocket-data.zip · 在「下載」資料夾 |
 
 ## Checking the fit and the feel

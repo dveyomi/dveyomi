@@ -42,6 +42,7 @@ function txn(
     automatic: false,
     paidWith: "card",
     cash: null,
+    source: extra.fundId ? { kind: "fund", name: extra.fundName ?? "" } : { kind: "budget" },
     ...extra,
   };
 }
@@ -119,7 +120,7 @@ describe("Calendar", () => {
   it("in budget-period range (the default), names the period and steps by period", () => {
     renderOverview(standard, { over: { range: "period", window: PERIOD_WINDOW } });
     expect(screen.getByRole("button", { name: "25 Oct – 24 Nov" })).toBeInTheDocument();
-    expect(screen.getAllByText("Spent in this budget").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Spent: where it came from" })).toHaveTextContent(/^Spent$/);
     expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses?month=2026-09");
   });
 
@@ -252,9 +253,9 @@ describe("Analytics", () => {
     renderOverview(standard, { initialView: "analytics" });
     const list = screen.getByRole("list", { name: "Categories" });
     expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Groceries1 expense£12.5042%",
-      "Music1 expense£11.9941%",
-      "Travel1 expense£5.0017%",
+      "Groceries1 expense · 42%£12.50£2.50 more",
+      "Music1 expense · 41%£11.99Not last time",
+      "Travel" + "From Holiday · 17%£5.00Not last time",
     ]);
   });
 
@@ -385,6 +386,135 @@ describe("Paid with", () => {
   });
 });
 
+describe("Analytics: Everything or Budget only (B7e, B7f, B7g, B8, R136)", () => {
+  // B7e's budget: 24 Nov – 23 Dec, compared with 24 Oct – 23 Nov.
+  const japan = { kind: "trip" as const, name: "Japan" };
+  const emergency = { kind: "fund" as const, name: "Emergency savings" };
+  const B7E = {
+    range: "period" as const,
+    window: {
+      month: "2026-11",
+      current: { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" },
+      previous: { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" },
+    },
+    currentPeriodMonth: "2026-11",
+    payContext: { pay: monthlyOn(24), holidays: [], stored: [] },
+    incomePence: 428623,
+  };
+  const b7e = [
+    txn("g1", "Waitrose", 31243, "2026-12-02", "food"),
+    txn("j1", "Hotel", 21240, "2026-12-05", "travel", { fundId: "f-japan", fundName: "Japan", source: japan }),
+    txn("m1", "Spotify", 6200, "2026-12-06", "music"),
+    txn("m2", "Concert", 10000, "2026-12-07", "music", { fundId: "f-em", fundName: "Emergency savings", source: emergency }),
+    txn("g0", "Tesco", 27233, "2026-11-02", "food"),
+    txn("m0", "Spotify", 4800, "2026-11-03", "music"),
+  ];
+  const renderB7e = (initialScope?: "everything" | "budget") =>
+    render(<ExpensesOverview data={view(b7e, B7E)} today="2026-12-10" initialView="analytics" initialScope={initialScope} />);
+  const centre = () => document.querySelector("[data-donut-centre]")!;
+  const rows = () => within(screen.getByRole("list", { name: "Categories" })).getAllByRole("listitem").map((li) => li.textContent);
+
+  beforeEach(() => {
+    document.cookie = "analytics-scope=; path=/; max-age=0";
+  });
+
+  it("defaults to Everything: the total Expenses shows as Spent, each category with its source and its change since last", () => {
+    renderB7e();
+    expect(centre()).toHaveTextContent("Spent this budget£686.83£366.50 more than last");
+    expect(screen.getByText("Compared with 24 Oct – 23 Nov")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Categories" });
+    expect(within(card).getByRole("heading", { name: "Categories" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Everything" })).toHaveAttribute("aria-haspopup", "dialog");
+    expect(rows()).toEqual([
+      "Groceries1 expense · 45%£312.43£40.10 more",
+      "Travel" + "From Japan trip · 31%£212.40Not last time",
+      "Music£100.00 from savings · 24%£162.00£114.00 more",
+    ]);
+  });
+
+  it("the change is amber for more, green for less, grey for Same and Not last time", () => {
+    renderB7e();
+    expect(screen.getByText("£40.10 more")).toHaveClass("text-warning-fg");
+    expect(screen.getByText("Not last time")).toHaveClass("text-muted");
+  });
+
+  it("Everything ⌄ opens Count spending from; Budget only drops trip and fund money, and is remembered", () => {
+    renderB7e();
+    fireEvent.click(screen.getByRole("button", { name: "Everything" }));
+    const sheet = screen.getByRole("dialog", { name: "Count spending from" });
+    expect(within(sheet).getByRole("radio", { name: /^Everything\s*£686\.83 · includes trips and funds/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(sheet).getByRole("radio", { name: /^Budget only\s*£374\.43 · what Left to spend counts/ }));
+    expect(screen.queryByRole("dialog", { name: "Count spending from" })).toBeNull();
+    expect(centre()).toHaveTextContent("From your budget£374.43£54.10 more than last");
+    expect(rows()).toEqual(["Groceries1 expense · 83%£312.43£40.10 more", "Music1 expense · 17%£62.00£14.00 more"]);
+    expect(screen.getByRole("button", { name: "Budget only" })).toBeInTheDocument();
+    expect(document.cookie).toContain("analytics-scope=budget");
+  });
+
+  it("opens on Budget only when that was the choice", () => {
+    renderB7e("budget");
+    expect(centre()).toHaveTextContent("From your budget£374.43");
+  });
+
+  it("a focused category shows its share of what's shown (B8)", () => {
+    renderB7e();
+    fireEvent.click(within(screen.getByRole("list", { name: "Categories" })).getByRole("button", { name: /Music/ }));
+    expect(centre()).toHaveTextContent("24% of spending");
+    expect(screen.getByText("Compared with 24 Oct – 23 Nov")).toBeInTheDocument();
+  });
+
+  it("no comparison on a first budget", () => {
+    render(<ExpensesOverview data={view(b7e.filter((t) => t.date >= "2026-11-24"), B7E)} today="2026-12-10" initialView="analytics" />);
+    expect(centre()).not.toHaveTextContent("than last");
+    expect(screen.queryByText(/^Compared with/)).toBeNull();
+    expect(rows()[0]).toBe("Groceries1 expense · 45%£312.43");
+  });
+});
+
+describe("Spent ⓘ: where the money came from (FX4, FX4s, R135)", () => {
+  const PERIOD = {
+    range: "period" as const,
+    window: {
+      month: "2026-11",
+      current: { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" },
+      previous: { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" },
+    },
+    currentPeriodMonth: "2026-11",
+    payContext: { pay: monthlyOn(24), holidays: [], stored: [] },
+  };
+  const txns = [
+    txn("b1", "Rent", 152925, "2026-12-01", "food"),
+    txn("j1", "Hotel", 21240, "2026-12-05", "travel", { fundId: "f-japan", fundName: "Japan", source: { kind: "trip", name: "Japan" } }),
+    txn("e1", "Vet", 10000, "2026-12-07", "music", { fundId: "f-em", fundName: "Emergency savings", source: { kind: "fund", name: "Emergency savings" } }),
+    txn("old", "Old trip", 999, "2026-11-01", "travel", { fundId: "f-old", fundName: "Old", source: { kind: "fund", name: "Old" } }),
+  ];
+
+  it("Spent ⓘ opens a sheet that splits the total by source and adds up to Spent", () => {
+    render(<ExpensesOverview data={view(txns, PERIOD)} today="2026-12-10" initialView="calendar" />);
+    expect(document.querySelector("[data-spent-total]")).toHaveTextContent("£1,841.65");
+    fireEvent.click(screen.getByRole("button", { name: "Spent: where it came from" }));
+    const sheet = screen.getByRole("dialog", { name: "Spent £1,841.65" });
+    expect(within(sheet).getByText("24 Nov – 23 Dec, by where the money came from.")).toBeInTheDocument();
+    expect(within(sheet).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "From your budgetCounts in Left to spend£1,529.25",
+      "From Japan tripIts own money, on the trip page£212.40",
+      "From Emergency savingsTaken out of the fund£100.00",
+      "Total£1,841.65",
+    ]);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog", { name: "Spent £1,841.65" })).toBeNull();
+  });
+
+  it("a row shows only when money came from there", () => {
+    render(<ExpensesOverview data={view(txns.slice(0, 1), PERIOD)} today="2026-12-10" initialView="calendar" />);
+    fireEvent.click(screen.getByRole("button", { name: "Spent: where it came from" }));
+    expect(within(screen.getByRole("dialog")).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "From your budgetCounts in Left to spend£1,529.25",
+      "Total£1,529.25",
+    ]);
+  });
+});
+
 describe("Needs and wants (B7a) and nothing spent (B11)", () => {
   it("measures needs and wants against the budget's income, with the guide and a tip", () => {
     renderOverview(standard, { initialView: "analytics", over: { range: "period", window: PERIOD_WINDOW, incomePence: 10000 } });
@@ -393,7 +523,9 @@ describe("Needs and wants (B7a) and nothing spent (B11)", () => {
     expect(within(card).getByRole("heading", { name: "Needs" })).toBeInTheDocument();
     expect(card).toHaveTextContent("13% · Groceries");
     expect(card).toHaveTextContent("Guide: up to 50%");
-    expect(card).toHaveTextContent("17% · Music, Travel");
+    // Budget spending only (B7e): the Taxi paid from the Holiday fund isn't a want here.
+    expect(card).toHaveTextContent("12% · Music");
+    expect(card).not.toHaveTextContent("Travel");
     expect(card).toHaveTextContent("You're well inside both.");
   });
 

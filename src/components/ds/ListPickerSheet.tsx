@@ -22,13 +22,15 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   /** "check" (C8 Repeat): plain rows with a brand tick on the picked one and Done in the header. */
   look?: "radio" | "check";
+  /** B7g: no Done; a tap picks and closes, and only the picked row's name is 600. */
+  pickCloses?: boolean;
 };
 
 /**
  * PK2 List picker sheet (template): every "pick one" row opens it (Paid from, Paid with, Trip, How
  * often, Category …). Radio rows (icon circle, name over detail, radio on the right), then Done.
  */
-export function ListPickerSheet<T extends string>({ title, subtitle, open, onClose, options, value, onChange, look = "radio" }: Props<T>) {
+export function ListPickerSheet<T extends string>({ title, subtitle, open, onClose, options, value, onChange, look = "radio", pickCloses = false }: Props<T>) {
   const { m } = useI18n();
   const check = look === "check";
   return (
@@ -43,12 +45,15 @@ export function ListPickerSheet<T extends string>({ title, subtitle, open, onClo
               type="button"
               role="radio"
               aria-checked={picked}
-              onClick={() => onChange(o.value)}
+              onClick={() => {
+                onChange(o.value);
+                if (pickCloses) onClose();
+              }}
               className={`flex min-h-row items-center gap-3 border-b border-border py-3 text-left last:border-b-0 ${focusRing}`}
             >
               {o.icon ? <IconCircle icon={o.icon} tone={o.tint ?? "brand"} /> : null}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-row font-semibold">{o.name}</span>
+                <span className={`truncate text-row ${pickCloses && !picked ? "font-medium" : "font-semibold"}`}>{o.name}</span>
                 {o.detail ? <span className="truncate text-caption text-muted">{o.detail}</span> : null}
               </span>
               {check ? (
@@ -64,7 +69,7 @@ export function ListPickerSheet<T extends string>({ title, subtitle, open, onClo
           );
         })}
       </div>
-      {check ? null : (
+      {check || pickCloses ? null : (
         <Button size="bottom" variant="primary" onClick={onClose}>
           {m.common.done}
         </Button>

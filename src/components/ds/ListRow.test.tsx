@@ -106,4 +106,12 @@ describe("ListRow actionLabel (C16)", () => {
     render(<ListRow icon={<span />} title="PRET A MANGER" detail="Eating out" onClick={() => {}} actionLabel="Category for PRET A MANGER: Eating out. Change" />);
     expect(screen.getByRole("button", { name: "Category for PRET A MANGER: Eating out. Change" })).toBeInTheDocument();
   });
+  it("amountDetailTone (B7e): the change since last is amber for more, green for less, Ink 2 otherwise", () => {
+    const { rerender } = render(<ListRow icon={icon} title="Grocery" detail="9 expenses · 17%" amount="£312.43" amountDetail="£40.10 more" amountDetailTone="more" />);
+    expect(screen.getByText("£40.10 more")).toHaveClass("text-warning-fg");
+    rerender(<ListRow icon={icon} title="Eating out" detail="9 expenses · 7%" amount="£138.50" amountDetail="£38.30 less" amountDetailTone="less" />);
+    expect(screen.getByText("£38.30 less")).toHaveClass("text-positive-fg");
+    rerender(<ListRow icon={icon} title="Housing" detail="1 expense · 52%" amount="£950.00" amountDetail="Same" />);
+    expect(screen.getByText("Same")).toHaveClass("text-muted");
+  });
 });

@@ -11,6 +11,13 @@ import {
   isYearMonth,
   shiftYearMonth,
   summariseExpenses,
+  spentBySource,
+  budgetOnly,
+  categoryChanges,
+  totalChange,
+  categorySource,
+  type SourcedTxn,
+  type SpendSource,
 } from "./expenses";
 import { monthlyOn } from "./payday";
 import { formatGBPShort } from "./money";
@@ -270,5 +277,77 @@ describe("needsWants (B7a)", () => {
     expect(nw.needs.over).toBe(true);
     expect(nw.wants.over).toBe(false);
     expect(needsWants(cats, kinds, null).needs.percent).toBe(87);
+  });
+});
+
+describe("where the money came from (FX4s, R135) and Analytics' scope (B7e, B7f, R136)", () => {
+  const current = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
+  const previous = { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" };
+  const japan: SpendSource = { kind: "trip", name: "Japan" };
+  const emergency: SpendSource = { kind: "fund", name: "Emergency savings" };
+  const budget: SpendSource = { kind: "budget" };
+  const s = (date: string, pence: number, categoryId: string, source: SpendSource = budget): SourcedTxn => ({
+    ...txn(date, pence, categoryId, source.kind === "budget" ? null : `f-${source.name}`),
+    source,
+  });
+  const txns = [
+    s("2026-12-01", 95000, "housing"),
+    s("2026-12-02", 31243, "grocery"),
+    s("2026-12-05", 21240, "travel", japan),
+    s("2026-12-06", 6200, "transport"),
+    s("2026-12-07", 10000, "transport", emergency),
+    // Last budget's
+    s("2026-11-01", 95000, "housing"),
+    s("2026-11-02", 27233, "grocery"),
+    s("2026-11-03", 4800, "transport"),
+    s("2026-11-04", 9999, "pets"),
+  ];
+
+  it("splits Spent by source: the budget, each trip, each fund, adding up to the total; empty ones left out", () => {
+    expect(spentBySource(txns, current)).toEqual({
+      totalPence: 163683,
+      budgetPence: 132443,
+      others: [
+        { kind: "trip", name: "Japan", pence: 21240 },
+        { kind: "fund", name: "Emergency savings", pence: 10000 },
+      ],
+    });
+    expect(spentBySource(txns.filter((t) => t.source.kind === "budget"), current).others).toEqual([]);
+  });
+
+  it("Budget only keeps what Left to spend counts: nothing paid from a trip's money or a fund", () => {
+    expect(budgetOnly(txns).map((t) => t.categoryId)).toEqual(["housing", "grocery", "transport", "housing", "grocery", "transport", "pets"]);
+  });
+
+  it("each category's change since the whole last budget: more, less, same or not last time", () => {
+    const changes = categoryChanges(txns, current, previous)!;
+    expect(changes.get("housing")).toEqual({ kind: "same" });
+    expect(changes.get("grocery")).toEqual({ kind: "more", pence: 4010 });
+    expect(changes.get("travel")).toEqual({ kind: "new" });
+    expect(changes.get("transport")).toEqual({ kind: "more", pence: 11400 });
+    expect(changes.has("pets")).toBe(false);
+    expect(categoryChanges(budgetOnly(txns), current, previous)!.get("transport")).toEqual({ kind: "more", pence: 1400 });
+  });
+
+  it("less is a change too, and the total's change is the categories' added up", () => {
+    const less = [s("2026-12-01", 13850, "eat"), s("2026-11-01", 17680, "eat")];
+    expect(categoryChanges(less, current, previous)!.get("eat")).toEqual({ kind: "less", pence: 3830 });
+    expect(totalChange(txns, current, previous)).toEqual({ kind: "more", pence: 163683 - 137032 });
+  });
+
+  it("nothing on the first budget: no spending last time means no comparison at all", () => {
+    const first = txns.filter((t) => t.date >= current.start);
+    expect(categoryChanges(first, current, previous)).toBeNull();
+    expect(totalChange(first, current, previous)).toBeNull();
+  });
+
+  it("a category's second line names where its money came from when it wasn't all the budget", () => {
+    expect(categorySource(txns, "travel", current)).toEqual({ kind: "all", source: japan });
+    expect(categorySource(txns, "transport", current)).toEqual({ kind: "part", pence: 10000, from: "savings" });
+    expect(categorySource(txns, "grocery", current)).toBeNull();
+    const tripPart = [s("2026-12-01", 500, "eat"), s("2026-12-02", 700, "eat", japan)];
+    expect(categorySource(tripPart, "eat", current)).toEqual({ kind: "part", pence: 700, from: { trip: "Japan" } });
+    const both = [s("2026-12-01", 500, "eat"), s("2026-12-02", 700, "eat", japan), s("2026-12-03", 300, "eat", emergency)];
+    expect(categorySource(both, "eat", current)).toEqual({ kind: "part", pence: 1000, from: "elsewhere" });
   });
 });

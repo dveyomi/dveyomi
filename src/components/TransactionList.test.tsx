@@ -4,7 +4,7 @@ import type { ExpenseTxn } from "@/lib/data/expenses";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { TransactionList } from "./TransactionList";
 
-const base = { categoryId: "eat", categoryName: "Eating out & Socialising", categoryKind: "want" as const, fundId: null, fundName: null, automatic: false, paidWith: "card" as const, cash: null };
+const base = { categoryId: "eat", categoryName: "Eating out & Socialising", categoryKind: "want" as const, fundId: null, fundName: null, automatic: false, paidWith: "card" as const, cash: null, source: { kind: "budget" as const } };
 const txns: ExpenseTxn[] = [
   { ...base, id: "a", name: "Pret A Manger", amountPence: 640, date: "2026-12-13" },
   { ...base, id: "b", name: "Costa", amountPence: 300, date: "2026-12-13", paidWith: "cash", cash: { currency: "TWD", amount: 8000 } },

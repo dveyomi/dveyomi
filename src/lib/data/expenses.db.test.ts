@@ -69,12 +69,13 @@ describe("loadExpensesView", () => {
       categoryKind: "want",
       fundId,
       fundName: "Holiday",
+      source: { kind: "fund", name: "Holiday" },
       automatic: false,
       paidWith: "card",
       cash: null,
     });
     const spotify = view.transactions.find((t) => t.name === "Spotify")!;
-    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, automatic: true });
+    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, source: { kind: "budget" }, automatic: true });
     expect(view.transactions.find((t) => t.name === "Tesco")).toMatchObject({ automatic: false });
     expect(view.categories).toEqual([
       { id: groceries, name: "Groceries", kind: "need", icon: null, colour: null },
@@ -94,6 +95,18 @@ describe("loadExpensesView", () => {
       "2026-10-02",
       "2026-09-30",
     ]);
+  });
+
+  it("names a trip's own money as the trip, not its fund (FX4s, B7e)", async () => {
+    const { u, travel } = await seed();
+    const pot = await u.client.from("funds").insert({ name: "Japan pot", kind: "trip" }).select("id").single();
+    if (pot.error) throw pot.error;
+    const trip = await u.client.from("trips").insert({ name: "Japan", start_date: "2026-11-10", end_date: "2026-11-20", fund_id: pot.data.id });
+    if (trip.error) throw trip.error;
+    const ins = await u.client.from("transactions").insert({ name: "Ramen", amount_pence: 1200, date: "2026-11-15", category_id: travel, fund_id: pot.data.id });
+    if (ins.error) throw ins.error;
+    const view = await loadExpensesView(u.client, "2026-11-21", { range: "month", month: null });
+    expect(view.transactions.find((t) => t.name === "Ramen")!.source).toEqual({ kind: "trip", name: "Japan" });
   });
 
   it("sees only the signed-in user's expenses", async () => {

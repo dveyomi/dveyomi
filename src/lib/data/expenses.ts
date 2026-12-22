@@ -1,5 +1,5 @@
 import { isAutomatic } from "./automatic";
-import { expenseWindow, type ExpenseRange, type ExpenseWindow, type IsoDate, type Txn, type YearMonth } from "@/lib/calc";
+import { expenseWindow, type ExpenseRange, type ExpenseWindow, type IsoDate, type SpendSource, type Txn, type YearMonth } from "@/lib/calc";
 import { loadPayContext, type PayContext } from "./payday";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { allRows } from "./paging";
@@ -12,6 +12,8 @@ export type ExpenseTxn = Txn & {
   categoryKind: Kind;
   /** Set when it was paid from a savings fund ("Travel · from Holiday"). */
   fundName: string | null;
+  /** Where the money came from (R135): the budget, a trip's own money (named as the trip), or a savings fund. */
+  source: SpendSource;
   /** Added by a recurring payment on its due day (R38a): an ordinary expense that reads "Automatic". */
   automatic: boolean;
   paidWith: "card" | "cash";
@@ -56,20 +58,30 @@ export async function loadExpensesView(
     range === "period"
       ? supabase.from("budget_periods").select("income_pence").eq("start_date", window.current.start).maybeSingle()
       : null;
-  const [data, incomeRes] = await Promise.all([
+  const [data, incomeRes, tripsRes] = await Promise.all([
     allRows((count) =>
     supabase
       .from("transactions")
-      .select("id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)", count)
+      .select("id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name, kind)", count)
       .gte("date", window.previous.start)
       .lte("date", window.current.end)
       .order("date", { ascending: false })
       .order("id", { ascending: false }),
     ),
     income,
+    // A trip's own money is a fund of kind "trip": it reads as the trip (FX4s, B7e).
+    supabase.from("trips").select("name, fund_id").not("fund_id", "is", null),
   ]);
 
   if (incomeRes?.error) throw incomeRes.error;
+  if (tripsRes.error) throw tripsRes.error;
+  const tripByFund = new Map(tripsRes.data.map((t) => [t.fund_id as string, t.name]));
+  const sourceOf = (fundId: string | null, fund: { name: string; kind: string } | null): SpendSource =>
+    fundId === null
+      ? { kind: "budget" }
+      : tripByFund.has(fundId)
+        ? { kind: "trip", name: tripByFund.get(fundId)! }
+        : { kind: fund?.kind === "trip" ? "trip" : "fund", name: fund?.name ?? "" };
 
   return {
     range,
@@ -87,6 +99,7 @@ export async function loadExpensesView(
       categoryKind: (t.categories?.kind ?? "want") as Kind,
       fundId: t.fund_id,
       fundName: t.funds?.name ?? null,
+      source: sourceOf(t.fund_id, t.funds),
       automatic: isAutomatic(t),
       paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
       cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,

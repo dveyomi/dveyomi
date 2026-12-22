@@ -36,7 +36,8 @@ function txn(id: string, name: string, pence: number, date: string, cat = "bills
   const c = categories.find((x) => x.id === cat)!;
   return {
     id, name, amountPence: pence, date, categoryId: cat, categoryName: c.name, categoryKind: c.kind,
-    fundId: null, fundName: null, automatic: false, paidWith: "card", cash: null, ...extra,
+    fundId: null, fundName: null, automatic: false, paidWith: "card", cash: null,
+    source: extra.fundId ? { kind: "fund", name: extra.fundName ?? "" } : { kind: "budget" }, ...extra,
   };
 }
 
