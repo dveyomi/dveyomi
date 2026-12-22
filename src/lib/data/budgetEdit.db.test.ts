@@ -401,6 +401,22 @@ describe("saveBudget, from next period", () => {
     expect((await periods(u))[1]).toMatchObject({ start_date: "2026-12-24", end_date: "2027-01-27" });
   });
 
+  it("a next budget as long as a late month makes it: paid on the 1st, January on the 15th, 1 Dec to 14 Jan", async () => {
+    // 45 days, over 0034's first cap of 42.
+    const u = await signIn(1);
+    const late = await u.client.from("payday_overrides").insert({ month: 1, day: 15 });
+    if (late.error) throw late.error;
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-11-01", "2026-11-30", { [rent]: 1000 });
+    await saveBudget(u.client, TODAY, {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2026-12-01", end_date: "2027-01-14" });
+  });
+
   it("updates a next period that already exists, and only that one", async () => {
     const { u, rent, food, fun, nov } = await seeded();
     const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1 });
@@ -573,6 +589,9 @@ describe("save_budget called directly", () => {
     ["an unknown category id", "P0002", () => ({ p_categories: [ok(crypto.randomUUID())] })],
     ["an unknown period", "P0002", () => ({ p_period_id: crypto.randomUUID() })],
     ["a next period ending before it starts", "22023", () => ({ p_scope: "next", p_next_end: "2026-11-30" })],
+    // The next budget ends the day before the next payday its settings give (0034): 31 Dec, not 30 Dec.
+    ["a next period not ending the day before a payday", "22023", () => ({ p_scope: "next", p_next_end: "2026-12-30" })],
+    ["a next period running past a payday", "22023", () => ({ p_scope: "next", p_next_end: "2027-01-14" })],
   ];
 
   it.each(cases)("refuses %s (%s) and changes nothing", async (_, code, override) => {
