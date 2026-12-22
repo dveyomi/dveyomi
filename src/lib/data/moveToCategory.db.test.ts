@@ -117,6 +117,22 @@ describe("move_money_to_category (D13o) and its Undo (D1m)", () => {
     expect(editor?.toSavings).toEqual([]);
   });
 
+  it("Undo is refused once the budget has been reviewed or closed: the fund and the budget stay as they are", async () => {
+    for (const ended of [{ reviewed_at: new Date().toISOString() }, { closed_unreviewed: true }]) {
+      const { u, eating, emergency, periodId } = await seed();
+      const moved = await moveMoneyToCategory(db(u), TODAY, eating, [{ fundId: emergency, amountPence: 240 }]);
+      const set = await admin.from("budget_periods").update(ended).eq("id", periodId);
+      if (set.error) throw set.error;
+      const carry = async () => (await admin.from("budget_periods").select("unassigned_carry_pence").eq("id", periodId).single()).data!.unassigned_carry_pence;
+      const before = await carry();
+      await expect(undoMoveMoneyToCategory(db(u), moved)).rejects.toBeInstanceOf(MoveChangedError);
+      expect(await balanceOf(db(u), emergency)).toBe(190000 - 240);
+      expect(await carry()).toBe(before);
+      const alloc = await admin.from("allocations").select("amount_pence").eq("period_id", periodId).eq("category_id", eating).single();
+      expect(alloc.data!.amount_pence).toBe(16240);
+    }
+  });
+
   it("Undo twice changes nothing the second time and says it changed", async () => {
     const { u, eating, shopping } = await seed();
     const moved = await moveMoneyToCategory(db(u), TODAY, eating, [{ categoryId: shopping, amountPence: 1240 }]);

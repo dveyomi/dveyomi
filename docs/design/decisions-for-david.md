@@ -356,3 +356,7 @@ Calls made while building the redesign overnight, in the form: what was decided,
 - **R130 · The review lists where the leftover came from.** Not spent in categories, then one line per paused or skipped payment ("Freed by paused payments · Gym"), then kept from an earlier budget; £0 lines are left out. The three labels are relabelled to the board's words in en and zh. Cost if wrong: strings.
 - **Composed zh-TW not in language.md before.** 超出上限 (Over its limit by), 共剩 (of £X left), the move Undo refusal, 已刪除的基金, and the bar tooltip; all now in language.md. Cost if wrong: strings.
 - **ds · An outline Button, a plain ProgressBar.** D8e's "Add a category" is an outlined full-width button and D8's bar is one flat colour, so Button gained `outline` and ProgressBar `plain` (design-system-rules.md section 3). Cost if wrong: none.
+
+### Task 8c · Fix round 1
+
+- **D1m · Undo is refused once the budget has ended.** `undo_move_money_to_category` now refuses (PT409, changing nothing) when the move's budget has been reviewed or closed without a review, as 0027 does for `undo_leftover`: that budget's result was already settled with the money in it, so undoing would count it twice. The app says "budget changed" on the screen, as for any refused Undo. 0035 is edited in place (local only); the release checklist says so. Cost if wrong: one condition.

@@ -15,8 +15,8 @@
 -- leaves this budget again. carry_adjustments stay append-only (no one may change or delete them),
 -- so that is a 'to_fund' adjustment of the same amount, recorded in the move's undo_adjustments; D8
 -- leaves out both adjustments of an undone move. It refuses (PT409, changing nothing) when the move
--- can't be undone exactly: already undone, the category no longer holds the money, or a row it made
--- is gone.
+-- can't be undone exactly: already undone, its budget reviewed or closed, the category no longer holds
+-- the money, or a row it made is gone.
 --
 -- budget_periods.short_seen_at: when the budget that starts short (an overspend carried from the
 -- last one) was first opened, so the roll plays once per budget per account (R113).
@@ -199,7 +199,14 @@ begin
   if v_move.undone_at is not null then
     raise exception 'undo_move_money_to_category: already undone' using errcode = 'PT409';
   end if;
-  perform 1 from public.budget_periods where id = v_move.period_id and user_id = uid for update;
+  -- A reviewed or closed budget has settled its result (record_leftover, close_cash) with this money in
+  -- it; undoing now would count it twice, as 0027 found for undo_leftover.
+  perform 1 from public.budget_periods
+  where id = v_move.period_id and user_id = uid and reviewed_at is null and not closed_unreviewed
+  for update;
+  if not found then
+    raise exception 'undo_move_money_to_category: this budget has ended' using errcode = 'PT409';
+  end if;
 
   select coalesce(sum((e.v ->> 'amount_pence')::bigint), 0) into v_total from jsonb_array_elements(v_move.parts) as e (v);
 
