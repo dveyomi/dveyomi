@@ -94,6 +94,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
    */
   const [undoing, setUndoing] = useState<{ ids: string[]; total: number; error: string | null } | null>(null);
   const [, startUndo] = useTransition();
+  const failedDelete = m.actions.failed(m.actions.what.deleteExpense);
 
   // Stops at the first delete that fails and keeps the rest for Try again; one already deleted elsewhere
   // is as good as removed. A failure is said here, in red (R131: never in a toast; David, 22 Dec).
@@ -101,7 +102,8 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
     setUndoing({ ids, total, error: null });
     startUndo(async () => {
       for (const [i, id] of ids.entries()) {
-        const { error, gone } = await removeExpenseAction(id);
+        // A delete that can't reach the server is said the same way, so Save never stays off.
+        const { error, gone } = await removeExpenseAction(id).catch(() => ({ error: failedDelete, gone: false }));
         if (error && !gone) return setUndoing({ ids: ids.slice(i), total, error });
       }
       try {
@@ -112,7 +114,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
       }
       setUndoing(null);
     });
-  }, []);
+  }, [failedDelete]);
 
   // Back from the saved toast's Undo: the rows it saved, ready to check again, once they are removed.
   useEffect(() => {

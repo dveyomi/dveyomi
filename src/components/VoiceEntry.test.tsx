@@ -340,6 +340,27 @@ describe("VoiceEntry: back from Undo", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  it("a delete that can't reach the server shows the same red error with Try again, and Save doesn't stay off", async () => {
+    actions.removeExpenseAction.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("Failed to fetch"));
+    kept(["t1", "t2"]);
+    window.history.replaceState(null, "", "/expenses/voice?again=1");
+    await act(async () => {
+      render(<VoiceEntry {...home} />);
+    });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/couldn't delete this expense/i);
+    expect(alert).toHaveTextContent("1 of 2 removed.");
+
+    actions.removeExpenseAction.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    });
+    expect(actions.removeExpenseAction.mock.calls).toEqual([["t2"]]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Save/ })).toBeEnabled();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("counts one already deleted elsewhere as removed", async () => {
     actions.removeExpenseAction.mockResolvedValueOnce({ error: "gone", gone: true }).mockResolvedValueOnce({});
     kept(["t1", "t2"]);
