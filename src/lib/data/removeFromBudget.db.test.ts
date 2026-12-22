@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { datesFrom } from "@/db/testDates";
+import { divRound } from "@/lib/calc";
 import { loadBudgetView } from "./budget";
 import { BudgetChangedError, removeCategoryFromBudget, undoRemoveCategoryFromBudget } from "./budgetEdit";
 
@@ -72,7 +73,10 @@ describe("removeCategoryFromBudget", () => {
     expect(after.spentPence).toBe(before.spentPence);
     expect(after.essentialsPence).toBe(before.essentialsPence - 8757);
     expect(after.freeToSpendPence).toBe(before.freeToSpendPence + 8757);
-    expect(after.safeToSpendPerDayPence).toBeGreaterThan(before.safeToSpendPerDayPence);
+    // The daily figure is free to spend over the days left: up by the £87.57 spread over those days.
+    expect(after.daysLeft).toBe(before.daysLeft);
+    expect(before.safeToSpendPerDayPence).toBe(divRound(before.freeToSpendPence, before.daysLeft));
+    expect(after.safeToSpendPerDayPence).toBe(divRound(before.freeToSpendPence + 8757, before.daysLeft));
     // Its spending still counts, now as a category with no budget.
     expect(after.categories.find((x) => x.categoryId === grocery)).toMatchObject({ spentPence: 31243, allocatedPence: 0 });
   });
