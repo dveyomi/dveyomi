@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useState, useTransition } from "react";
 import { ButtonLink, Card, Checkbox, EmptyState, FormActions, Icon, IconButton, Money, Notice, Select } from "@/components/ui";
 import { flagFor, type IsoDate } from "@/lib/calc";
-import { TripCostSheet } from "./TripPlanParts";
+import { TripCostSheet } from "./TripCostSheet";
 
 type Expense = { id: string; name: string; date: IsoDate; amountPence: number };
 export type ConvertibleTrip = {
@@ -174,15 +174,14 @@ export function FundToTrip({
 
       <FormActions primary={{ label: t_.convertSubmit, busy, busyLabel: m.common.saving }} />
 
-      {adding ? (
-        <TripCostSheet
-          onClose={() => setAdding(false)}
-          onSave={(cost) => {
-            setAdding(false);
-            setPaid((p) => [...p, { name: cost.name, amountPence: cost.paidPence ?? cost.plannedPence }]);
-          }}
-        />
-      ) : null}
+      <TripCostSheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        onSave={(cost) => {
+          setAdding(false);
+          setPaid((p) => [...p, { name: cost.name, amountPence: cost.paidPence ?? cost.plannedPence }]);
+        }}
+      />
     </form>
   );
 }

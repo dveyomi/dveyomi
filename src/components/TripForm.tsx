@@ -1,19 +1,22 @@
 "use client";
 
-import { useI18n } from "@/i18n/client";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { AmountInput, DateRangeRow, FormActions, InputRow, Notice, RowGroup, ToggleRow } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
-import { daysBetween, flagFor, knownCostsPence, tripPlan } from "@/lib/calc";
-import type { TripCostInput } from "@/lib/validation/trip";
-import { FlagSheet, TripCostSheet, TripFlag } from "./TripPlanParts";
-import { isIsoDate } from "@/lib/validation/expense";
+import { useI18n } from "@/i18n/client";
+import { AmountHero, Button, Card, DateRangeSheet, Emphasis, FormError, Icon, IconCircle, PickerRow, PlanRow, RowInput, Switch, Toast, focusRing } from "@/components/ds";
+import { addDays, flagFor, formatTripRange, tripPlan, type IsoDate } from "@/lib/calc";
+import type { TripCostView } from "@/lib/data/trips";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
-import { validateTrip, type TripField } from "@/lib/validation/trip";
+import { isIsoDate } from "@/lib/validation/expense";
+import { validateTrip, type TripCostInput, type TripField } from "@/lib/validation/trip";
+import { TripBookSheet } from "./TripBookSheet";
+import { TripCostSheet } from "./TripCostSheet";
+import { TripFlagSheet } from "./TripFlagSheet";
+import { costLook } from "./tripLooks";
 
 export type TripFormValues = {
   name: string;
   place: string;
+  /** "" until chosen (H1-3). */
   startDate: string;
   endDate: string;
   /** The flag shown; undefined follows the name. */
@@ -22,60 +25,85 @@ export type TripFormValues = {
   budgetPence?: number | null;
 };
 type Result = { error: string; field?: TripField } | void;
+type Change = { error?: string };
+
+/** A saved trip's plan, edited in place (H4-10): its costs change at once; the rest saves with the form. */
+export type SavedPlan = {
+  tripId: string;
+  costs: TripCostView[];
+  spentPence: number;
+  today: IsoDate;
+  /** The trip has its own money (H4-10's "Saved in the trip's pot before you left", once it's begun). */
+  hasPot: boolean;
+  addCost: (tripId: string, cost: TripCostInput) => Promise<Change>;
+  markBooked: (costId: string, paidPence: number) => Promise<Change>;
+};
 
 type TripFormProps = {
   initial: TripFormValues;
-  /** Saves the typed values (the server checks them again); returns a problem, or navigates/refreshes on success. */
+  /** Saves the typed values (the server checks them again); returns a problem, or navigates on success. */
   save: (raw: TripFormValues & { costs?: TripCostInput[] }) => Promise<Result>;
   submitLabel: string;
-  /** A button beside Save, e.g. Cancel: a link, or a click (closing a sheet). */
-  secondary?: { label: string; href?: string; onClick?: () => void };
-  /** Called after a save that returned no problem (the edit sheet closes). */
   onSaved?: () => void;
-  /** New trips: known costs are added here; an existing trip's costs are on its screen. */
-  allowCosts?: boolean;
-  /** Opened from "Set a budget": the budget switch starts on, ready for an amount. */
+  /** Opened from "Set a budget": the budget switch starts on. */
   startWithBudget?: boolean;
+  /** Flags of the user's other trips, offered in the flag sheet. */
+  recentFlags?: string[];
+  /** Editing a saved trip (H4-10); without it, a new trip whose costs are kept here until Create (H1-10). */
+  saved?: SavedPlan;
+  /** Today, for the dates sheet's first month on a new trip. */
+  today: IsoDate;
 };
 
+type Cost = TripCostInput & { id?: string; transactionId?: string | null; estimatePence?: number };
+
+const price = (c: Cost) => (c.booked && c.paidPence !== null ? c.paidPence : c.plannedPence);
+
 /**
- * A trip's name, place (typed text, e.g. Taipei) and dates (§5.12). Checks the
- * values before sending; a refusal from the server, such as an overlap with
- * another trip, is shown on its field.
+ * New trip (H1-3 – H1-13) and Edit trip (H4-10): the name with its flag (picked from the name; tap to
+ * choose, H1-4 – H1-7), the dates (H1-8), and Set a budget. With a budget: the amount, the known costs
+ * (add, H1-11; tap an estimate to mark it booked, H1-12), and what's left to spend, a day, updating as you
+ * type. Booking for less says where the difference went, with Undo (H1-13).
  */
-export function TripForm({ initial, save, submitLabel, secondary, onSaved, allowCosts = false, startWithBudget = false }: TripFormProps) {
+export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget = false, recentFlags = [], saved, today: realToday }: TripFormProps) {
   const i18n = useI18n();
-  const { m, fmt } = i18n;
+  const { m, fmt, locale } = i18n;
   const t_ = m.trips;
   const [values, setValues] = useState(initial);
   const [pickedFlag, setPickedFlag] = useState<string | null | undefined>(initial.flag === undefined ? undefined : initial.flag);
-  const [choosingFlag, setChoosingFlag] = useState(false);
+  const [sheet, setSheet] = useState<"flag" | "dates" | "cost" | null>(null);
+  const [booking, setBooking] = useState<number | null>(null);
   const [budgetOn, setBudgetOn] = useState(startWithBudget || Boolean(initial.budgetPence));
   const [budgetText, setBudgetText] = useState(initial.budgetPence ? fmt.inputText(initial.budgetPence) : "");
-  const [costs, setCosts] = useState<TripCostInput[]>([]);
-  const [addingCost, setAddingCost] = useState(false);
+  const [draft, setDraft] = useState<Cost[]>([]);
+  const [saving, startSaving] = useTransition();
+  const [error, setError] = useState<{ message: string; field?: TripField } | null>(null);
+  const [gain, setGain] = useState<{ n: number; index: number; was: Cost; gainPence: number } | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const costs: Cost[] = saved ? saved.costs : draft;
   const flag = pickedFlag !== undefined ? pickedFlag : flagFor(values.name);
   const budgetPence = budgetOn ? fmt.parseOptional(budgetText) || null : null;
   const datesOk = isIsoDate(values.startDate) && isIsoDate(values.endDate) && values.endDate >= values.startDate;
-  const plan = budgetPence && datesOk ? tripPlan({ budgetPence, costs, start: values.startDate, end: values.endDate }, 0, values.startDate) : null;
-  const [error, setError] = useState<{ message: string; field?: TripField } | null>(null);
-  const [saving, startSaving] = useTransition();
-  const formRef = useRef<HTMLFormElement>(null);
+  // A new trip is planned as before it starts; a saved one as of today.
+  const asOf = saved?.today ?? (isIsoDate(values.startDate) ? addDays(values.startDate, -1) : realToday);
+  const spentPence = saved?.spentPence ?? 0;
+  const planOf = (list: Cost[]) => (budgetPence && datesOk ? tripPlan({ budgetPence, costs: list, start: values.startDate, end: values.endDate }, spentPence, asOf) : null);
+  const plan = planOf(costs);
+  const during = plan !== null && plan.stage === "during";
+  const ready = values.name.trim() !== "" && datesOk && (!budgetOn || budgetPence !== null);
 
   useEffect(() => {
     if (error?.field) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [error]);
 
-  const fieldError = (field: TripField) => (error?.field === field ? error.message : null);
-  function update(patch: Partial<TripFormValues>, field: TripField) {
-    setValues((v) => ({ ...v, ...patch }));
-    if (error?.field === field || (error?.field && field.endsWith("Date") && error.field.endsWith("Date"))) setError(null);
-  }
+  const fieldError = (field: TripField) => (error?.field === field ? error.message : undefined);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (saving) return;
-    const raw = { ...values, flag, budgetPence, ...(allowCosts && budgetPence ? { costs } : {}) };
+    const draftCosts = draft.map(({ name, plannedPence, paidPence, booked }) => ({ name, plannedPence, paidPence, booked }));
+    const raw = { ...values, flag, budgetPence, ...(!saved && budgetPence ? { costs: draftCosts } : {}) };
     const checked = validateTrip(raw, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
     if (budgetOn && !budgetPence) return setError({ message: m.tripChecks.budget, field: "budget" });
@@ -87,119 +115,252 @@ export function TripForm({ initial, save, submitLabel, secondary, onSaved, allow
     });
   }
 
-  const fieldName = error?.field;
-  const rangeError =
-    error && (fieldName === "startDate" || fieldName === "endDate") ? { field: fieldName === "startDate" ? ("start" as const) : ("end" as const), message: error.message } : null;
-  const shown = (d: string) => (isIsoDate(d) ? fmt.dayMonthYear(d) : "");
-  const length = isIsoDate(values.startDate) && isIsoDate(values.endDate) && values.endDate >= values.startDate ? t_.days(daysBetween(values.startDate, values.endDate) + 1) : undefined;
+  /** The plan with one cost changed or added: spending money (left, while away) and a day. */
+  function withCost(index: number | null, cost: Cost) {
+    const p = planOf(index === null ? [...costs, cost] : costs.map((c, i) => (i === index ? cost : c)))!;
+    return { spendingPence: during ? p.leftPence : p.spendingPence, perDayPence: p.perDayPence, leftPence: p.leftPence };
+  }
+
+  function addCost(cost: TripCostInput) {
+    setSheet(null);
+    if (!saved) return setDraft((all) => [...all, cost]);
+    startSaving(async () => {
+      const result = await saved.addCost(saved.tripId, cost);
+      setError(result.error ? { message: result.error } : null);
+    });
+  }
+
+  function markBooked(index: number, paidPence: number) {
+    setBooking(null);
+    const was = costs[index];
+    if (!saved) {
+      setDraft((all) => all.map((c, i) => (i === index ? { ...c, booked: true, paidPence, estimatePence: c.plannedPence } : c)));
+      if (was.plannedPence > paidPence) setGain((g) => ({ n: (g?.n ?? 0) + 1, index, was, gainPence: was.plannedPence - paidPence }));
+      return;
+    }
+    startSaving(async () => {
+      const result = await saved.markBooked(was.id!, paidPence);
+      setError(result.error ? { message: result.error } : null);
+    });
+  }
+
+  function detail(c: Cost): string | undefined {
+    if (!c.booked || c.paidPence === null) return undefined;
+    const estimate = c.estimatePence ?? (saved ? c.plannedPence : undefined);
+    if (estimate !== undefined && c.paidPence < estimate) return t_.underEstimate(fmt.moneyTrim(estimate - c.paidPence));
+    if (estimate !== undefined && c.paidPence > estimate) return t_.overEstimate(fmt.moneyTrim(c.paidPence - estimate));
+    if (saved?.hasPot && saved.today >= values.startDate) return t_.paidFromPot;
+    if (c.transactionId) return t_.bookedAndPaid;
+    return undefined;
+  }
+
+  function detailEnd(c: Cost): string {
+    if (!c.booked) return t_.estimate;
+    if (saved?.hasPot && saved.today >= values.startDate) return m.tripView.paid;
+    return c.transactionId ? t_.bookedTick : t_.booked;
+  }
+
+  const names = costs.map((c) => c.name.toLowerCase());
+  const namesText = names.length <= 2 ? names.join(t_.and) : `${names.slice(0, -1).join(", ")}${t_.and}${names.at(-1)}`;
+  const known = costs.reduce((sum, c) => sum + price(c), 0);
+  const rangeText = datesOk ? formatTripRange(values.startDate, values.endDate, locale) : t_.choose;
+  const datesError = fieldError("startDate") ?? fieldError("endDate");
+  const firstMonth = (isIsoDate(values.startDate) ? values.startDate : realToday).slice(0, 7);
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4">
-      {error && !error.field ? (
-        <div role="alert">
-          <Notice tone="danger">{error.message}</Notice>
-        </div>
-      ) : null}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-end gap-3">
-          <button type="button" onClick={() => setChoosingFlag(true)} aria-label={flag ? t_.flagButton(flag) : t_.flagButton("✈")} className={`mb-0.5 rounded-pill ${focusRing}`}>
-            <TripFlag flag={flag} size="lg" />
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4 pb-28">
+      {error && !error.field ? <FormError>{error.message}</FormError> : null}
+      <RowInput
+        label={t_.name}
+        value={values.name}
+        onChange={(e) => {
+          setValues((v) => ({ ...v, name: e.target.value }));
+          if (error?.field === "name") setError(null);
+        }}
+        error={fieldError("name")}
+        maxLength={MAX_NAME_LENGTH}
+        autoComplete="off"
+        placeholder={t_.namePlaceholder}
+        end={
+          <button
+            type="button"
+            onClick={() => setSheet("flag")}
+            aria-label={t_.chooseFlag}
+            className={`flex h-9 min-w-13 shrink-0 items-center justify-center gap-0.5 rounded-cell bg-card-raised px-2 text-muted ${focusRing}`}
+          >
+            {flag ? (
+              <span aria-hidden="true" className="text-title leading-none">
+                {flag}
+              </span>
+            ) : (
+              <Icon name="plane" size="sm" />
+            )}
+            <Icon name="chevron-down" size="xs" />
           </button>
-          <div className="min-w-0 flex-1">
-            <RowGroup>
-              <InputRow
-                label={t_.name}
-                value={values.name}
-                onChange={(e) => update({ name: e.target.value }, "name")}
-                error={fieldError("name")}
-                maxLength={MAX_NAME_LENGTH}
-                autoComplete="off"
-                placeholder={t_.namePlaceholder}
-              />
-            </RowGroup>
-          </div>
-        </div>
-        <p className="text-caption text-muted">{t_.flagHint}</p>
-      </div>
-      <DateRangeRow
-        labels={{ starts: t_.starts, ends: t_.ends }}
-        start={values.startDate}
-        end={values.endDate}
-        shownStart={shown(values.startDate)}
-        shownEnd={shown(values.endDate)}
-        summary={length}
-        onChange={({ start, end }) => update({ startDate: start, endDate: end }, start !== values.startDate ? "startDate" : "endDate")}
-        error={rangeError}
+        }
       />
-      <p className="rounded-md border border-accent-fg/20 bg-accent-tint px-3.5 py-3 text-label text-accent-tint-ink">{t_.datesNote}</p>
-      <RowGroup>
-        <ToggleRow label={t_.setBudget} description={t_.setBudgetHint} checked={budgetOn} onChange={setBudgetOn} />
-      </RowGroup>
+      <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.flagHint}</p>
+      <PickerRow label={t_.dates} value={rangeText} onOpen={() => setSheet("dates")} />
+      {datesError ? <FormError>{datesError}</FormError> : null}
+      <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.datesNote}</p>
+      <div className="flex min-h-picker items-center gap-3 rounded-field border border-border-field bg-card py-1.5 pr-3 pl-3.5">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-row">{t_.setBudget}</span>
+          <span className="text-caption text-muted">{saved && budgetOn ? t_.budgetOnLine : t_.setBudgetHint}</span>
+        </span>
+        <Switch label={t_.setBudget} checked={budgetOn} onChange={setBudgetOn} />
+      </div>
+
       {budgetOn ? (
-        <div className="flex flex-col gap-4">
-          <AmountInput label={t_.budgetLabel} value={budgetText} onChange={(t) => { setBudgetText(t); if (error?.field === "budget") setError(null); }} error={fieldError("budget")} />
-          {allowCosts ? (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-caption font-semibold text-muted">{t_.knownCostsStep}</h2>
-              {costs.length > 0 ? (
-                <ul aria-label={t_.knownCosts} className="rounded-md bg-card [&>*+*]:border-t [&>*+*]:border-border">
-                  {costs.map((c, i) => (
-                    <li key={`${c.name}-${i}`} className="flex items-center gap-3 px-3.5 py-2.5">
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-row font-medium text-text">{c.name}</span>
-                        <span className="text-caption text-muted">{c.booked ? t_.booked : t_.estimate}</span>
-                      </span>
-                      <span className="text-row font-semibold tabular-nums">{fmt.money(c.booked && c.paidPence !== null ? c.paidPence : c.plannedPence)}</span>
-                      <button type="button" aria-label={t_.removeCost(c.name)} onClick={() => setCosts((all) => all.filter((_, j) => j !== i))} className={`flex size-11 items-center justify-center rounded-pill text-muted ${focusRing}`}>
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                  {costs.length > 1 ? (
-                    <li className="flex items-center justify-between px-3.5 py-2.5 text-row font-semibold">
-                      <span>{t_.knownCostsTotal}</span>
-                      <span className="tabular-nums">{fmt.money(knownCostsPence(costs))}</span>
-                    </li>
-                  ) : null}
+        <>
+          <div className="flex flex-col items-center pt-2 text-center">
+            <span className="text-caption text-muted">{t_.budgetLabel}</span>
+            <AmountHero
+              label={t_.budgetLabel}
+              size="form"
+              caption={saved?.hasPot && saved.today >= values.startDate ? t_.savedInPot : undefined}
+              value={budgetText}
+              onChange={(text) => {
+                setBudgetText(text);
+                if (error?.field === "budget") setError(null);
+              }}
+              error={fieldError("budget")}
+              placeholder={fmt.moneyTrim(0)}
+            />
+          </div>
+          <section aria-labelledby="trip-known-costs" className="flex flex-col gap-2">
+            <h2 id="trip-known-costs" className="mx-1 text-caption font-semibold text-muted">
+              {t_.knownCostsStep}
+            </h2>
+            {costs.length > 0 ? (
+              <Card padding="list">
+                <ul aria-label={t_.knownCosts} className="divide-y divide-border-line">
+                  {costs.map((c, i) => {
+                    const look = costLook(c.name);
+                    const row = (
+                      <PlanRow
+                        icon={<IconCircle icon={look.icon} tone={look.tone} />}
+                        title={c.name}
+                        amount={fmt.moneyTrim(price(c))}
+                        detail={detail(c)}
+                        detailEnd={detailEnd(c)}
+                      />
+                    );
+                    return (
+                      <li key={c.id ?? `${c.name}-${i}`}>
+                        {c.booked ? (
+                          row
+                        ) : (
+                          <button type="button" onClick={() => setBooking(i)} aria-label={`${c.name} ${fmt.moneyTrim(price(c))}, ${t_.estimate}. ${t_.markBooked}`} className={`w-full text-left ${focusRing}`}>
+                            {row}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
-              ) : null}
-              <button type="button" onClick={() => setAddingCost(true)} className={`flex h-11 items-center self-start rounded-pill px-1 text-row font-semibold text-accent-fg ${focusRing}`}>
-                {t_.addCost}
-              </button>
-            </section>
-          ) : null}
+              </Card>
+            ) : null}
+            <button type="button" onClick={() => setSheet("cost")} className={`flex min-h-icon-button items-center gap-1.5 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
+              <Icon name="plus" size="sm" />
+              {t_.addCost}
+            </button>
+          </section>
           {plan ? (
-            <section className="flex flex-col gap-1 rounded-md bg-card px-3.5 py-3">
-              <h2 className="text-caption font-semibold text-muted">{t_.spendingStep}</h2>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-row font-semibold text-text">{t_.spendingMoney}</span>
-                <span className="text-row font-semibold tabular-nums">{fmt.money(plan.spendingPence)}</span>
-              </div>
-              <span className="self-end text-caption text-muted tabular-nums">{t_.aDay(fmt.money(plan.perDayPence))}</span>
-              <p className="text-caption text-muted">{t_.spendingSum(fmt.moneyTrim(budgetPence ?? 0), fmt.moneyTrim(plan.knownPence), plan.days)}</p>
+            <section aria-labelledby="trip-spending-step" className="flex flex-col gap-2">
+              <h2 id="trip-spending-step" className="mx-1 text-caption font-semibold text-muted">
+                {t_.spendingStep}
+              </h2>
+              <Card layout="flex flex-col gap-1">
+                <span className="text-caption text-muted">{during ? t_.spendingLeftTitle : t_.spendingMoney}</span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-display font-semibold tabular-nums">{during ? fmt.money(plan.leftPence) : fmt.moneyTrim(plan.spendingPence)}</span>
+                  <span className="text-row font-semibold text-accent-fg tabular-nums">{t_.aDay(during ? fmt.money(plan.perDayPence) : fmt.moneyWhole(plan.perDayPence))}</span>
+                </div>
+                {gain ? (
+                  <p className="text-label">
+                    <b className="font-semibold text-positive-fg">+{fmt.moneyTrim(gain.gainPence)}</b> {t_.fromBookedLess(gain.was.name)}
+                  </p>
+                ) : null}
+                <p className="text-caption text-muted">
+                  {during
+                    ? t_.spendingSumLeft(fmt.moneyTrim(budgetPence ?? 0), fmt.moneyTrim(known), namesText, fmt.money(spentPence), plan.daysLeft)
+                    : t_.spendingSum(fmt.moneyTrim(budgetPence ?? 0), fmt.moneyTrim(known), plan.days)}
+                </p>
+              </Card>
             </section>
           ) : null}
-        </div>
+        </>
       ) : null}
-      {choosingFlag ? (
-        <FlagSheet
-          onClose={() => setChoosingFlag(false)}
-          onPick={(f) => {
-            setPickedFlag(f);
-            setChoosingFlag(false);
-          }}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-phone flex-col gap-3 bg-bg px-4 pt-3 pb-safe">
+        {gain ? (
+          <Toast
+            key={gain.n}
+            position="inline"
+            message={t_.costLess(gain.was.name, fmt.moneyTrim(gain.gainPence)).text}
+            onUndo={() => {
+              const { index, was } = gain;
+              setDraft((all) => all.map((c, i) => (i === index ? was : c)));
+              setGain(null);
+            }}
+            onClose={() => setGain(null)}
+          />
+        ) : null}
+        <Button size="bottom" variant="primary" type="submit" disabled={!ready || saving}>
+          {saving ? m.common.saving : submitLabel}
+        </Button>
+      </div>
+
+      <TripFlagSheet
+        open={sheet === "flag"}
+        name={values.name}
+        value={flag}
+        recent={recentFlags}
+        onPick={(f) => {
+          setPickedFlag(f);
+          setSheet(null);
+        }}
+        onClose={() => setSheet(null)}
+      />
+      <DateRangeSheet
+        title={t_.tripDates}
+        open={sheet === "dates"}
+        onClose={() => setSheet(null)}
+        start={isIsoDate(values.startDate) ? values.startDate : null}
+        end={isIsoDate(values.endDate) ? values.endDate : null}
+        month={firstMonth}
+        onChange={({ start, end }) => {
+          setValues((v) => ({ ...v, startDate: start ?? "", endDate: end ?? "" }));
+          if (error?.field === "startDate" || error?.field === "endDate") setError(null);
+        }}
+      />
+      <TripCostSheet
+        open={sheet === "cost"}
+        onClose={() => setSheet(null)}
+        onSave={addCost}
+        effect={
+          plan
+            ? (pence) => {
+                const after = withCost(null, { name: "", plannedPence: pence, paidPence: null, booked: false });
+                const tip = during
+                  ? m.tripView.costTipDuring(fmt.moneyTrim(plan.leftPence), fmt.moneyTrim(after.leftPence), fmt.moneyTrim(plan.perDayPence), fmt.moneyTrim(after.perDayPence), plan.daysLeft)
+                  : m.tripView.costTipBefore(fmt.moneyTrim(plan.spendingPence), fmt.moneyTrim(after.spendingPence), fmt.moneyWhole(after.perDayPence));
+                return <Emphasis text={tip.text} bold={tip.bold} />;
+              }
+            : undefined
+        }
+      />
+      {booking !== null && costs[booking] ? (
+        <TripBookSheet
+          open
+          name={costs[booking].name}
+          estimatePence={costs[booking].plannedPence}
+          onClose={() => setBooking(null)}
+          onSave={(paid) => markBooked(booking, paid)}
+          effect={(paid) => withCost(booking, { ...costs[booking], booked: true, paidPence: paid })}
         />
       ) : null}
-      {addingCost ? (
-        <TripCostSheet
-          onClose={() => setAddingCost(false)}
-          onSave={(c) => {
-            setCosts((all) => [...all, c]);
-            setAddingCost(false);
-          }}
-        />
-      ) : null}
-      <FormActions primary={{ label: submitLabel, busy: saving, busyLabel: m.common.saving }} secondary={secondary ? { ...secondary, wideOnly: !secondary.onClick } : undefined} />
     </form>
   );
 }

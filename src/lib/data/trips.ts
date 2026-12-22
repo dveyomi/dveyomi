@@ -285,6 +285,32 @@ export async function updateTripCost(supabase: Db, costId: string, cost: TripCos
   if (data.length === 0) throw new TripNotFoundError();
 }
 
+/**
+ * "Mark as booked" on a saved trip (H1-12, FX3): the real price books the cost and pays it with one
+ * expense. The trip's own unlinked expense of that amount (logged first, R29) is linked; otherwise an
+ * expense is added, dated today, in the user's travel category (Travel, Transport, Holiday or Flights by
+ * name, else the trip's most-used). Returns the expense's id.
+ */
+export async function bookTripCost(supabase: Db, costId: string, paidPence: number, today: IsoDate): Promise<string> {
+  if (!isId(costId)) throw new TripNotFoundError();
+  const { data: cost, error } = await supabase.from("trip_costs").select("trip_id").eq("id", costId).maybeSingle();
+  if (error) throw error;
+  if (!cost) throw new TripNotFoundError();
+  const [txns, linked] = await Promise.all([
+    tripTransactions(supabase, cost.trip_id),
+    supabase.from("trip_costs").select("transaction_id").eq("trip_id", cost.trip_id).not("transaction_id", "is", null),
+  ]);
+  if (linked.error) throw linked.error;
+  const taken = new Set(linked.data.map((c) => c.transaction_id));
+  const logged = txns.find((t) => t.amountPence === paidPence && !taken.has(t.id));
+  if (logged) return markTripCostPaid(supabase, costId, { link: logged.id });
+  const cats = await supabase.from("categories").select("id, name").order("name");
+  if (cats.error) throw cats.error;
+  const travel = cats.data.find((c) => /travel|transport|holiday|flight|交通|旅/i.test(c.name));
+  const categoryId = travel?.id ?? (await tripCashCategory(supabase, cost.trip_id));
+  return markTripCostPaid(supabase, costId, { add: { amountPence: paidPence, date: today, categoryId } });
+}
+
 export async function deleteTripCost(supabase: Db, costId: string): Promise<void> {
   const { error } = await supabase.from("trip_costs").delete().eq("id", costId);
   if (error) throw error;

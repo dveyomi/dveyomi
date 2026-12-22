@@ -14,6 +14,8 @@ export { Checkbox } from "./Checkbox";
 export { Chip, type ChipTone } from "./Chip";
 export { ColourSwatches } from "./ColourSwatches";
 export { DatePickerSheet } from "./DatePickerSheet";
+export { DateRangeSheet } from "./DateRangeSheet";
+export { RowInput } from "./RowInput";
 export { DayHeader } from "./DayHeader";
 export { Donut, type DonutSlice } from "./Donut";
 export { EmptyState } from "./EmptyState";

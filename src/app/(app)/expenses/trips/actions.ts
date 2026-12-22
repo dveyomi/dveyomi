@@ -24,6 +24,7 @@ import {
   TripNotFoundError,
   TripOverlapError,
   updateTrip,
+  bookTripCost,
 } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { isId } from "@/lib/validation/budgetEdit";
@@ -134,6 +135,15 @@ export async function addTripCostAction(tripId: unknown, raw: unknown): Promise<
   const result = await change("add cost", async () => void (id = await addTripCost(await createClient(), tripId, checked.input)));
   // The id is for Undo on "Your plans changed" (H3-8).
   return result.error ? result : { id };
+}
+
+/** "Mark as booked" (H1-12, FX3): books the cost at its real price, paid by an expense it adds or links. */
+export async function bookTripCostAction(costId: unknown, paidPence: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  if (!isId(costId)) return { error: i18n.m.tripChecks.missing };
+  if (typeof paidPence !== "number" || !Number.isInteger(paidPence) || paidPence < 0 || paidPence > 1_000_000_000) return { error: i18n.m.tripChecks.costAmount };
+  return change("book cost", async () => void (await bookTripCost(await createClient(), costId, paidPence, await getToday())));
 }
 
 /** Removes a known cost from a trip's plan. */

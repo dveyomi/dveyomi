@@ -78,7 +78,7 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
         today={today}
         subtitle={`${formatTripRange(trip.startDate, trip.endDate, locale)} · ${where}`}
         initial={view}
-        menu={<TripMenu trip={trip} />}
+        menu={<TripMenu trip={trip} expenseCount={txns.length} potPence={fund?.balancePence ?? null} />}
         txns={txns}
         costs={plan.costs}
         spentPence={spentPence}
