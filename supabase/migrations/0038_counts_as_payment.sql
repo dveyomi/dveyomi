@@ -38,7 +38,8 @@ begin
 
   if v_txn.id is null or v_rule.id is null or v_price is null
      or v_txn.recurring_rule_id is not null or v_txn.paid_with <> 'card'
-     or lower(regexp_replace(btrim(v_txn.name), '\s+', ' ', 'g')) <> lower(regexp_replace(btrim(v_rule.name), '\s+', ' ', 'g'))
+     -- The name key as nameKey (src/lib/calc/recurring.ts) has it: every kind of JS \s, tab and NBSP too.
+     or lower(btrim(regexp_replace(v_txn.name, '[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+', ' ', 'g'))) <> lower(btrim(regexp_replace(v_rule.name, '[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+', ' ', 'g')))
      or abs(v_txn.amount_pence - v_price) * 10 > v_price
      or abs(v_txn.date - p_due_date) > 2
      or p_due_date < v_rule.anchor_date

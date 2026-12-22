@@ -1649,6 +1649,7 @@ export const enGB = {
     chooseKind: "Choose Bug or Idea.",
   },
   errors: {
+    paymentLeftOnItsOwn: "Saved on its own, not as that payment, so it may be added again. If it is, delete one of them.",
     paymentNotMatched: "This isn't that payment any more. Tap It's a different payment to save it as its own.",
     expenseUndoRefused: "This expense can't be put back any more. Add it again if you need it.",
     categoryTaken: (name: string) => `You already have a category called ${name}.`,

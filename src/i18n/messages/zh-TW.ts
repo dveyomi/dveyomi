@@ -1597,6 +1597,7 @@ export const zhTW: Messages = {
     chooseKind: "請選擇「問題」或「點子」。",
   },
   errors: {
+    paymentLeftOnItsOwn: "已單獨儲存，沒有算成那筆固定支出，所以之後可能會再記一次。如果重複了，請刪掉其中一筆。",
     paymentNotMatched: "這筆已經對不上那筆固定支出了。點「這是另一筆」就能單獨儲存。",
     expenseUndoRefused: "這筆支出已經無法復原，需要的話請重新新增。",
     categoryTaken: (name: string) => `你已經有一個叫「${name}」的類別了。`,

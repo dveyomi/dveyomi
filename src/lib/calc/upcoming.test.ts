@@ -92,6 +92,12 @@ describe("matchingPayment (C2n, R133): a manual expense that is a recurring paym
     }
   });
 
+  it("tabs and non-breaking spaces count as spaces, as the database's check has them (0038)", () => {
+    expect(matchingPayment({ name: "\tNetflix\u00a0", amountPence: 1099, date: "2026-12-20" }, dues)).toBe(netflix);
+    const disney = { ...netflix, ruleId: "r3", name: "Disney\u00a0Plus" };
+    expect(matchingPayment({ name: "disney \t plus", amountPence: 1099, date: "2026-12-20" }, [disney])).toBe(disney);
+  });
+
   it("not 3 days away", () => {
     expect(matchingPayment({ name: "Netflix", amountPence: 1099, date: "2026-12-17" }, dues)).toBeNull();
     expect(matchingPayment({ name: "Netflix", amountPence: 1099, date: "2026-12-23" }, dues)).toBeNull();

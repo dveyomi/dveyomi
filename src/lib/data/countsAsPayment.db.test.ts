@@ -60,6 +60,13 @@ describe("a manual expense saved as the recurring payment it matches (C2n)", () 
     expect(netflixes).toEqual([{ date: TODAY }]);
   });
 
+  it("matches a name with tabs and non-breaking spaces, as the form does (matchingPayment)", async () => {
+    const { u, cat, ruleId, due } = await netflix();
+    const id = await createTransaction(u.client, { name: "\tNetflix\u00a0", amountPence: 1099, date: TODAY, categoryId: cat });
+    await countAsPayment(u.client, id, ruleId, due);
+    expect((await rule(u, ruleId)).skipped_dates).toContain(due);
+  });
+
   it("two days off the other way, and at a price within 10%", async () => {
     const { u, cat, ruleId, due } = await netflix();
     const id = await createTransaction(u.client, { name: "netflix", amountPence: 1150, date: addDays(due, 2), categoryId: cat });

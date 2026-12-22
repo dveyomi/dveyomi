@@ -40,6 +40,17 @@ async function rules(u: TestUser) {
   return data;
 }
 
+function must<T extends { error: unknown }>(r: T): T {
+  if (r.error) throw r.error;
+  return r;
+}
+
+async function ruleRow(u: TestUser, id: string) {
+  const { data, error } = await u.client.from("recurring_rules").select("skipped_dates, paused_until").eq("id", id).single();
+  if (error) throw error;
+  return data;
+}
+
 async function payments(u: TestUser) {
   const { data, error } = await u.client.from("transactions").select("id, date, amount_pence, recurring_rule_id, source").order("date").order("id");
   if (error) throw error;
@@ -133,28 +144,74 @@ describe("changing Repeat on a saved payment", () => {
     const [rule] = await rules(u);
     expect(rule).toMatchObject({ frequency: "fortnightly", anchor_date: at("2026-12-13") });
     expect(await payments(u)).toHaveLength(2);
+    // None is added again up to the last day already generated.
+    expect(await generateDue(u.client, u.id, LONDON, noon(at("2026-12-13")))).toBe(0);
+    expect(await payments(u)).toHaveLength(2);
+  });
+
+  it("keeps the skips before the new start and drops those from it on", async () => {
+    const { u, id } = await spotify(at("2026-11-13"));
+    await setExpenseRepeat(u.client, id, "monthly", TODAY);
+    const [rule] = await rules(u);
+    must(await u.client.from("recurring_rules").update({ skipped_dates: [at("2026-11-06"), at("2026-12-13")] }).eq("id", rule.id));
+    await setExpenseRepeat(u.client, id, "weekly", TODAY);
+    expect((await ruleRow(u, rule.id)).skipped_dates).toEqual([at("2026-11-06")]);
+  });
+
+  it("clears a pause", async () => {
+    const { u, id } = await spotify();
+    await setExpenseRepeat(u.client, id, "monthly", TODAY);
+    const [rule] = await rules(u);
+    must(await u.client.from("recurring_rules").update({ paused_until: addDays(TODAY, 30) }).eq("id", rule.id));
+    await setExpenseRepeat(u.client, id, "weekly", TODAY);
+    expect((await ruleRow(u, rule.id)).paused_until).toBeNull();
+  });
+
+  it("on a payment earlier than every price, adds a price from it at its amount", async () => {
+    const { u, cat, id } = await spotify();
+    await setExpenseRepeat(u.client, id, "monthly", TODAY);
+    const [rule] = await rules(u);
+    const earlier = await createTransaction(u.client, { name: "Spotify", amountPence: 999, date: at("2026-11-13"), categoryId: cat });
+    must(await u.client.from("transactions").update({ recurring_rule_id: rule.id }).eq("id", earlier));
+    await setExpenseRepeat(u.client, earlier, "weekly", TODAY);
+    const [after] = await rules(u);
+    expect(after.anchor_date).toBe(at("2026-11-13"));
+    expect([...after.recurring_prices].sort((a, b) => a.effective_from.localeCompare(b.effective_from))).toEqual([
+      { effective_from: at("2026-11-13"), amount_pence: 999 },
+      { effective_from: at("2026-12-13"), amount_pence: 1199 },
+    ]);
   });
 });
 
 describe("removing Repeat from a saved payment", () => {
-  it("stops the recurring payment: the payments already added stay, no more are added", async () => {
-    const { u, id } = await spotify();
+  it("stops the recurring payment as of today, like deleting one (0028): nothing is added from today on", async () => {
+    const { u, id } = await spotify(addDays(TODAY, -2));
     await setExpenseRepeat(u.client, id, "weekly", TODAY);
     await setExpenseRepeat(u.client, id, null, TODAY);
     const [rule] = await rules(u);
-    expect(rule.end_date).toBe(at("2026-12-13"));
-    expect(await generateDue(u.client, u.id, LONDON, noon(addDays(at("2026-12-13"), 21)))).toBe(0);
+    expect(rule.end_date).toBe(addDays(TODAY, -1));
+    expect(await generateDue(u.client, u.id, LONDON, noon(addDays(TODAY, 21)))).toBe(0);
     expect(await payments(u)).toHaveLength(1);
     expect((await loadTransaction(u.client, id))?.repeat).toBeNull();
   });
 
-  it("ends after the last payment added, not before it", async () => {
+  it("a payment due before today and not yet added was paid, so it is still added (as deleting one does)", async () => {
+    const { u, id } = await spotify(addDays(TODAY, -9));
+    await setExpenseRepeat(u.client, id, "weekly", TODAY);
+    await setExpenseRepeat(u.client, id, null, TODAY);
+    expect((await rules(u))[0].end_date).toBe(addDays(TODAY, -1));
+    expect(await generateDue(u.client, u.id, LONDON, noon(addDays(TODAY, 21)))).toBe(1);
+    expect((await payments(u)).map((t) => t.date)).toEqual([addDays(TODAY, -9), addDays(TODAY, -2)]);
+  });
+
+  it("ends after the last payment added and yesterday, not before them", async () => {
     const { u, id } = await spotify(at("2026-11-13"));
     await setExpenseRepeat(u.client, id, "monthly", TODAY);
     await generateDue(u.client, u.id, LONDON, noon(at("2026-12-14")));
     await setExpenseRepeat(u.client, id, null, TODAY);
     const [rule] = await rules(u);
-    expect(rule.end_date).toBe(at("2026-12-14"));
+    // The later of the last day generated and yesterday.
+    expect(rule.end_date).toBe(addDays(TODAY, -1));
     expect(await payments(u)).toHaveLength(2);
   });
 

@@ -35,9 +35,11 @@ vi.mock("@/lib/data/debts", async (importOriginal) => ({
   linkExpenseToDebt: debts.linkExpenseToDebt,
   linkRuleToDebt: debts.linkRuleToDebt,
 }));
+const upcoming = vi.hoisted(() => ({ loadUpcoming: vi.fn() }));
 vi.mock("@/lib/data/recurring", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/recurring")>()),
   ruleOfTransaction: debts.ruleOf,
+  loadUpcoming: upcoming.loadUpcoming,
 }));
 const trips = vi.hoisted(() => ({ tripCovering: vi.fn() }));
 vi.mock("@/lib/data/trips", async (importOriginal) => ({
@@ -68,9 +70,40 @@ describe("saveExpenseAction", () => {
     countAsPayment.mockReset().mockResolvedValue(undefined);
     deleteTransaction.mockReset().mockResolvedValue(undefined);
     getUserId.mockReset().mockResolvedValue("user-1");
+    debts.linkExpenseToDebt.mockReset().mockResolvedValue(undefined);
+    debts.linkRuleToDebt.mockReset().mockResolvedValue(undefined);
+    debts.ruleOf.mockReset().mockResolvedValue(null);
+    upcoming.loadUpcoming.mockReset().mockResolvedValue({ due: [{ ruleId: RULE, name: "Tesco", date: "2026-11-22", pence: 1250 }], next: [] });
   });
 
   const RULE = "44444444-4444-4444-8444-444444444444";
+
+  it("trusts no due date the server doesn't have still to add: nothing is saved (C2n)", async () => {
+    upcoming.loadUpcoming.mockResolvedValue({ due: [{ ruleId: RULE, name: "Tesco", date: "2026-11-23", pence: 1250 }], next: [] });
+    expect(await saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).toEqual({ error: expect.stringMatching(/isn't that payment/) });
+    expect(saveExpense).not.toHaveBeenCalled();
+    expect(countAsPayment).not.toHaveBeenCalled();
+    expect(upcoming.loadUpcoming).toHaveBeenCalledWith({}, "2026-11-21");
+  });
+
+  it("if taking the expense back out fails too, says it was saved on its own, so nobody misses a double", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    countAsPayment.mockRejectedValue(new PaymentNotMatchedError());
+    deleteTransaction.mockRejectedValue(new Error("network"));
+    expect(await saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).toEqual({
+      error: expect.stringMatching(/^Saved on its own/),
+    });
+    expect(log).toHaveBeenCalled();
+  });
+
+  it("editing, a new debt is linked before Repeat is set, and the recurring payment pays that debt too", async () => {
+    const DEBT = "33333333-3333-4333-8333-333333333333";
+    debts.ruleOf.mockResolvedValue("rule-1");
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, debtId: DEBT, repeat: "monthly" })).rejects.toThrow("NEXT_REDIRECT");
+    expect(debts.linkExpenseToDebt).toHaveBeenCalledWith({}, TXN, DEBT);
+    expect(debts.linkExpenseToDebt.mock.invocationCallOrder[0]).toBeLessThan(setExpenseRepeat.mock.invocationCallOrder[0]);
+    expect(debts.linkRuleToDebt).toHaveBeenCalledWith({}, "rule-1", DEBT);
+  });
   it("a new expense that matches a recurring payment is saved as that payment (C2n, R133)", async () => {
     await expect(saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).rejects.toThrow("NEXT_REDIRECT");
     expect(saveExpense).toHaveBeenCalledWith({}, null, checked);

@@ -15,9 +15,10 @@
 --     from this payment's date at the new frequency (later skips go, an end is cleared). Payments
 --     already added stay, and none is added again up to the last day already generated;
 --   the same frequency, still running: nothing changes.
--- p_repeat null ("Never"): a running recurring payment ends on the later of this payment's date and the
---   last day generated, so the payments already added stay and no more come; a pause is cleared. An
---   expense that doesn't repeat is left as it is.
+-- p_repeat null ("Never"): a running recurring payment ends as deleting one does (0028): on the latest of
+--   this payment's date, the last day generated and yesterday (p_today - 1). The payments already added
+--   stay, one due before today and not yet added was paid and is still added, and none comes from today
+--   on; a pause is cleared. An expense that doesn't repeat is left as it is.
 create function public.set_expense_repeat(p_id uuid, p_repeat text, p_today date)
 returns void
 language plpgsql
@@ -69,7 +70,7 @@ begin
       return;
     end if;
     update public.recurring_rules
-    set end_date = greatest(v_rule.anchor_date, v_txn.date, coalesce(v_rule.generated_through, v_rule.anchor_date)),
+    set end_date = greatest(v_rule.anchor_date, v_txn.date, coalesce(v_rule.generated_through, v_rule.anchor_date), p_today - 1),
         paused_until = null
     where id = v_rule.id and user_id = uid;
     return;

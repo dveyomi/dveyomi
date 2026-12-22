@@ -1,7 +1,7 @@
 "use server";
 
 import { DebtNotFoundError, linkExpenseToDebt, linkRuleToDebt } from "@/lib/data/debts";
-import { ruleOfTransaction } from "@/lib/data/recurring";
+import { loadUpcoming, ruleOfTransaction } from "@/lib/data/recurring";
 
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
@@ -101,16 +101,26 @@ async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActi
   let savedId: string;
   try {
     const supabase = await createClient();
-    savedId = await saveExpense(supabase, id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
-    if (id && repeatChange !== undefined) await setExpenseRepeat(supabase, savedId, repeatChange, today);
-    // A new expense the form matched to a recurring payment is saved as that payment (C2n, R133). If the
-    // match no longer holds, the expense comes back out, so it can never count twice.
+    // A new expense the form matched to a recurring payment is saved as that payment (C2n, R133). The date
+    // comes from the form, so it must be one the server still has to add, by the job's own schedule.
     const countsAs = !id && !repeat ? countsAsOf(raw) : null;
+    if (countsAs) {
+      const { due, next } = await loadUpcoming(supabase, today);
+      if (![...due, ...next].some((d) => d.ruleId === countsAs.ruleId && d.date === countsAs.date)) throw new PaymentNotMatchedError();
+    }
+    savedId = await saveExpense(supabase, id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
+    // If the link is refused, the expense comes back out, so it can never count twice.
     if (countsAs) {
       try {
         await countAsPayment(supabase, savedId, countsAs.ruleId, countsAs.date);
       } catch (e) {
-        await deleteTransaction(supabase, savedId);
+        try {
+          await deleteTransaction(supabase, savedId);
+        } catch (undo) {
+          // It stays as its own expense: say so, or the job's payment would double it unseen.
+          console.error("countAsPayment refused and the expense couldn't be taken back out", e, undo);
+          return { error: (await getServerI18n()).m.errors.paymentLeftOnItsOwn };
+        }
         throw e;
       }
     }
@@ -119,6 +129,12 @@ async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActi
       await linkExpenseToDebt(supabase, savedId, debtId);
       const ruleId = !id && repeat && debtId ? await ruleOfTransaction(supabase, savedId) : null;
       if (ruleId) await linkRuleToDebt(supabase, ruleId, debtId);
+    }
+    // Editing: Repeat after the debt, so a recurring payment it makes or changes pays the debt the expense now pays.
+    if (id && repeatChange !== undefined) {
+      await setExpenseRepeat(supabase, savedId, repeatChange, today);
+      const ruleId = repeatChange && debtId ? await ruleOfTransaction(supabase, savedId) : null;
+      if (ruleId) await linkRuleToDebt(supabase, ruleId, debtId!);
     }
   } catch (e) {
     if (e instanceof NameTakenError) return { error: localizeError(e, await getServerI18n()), field: "newCategory" };
