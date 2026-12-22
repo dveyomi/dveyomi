@@ -19,7 +19,7 @@ const FAILED = async () => ({ error: (await getServerI18n()).m.checks.failed });
 /**
  * Creates (categoryId null) or edits a category's name, kind, icon, colour and Budget each period
  * (D4–D7). The amount applies to this budget and the ones after it; an edit with it cleared takes the
- * category out of this budget on. Then the budget opens with "Budget saved."
+ * category out of this budget on. Then the budget opens, which shows the result (no toast: TS1, R131).
  */
 export async function saveCategoryAction(categoryId: unknown, input: unknown): Promise<{ error: string } | undefined> {
   if (!(await getUserId())) redirect("/login");
@@ -44,7 +44,7 @@ export async function saveCategoryAction(categoryId: unknown, input: unknown): P
     return await FAILED();
   }
   revalidatePath("/budget", "layout");
-  redirect("/budget?saved=1");
+  redirect("/budget");
 }
 
 /** Deletes a never-used category, then opens the budget. A used one can only be removed from the budget. */
@@ -59,7 +59,7 @@ export async function deleteCategoryAction(categoryId: unknown): Promise<{ error
     return await FAILED();
   }
   revalidatePath("/budget", "layout");
-  redirect("/budget?deleted=1");
+  redirect("/budget");
 }
 
 /** Drops the category's allocation from the current period onward; its past spending keeps the category. */

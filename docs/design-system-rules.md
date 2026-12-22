@@ -118,7 +118,7 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - Current shared pieces include `SegmentedTabs`/`RadioSegments` (one switch
   look via `switchStyles.ts`), `Chip`, `ChoiceChip`, `SearchField`,
   `RowGroup`/`SelectRow`/`InputRow`/`DateRow`, `ScreenHeader`, `BottomSheet`,
-  `PopoverMenu`, `AmountInput` (`size="hero"`), `PaceBar`, `Toast`,
+  `PopoverMenu`, `AmountInput` (`size="hero"`), `PaceBar`,
   `PeriodPicker`, `TransactionList`, `FormPage`, `FormActions`,
   `DateRangeRow`.
 
@@ -173,6 +173,14 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   under Add expense, in the rail, with no scrim and no 64 × button (Add expense, a press outside or
   Escape closes it). Haptics count as motion: no buzz with reduced motion. Every path the old nav
   test named stays in the BottomNav path tests. **(tested: ds BottomNav, Fab, haptic; e2e nav.spec)**
+
+- There is one toast, ds `Toast` (R131, TS2, TS3); `ui/Toast` and the `done` and `detail` props are gone.
+  It times itself (4 s, 8 s with Undo), closes on Undo, and replaces any toast already showing, so a
+  screen never keeps its own timer for it: clear your state in `onClose`, and give each new toast a new
+  `key` (the same words twice are still two toasts). Every `<Toast` outside ds has a `key`: a gone toast with an unchanged key never shows again (the review's and the old Budget notice didn't). Undo or Escape under focus gives focus back (where it came from, else `main`). Undo closes the toast at once, so a failed Undo is
+  said on the screen (a `FormError`), not in the toast; the one exception, the voice Undo's retry, is
+  `error` (no tick, no timer). With a nav it sits 100 above the bottom (`above-nav`), without one 24
+  (`bottom`), in a form just above the buttons (`inline`). **(tested: ds Toast, design/toast)**
 
 - A recurring payment added on its due day is an ordinary expense (R38a): its row says "Automatic"
   under the amount (where Card goes), its screen one grey line with the repeat icon under the amount,
@@ -262,7 +270,7 @@ The Add expense form is the standard for every form (audit:
 
 - Text is at least 4.5:1 on its background in **both** themes. **(tested
   for the token pairs)**
-- On inverse surfaces (`bg-text`: Toast, info notes, the selected calendar
+- On inverse surfaces (`bg-inverse`: Toast, info notes, the selected calendar
   day) accent text uses `text-accent-inverse`. **(tested)**
 - Status (On track, Spending fast, Tight, Over budget) is never shown by colour
   alone: always a word, and an icon too where the board draws one or no board draws it (Tight

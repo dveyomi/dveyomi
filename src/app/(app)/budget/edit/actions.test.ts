@@ -37,7 +37,7 @@ describe("saveBudgetAction", () => {
   });
 
   it("saves the checked edit (names trimmed) for the server's today, then confirms on /budget", async () => {
-    await expect(saveBudgetAction(valid)).rejects.toThrow("NEXT_REDIRECT:/budget?saved=1");
+    await expect(saveBudgetAction(valid)).rejects.toThrow(/^NEXT_REDIRECT:\/budget$/);
     expect(saveBudget).toHaveBeenCalledWith({}, "2026-11-21", {
       ...valid,
       categories: [{ ...valid.categories[0], name: "Rent" }, valid.categories[1]],

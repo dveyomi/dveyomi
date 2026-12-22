@@ -13,15 +13,13 @@ import { getToday } from "@/lib/today";
 type BudgetContentProps = {
   searchParams: Promise<{
     tab?: string | string[];
-    saved?: string | string[];
-    deleted?: string | string[];
   }>;
 };
 
 /** Renews the current period if due; a user with no budget yet is sent to onboarding. */
 export async function BudgetContent({ searchParams }: BudgetContentProps) {
   if (!(await getUserId())) redirect("/login");
-  const [supabase, today, { tab, saved, deleted }] = await Promise.all([createClient(), getToday(), searchParams]);
+  const [supabase, today, { tab }] = await Promise.all([createClient(), getToday(), searchParams]);
   const view = await loadBudgetView(supabase, today);
   const summary = view.summary;
   if (!summary) redirect("/onboarding");
@@ -46,7 +44,6 @@ export async function BudgetContent({ searchParams }: BudgetContentProps) {
       tab={tab === "saving" || tab === "debts" ? tab : "spending"}
       review={review}
       upcoming={{ due: upcoming.due, paid: upcoming.paid, hasRules: upcoming.hasRules }}
-      notice={saved === "1" ? "saved" : deleted === "1" ? "deleted" : undefined}
     />
   );
 }

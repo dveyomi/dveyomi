@@ -256,3 +256,10 @@ describe("Budget: Spending, other states", () => {
     expect(screen.queryByText("New budget")).toBeNull();
   });
 });
+
+describe("Budget: no toast after a save (TS1, R131)", () => {
+  it("shows no toast: the budget screen shows what changed", () => {
+    render(<BudgetOverview {...base} />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

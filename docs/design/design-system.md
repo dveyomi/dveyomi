@@ -207,7 +207,8 @@ Names on the left are the names in `src/design/tokens.css`. **Bold** = a value t
 | `--warning-fg` | Amber ink: tips, “Action required” | **#8F5B00** | **#F0C060** |
 | **`--warning-tint`** | Amber tip, Behind chip, Action required pill | **#FBF1DD** | **#3A2E15** |
 | **`--inverse`** | Toast and tooltip background | **#1E1F2B** | **#2E3040** |
-| `--accent-inverse` | Undo / brand text on the inverse surface | #A99BF5 → **#8B9BFF** | **#8B9BFF** |
+| `--toast-track` / `--toast-line` | The toast's time-left line: used up / left (TS2) | rgb(255 255 255 / 0.14) rgb(169 180 255 / 0.75) | rgb(255 255 255 / 0.14) rgb(169 180 255 / 0.75) |
+| `--accent-inverse` | Undo / brand text on the inverse surface (the toast, R131, TS2) | #8B9BFF → **#A9B4FF** | #8B9BFF → **#A9B4FF** |
 | `--scrim` | Behind sheets | rgb(30 31 43 / 0.45) | rgb(0 0 0 / 0.6) |
 
 Category colours keep their hue in dark mode: a deep tint for the circle and a light ink for the icon (DS7 “Category pairs”). Grocery #E6F2E8/#3F8F4F → #16352A/#6CC47E; Eating out #FBF1DD/#C98A12 → #3A2E15/#F0B24A; Transport #E3EEF9/#2F7FC0 → #18304A/#6FB2EE; Shopping #F7E6EF/#B0477A → #43202F/#E487B5; Health and fitness #E1F2F4/#2F8A9B → #14363A/#5CC3D3; Investment #EEEBFC/#7A68E0 → #2E2850/#AFA2FF.

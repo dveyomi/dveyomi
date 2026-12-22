@@ -124,7 +124,6 @@ export const enGB = {
     nextMonth: "Next month",
     planHint: "Dates after today are for things you plan, like a payment that is coming up.",
   },
-  notices: { saved: "Budget saved.", deleted: "Category deleted.", reviewed: "Review done." },
   kinds: {
     plural: { need: "Needs", want: "Wants" },
     singular: { need: "need", want: "want" },
@@ -688,8 +687,6 @@ export const enGB = {
     addAnother: "Add another",
     savedLine: (amount: string, what: string) => `Saved · ${amount} · ${what}`,
     spendUntil: (amount: string, date: string) => `${amount} a day left until ${date}`,
-    undo: "Undo",
-    removed: (name: string) => `${name} removed`,
     more: "More",
     allCategories: "All categories",
     kinds: { need: "Need", want: "Want" },

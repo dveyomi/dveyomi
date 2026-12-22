@@ -15,7 +15,6 @@ import {
   EmptyState,
   PaceBar,
   PeriodPicker,
-  Toast,
   Icon,
   IconButton,
   iconNames,
@@ -483,8 +482,6 @@ export function DesignGallery({ themeSwitch }: { themeSwitch: ReactNode }) {
               { value: "year", label: "Year" },
             ]}
           />
-          <Label>Toast: what just happened, with one action</Label>
-          <Toast title="Saved · Groceries £4.50" detail="You can spend £41.20 a day until 23 Dec" action={{ label: "Undo", onClick: () => {} }} />
           <Label>PeriodPicker: step back or forward, or tap the title to choose a range</Label>
           <PeriodPicker
             title="24 Nov – 23 Dec"

@@ -105,7 +105,6 @@ export const zhTW: Messages = {
     nextMonth: "下個月",
     planHint: "今天以後的日期用來記預計的事，例如即將到期的付款。",
   },
-  notices: { saved: "預算已儲存。", deleted: "類別已刪除。", reviewed: "回顧已完成。" },
   kinds: {
     plural: { need: "必要支出", want: "想要支出" },
     singular: { need: "必要支出", want: "想要支出" },
@@ -659,8 +658,6 @@ export const zhTW: Messages = {
     addAnother: "再記一筆",
     savedLine: (amount: string, what: string) => `已記下 · ${amount} · ${what}`,
     spendUntil: (amount: string, date: string) => `到 ${date} 前每天還能花 ${amount}`,
-    undo: "復原",
-    removed: (name: string) => `已移除 ${name}`,
     more: "更多",
     allCategories: "所有類別",
     kinds: { need: "必要支出", want: "想要支出" },

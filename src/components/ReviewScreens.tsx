@@ -236,6 +236,8 @@ export function ReviewOutcomeView({ outcome, justDone, undo }: OutcomeProps) {
       <CategoriesDid categories={outcome.categories} figures={outcome.figures} suggestions={outcome.suggestions} />
       {justDone && outcome.leftoverPence > 0 ? (
         <Toast
+          // One toast per review done: a later budget's review on this same screen is a new toast.
+          key={outcome.periodId}
           position="bottom"
           message={toast}
           onUndo={

@@ -219,7 +219,8 @@ describe("themes", () => {
     expect([...light.keys()].sort()).toEqual([...dark.keys()].sort());
     expect(light.get("--accent-soft")).toBe("#B9C0F2");
     expect(light.get("--bar-to")).toBe("#8B7BEA");
-    expect(dark.get("--accent-inverse")).toBe("#8B9BFF");
+    expect(dark.get("--accent-inverse")).toBe("#A9B4FF");
+    expect(light.get("--toast-line")).toBe("rgb(169 180 255 / 0.75)");
     expect(dark.get("--scrim")).toBe("rgb(0 0 0 / 0.6)");
   });
 });

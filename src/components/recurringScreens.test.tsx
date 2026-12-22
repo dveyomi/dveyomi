@@ -346,6 +346,24 @@ describe("E6 after the page refreshes", () => {
     expect(screen.getAllByRole("region", { name: "Is Netflix a monthly payment?" })).toHaveLength(1);
   });
 
+  it("a second answer is a new toast with its own 8 seconds", async () => {
+    const SPOTIFY = { ...NETFLIX, name: "Spotify", nameKey: "spotify", amountPence: 1199 };
+    vi.useFakeTimers();
+    try {
+      render(<RecurringSuggestions suggestions={[NETFLIX, SPOTIFY]} />);
+      const noFor = (name: string) => within(screen.getByRole("region", { name: `Is ${name} a monthly payment?` })).getByRole("button", { name: "No" });
+      await act(async () => fireEvent.click(noFor("Netflix")));
+      act(() => vi.advanceTimersByTime(6_000));
+      await act(async () => fireEvent.click(noFor("Spotify")));
+      act(() => vi.advanceTimersByTime(6_000));
+      expect(screen.getByRole("status")).toHaveTextContent("Okay, we won't ask about Spotify again");
+      act(() => vi.advanceTimersByTime(2_000));
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("the toast goes after 8 seconds", async () => {
     vi.useFakeTimers();
     try {

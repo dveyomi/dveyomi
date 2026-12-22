@@ -25,8 +25,9 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ids, setIds] = useState<string[]>([]);
   // How many the first Undo had to remove, and why it stopped, once a delete fails.
-  const [stopped, setStopped] = useState<{ error: string; total: number } | null>(null);
-  const [undoing, startUndo] = useTransition();
+  // `tries` keys the toast, so each failure shows as a new one (Undo closes the toast it is on).
+  const [stopped, setStopped] = useState<{ error: string; total: number; tries: number } | null>(null);
+  const [, startUndo] = useTransition();
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -60,7 +61,7 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
         // One already deleted elsewhere is as good as removed.
         if (error && !gone) {
           setIds(ids.slice(i));
-          setStopped({ error, total });
+          setStopped((was) => ({ error, total, tries: (was?.tries ?? 0) + 1 }));
           return;
         }
       }
@@ -69,7 +70,8 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
   }
 
   if (stopped) {
-    return <Toast message={stopped.error} subline={v.undoStopped(stopped.total - ids.length, stopped.total)} onUndo={undoing ? undefined : undo} />;
+    // An error you can act on stays until you try again (R131 keeps errors from timing out).
+    return <Toast key={`stopped-${stopped.tries}`} error message={stopped.error} subline={v.undoStopped(stopped.total - ids.length, stopped.total)} onUndo={undo} />;
   }
 
   const subline =
@@ -78,5 +80,5 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
       : saved.on
         ? v.savedOn(fmt.shortDate(saved.on))
         : v.savedRecent;
-  return <Toast done message={v.savedToast(saved.count, fmt.money(saved.totalPence))} subline={subline} onUndo={ids.length > 0 && !undoing ? undo : undefined} />;
+  return <Toast key="saved" message={v.savedToast(saved.count, fmt.money(saved.totalPence))} subline={subline} onUndo={ids.length > 0 ? undo : undefined} />;
 }

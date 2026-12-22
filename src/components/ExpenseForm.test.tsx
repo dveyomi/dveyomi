@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/i18n/client";
 import { newExpenseValues } from "@/lib/validation/expense";
@@ -342,7 +342,9 @@ describe("ExpenseForm editing (B10)", () => {
   });
 
   it('shows "Deleting…" while deleting, leaving Save alone', async () => {
-    remove.mockReturnValue(new Promise(() => {}));
+    // Held, then let go at the end: a promise left pending would hold every later test's async transition open.
+    let finish: (v: undefined) => void = () => {};
+    remove.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     renderEdit();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await act(async () => {
@@ -350,6 +352,7 @@ describe("ExpenseForm editing (B10)", () => {
     });
     expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+    await act(async () => finish(undefined));
   });
 
   describe("a payment of a recurring rule", () => {
@@ -534,7 +537,37 @@ describe("Add another (C9)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     });
     expect(undo).toHaveBeenCalledWith("t9");
-    expect(screen.getByRole("status")).toHaveTextContent("Coffee removed");
+    // C9: Undo closes the toast and you are typing the amount again.
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("Coffee removed")).toBeNull();
+    expect(amount()).toHaveFocus();
+  });
+
+  it("the toast sits in the flow above the buttons, not over them (C9)", async () => {
+    renderAdd();
+    fill({ amount: "4.50", name: "Coffee" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }));
+    });
+    const toast = screen.getByRole("status");
+    expect(toast).not.toHaveClass("fixed");
+    expect(toast.compareDocumentPosition(screen.getByRole("button", { name: "Add another" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("each Add another shows its own toast, even with the same words after the last one went", async () => {
+    addAnother.mockResolvedValueOnce({ saved: { id: "t9", safePerDayPence: 20268, until: "2026-12-23" } }).mockResolvedValueOnce({ saved: { id: "t10", safePerDayPence: 20268, until: "2026-12-23" } });
+    renderAdd();
+    fill({ amount: "4.50", name: "Coffee" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }));
+    });
+    fireEvent.keyDown(screen.getByRole("status"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByText("Saved · £4.50 · Groceries")).toBeNull());
+    fill({ amount: "4.50", name: "Coffee" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add another" }));
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Saved · £4.50 · Groceries");
   });
 });
 

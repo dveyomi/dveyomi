@@ -93,4 +93,12 @@ describe("BudgetContent", () => {
     expect(page.props.notice).toBeUndefined();
     expect(loadReviewStatus).toHaveBeenCalledWith({}, "2026-11-21", expect.objectContaining({ locale: "en-GB", currency: "GBP" }));
   });
+
+  it("an old ?saved=1 or ?deleted=1 address shows no toast: the screen shows the result (TS1, R131)", async () => {
+    loadBudgetView.mockResolvedValue({ period, summary: { categories: [] }, categories: [] });
+    for (const sp of [{ saved: "1" }, { deleted: "1" }]) {
+      const page = await BudgetContent({ searchParams: Promise.resolve(sp as { tab?: string }) });
+      expect(page.props).not.toHaveProperty("notice");
+    }
+  });
 });

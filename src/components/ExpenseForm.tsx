@@ -155,7 +155,7 @@ function Form({
   const categoryRef = useRef<HTMLDivElement>(null);
   /** Set by the Add another button, so the submit it starts saves and stays. */
   const anotherRef = useRef(false);
-  const [toast, setToast] = useState<{ id: string; name: string; message: string; subline?: string; undone?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ id: string; message: string; subline?: string } | null>(null);
   const close = () => setSheet(null);
 
   // Move focus to the field a failed save points at.
@@ -287,14 +287,12 @@ function Form({
   function sendAnother(raw: Record<string, unknown>, amountPence: number) {
     if (!addAnother) return;
     const what = categoryName || values.name.trim();
-    const name = values.name.trim();
     startSaving(async () => {
       const result = await addAnother(raw);
       if ("error" in result) return setError({ message: result.error, field: result.field });
       const { id, safePerDayPence, until } = result.saved;
       setToast({
         id,
-        name,
         message: f.savedLine(fmt.money(amountPence), what),
         subline: safePerDayPence !== null && until ? f.spendUntil(fmt.money(safePerDayPence), fmt.dayMonth(until)) : undefined,
       });
@@ -306,13 +304,14 @@ function Form({
     });
   }
 
+  // Undo closes the toast (it closes itself) and you are typing the amount again (C9).
   function undoLast() {
     const last = toast;
     if (!last || !undo) return;
+    formRef.current?.querySelector<HTMLInputElement>("input[inputmode]")?.focus();
     startSaving(async () => {
       const result = await undo(last.id);
       if (result.error) return setError({ message: result.error });
-      setToast({ ...last, message: f.removed(last.name), subline: undefined, undone: true });
     });
   }
 
@@ -498,7 +497,9 @@ function Form({
       </div>
 
       <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-bg pt-4 pb-4">
-        {toast ? <Toast position="inline" done={!toast.undone} message={toast.message} subline={toast.subline} onUndo={undo && !toast.undone ? undoLast : undefined} /> : null}
+        {toast ? (
+          <Toast key={toast.id} position="inline" message={toast.message} subline={toast.subline} onUndo={undo ? undoLast : undefined} onClose={() => setToast((t) => (t?.id === toast.id ? null : t))} />
+        ) : null}
         <div className="flex gap-2.5">
           {editing ? (
             <Button size="bottom" variant="danger" disabled={busy} onClick={() => setSheet("delete")}>

@@ -135,6 +135,40 @@ describe("Review done (D9c) and coming back later (D9r)", () => {
     expect(undo).toHaveBeenCalled();
   });
 
+  it("D9c: the toast sits 24 from the bottom (no nav here), closes on Undo and goes after 8 s", async () => {
+    const undo = vi.fn().mockResolvedValue({ error: "Couldn't undo that. Try again." });
+    const { unmount } = render(<ReviewOutcomeView outcome={outcome} justDone undo={undo} />);
+    expect(screen.getByRole("status")).toHaveClass("fixed", "bottom-toast");
+    await act(async () => fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" })));
+    expect(screen.queryByRole("status")).toBeNull();
+    // A failed Undo is said on the screen, where it stays (R131 rule 3).
+    expect(screen.getByText("Couldn't undo that. Try again.")).toBeInTheDocument();
+    unmount();
+    vi.useFakeTimers();
+    try {
+      render(<ReviewOutcomeView outcome={outcome} justDone undo={undo} />);
+      act(() => vi.advanceTimersByTime(7_999));
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1));
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("D9c: another budget's review done on the same screen shows its own toast", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<ReviewOutcomeView outcome={outcome} justDone undo={vi.fn()} />);
+      act(() => vi.advanceTimersByTime(8_500));
+      expect(screen.queryByRole("status")).toBeNull();
+      rerender(<ReviewOutcomeView outcome={{ ...outcome, periodId: "p2" }} justDone undo={vi.fn()} />);
+      expect(screen.getByRole("status")).toHaveTextContent("£373.83 carried into your next budget");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("D9r: a quiet row, no toast", () => {
     render(<ReviewOutcomeView outcome={outcome} justDone={false} undo={vi.fn()} />);
     expect(screen.getByText("£373.83 left over")).toBeInTheDocument();

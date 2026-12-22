@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { Chip, Icon, ScreenHeader, SegmentedControl, Toast } from "@/components/ds";
+import { Chip, Icon, ScreenHeader, SegmentedControl } from "@/components/ds";
 import { DebtsTab } from "./DebtsTab";
 import { SavingTab } from "./SavingTab";
 import { SpendingTab, type SpendingUpcoming } from "./SpendingTab";
@@ -26,7 +26,6 @@ type BudgetOverviewProps = {
   saving: SavingView;
   today: IsoDate;
   /** A toast after returning from the category form or a delete. */
-  notice?: "saved" | "deleted";
   /** An ended budget waiting for review (D1b). */
   review?: ReviewStatus;
   /** Every recurring payment due by the end of this budget, and those paid so far (R11). */
@@ -39,7 +38,7 @@ type BudgetOverviewProps = {
  * The Budget tab (D1): the title with its status, Spending | Saving | Debts, then the tab. The tab
  * lives in `?tab=saving` / `?tab=debts` so it can be linked to.
  */
-export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, notice, review, upcoming, tripBanner }: BudgetOverviewProps) {
+export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, review, upcoming, tripBanner }: BudgetOverviewProps) {
   const { m } = useI18n();
   const b = m.budget;
   const [current, setCurrent] = useState<BudgetTab>(tab);
@@ -50,8 +49,6 @@ export function BudgetOverview({ period, summary, categories, tab, saving, debts
     const url = new URL(window.location.href);
     if (next !== "spending") url.searchParams.set("tab", next);
     else url.searchParams.delete("tab");
-    url.searchParams.delete("saved");
-    url.searchParams.delete("deleted");
     // Next.js keeps its router in sync with history.replaceState; no server round trip.
     window.history.replaceState(null, "", url);
   }
@@ -77,7 +74,6 @@ export function BudgetOverview({ period, summary, categories, tab, saving, debts
           />
         )}
       </div>
-      {notice ? <Toast message={notice === "saved" ? m.notices.saved : m.notices.deleted} /> : null}
     </div>
   );
 }

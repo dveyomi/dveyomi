@@ -23,7 +23,6 @@ export { Money } from "../ds/Money";
 export { Notice } from "./Notice";
 export { PaceBar } from "./PaceBar";
 export { PopoverMenu, type PopoverMenuItem } from "./PopoverMenu";
-export { Toast } from "./Toast";
 export { PeriodPicker, type PeriodChoice, type PeriodChoiceGroup } from "./PeriodPicker";
 export { ProgressBar } from "./ProgressBar";
 export { Select } from "./Select";

@@ -25,7 +25,6 @@ import {
   SkeletonGroup,
   SummaryCard,
   TextInput,
-  Toast,
   TripTag,
 } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
@@ -110,7 +109,6 @@ export function DsGallery2() {
           <LeftoverLine>£373.83 left over, carried into your next budget</LeftoverLine>
           <LeftoverRow amountPence={15820} label="left over" where="Moved to Emergency savings" />
         </SummaryCard>
-        <Toast position="inline" message="£373.83 carried into your next budget" onUndo={() => {}} />
         <BannerCard
           icon={<IconCircle icon="calendar" tone="brand" />}
           title="Last budget ended"
