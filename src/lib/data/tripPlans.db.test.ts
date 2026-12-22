@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { datesFrom } from "@/db/testDates";
+import { addDays } from "@/lib/calc";
 import { loadSavingView } from "./funds";
 import { addTripCost, addTripStop, loadTripBanner, createTrip, deleteTrip, deleteTripCost, moveTripLeftover, loadTrip, loadTripPlan, TripOverlapError, updateTrip, updateTripCost } from "./trips";
 import type { Db } from "./types";
@@ -85,6 +86,20 @@ describe("planned trips (0019)", () => {
     await addTripStop(db(u), id, { place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-04-10", endDate: "2027-04-18" });
     await addTripStop(db(u), id, { place: "Bangkok", flag: "🇹🇭", startDate: "2027-04-04", endDate: "2027-04-09" });
     expect((await loadTripPlan(db(u), id)).stops.map((s) => s.place)).toEqual(["Bangkok", "Chiang Mai"]);
+  });
+
+  it("a stop starting inside an earlier one ends that one the day before (H3-17)", async () => {
+    const u = await signIn();
+    const id = await createTrip(db(u), { ...JAPAN, name: "Thailand", flag: null });
+    const trip = (await loadTrip(db(u), id))!;
+    await addTripStop(db(u), id, { place: "Chiang Mai", flag: "🇹🇭", startDate: trip.startDate, endDate: trip.endDate });
+    const pai = addDays(trip.startDate, 5);
+    await addTripStop(db(u), id, { place: "Pai", flag: "🇹🇭", startDate: pai, endDate: trip.endDate });
+    const stops = (await loadTripPlan(db(u), id)).stops;
+    expect(stops.map((s) => [s.place, s.endDate])).toEqual([
+      ["Chiang Mai", addDays(pai, -1)],
+      ["Pai", trip.endDate],
+    ]);
   });
 
   it("a stop outside the trip's dates makes the trip longer", async () => {

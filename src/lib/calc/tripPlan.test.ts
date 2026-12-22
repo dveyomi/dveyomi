@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, monthsToSave, runOutDate, stopSpending, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
+import { chartBuckets, knownCostsPence, monthsToSave, runOutDate, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -180,5 +180,19 @@ describe("when the spending money runs out at the pace so far (H3-9)", () => {
   it("is null with nothing spent yet or nothing left", () => {
     expect(runOutDate({ leftPence: 14000, spentPence: 0, daysSoFar: 3, today: "2027-01-02" })).toBeNull();
     expect(runOutDate({ leftPence: 0, spentPence: 100, daysSoFar: 3, today: "2027-01-02" })).toBeNull();
+  });
+});
+
+describe("stopTrimmedBy (H3-17)", () => {
+  const stops = [
+    { id: "a", place: "Bangkok", startDate: "2027-03-01" as const, endDate: "2027-03-06" as const },
+    { id: "b", place: "Chiang Mai", startDate: "2027-03-07" as const, endDate: "2027-03-28" as const },
+  ];
+  it("a new stop starting inside an earlier one ends that one the day before", () => {
+    expect(stopTrimmedBy(stops, "2027-03-20")).toEqual({ id: "b", place: "Chiang Mai", endDate: "2027-03-19" });
+  });
+  it("nothing to trim when it starts after every stop, or on a stop's first day", () => {
+    expect(stopTrimmedBy(stops, "2027-03-29")).toBeNull();
+    expect(stopTrimmedBy(stops, "2027-03-07")).toBeNull();
   });
 });

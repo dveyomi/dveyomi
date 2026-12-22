@@ -11,11 +11,11 @@ type Entry = "expense" | "saving";
  * The Add screen (C2, C10): Close on the left (the title is for screen readers only, as the boards draw no
  * title), then the Expense / Saving switch above whichever form is chosen.
  */
-export function AddEntryTabs({ expense, saving, returnTo }: { expense: ReactNode; saving: ReactNode; returnTo: string }) {
+export function AddEntryTabs({ expense, saving, returnTo, initial = "expense" }: { expense: ReactNode; saving: ReactNode; returnTo: string; /** Saving when a trip's Set aside opens it (C10b). */ initial?: Entry }) {
   const { m } = useI18n();
   const f = m.expenseForm;
   const router = useRouter();
-  const [entry, setEntry] = useState<Entry>("expense");
+  const [entry, setEntry] = useState<Entry>(initial);
   return (
     <div className="flex flex-1 flex-col gap-4">
       <ScreenHeader kind="close" title={<span className="sr-only">{f.addTitle}</span>} onClose={() => router.push(returnTo)} />

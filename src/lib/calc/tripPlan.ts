@@ -158,3 +158,15 @@ export function stopSpending(
     return { id: s.id, spentPence, days, perDayPence: days > 0 ? Math.round(spentPence / days) : null, now: s.startDate <= today && today <= s.endDate };
   });
 }
+
+/**
+ * Adding a stop that starts inside an earlier one ends that one the day before (H3-17: "Chiang Mai now
+ * ends on 19 Mar"). A stop starting on another's first day trims nothing (its dates are the user's to fix).
+ */
+export function stopTrimmedBy<S extends { id: string; place: string; startDate: IsoDate; endDate: IsoDate }>(
+  stops: S[],
+  start: IsoDate,
+): { id: string; place: string; endDate: IsoDate } | null {
+  const hit = stops.find((s) => s.startDate < start && start <= s.endDate);
+  return hit ? { id: hit.id, place: hit.place, endDate: addDays(start, -1) } : null;
+}

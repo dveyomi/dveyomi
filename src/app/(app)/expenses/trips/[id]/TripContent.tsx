@@ -18,7 +18,6 @@ import {
   addTripStopAction,
   moveTripLeftoverAction,
   removeTripCostAction,
-  removeTripStopAction,
   resetToAutomaticAction,
   undoTripCashAnswerAction,
   undoTripLeftoverAction,
@@ -102,7 +101,6 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
             txns={txns.map((t) => ({ date: t.date, amountPence: t.amountPence }))}
             today={today}
             addStop={addTripStopAction}
-            removeStop={removeTripStopAction}
           />
         }
         expenses={

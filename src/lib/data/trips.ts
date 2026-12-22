@@ -1,4 +1,4 @@
-import { formatTripRange, tripPlan, tripSpentPence, daysBetween, type IsoDate } from "@/lib/calc";
+import { formatTripRange, tripPlan, tripSpentPence, daysBetween, stopTrimmedBy, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/trip";
 import { loadSavingView } from "./funds";
@@ -328,6 +328,17 @@ export async function addTripStop(supabase: Db, tripId: string, stop: TripStopIn
     const longer = await supabase.from("trips").update({ start_date: start, end_date: end }).eq("id", tripId);
     if (longer.error?.code === "23P01") throw await overlapError(supabase, { startDate: start, endDate: end } as TripInput, tripId);
     if (longer.error) throw longer.error;
+  }
+  // A stop starting inside an earlier one ends that one the day before (H3-17).
+  const earlier = await supabase.from("trip_stops").select("id, place, start_date, end_date").eq("trip_id", tripId);
+  if (earlier.error) throw earlier.error;
+  const trimmed = stopTrimmedBy(
+    earlier.data.map((s) => ({ id: s.id, place: s.place, startDate: s.start_date as IsoDate, endDate: s.end_date as IsoDate })),
+    stop.startDate as IsoDate,
+  );
+  if (trimmed) {
+    const shorter = await supabase.from("trip_stops").update({ end_date: trimmed.endDate }).eq("id", trimmed.id);
+    if (shorter.error) throw shorter.error;
   }
   const { data, error } = await supabase
     .from("trip_stops")
