@@ -240,6 +240,10 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | Over its limit by (D13o) | 超出上限 |
 | of £65.70 left (D13o, part of it filled in) | 共剩 £65.70 |
 | Your budget changed since, so this can't be undone. (D1m's Undo, refused) | 預算之後有變動，這次無法復原。 |
+| A deleted fund (a To savings row whose fund was deleted) | 已刪除的基金 |
+| Starts Thu 24 Dec: your December pay day, the 28th, is Boxing Day. (D8m, a bank holiday by its GOV.UK name) | 12月24日（週四）開始：12月發薪日 28 號是Boxing Day。 |
+| Add a category (D8e) | 新增類別 |
+| Where it came from (the review's source lines, read out) | 錢從哪裡來 |
 
 **Saving, funds and Expenses (Tasks 10, 11, 12)**
 | English | zh-TW |

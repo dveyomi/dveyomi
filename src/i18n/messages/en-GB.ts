@@ -570,11 +570,14 @@ export const enGB = {
     toFund: (name: string | null) => (!name ? "to a fund" : /fund$/i.test(name.trim()) ? `to ${name}` : `to ${name} fund`),
     overspendLine: (month: string) => `${month} overspend`,
     adjustmentFor: (month: string) => `Adjustment for ${month}`,
+    /** Where the left-over came from (R130, D9). */
     sources: {
-      previously_unassigned: "Previously unassigned",
+      previously_unassigned: "Kept from an earlier budget",
       freed_by_pause: "Freed by paused payments",
-      unspent_categories: "Unspent in categories",
+      unspent_categories: "Not spent in categories",
     },
+    sourcesLabel: "Where it came from",
+    freedBy: (name: string) => `Freed by paused payments · ${name}`,
     wentOver: (month: string) => `${month} went over budget`,
     fund: "Fund",
     newFundName: "New fund name",

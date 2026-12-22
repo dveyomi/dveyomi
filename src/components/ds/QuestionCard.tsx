@@ -20,6 +20,9 @@ type Props = {
   /** Says the action and the amount ("Carry over £373.83"), or "Confirm" for what already happened (R17). */
   primary: { label: string; onClick: () => void };
   onDecideLater?: () => void;
+  /** Under the context: where the amount came from, one line each, named by `linesLabel` (R130, D9). */
+  lines?: { label: string; pence: number }[];
+  linesLabel?: string;
 };
 
 /**
@@ -27,8 +30,8 @@ type Props = {
  * divider, the question (17/600), choice boxes (52, radius 12, Control border; picked = brand tint and a
  * 1.5 brand border), then the primary button and Decide later, both inside the card.
  */
-export function QuestionCard({ label, amountPence, context, question, choices, value, onChange, primary, onDecideLater }: Props) {
-  const { m } = useI18n();
+export function QuestionCard({ label, amountPence, context, question, choices, value, onChange, primary, onDecideLater, lines = [], linesLabel }: Props) {
+  const { m, fmt } = useI18n();
   return (
     <section className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card">
       <span className="text-caption text-muted">{label}</span>
@@ -36,7 +39,17 @@ export function QuestionCard({ label, amountPence, context, question, choices, v
         <Money pence={amountPence} size="card" />
       </span>
       <p className="text-caption text-muted">{context}</p>
-      <div className="flex flex-col gap-3 border-t border-border pt-4">
+      {lines.length > 0 ? (
+        <ul aria-label={linesLabel} className="-mt-1 flex flex-col gap-1">
+          {lines.map((line) => (
+            <li key={line.label} className="flex justify-between gap-3 text-caption text-muted">
+              <span>{line.label}</span>
+              <span className="tabular-nums">{fmt.money(line.pence)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="mt-1 flex flex-col gap-3 border-t border-border pt-4">
         <h2 className="text-heading font-semibold">{question}</h2>
         <div role="radiogroup" aria-label={question} className="flex flex-col gap-3">
           {choices.map((choice) => {
