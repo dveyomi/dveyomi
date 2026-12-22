@@ -124,7 +124,6 @@ export const enGB = {
     nextMonth: "Next month",
     planHint: "Dates after today are for things you plan, like a payment that is coming up.",
   },
-  notices: { saved: "Budget saved.", deleted: "Category deleted.", reviewed: "Review done." },
   kinds: {
     plural: { need: "Needs", want: "Wants" },
     singular: { need: "need", want: "want" },

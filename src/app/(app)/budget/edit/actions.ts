@@ -31,5 +31,5 @@ export async function saveBudgetAction(raw: unknown): Promise<{ error: string; s
     return { error: (await getServerI18n()).m.checks.budgetFailed };
   }
   revalidatePath("/budget", "layout");
-  redirect("/budget?saved=1");
+  redirect("/budget");
 }

@@ -105,7 +105,6 @@ export const zhTW: Messages = {
     nextMonth: "下個月",
     planHint: "今天以後的日期用來記預計的事，例如即將到期的付款。",
   },
-  notices: { saved: "預算已儲存。", deleted: "類別已刪除。", reviewed: "回顧已完成。" },
   kinds: {
     plural: { need: "必要支出", want: "想要支出" },
     singular: { need: "必要支出", want: "想要支出" },

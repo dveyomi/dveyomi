@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BudgetSummary, CategoryFigure, Period } from "@/lib/calc";
 import type { SavingView } from "@/lib/data/funds";
@@ -257,19 +257,9 @@ describe("Budget: Spending, other states", () => {
   });
 });
 
-describe("Budget: the saved notice (the one toast)", () => {
-  it("says Budget saved above the nav, with no Undo, and goes after 4 s", () => {
-    vi.useFakeTimers();
-    try {
-      render(<BudgetOverview {...base} notice="saved" />);
-      const toast = screen.getByRole("status");
-      expect(toast).toHaveTextContent("Budget saved.");
-      expect(toast).toHaveClass("fixed", "bottom-toast-nav");
-      expect(within(toast).queryByRole("button")).toBeNull();
-      act(() => vi.advanceTimersByTime(4_000));
-      expect(screen.queryByRole("status")).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+describe("Budget: no toast after a save (TS1, R131)", () => {
+  it("shows no toast: the budget screen shows what changed", () => {
+    render(<BudgetOverview {...base} />);
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

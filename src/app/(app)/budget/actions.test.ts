@@ -41,7 +41,7 @@ describe("category actions", () => {
 
   it("a new category is saved with no budget when none is given, then the budget opens (D4 → D1)", async () => {
     data.saveCategory.mockResolvedValue("new-id");
-    await expect(saveCategoryAction(null, { ...input, budgetPence: null })).rejects.toThrow("NEXT_REDIRECT:/budget?saved=1");
+    await expect(saveCategoryAction(null, { ...input, budgetPence: null })).rejects.toThrow(/^NEXT_REDIRECT:\/budget$/);
     expect(data.saveCategory).toHaveBeenCalledWith({}, null, { name: "Pets", kind: "want", icon: "heart", colour: "3" });
     expect(data.raiseBudget).not.toHaveBeenCalled();
     expect(data.removeFromBudget).not.toHaveBeenCalled();
@@ -49,13 +49,13 @@ describe("category actions", () => {
 
   it("a budget amount is set for this budget and the ones after it", async () => {
     data.saveCategory.mockResolvedValue("new-id");
-    await expect(saveCategoryAction(null, { ...input, budgetPence: 4500 })).rejects.toThrow("NEXT_REDIRECT:/budget?saved=1");
+    await expect(saveCategoryAction(null, { ...input, budgetPence: 4500 })).rejects.toThrow(/^NEXT_REDIRECT:\/budget$/);
     expect(data.raiseBudget).toHaveBeenCalledWith({}, "2026-11-21", "new-id", 4500);
   });
 
   it("an edit with the budget cleared takes it out of this budget on", async () => {
     data.saveCategory.mockResolvedValue(ID);
-    await expect(saveCategoryAction(ID, { ...input, budgetPence: null })).rejects.toThrow("NEXT_REDIRECT:/budget?saved=1");
+    await expect(saveCategoryAction(ID, { ...input, budgetPence: null })).rejects.toThrow(/^NEXT_REDIRECT:\/budget$/);
     expect(data.removeFromBudget).toHaveBeenCalledWith({}, "2026-11-21", ID, "this");
   });
 
@@ -85,7 +85,7 @@ describe("category actions", () => {
   });
 
   it("delete goes to the budget with a confirmation, or explains a category in use", async () => {
-    await expect(deleteCategoryAction(ID)).rejects.toThrow("NEXT_REDIRECT:/budget?deleted=1");
+    await expect(deleteCategoryAction(ID)).rejects.toThrow(/^NEXT_REDIRECT:\/budget$/);
     expect(data.deleteCategory).toHaveBeenCalledWith({}, "2026-11-21", ID);
     data.deleteCategory.mockRejectedValue(new CategoryInUseError());
     expect(await deleteCategoryAction(ID)).toEqual({ error: expect.stringMatching(/in use/) });
