@@ -1,382 +1,331 @@
 "use client";
 
-import { FundTripPrompt } from "./FundTripPrompt";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { deleteFundAction, keepFundAction } from "@/app/(app)/budget/fundActions";
+import { AskCard, BottomSheet, Button, Card, EmptyState, FlagCircle, FormError, IconCircle, ListCard, ListRow, Money, PopoverMenu, focusRing, hitArea, type Series } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
-import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
-import { FundMoveSheet, FundMovementSheet } from "@/components/FundForms";
-import { MoveSavingsSheet } from "@/components/MoveSavingsSheet";
-import {
-  Button,
-  Card,
-  EmptyState,
-  Icon,
-  Money,
-  PopoverMenu,
-  seriesFill,
-  seriesInk,
-  seriesTint,
-  type IconName,
-  type Series,
-} from "@/components/ui";
-import { iconNames } from "@/components/ui/Icon";
-import { focusRing } from "@/components/ui/focus";
-import { type IsoDate, type YearMonth } from "@/lib/calc";
-import { categorySeries, suggestIcon } from "./categoryIcon";
+import { daysBetween, flagFor, type IsoDate, type YearMonth } from "@/lib/calc";
 import type { FundView, SavingView, WaitingPrompt } from "@/lib/data/funds";
+import { categorySeries, fundIcon } from "./categoryIcon";
+import { FundMoneySheet, FundMoveSheet } from "./FundMoneySheet";
+import { takeSavingToast, useFundToast, type FundToast } from "./fundToast";
 
-type SavingTabProps = { view: SavingView; today: IsoDate };
+/** The trip being spent and the trips being saved for, for the Trips card (F1). */
+export type SavingTrips = {
+  now: {
+    id: string;
+    name: string;
+    flag: string | null;
+    fundId: string | null;
+    /** The trip's spending money left, or null without a budget. */
+    leftPence: number | null;
+    spentPence: number;
+    perDayPence: number | null;
+    dayIndex: number;
+    days: number;
+  } | null;
+  coming: { id: string; name: string; flag: string | null; fundId: string | null; savedPence: number; budgetPence: number | null; startDate: IsoDate }[];
+};
 
-/** Which sheet is open, and for what. */
-type Open =
-  | { sheet: "move"; prompt: WaitingPrompt }
-  | { sheet: "movement"; fundId: string; kind: "contribution" | "withdrawal" }
-  | { sheet: "transfer"; fundId: string }
-  | null;
+type SavingTabProps = {
+  view: SavingView;
+  today: IsoDate;
+  /** This budget's Left to spend, for FA1 and FA2's before → after line. */
+  leftToSpendPence: number | null;
+  trips: SavingTrips;
+  /** T1f: the saving fund named like a place to ask about, picked with the page so nothing moves. */
+  tripPromptFund: { id: string; name: string } | null;
+};
+
+type Sheet = "contribution" | "withdrawal" | "transfer" | "delete";
+type Open = { sheet: Sheet; fund: FundView } | null;
+
+const share = (part: number, whole: number) => (whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0);
 
 /**
- * The Budget tab's Saving view (§5.4, §5.7): savings still waiting to be moved
- * this period (and any earlier period never confirmed), then every fund with
- * its balance, progress to target and history. Every figure comes from the
- * data layer (calc); the split difference while editing comes from calc too.
+ * The Budget tab's Saving view (F1): what's saved in funds and trips, with this budget's savings and the
+ * ones waiting to be moved (Move → F6); "Is Taiwan a trip?" (T1f) when a fund is named like a place; the
+ * Funds card, each fund in its own icon and colour with a 6 bar and its ⋯ menu (F2); and the Trips card.
+ * With no funds, F7. Money moved from here, or from F6, says so in the one toast, with Undo (R131).
  */
-export function SavingTab({ view, today }: SavingTabProps) {
+export function SavingTab({ view, today, leftToSpendPence, trips, tripPromptFund }: SavingTabProps) {
   const { m, fmt } = useI18n();
   const sv = m.saving;
   const router = useRouter();
-  const totalId = useId();
-  const colours = categorySeries(
-    view.funds.map((f) => ({ id: f.id, name: f.name, colour: f.colour })),
-  );
+  const summaryId = useId();
+  const fundsId = useId();
+  const tripsId = useId();
   const [open, setOpen] = useState<Open>(null);
-  const [status, setStatus] = useState("");
-  const statusRef = useRef<HTMLParagraphElement>(null);
-  // After a sheet closes on success its opener may be gone (a moved prompt): keep focus on the confirmation.
-  useEffect(() => {
-    if (status) statusRef.current?.focus();
-  }, [status]);
-  const fundById = new Map(view.funds.map((f) => [f.id, f]));
+  const [kept, setKept] = useState(false);
+  const toast = useFundToast();
+  const { show } = toast;
 
-  function done(message: string) {
+  // F6's Move lands here with its toast, kept for this one visit.
+  useEffect(() => {
+    const t = takeSavingToast();
+    // Reading the kept toast once: it belongs to this visit.
+    if (t) show(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const saving = view.funds.filter((f) => f.kind === "saving");
+  const colours = categorySeries(saving.map((f) => ({ id: f.id, name: f.name, colour: f.colour })));
+  const spendingFund = trips.now?.fundId ?? null;
+  const total = view.funds.filter((f) => f.id !== spendingFund).reduce((sum, f) => sum + f.balancePence, 0);
+  const thisBudget = view.thisBudgetPence ?? 0;
+  const now = trips.now;
+  const line = [
+    thisBudget > 0 ? sv.thisBudget(fmt.money(thisBudget)) : null,
+    now && now.leftPence !== null && now.leftPence > 0 ? sv.beingSpentOnTrip(fmt.money(now.leftPence), now.name) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const noFunds = saving.length === 0;
+
+  function done(t: FundToast) {
     setOpen(null);
-    setStatus(message);
+    show(t);
     router.refresh();
   }
 
-  const current =
-    open && "fundId" in open && open.fundId
-      ? (fundById.get(open.fundId) ?? null)
-      : null;
-
   return (
     <>
-      <div role="status">
-        {status ? (
-          <p
-            ref={statusRef}
-            tabIndex={-1}
-            className="mb-4 text-body font-semibold text-positive-fg outline-none"
-          >
-            {status}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-6">
-        <section
-          aria-labelledby={totalId}
-          className="flex flex-col rounded-lg bg-card px-4 pt-3 pb-3.5"
-        >
-          <h2 id={totalId} className="text-caption text-muted">
-            {sv.savedInFunds}
+      <Card labelledBy={summaryId}>
+        <div className="flex flex-col gap-2.5">
+          <h2 id={summaryId} className="text-caption text-muted">
+            {noFunds ? sv.savingThisBudget : sv.savedInFundsAndTrips}
           </h2>
-          <span className="text-total font-bold tracking-tight">
-            <Money
-              pence={view.funds.reduce((sum, f) => sum + f.balancePence, 0)}
-            />
+          <span className="-mt-1.5">
+            <Money pence={noFunds ? thisBudget : total} size="card" />
           </span>
-          {view.waiting.map((p) => (
-            <WaitingRow
-              key={p.periodId}
-              prompt={p}
-              onMove={() => setOpen({ sheet: "move", prompt: p })}
-            />
-          ))}
-        </section>
+          {noFunds ? <p className="text-caption text-muted">{sv.addFundToDecide}</p> : line ? <p className="text-caption text-muted">{line}</p> : null}
+          {noFunds ? null : view.waiting.map((p) => <WaitingRow key={p.periodId} prompt={p} today={today} />)}
+        </div>
+      </Card>
 
-        <FundTripPrompt funds={view.funds} />
+      {toast.problem ? <FormError>{toast.problem}</FormError> : null}
 
-        <section
-          aria-labelledby="funds-heading"
-          className="flex flex-col gap-2"
-        >
-          <div className="flex items-center justify-between">
-            <h2
-              id="funds-heading"
-              className="text-heading font-semibold text-text"
-            >
-              {sv.funds}
+      {tripPromptFund && !kept ? (
+        <AskCard
+          icon={<IconCircle icon="plane" tone="brand" />}
+          question={m.trips.fundIsTrip(tripPromptFund.name)}
+          detail={m.trips.fundIsTripBody}
+          yes={{ label: m.trips.makeItTrip, onClick: () => router.push(`/budget/funds/${tripPromptFund.id}/trip`) }}
+          no={{
+            label: m.trips.keepAsFund,
+            onClick: () => {
+              setKept(true);
+              void keepFundAction(tripPromptFund.id);
+            },
+          }}
+        />
+      ) : null}
+
+      <ListCard labelledBy={fundsId}>
+        <div className="flex min-h-12 items-center justify-between">
+          <h2 id={fundsId} className="text-heading font-semibold">
+            {sv.funds}
+          </h2>
+          <Link href="/budget/funds/new" className={`-mr-2 flex min-h-icon-button items-center rounded-pill px-2 text-row font-semibold text-accent-fg ${focusRing}`}>
+            {sv.addFund}
+          </Link>
+        </div>
+        {noFunds ? (
+          <EmptyState icon="savings" title={sv.noFundsTitle} body={sv.noFundsBody} action={{ label: sv.addFund, href: "/budget/funds/new" }} />
+        ) : (
+          <div>
+            {saving.map((f) => (
+              <FundRow
+                key={f.id}
+                fund={f}
+                colour={colours.get(f.id) ?? 1}
+                canMove={view.funds.length > 1}
+                onOpen={(sheet) => setOpen({ sheet, fund: f })}
+              />
+            ))}
+          </div>
+        )}
+      </ListCard>
+
+      {now || trips.coming.length > 0 ? (
+        <ListCard labelledBy={tripsId}>
+          <div className="flex min-h-12 items-center justify-between">
+            <h2 id={tripsId} className="text-heading font-semibold">
+              {sv.tripsGroup}
             </h2>
-            <Link
-              href="/budget/funds/new"
-              className={`-mr-2.5 flex h-11 items-center rounded-pill px-2.5 text-row font-semibold text-accent-fg ${focusRing}`}
-            >
-              {sv.addFund}
+            <Link href="/expenses/trips" className={`-mr-2 flex min-h-icon-button items-center rounded-pill px-2 text-row font-semibold text-accent-fg ${focusRing}`}>
+              {sv.allTrips}
             </Link>
           </div>
-          {view.funds.length === 0 ? (
-            <Card>
-              <EmptyState
-                icon="savings"
-                title={sv.noFundsTitle}
-                body={sv.noFundsBody}
+          <div>
+            {now ? (
+              <ListRow
+                href={`/expenses/trips/${now.id}`}
+                icon={<FlagCircle flag={now.flag ?? flagFor(now.name)} />}
+                title={now.name}
+                strong
+                amount={now.leftPence !== null ? sv.tripLeft(fmt.money(now.leftPence)) : sv.tripSpent(fmt.money(now.spentPence))}
+                bar={{ valuePercent: now.leftPence !== null ? share(now.leftPence, now.leftPence + now.spentPence) : 100, size: "row" }}
+                detail={sv.spendingNow(now.dayIndex, now.days)}
+                detailEnd={now.perDayPence !== null ? sv.aDay(fmt.moneyWhole(Math.floor(now.perDayPence / 100) * 100)) : undefined}
+                chevron
               />
-            </Card>
-          ) : (
-            <>
-              {[
-                {
-                  key: "towards",
-                  label: sv.savingTowards,
-                  funds: view.funds.filter((f) => f.kind !== "trip"),
-                },
-                {
-                  key: "trips",
-                  label: sv.tripsGroup,
-                  funds: view.funds.filter((f) => f.kind === "trip"),
-                },
-              ]
-                .filter((g) => g.funds.length > 0)
-                .map((g) => (
-                  <section
-                    key={g.key}
-                    aria-labelledby={`${g.key}-heading`}
-                    className="flex flex-col gap-2"
-                  >
-                    <h3
-                      id={`${g.key}-heading`}
-                      className="mx-1 flex justify-between text-micro font-semibold tracking-wide text-muted uppercase"
-                    >
-                      <span>{g.label}</span>
-                      <span className="tabular-nums">
-                        {fmt.moneyTrim(
-                          g.funds.reduce((sum, f) => sum + f.balancePence, 0),
-                        )}
-                      </span>
-                    </h3>
-                    <ul
-                      aria-label={g.label}
-                      className="rounded-md bg-card [&>*+*]:border-t [&>*+*]:border-border"
-                    >
-                      {g.funds.map((f) => (
-                        <li
-                          key={f.id}
-                          aria-label={f.name}
-                          className="flex items-center gap-3 pr-1"
-                        >
-                          <FundRow fund={f} series={colours.get(f.id)} />
-                          <PopoverMenu
-                            label={sv.moreFor(f.name)}
-                            title={f.name}
-                            items={[
-                              {
-                                label: sv.addMoney,
-                                icon: "plus",
-                                onSelect: () =>
-                                  setOpen({
-                                    sheet: "movement",
-                                    fundId: f.id,
-                                    kind: "contribution",
-                                  }),
-                              },
-                              ...(f.balancePence > 0
-                                ? [
-                                    {
-                                      label: sv.withdraw,
-                                      icon: "minus" as const,
-                                      onSelect: () =>
-                                        setOpen({
-                                          sheet: "movement",
-                                          fundId: f.id,
-                                          kind: "withdrawal",
-                                        }),
-                                    },
-                                  ]
-                                : []),
-                              ...(f.balancePence > 0 && view.funds.length > 1
-                                ? [
-                                    {
-                                      label: sv.moveToAnother,
-                                      icon: "repeat" as const,
-                                      onSelect: () =>
-                                        setOpen({
-                                          sheet: "transfer",
-                                          fundId: f.id,
-                                        }),
-                                    },
-                                  ]
-                                : []),
-                              ...(f.kind === "trip"
-                                ? []
-                                : [
-                                    {
-                                      label: m.trips.turnIntoTrip,
-                                      icon: "plane" as const,
-                                      href: `/budget/funds/${f.id}/trip`,
-                                    },
-                                  ]),
-                              {
-                                label: sv.editShort,
-                                icon: "edit",
-                                href: `/budget/funds/${f.id}/edit`,
-                              },
-                            ]}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-            </>
-          )}
-        </section>
+            ) : null}
+            {trips.coming.map((t) => (
+              <ListRow
+                key={t.id}
+                href={`/expenses/trips/${t.id}`}
+                icon={<FlagCircle flag={t.flag ?? flagFor(t.name)} />}
+                title={t.name}
+                strong
+                amount={fmt.money(t.savedPence)}
+                bar={{ valuePercent: t.budgetPence !== null ? share(t.savedPence, t.budgetPence) : 0, size: "row" }}
+                detail={t.budgetPence !== null ? sv.savingFor(fmt.moneyWhole(t.savedPence), fmt.moneyWhole(t.budgetPence)) : sv.savingNoBudget}
+                detailEnd={sv.inDays(daysBetween(today, t.startDate))}
+                chevron
+              />
+            ))}
+          </div>
+        </ListCard>
+      ) : null}
 
-        {open?.sheet === "move" ? (
-          <MoveSavingsSheet
-            prompt={open.prompt}
-            funds={view.funds}
-            onClose={() => setOpen(null)}
-            onDone={() => done(sv.moved)}
-          />
-        ) : null}
-        {open?.sheet === "movement" && current ? (
-          <FundMovementSheet
-            fund={current}
-            kind={open.kind}
-            today={today}
-            onClose={() => setOpen(null)}
-            onDone={done}
-          />
-        ) : null}
-        {open?.sheet === "transfer" && current ? (
-          <FundMoveSheet
-            fund={current}
-            others={view.funds.filter((f) => f.id !== current.id)}
-            today={today}
-            onClose={() => setOpen(null)}
-            onDone={done}
-          />
-        ) : null}
-      </div>
+      {open && (open.sheet === "contribution" || open.sheet === "withdrawal") ? (
+        <FundMoneySheet fund={open.fund} kind={open.sheet} today={today} leftToSpendPence={leftToSpendPence} onClose={() => setOpen(null)} onDone={done} />
+      ) : null}
+      {open?.sheet === "transfer" ? (
+        <FundMoveSheet fund={open.fund} others={view.funds.filter((o) => o.id !== open.fund.id)} today={today} onClose={() => setOpen(null)} onDone={done} />
+      ) : null}
+      {open?.sheet === "delete" ? <DeleteFundSheet fund={open.fund} onClose={() => setOpen(null)} /> : null}
+      {toast.element}
     </>
   );
 }
 
-/** This budget's savings still to move, inside the summary card. */
-function WaitingRow({
-  prompt,
-  onMove,
-}: {
-  prompt: WaitingPrompt;
-  onMove: () => void;
-}) {
+/** "£400.00 waiting to be moved · This budget's savings · Move", inside the summary card, under a divider. */
+function WaitingRow({ prompt, today }: { prompt: WaitingPrompt; today: IsoDate }) {
   const { m, fmt } = useI18n();
+  const sv = m.saving;
+  const current = prompt.start <= today && today <= prompt.end;
   return (
-    <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-      <div className="flex min-w-0 flex-col">
-        <span className="text-body font-semibold text-text">
-          {m.saving.waiting(fmt.money(prompt.savingsPence))}
-        </span>
-        <span className="text-caption text-muted">
-          {m.saving.savingsFor(fmt.periodRange(prompt.start, prompt.end))}
-        </span>
+    <div className="-mx-4 mt-1.5 flex items-center gap-3 border-t border-border px-4 pt-3">
+      <IconCircle icon="download" tone="brand" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-row font-semibold">{sv.waiting(fmt.money(prompt.savingsPence))}</span>
+        <span className="truncate text-caption text-muted">{current ? sv.thisBudgetsSavings : sv.savingsFor(fmt.periodRange(prompt.start, prompt.end))}</span>
       </div>
-      <Button
-        variant="primary"
-        onClick={onMove}
-        aria-label={m.saving.moveYourSavings}
+      <Link
+        href={`/budget/move?period=${prompt.periodId}`}
+        className={`${hitArea} flex h-9 shrink-0 items-center rounded-pill bg-accent px-3.5 text-label font-semibold text-accent-ink ${focusRing}`}
       >
-        {m.saving.move}
-      </Button>
+        {sv.move}
+      </Link>
     </div>
   );
 }
 
-/** "62% of £2,000" (or "No target") on the left, "by July 2027" (or "No date") on the right. */
-function targetParts(m: Messages, fmt: Format, f: FundView): [string, string] {
-  const left =
-    f.targetPence !== null && f.progressPercent !== null
-      ? m.saving.target(f.progressPercent, fmt.moneyTrim(f.targetPence))
-      : m.saving.noTarget;
-  const right = f.targetDate
-    ? m.saving.byMonth(fmt.monthYear(f.targetDate.slice(0, 7) as YearMonth))
-    : f.targetPence !== null
-      ? m.saving.noDate
-      : "";
-  return [left, right];
+/** "38% of £5,000" (or "No target") and "by June 2027" (or "No date"). */
+export function targetLine(fund: FundView, m: Messages, fmt: Format): [string, string | undefined] {
+  const sv = m.saving;
+  const by = fund.targetDate ? sv.byMonth(fmt.monthYear(fund.targetDate.slice(0, 7) as YearMonth)) : undefined;
+  if (fund.targetPence === null) return [sv.noTarget, by];
+  return [sv.target(fund.progressPercent ?? 0, fmt.moneyTrim(fund.targetPence)), by ?? sv.noDate];
 }
 
-/** One fund in the Saving list, shaped like a spending category: tinted icon, name and amount, a bar, the target line. */
-function FundRow({ fund, series }: { fund: FundView; series?: Series }) {
-  const { fmt, m } = useI18n();
-  const [left, right] = targetParts(m, fmt, fund);
-  const icon = fundIcon(fund);
-  const pct = Math.max(0, Math.min(100, fund.progressPercent ?? 0));
+/** One fund (F1): its own icon and colour, name and amount, a 6 bar, the target line, and ⋯ (F2). */
+function FundRow({ fund, colour, canMove, onOpen }: { fund: FundView; colour: Series; canMove: boolean; onOpen: (sheet: Sheet) => void }) {
+  const { m, fmt } = useI18n();
+  const [left, right] = targetLine(fund, m, fmt);
+  // No target: the bar is full while it holds money (F1's Investment).
+  const pct = fund.targetPence === null ? (fund.balancePence > 0 ? 100 : 0) : Math.max(0, Math.min(100, fund.progressPercent ?? 0));
+  const holds = fund.balancePence > 0;
   return (
-    <Link
-      href={
-        fund.tripId
-          ? `/expenses/trips/${fund.tripId}`
-          : `/budget/funds/${fund.id}`
-      }
-      className={`flex min-w-0 flex-1 items-center gap-3 rounded-md py-3 pl-3.5 text-text ${focusRing}`}
-    >
-      <span
-        className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${series ? `${seriesTint(series)} ${seriesInk(series)}` : "bg-card-raised text-muted"}`}
-      >
-        <Icon name={icon} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-row font-semibold">{fund.name}</span>
-          <span
-            className={`shrink-0 text-row font-semibold tabular-nums ${fund.balancePence < 0 ? "text-danger-fg" : ""}`}
-          >
-            {fmt.money(fund.balancePence)}
-          </span>
-        </span>
-        <span
-          role="progressbar"
-          aria-label={m.saving.progress(fund.name)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(pct)}
-          className="h-1.5 overflow-hidden rounded-pill bg-track"
-        >
-          <span
-            className={`block h-full rounded-pill ${series ? seriesFill(series) : "bg-accent"}`}
-            style={{ width: `${pct}%` }}
-          />
-        </span>
-        <span className="flex justify-between gap-2 text-caption text-muted tabular-nums">
-          <span className="truncate">{left}</span>
-          {right ? <span className="shrink-0">{right}</span> : null}
-        </span>
-      </span>
-    </Link>
+    <ListRow
+      href={`/budget/funds/${fund.id}`}
+      icon={<IconCircle icon={fundIcon(fund)} tone={colour} />}
+      title={fund.name}
+      strong
+      amount={fmt.money(fund.balancePence)}
+      amountTone={fund.balancePence < 0 ? "over" : "default"}
+      bar={{ valuePercent: pct, size: "row", colour }}
+      detail={left}
+      detailEnd={right}
+      trailing={<FundMenu fund={fund} canMove={canMove && holds} onOpen={onOpen} />}
+    />
   );
 }
 
-/** A fund's icon: the one picked, else one from its name, else the savings pot. */
-export function fundIcon(fund: {
-  icon: string | null;
-  name: string;
-}): IconName {
+/** F2: Add money, Withdraw, Move to another fund, Edit, then Delete fund, last and red, after a divider. */
+export function FundMenu({ fund, canMove, onOpen, look = "bare" }: { fund: FundView; canMove: boolean; onOpen: (sheet: Sheet) => void; look?: "bare" | "filled" }) {
+  const { m } = useI18n();
+  const sv = m.saving;
+  const holds = fund.balancePence > 0;
   return (
-    iconNames.find((n) => n === fund.icon) ??
-    suggestIcon(fund.name) ??
-    "savings"
+    <PopoverMenu
+      label={sv.moreFor(fund.name)}
+      title={fund.name}
+      look={look}
+      items={[
+        { label: sv.addMoney, icon: "plus", onSelect: () => onOpen("contribution") },
+        ...(holds ? [{ label: sv.withdraw, icon: "minus" as const, onSelect: () => onOpen("withdrawal") }] : []),
+        ...(canMove ? [{ label: sv.moveToAnother, icon: "move" as const, onSelect: () => onOpen("transfer") }] : []),
+        { label: sv.editShort, icon: "edit", href: `/budget/funds/${fund.id}/edit` },
+        ...(fund.kind === "saving" ? [{ label: sv.deleteFund, icon: "trash" as const, onSelect: () => onOpen("delete"), tone: "danger" as const }] : []),
+      ]}
+    />
+  );
+}
+
+/**
+ * Delete fund asks first (it can't be undone). A fund that still holds money says to withdraw or move it,
+ * with no Delete: deleting never moves money as a side effect.
+ */
+export function DeleteFundSheet({ fund, onClose, onDeleted }: { fund: FundView; onClose: () => void; onDeleted?: () => void }) {
+  const { m, fmt } = useI18n();
+  const sv = m.saving;
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const holds = fund.balancePence !== 0;
+
+  async function remove() {
+    setBusy(true);
+    try {
+      const result = await deleteFundAction(fund.id);
+      if (result.error) return setError(result.error);
+      onClose();
+      if (onDeleted) onDeleted();
+      else router.refresh();
+    } catch {
+      setError(sv.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <BottomSheet
+      open
+      role="alertdialog"
+      title={sv.deleteFundTitle(fund.name)}
+      description={holds ? sv.deleteFundHolds(fund.name, fmt.money(fund.balancePence)) : sv.deleteFundBody}
+      onClose={onClose}
+      dismiss="none"
+    >
+      {error ? <FormError>{error}</FormError> : null}
+      <div className="flex flex-col gap-2 pb-4">
+        {holds ? null : (
+          <Button size="bottom" variant="danger" disabled={busy} onClick={() => void remove()}>
+            {sv.deleteFundConfirm}
+          </Button>
+        )}
+        <Button size="bottom" variant="tonal" onClick={onClose}>
+          {holds ? m.common.close : m.common.cancel}
+        </Button>
+      </div>
+    </BottomSheet>
   );
 }

@@ -470,3 +470,33 @@ export async function undoFundChange(supabase: Db, id: string): Promise<void> {
   if (error.code === "PT409") throw new FundChangeGoneError();
   throw error;
 }
+
+/** The fund still holds money (Delete fund, F2): withdraw it or move it first. */
+export class FundNotEmptyError extends Error {
+  constructor() {
+    super("Withdraw or move the money in this fund first.");
+    this.name = "FundNotEmptyError";
+  }
+}
+
+/** The fund paid for expenses (or moved money into a budget), whose history needs it: it stays. */
+export class FundInUseError extends Error {
+  constructor() {
+    super("This fund paid for expenses, so it stays to keep their history.");
+    this.name = "FundInUseError";
+  }
+}
+
+/**
+ * Delete fund (F2): only a saving fund holding £0.00; its movements go with it. A fund other rows still
+ * point at (expenses paid from it, a budget it moved money into) is refused, so their history stays.
+ */
+export async function deleteFund(supabase: Db, today: IsoDate, id: string): Promise<void> {
+  const fund = (await loadSavingView(supabase, today)).funds.find((f) => f.id === id);
+  if (!fund || fund.kind === "trip") throw new FundNotFoundError();
+  if (fund.balancePence !== 0) throw new FundNotEmptyError();
+  const { error, count } = await supabase.from("funds").delete({ count: "exact" }).eq("id", id);
+  if (error?.code === "23503") throw new FundInUseError();
+  if (error) throw error;
+  if (count === 0) throw new FundNotFoundError();
+}

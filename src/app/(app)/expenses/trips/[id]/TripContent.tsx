@@ -1,5 +1,6 @@
 import { VoiceSavedToast } from "@/components/VoiceSavedToast";
 import { getServerI18n } from "@/i18n/server";
+import { loadBudgetView } from "@/lib/data/budget";
 import { notFound, redirect } from "next/navigation";
 import { TripMenu } from "@/components/TripEditor";
 import { TripExpensesTab } from "@/components/TripExpensesTab";
@@ -35,7 +36,7 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
   const [supabase, today, { id }, query] = await Promise.all([createClient(), getToday(), params, searchParams]);
   const trip = await loadTrip(supabase, id);
   if (!trip) notFound();
-  const [txns, removed, categories, cash, plan, saving, trips, ending] = await Promise.all([
+  const [txns, removed, categories, cash, plan, saving, trips, ending, budget] = await Promise.all([
     tripTransactions(supabase, trip.id),
     removedFromTrip(supabase, trip.id),
     supabase.from("categories").select("id, name, kind, colour, icon").order("name"),
@@ -44,6 +45,8 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
     trip.fundId !== null ? loadSavingView(supabase, today) : Promise.resolve(null),
     listTrips(supabase),
     today > trip.endDate ? loadTripEnding(supabase, trip.id) : Promise.resolve({ leftover: null, cash: [] }),
+    // This budget's Left to spend, for Add money's before → after line (FA1, from H3-10).
+    trip.fundId !== null ? loadBudgetView(supabase, today) : Promise.resolve(null),
   ]);
   if (categories.error) throw categories.error;
   const others = await startedTripTotals(supabase, trips.filter((t) => t.id !== trip.id), today);
@@ -88,6 +91,7 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
         undoLeftover={undoTripLeftoverAction}
         undoCash={undoTripCashAnswerAction}
         undoTopUp={undoAddToFundAction}
+        leftToSpendPence={budget?.summary?.leftToSpendPence ?? null}
         stops={
           <TripStops
             trip={trip}

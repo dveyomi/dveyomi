@@ -33,3 +33,10 @@ describe("IconCircle working (C12)", () => {
     expect(container.firstElementChild).toHaveClass("bg-accent", "text-accent-ink");
   });
 });
+
+describe("IconCircle neutral (F3's money in and out)", () => {
+  it("is the Fill grey with Ink 2", () => {
+    const { container } = render(<IconCircle icon="arrow-up" tone="neutral" />);
+    expect(container.firstElementChild).toHaveClass("bg-card-raised", "text-muted");
+  });
+});

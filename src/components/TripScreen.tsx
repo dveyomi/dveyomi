@@ -8,7 +8,7 @@ import { knownCostsPence, tripPlan, type IsoDate } from "@/lib/calc";
 import type { Trip, TripCash, TripCostView, TripEnding as Ending, TripTxn } from "@/lib/data/trips";
 import type { TripCostInput } from "@/lib/validation/trip";
 import type { FundView } from "@/lib/data/funds";
-import { FundMovementSheet } from "./FundForms";
+import { FundMoneySheet } from "./FundMoneySheet";
 import { TripCostSheet } from "./TripCostSheet";
 import { CashAnswerRows, TripCashCards, useCashAnswerLine } from "./TripCashEnding";
 import { TripEnding } from "./TripEnding";
@@ -47,6 +47,8 @@ type Props = {
   /** The trip's own money, for its Add money sheet (FA1, from H3-10). */
   fund: FundView | null;
   undoTopUp: (id: string) => Promise<Change>;
+  /** This budget's Left to spend, for Add money's before → after line (FA1); null without a budget. */
+  leftToSpendPence?: number | null;
 };
 
 /**
@@ -204,14 +206,18 @@ export function TripScreen(p: Props) {
       )}
       <TripCostSheet open={sheet === "cost"} onClose={() => setSheet(null)} onSave={saveCost} effect={plan ? effect : undefined} />
       {p.fund && sheet === "topUp" ? (
-        <FundMovementSheet
+        <FundMoneySheet
           fund={p.fund}
           kind="contribution"
           today={today}
+          leftToSpendPence={p.leftToSpendPence ?? null}
           onClose={() => setSheet(null)}
-          onDone={(message, id) => {
+          onDone={(added) => {
             setSheet(null);
-            setToast((t) => ({ n: (t?.n ?? 0) + 1, message, undo: id ? () => runUndo(() => p.undoTopUp(id)) : undefined }));
+            if (added.kind !== "added") return;
+            const amount = fmt.money(added.amountPence);
+            const message = added.fromSpending ? m.saving.addedFromSpending(amount, added.name) : m.saving.addedAmount(amount, added.name);
+            setToast((t) => ({ n: (t?.n ?? 0) + 1, message, undo: added.id ? () => runUndo(() => p.undoTopUp(added.id)) : undefined }));
             router.refresh();
           }}
         />

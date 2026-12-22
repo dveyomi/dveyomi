@@ -345,3 +345,22 @@ describe("rows 8 and 9 · the whole budget over (D10, D10n, R137)", () => {
     expect(screen.getByRole("link", { name: /in bills by/ })).toBeInTheDocument();
   });
 });
+
+describe("D1w · a dot on the Saving tab while savings wait to be moved (R128)", () => {
+  const waiting: SavingView = {
+    funds: [],
+    waiting: [{ periodId: "p1", start: "2026-11-24", end: "2026-12-23", savingsPence: 40000, prefill: [], prefillFrom: "none" }],
+  };
+
+  it("shows the dot, named for screen readers, and no banner or count", () => {
+    render(<BudgetOverview {...base} saving={waiting} />);
+    const tab = screen.getByRole("radio", { name: "Saving, £400.00 waiting to be moved" });
+    expect(tab.querySelector("[data-dot]")).not.toBeNull();
+    expect(tab).toHaveTextContent(/^Saving$/);
+  });
+
+  it("has no dot once they're moved", () => {
+    render(<BudgetOverview {...base} />);
+    expect(screen.getByRole("radio", { name: "Saving" }).querySelector("[data-dot]")).toBeNull();
+  });
+});

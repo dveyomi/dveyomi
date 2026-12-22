@@ -13,7 +13,6 @@ const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { FundForm } from "./FundForm";
-import { FundScreen } from "./FundScreen";
 
 const TODAY = "2026-12-13";
 const taiwan: FundView = {
@@ -34,29 +33,6 @@ beforeEach(() => {
   for (const f of Object.values(actions)) f.mockReset().mockResolvedValue({});
   router.push.mockReset();
   router.refresh.mockReset();
-});
-
-describe("FundScreen", () => {
-  it("shows what is saved, the progress, the monthly plan, and money in and out", () => {
-    render(<FundScreen fund={taiwan} today={TODAY} />);
-    expect(screen.getByText("Saved").nextSibling).toHaveTextContent("£1,240.00");
-    expect(screen.getByRole("progressbar", { name: "Taiwan progress" })).toHaveAttribute("aria-valuenow", "62");
-    expect(screen.getByText("62% of £2,000")).toBeInTheDocument();
-    expect(screen.getByText("Put in about £127 a month to get there by June 2027.")).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Taiwan history" })).toHaveTextContent("Added");
-  });
-
-  it("Add money opens the add sheet", () => {
-    render(<FundScreen fund={taiwan} today={TODAY} />);
-    fireEvent.click(screen.getByRole("button", { name: "Add money" }));
-    expect(screen.getByRole("dialog", { name: "Add money to Taiwan" })).toBeInTheDocument();
-  });
-
-  it("hides the plan without a target date, and Withdraw on an empty fund", () => {
-    render(<FundScreen fund={{ ...taiwan, targetDate: null, balancePence: 0, progressPercent: 0 }} today={TODAY} />);
-    expect(screen.queryByText(/a month to get there/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Withdraw" })).toBeDisabled();
-  });
 });
 
 describe("FundForm", () => {

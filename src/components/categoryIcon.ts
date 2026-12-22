@@ -106,3 +106,8 @@ export function freeColour(categories: { id: string; name: string; colour: strin
   const used = new Set(categorySeries(categories).values());
   return String(SERIES.find((s) => !used.has(s)) ?? 1);
 }
+
+/** A fund's icon: the one picked, else one from its name, else the savings pot. */
+export function fundIcon(fund: { icon: string | null; name: string }): IconName {
+  return iconNames.find((n) => n === fund.icon) ?? suggestIcon(fund.name) ?? "savings";
+}

@@ -4,10 +4,15 @@ import { iconNames } from "@/components/ui/Icon";
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { PREF_COOKIE_OPTIONS } from "@/i18n/cookies";
+import { KEPT_FUNDS_COOKIE, keptFunds } from "@/lib/keptFunds";
 import { redirect } from "next/navigation";
 import {
   FundChangeGoneError,
+  FundInUseError,
   FundNameTakenError,
+  FundNotEmptyError,
   FundNotFoundError,
   InsufficientFundsError,
   SameFundError,
@@ -18,6 +23,7 @@ import {
   undoFundChange,
   confirmSavingsSplit,
   createFund,
+  deleteFund,
   moveBetweenFunds,
   updateFund,
   withdrawFromFund,
@@ -189,5 +195,31 @@ export async function undoFundChangeAction(id: unknown): Promise<FundActionResul
     return await FAILED();
   }
   revalidatePath("/", "layout");
+  return {};
+}
+
+/** Delete fund (F2): an empty saving fund only; one whose history other rows need stays. */
+export async function deleteFundAction(id: unknown): Promise<FundActionResult> {
+  if (!(await getUserId())) redirect("/login");
+  if (!isId(id)) return await UNKNOWN_FUND();
+  try {
+    await deleteFund(await createClient(), await getToday(), id);
+  } catch (e) {
+    if (e instanceof FundNotEmptyError || e instanceof FundInUseError || e instanceof FundNotFoundError)
+      return { error: localizeError(e, await getServerI18n()) };
+    console.error("deleteFund failed", e);
+    return await FAILED();
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** T1f's Keep as a fund (or ✕): never ask about this fund again on this browser. */
+export async function keepFundAction(id: unknown): Promise<FundActionResult> {
+  if (!isId(id)) return {};
+  const store = await cookies();
+  const kept = keptFunds(store.get(KEPT_FUNDS_COOKIE)?.value);
+  kept.add(id);
+  store.set(KEPT_FUNDS_COOKIE, [...kept].slice(-40).join("."), PREF_COOKIE_OPTIONS);
   return {};
 }
