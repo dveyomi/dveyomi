@@ -11,10 +11,12 @@
 -- (the ⋯ menu is the same for every category, D2). It returns the move's id.
 --
 -- undo_move_money_to_category(move) puts every part back exactly: the category goes down by the
--- total, each category part goes back up, and each fund part's withdrawal and carry adjustment are
--- deleted (so users may now delete their own carry_adjustments rows; like inserting one, that only
--- relabels their own D8). It refuses (PT409, changing nothing) when the move can't be undone exactly:
--- already undone, the category no longer holds the money, or a row it made is gone.
+-- total, each category part goes back up, and each fund part's withdrawal is deleted and the money
+-- leaves this budget again. carry_adjustments stay append-only (no one may change or delete them),
+-- so that is a 'to_fund' adjustment of the same amount, recorded in the move's undo_adjustments; D8
+-- leaves out both adjustments of an undone move. It refuses (PT409, changing nothing) when the move
+-- can't be undone exactly: already undone, the category no longer holds the money, or a row it made
+-- is gone.
 --
 -- budget_periods.short_seen_at: when the budget that starts short (an overspend carried from the
 -- last one) was first opened, so the roll plays once per budget per account (R113).
@@ -32,6 +34,8 @@ create table public.category_moves (
   category_id uuid not null,
   -- [{"category_id", "amount_pence"} | {"fund_id", "amount_pence", "movement_id", "adjustment_id"}]
   parts jsonb not null check (jsonb_typeof(parts) = 'array'),
+  -- The 'to_fund' carry adjustments Undo wrote, one per fund part (ids).
+  undo_adjustments jsonb not null default '[]' check (jsonb_typeof(undo_adjustments) = 'array'),
   created_at timestamptz not null default now(),
   undone_at timestamptz,
   foreign key (period_id, user_id) references public.budget_periods (id, user_id) on delete cascade
@@ -50,10 +54,6 @@ create policy "category_moves: owner update" on public.category_moves for update
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 create policy "category_moves: owner delete" on public.category_moves for delete to authenticated
-  using ((select auth.uid()) = user_id);
-
-grant delete on public.carry_adjustments to authenticated;
-create policy "carry_adjustments: owner delete" on public.carry_adjustments for delete to authenticated
   using ((select auth.uid()) = user_id);
 
 create function public.move_money_to_category(p_period_id uuid, p_today date, p_category_id uuid, p_parts jsonb)
@@ -184,6 +184,8 @@ declare
   v_part record;
   v_total bigint;
   v_count int;
+  v_undo jsonb := '[]';
+  v_adjustment uuid;
 begin
   if uid is null then
     raise exception 'undo_move_money_to_category: not signed in' using errcode = '42501';
@@ -222,10 +224,16 @@ begin
       where id = v_part.movement_id and user_id = uid and kind = 'withdrawal' and amount_pence = v_part.amount;
       get diagnostics v_count = row_count;
       if v_count = 1 then
-        delete from public.carry_adjustments
+        select count(*) into v_count from public.carry_adjustments
         where id = v_part.adjustment_id and user_id = uid and period_id = v_move.period_id
           and reason = 'from_fund' and amount_pence = v_part.amount;
-        get diagnostics v_count = row_count;
+      end if;
+      if v_count = 1 then
+        insert into public.carry_adjustments (user_id, period_id, fund_id, amount_pence, reason)
+        select uid, v_move.period_id, a.fund_id, -v_part.amount, 'to_fund'
+        from public.carry_adjustments a where a.id = v_part.adjustment_id
+        returning id into v_adjustment;
+        v_undo := v_undo || to_jsonb(v_adjustment);
         update public.budget_periods set unassigned_carry_pence = unassigned_carry_pence - v_part.amount
         where id = v_move.period_id and user_id = uid;
       end if;
@@ -235,7 +243,7 @@ begin
     end if;
   end loop;
 
-  update public.category_moves set undone_at = now() where id = v_move.id;
+  update public.category_moves set undone_at = now(), undo_adjustments = v_undo where id = v_move.id;
 end;
 $$;
 

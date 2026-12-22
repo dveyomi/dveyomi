@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { datesFrom } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { loadBudgetView } from "./budget";
+import { loadBudgetEditor } from "./budgetEdit";
 import { createCategory } from "./category";
 import { CategoryShortError, MoveChangedError, moveMoneyToCategory, undoMoveMoneyToCategory } from "./cover";
 import { balanceOf, createFund, InsufficientFundsError } from "./funds";
@@ -104,8 +105,16 @@ describe("move_money_to_category (D13o) and its Undo (D1m)", () => {
     expect(after.of(shopping).allocatedPence).toBe(12000);
     expect(await balanceOf(db(u), emergency)).toBe(190000);
     expect(after.summary.leftToSpendPence).toBe(before.summary.leftToSpendPence);
-    const adjustments = await admin.from("carry_adjustments").select("id").eq("user_id", u.id);
-    expect(adjustments.data).toEqual([]);
+    // carry_adjustments are append-only: Undo moves the money back out with a 'to_fund' line…
+    const adjustments = await admin.from("carry_adjustments").select("amount_pence, reason").eq("user_id", u.id).order("amount_pence");
+    expect(adjustments.data).toEqual([
+      { amount_pence: -240, reason: "to_fund" },
+      { amount_pence: 240, reason: "from_fund" },
+    ]);
+    // …and D8 shows neither line of an undone move.
+    const editor = await loadBudgetEditor(db(u), TODAY);
+    expect(editor?.fromSavingsPence).toBe(0);
+    expect(editor?.toSavings).toEqual([]);
   });
 
   it("Undo twice changes nothing the second time and says it changed", async () => {

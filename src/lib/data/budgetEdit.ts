@@ -136,26 +136,36 @@ function sameFigures(a: BudgetFigures, b: BudgetFigures): boolean {
 export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<BudgetEditor | null> {
   const current = await ensureCurrentPeriod(supabase, today);
   if (!current) return null;
-  const [next, budget, all, fundMoves, last] = await Promise.all([
+  const [next, budget, all, fundMoves, last, undone] = await Promise.all([
     nextPeriodOf(supabase, current),
     figuresOf(supabase, current),
     supabase.from("categories").select("id, name, kind").order("name"),
     supabase
       .from("carry_adjustments")
-      .select("amount_pence, reason, fund_id, funds(name)")
+      .select("id, amount_pence, reason, fund_id, funds(name)")
       .eq("period_id", current.id)
       .in("reason", ["from_fund", "to_fund"]),
     supabase
       .from("budget_periods")
-      .select("id, carry_adjustments!carry_adjustments_period_id_user_id_fkey(amount_pence, reason, fund_id, funds(name))")
+      .select("id, carry_adjustments!carry_adjustments_period_id_user_id_fkey(id, amount_pence, reason, fund_id, funds(name))")
       .eq("end_date", addDays(current.start_date, -1))
       .maybeSingle(),
+    supabase.from("category_moves").select("parts, undo_adjustments").not("undone_at", "is", null),
   ]);
   if (all.error) throw all.error;
   if (fundMoves.error) throw fundMoves.error;
   if (last.error) throw last.error;
-  const toSavings = savedTo(fundMoves.data.filter((r) => r.reason === "to_fund"));
-  const lastToSavings = savedTo((last.data?.carry_adjustments ?? []).filter((r) => r.reason === "to_fund"));
+  if (undone.error) throw undone.error;
+  // An undone Move money (D1m) leaves its 'from_fund' line and Undo's 'to_fund' line, which cancel: D8 shows neither.
+  const cancelled = new Set(
+    undone.data.flatMap((m) => [
+      ...(m.parts as { adjustment_id?: string }[]).flatMap((p) => (p.adjustment_id ? [p.adjustment_id] : [])),
+      ...(m.undo_adjustments as string[]),
+    ]),
+  );
+  const moves = fundMoves.data.filter((r) => !cancelled.has(r.id));
+  const toSavings = savedTo(moves.filter((r) => r.reason === "to_fund"));
+  const lastToSavings = savedTo((last.data?.carry_adjustments ?? []).filter((r) => r.reason === "to_fund" && !cancelled.has(r.id)));
   const nextBudget = next ? await figuresOf(supabase, next) : null;
   const inBudget = new Set(budget.categories.map((c) => c.id));
   return {
@@ -165,7 +175,7 @@ export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<Bu
     nextBudget,
     nextDiffers: nextBudget !== null && !sameFigures(budget, nextBudget),
     outside: all.data.filter((c) => !inBudget.has(c.id)).map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
-    fromSavingsPence: fundMoves.data.filter((r) => r.reason === "from_fund").reduce((sum, r) => sum + r.amount_pence, 0),
+    fromSavingsPence: moves.filter((r) => r.reason === "from_fund").reduce((sum, r) => sum + r.amount_pence, 0),
     toSavingsPence: toSavings.reduce((sum, r) => sum + r.amountPence, 0),
     toSavings,
     lastToSavings,

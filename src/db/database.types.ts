@@ -129,6 +129,7 @@ export type Database = {
           id: string;
           parts: Json;
           period_id: string;
+          undo_adjustments: Json;
           undone_at: string | null;
           user_id: string;
         };
@@ -139,6 +140,7 @@ export type Database = {
           id?: string;
           parts: Json;
           period_id: string;
+          undo_adjustments?: Json;
           undone_at?: string | null;
           user_id?: string;
         };
@@ -148,6 +150,7 @@ export type Database = {
           id?: string;
           parts?: Json;
           period_id?: string;
+          undo_adjustments?: Json;
           undone_at?: string | null;
           user_id?: string;
         };
