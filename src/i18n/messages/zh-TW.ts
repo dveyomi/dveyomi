@@ -659,8 +659,6 @@ export const zhTW: Messages = {
     addAnother: "再記一筆",
     savedLine: (amount: string, what: string) => `已記下 · ${amount} · ${what}`,
     spendUntil: (amount: string, date: string) => `到 ${date} 前每天還能花 ${amount}`,
-    undo: "復原",
-    removed: (name: string) => `已移除 ${name}`,
     more: "更多",
     allCategories: "所有類別",
     kinds: { need: "必要支出", want: "想要支出" },

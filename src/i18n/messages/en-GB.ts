@@ -688,8 +688,6 @@ export const enGB = {
     addAnother: "Add another",
     savedLine: (amount: string, what: string) => `Saved · ${amount} · ${what}`,
     spendUntil: (amount: string, date: string) => `${amount} a day left until ${date}`,
-    undo: "Undo",
-    removed: (name: string) => `${name} removed`,
     more: "More",
     allCategories: "All categories",
     kinds: { need: "Need", want: "Want" },
