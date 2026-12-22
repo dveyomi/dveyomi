@@ -32,7 +32,7 @@ describe("localizeError", () => {
 
   it("words a trip cost already paid with an expense in both languages", () => {
     expect(localizeError(new TripCostLinkedError(), DEFAULT_I18N)).toBe(new TripCostLinkedError().message);
-    expect(localizeError(new TripCostLinkedError(), zh)).toBe("這筆已經用一筆支出付過了。");
+    expect(localizeError(new TripCostLinkedError(), zh)).toBe("這筆已付，已記入支出。");
   });
 
   it("falls back to the error's own message for anything unknown", () => {
