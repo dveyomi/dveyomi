@@ -186,7 +186,7 @@ describe("ensureCurrentPeriod", () => {
     // every other budget write does, so a second renewal waits before it inserts anything.
     const u = await signIn();
     await insertPeriod(u, { start: "2026-10-01", end: "2026-10-31" });
-    const HOLD = 6;
+    const HOLD = 10;
     // A postgres session holds the profile's lock for HOLD seconds, as a first renewal would. One statement
     // (supabase db query takes one): the lock is taken in its FROM and kept until the sleep ends.
     const holder = promisify(execFile)("npx", [
@@ -194,19 +194,30 @@ describe("ensureCurrentPeriod", () => {
       `select pg_sleep(${HOLD}) from (select 1 from public.profiles where user_id = '${u.id}' for update) as held`,
     ]);
     const held = holder.then(() => null, (e: Error) => e);
-    const sleeping = () =>
-      queryAsPostgres<{ n: number }>(`select count(*)::int as n from pg_stat_activity where wait_event = 'PgSleep' and query like '%pg_sleep(${HOLD})%' and pid <> pg_backend_pid()`)[0].n > 0;
-    const until = Date.now() + 15_000;
-    while (!sleeping() && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
-    expect(sleeping()).toBe(true);
+    // How far into its sleep the holder is, on the database's clock, once it is sleeping (so it has the lock).
+    const sleptFor = () =>
+      queryAsPostgres<{ s: number }>(
+        `select extract(epoch from clock_timestamp() - query_start)::float8 as s from pg_stat_activity where wait_event = 'PgSleep' and query like '%pg_sleep(${HOLD})%' and pid <> pg_backend_pid()`,
+      )[0]?.s;
+    let asked = Date.now();
+    let slept = sleptFor();
+    for (const until = Date.now() + 15_000; slept === undefined && Date.now() < until; ) {
+      await new Promise((r) => setTimeout(r, 100));
+      asked = Date.now();
+      slept = sleptFor();
+    }
+    expect(slept, "the holder is sleeping with the lock").toBeDefined();
 
     const started = Date.now();
     const renewed = await u.client.rpc("renew_period", { p_start: "2026-11-01", p_end: "2026-11-30" });
     const waited = Date.now() - started;
     expect(await held).toBeNull();
     expect(renewed.error).toBeNull();
-    // Without the lock it returns at once; with it, only once the holder lets go (at least 2 of its 6 s are left).
-    expect(waited).toBeGreaterThan(2000);
+    // The sleep was measured after `asked`, so it ends no sooner than this after the renewal started. Without
+    // the lock the renewal returns at once (about 10 ms); with it, only once the holder lets go.
+    const leftAtLeast = (HOLD - slept!) * 1000 - (started - asked);
+    expect(leftAtLeast, "enough of the hold was left to tell").toBeGreaterThan(1000);
+    expect(waited).toBeGreaterThanOrEqual(leftAtLeast - 100);
   }, 60_000);
 
   it("skips a missed month: only the period containing today is created", async () => {
