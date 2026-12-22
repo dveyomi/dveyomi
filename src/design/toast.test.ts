@@ -1,0 +1,30 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+// R131: one toast. The ds Toast is the only one; screens never time it themselves.
+const SRC = path.join(import.meta.dirname, "..");
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    return statSync(full).isDirectory() ? walk(full) : /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [full] : [];
+  });
+}
+const files = walk(SRC);
+const rel = (f: string) => path.relative(SRC, f);
+
+describe("one toast (R131)", () => {
+  it("has one Toast component, in src/components/ds", () => {
+    expect(files.filter((f) => path.basename(f) === "Toast.tsx").map(rel)).toEqual([path.join("components", "ds", "Toast.tsx")]);
+  });
+
+  it("every toast is the ds one: nothing imports a Toast from anywhere else", () => {
+    const found = files.filter((f) => /import\s*{[^}]*\bToast\b[^}]*}\s*from\s*"(?!@\/components\/ds")[^"]+"/.test(readFileSync(f, "utf8")));
+    expect(found.map(rel)).toEqual([]);
+  });
+
+  it("no screen times its toast: a file that renders a Toast has no setTimeout of its own", () => {
+    const found = files.filter((f) => !f.endsWith(path.join("ds", "Toast.tsx")) && /<Toast\b/.test(readFileSync(f, "utf8")) && /setTimeout\(/.test(readFileSync(f, "utf8")));
+    expect(found.map(rel)).toEqual([]);
+  });
+});

@@ -49,6 +49,13 @@ const pills = [
 ] as const;
 
 /** The design system set (src/components/ds), laid out like the DS2 board and DS3's tips, toast and tooltip. */
+/** TS2's three toasts, shown from the gallery's buttons. */
+const TOASTS = [
+  { label: "No action", message: "We’ll email your data to you", undo: false },
+  { label: "With Undo", message: "Moved £12.40 to Eating out", undo: true },
+  { label: "Two lines", message: "6 expenses saved · £94.84", subline: "They’re in Recent, dated Sat 12 Dec", undo: true },
+];
+
 export function DsGallery() {
   const [view, setView] = useState<"spending" | "saving" | "debts">("spending");
   const [split, setSplit] = useState<"amount" | "percentage">("amount");
@@ -60,6 +67,7 @@ export function DsGallery() {
   const [tickB, setTickB] = useState(false);
   const [tooltip, setTooltip] = useState(true);
   const [undone, setUndone] = useState(0);
+  const [toast, setToast] = useState<{ i: number; n: number } | null>({ i: 2, n: 0 });
 
   return (
     <div data-ds-gallery className="flex w-full max-w-phone flex-col gap-4">
@@ -220,11 +228,24 @@ export function DsGallery() {
         <Tip tone="danger" action={{ label: "Move money", onClick: () => {} }}>
           Grocery is £12.40 over.
         </Tip>
-        <Toast
-          position="inline"
-          message="6 expenses saved · £94.84"
-          onUndo={() => setUndone((n) => n + 1)}
-        />
+        {/* The one toast (TS2, TS3): each button shows one, as the app does; a new one replaces the last. */}
+        <div className="flex flex-wrap gap-2">
+          {TOASTS.map((t, i) => (
+            <Button key={t.label} size="card" variant="tonal" onClick={() => setToast({ i, n: (toast?.n ?? 0) + 1 })}>
+              {t.label}
+            </Button>
+          ))}
+        </div>
+        {toast ? (
+          <Toast
+            key={toast.n}
+            position="inline"
+            message={TOASTS[toast.i].message}
+            subline={TOASTS[toast.i].subline}
+            onUndo={TOASTS[toast.i].undo ? () => setUndone((n) => n + 1) : undefined}
+            onClose={() => setToast((now) => (now?.n === toast.n ? null : now))}
+          />
+        ) : null}
         {undone > 0 ? (
           <p className="text-caption text-muted">Undo pressed {undone}×</p>
         ) : null}
