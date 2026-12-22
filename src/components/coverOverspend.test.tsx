@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const action = vi.hoisted(() => ({ coverOverspendAction: vi.fn() }));
+const action = vi.hoisted(() => ({ coverOverspendAction: vi.fn(), moveMoneyAction: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }));
 vi.mock("@/app/(app)/budget/cover/actions", () => action);
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { CoverOverspend } from "./CoverOverspend";
+import { BUDGET_TOAST } from "./budgetToast";
 
 const G = "33333333-3333-4333-8333-333333333333";
 const T = "44444444-4444-4444-8444-444444444444";
@@ -110,5 +112,84 @@ describe("Cover the overspend (D13)", () => {
     render(<CoverOverspend {...base} categories={[]} funds={[]} />);
     expect(screen.getByText("Nothing to take it from. If you leave it, it comes off your next budget.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull();
+  });
+});
+
+describe("Cover the overspend when there isn't enough (D13p, R137)", () => {
+  it("leads the last row with what's still over and puts what it covers on the button", () => {
+    render(<CoverOverspend {...base} over={[{ name: "Eating out", overPence: 6000 }, { name: "Shopping", overPence: 3200 }]} funds={[]} />);
+    // £92.00 over, only £13.60 to take: Grocery £11.60 and Transport £2.00.
+    expect(screen.getByText("Still over")).toBeInTheDocument();
+    expect(screen.getByText("Comes off your next budget")).toBeInTheDocument();
+    expect(screen.getByText("£78.40")).toBeInTheDocument();
+    expect(screen.queryByText(/still to cover/)).toBeNull();
+    expect(screen.queryByText(/ of £92.00/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Move £13.60" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Leave it: take it off the next budget" })).toBeInTheDocument();
+  });
+});
+
+describe("Move money into one category (D13o, from the ⋯ menu)", () => {
+  const E = "66666666-6666-4666-8666-666666666666";
+  const S = "77777777-7777-4777-8777-777777777777";
+  const H = "88888888-8888-4888-8888-888888888888";
+  const target = { id: E, name: "Eating out & Socialising", overPence: 1240, spentPence: 17240, allocatedPence: 16000 };
+  const sources = [
+    { id: S, name: "Shopping", icon: "bag" as const, tone: 7 as const, leftPence: 6570, sparePence: 6570 },
+    { id: H, name: "Health and fitness", icon: "dumbbell" as const, tone: 3 as const, leftPence: 4000, sparePence: 4000 },
+  ];
+  beforeEach(() => {
+    action.moveMoneyAction.mockReset();
+    router.push.mockReset();
+    sessionStorage.clear();
+  });
+
+  it("is headed by the one category over its limit, fills from the first source and has no Leave it", () => {
+    render(<CoverOverspend over={[]} target={target} categories={sources} funds={[funds[0]]} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Move money" })).toBeInTheDocument();
+    expect(screen.getByText("Over its limit by")).toBeInTheDocument();
+    expect(screen.getByText("Eating out & Socialising · £172.40 of £160")).toBeInTheDocument();
+    expect(screen.getByLabelText("Shopping")).toHaveValue("£12.40");
+    expect(screen.getByText("of £65.70 left")).toBeInTheDocument();
+    expect(screen.getByLabelText("Health and fitness")).toHaveValue("");
+    expect(screen.getByText("£40.00 left")).toBeInTheDocument();
+    expect(screen.getByText("of £1,900 saved")).toBeInTheDocument();
+    expect(screen.getByText("All covered")).toBeInTheDocument();
+    expect(screen.getByText("£12.40 of £12.40")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Leave it/ })).toBeNull();
+  });
+
+  it("moves into the category, keeps D1m's toast for the budget and opens it", async () => {
+    action.moveMoneyAction.mockResolvedValue({ moved: { moveId: "m1", categoryId: E, amountPence: 1240 } });
+    render(<CoverOverspend over={[]} target={target} categories={sources} funds={[]} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Move £12.40" })));
+    expect(action.moveMoneyAction).toHaveBeenCalledWith(E, [{ categoryId: S, amountPence: 1240 }]);
+    expect(JSON.parse(sessionStorage.getItem(BUDGET_TOAST)!)).toEqual({
+      kind: "moved",
+      moveId: "m1",
+      categoryId: E,
+      amountPence: 1240,
+      to: "Eating out & Socialising",
+      from: ["Shopping"],
+    });
+    expect(router.push).toHaveBeenCalledWith("/budget");
+  });
+
+  it("a category not over opens empty, headed by what it has left, with no covered line", () => {
+    render(<CoverOverspend over={[]} target={{ ...target, overPence: 0, spentPence: 5000 }} categories={sources} funds={[]} />);
+    expect(screen.getByText("Eating out & Socialising")).toBeInTheDocument();
+    expect(screen.getByText("£50.00 of £160")).toBeInTheDocument();
+    expect(screen.getByLabelText("Shopping")).toHaveValue("");
+    expect(screen.queryByText("All covered")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Shopping"), { target: { value: "20" } });
+    expect(screen.getByRole("button", { name: "Move £20.00" })).toBeEnabled();
+  });
+
+  it("says why on the screen when the move is refused", async () => {
+    action.moveMoneyAction.mockResolvedValue({ error: "That category only has £65.70 left." });
+    render(<CoverOverspend over={[]} target={target} categories={sources} funds={[]} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Move £12.40" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("That category only has £65.70 left.");
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

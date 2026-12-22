@@ -236,6 +236,10 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | Not spent in categories · Freed by paused payments · Gym · Kept from an earlier budget | 類別裡沒花完 · 暫停扣款省下 · 健身房 · 前幾期留下的 |
 | 1 category over · 2 categories over | 1 個類別超支 · 2 個類別超支 |
 | Your plan · Over last budget · You chose to take it from this one | 原本的預算 · 上期超支 · 你選擇從這期扣 |
+| £1,529.25 of £3,886.23 spent from your budget (D1t's tooltip, as the board has it) | 預算 £3,886.23 中已花 £1,529.25 |
+| Over its limit by (D13o) | 超出上限 |
+| of £65.70 left (D13o, part of it filled in) | 共剩 £65.70 |
+| Your budget changed since, so this can't be undone. (D1m's Undo, refused) | 預算之後有變動，這次無法復原。 |
 
 **Saving, funds and Expenses (Tasks 10, 11, 12)**
 | English | zh-TW |

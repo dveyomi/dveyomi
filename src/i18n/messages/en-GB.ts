@@ -305,6 +305,10 @@ export const enGB = {
     coverChanged: "The overspend has changed. Go back and try again.",
     allLeft: (amount: string) => `all ${amount} left`,
     coverLeft: (amount: string) => `${amount} left`,
+    /** D13o: part of a category's money left filled in. */
+    coverOfLeft: (amount: string) => `of ${amount} left`,
+    /** D13o's figure: the one category over its own limit. */
+    overItsLimitBy: "Over its limit by",
     spareAfterBills: (amount: string) => `${amount} spare after bills`,
     categorySpare: (name: string, spare: string, held: string) => `${name} can spare ${spare} (${held} is for bills still due).`,
     addBills: "Add your bills and subscriptions",
