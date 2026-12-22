@@ -67,6 +67,7 @@ import {
   Search,
   Settings,
   Shield,
+  SlidersHorizontal,
   Shirt,
   ShoppingBag,
   ShoppingCart,
@@ -170,6 +171,7 @@ const icons = {
   bank: Landmark,
   globe: Globe,
   shield: Shield,
+  sliders: SlidersHorizontal,
   // Categories
   cart: ShoppingCart,
   utensils: Utensils,

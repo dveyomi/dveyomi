@@ -8,6 +8,8 @@ type Props = {
   onOpen: () => void;
   /** "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between. */
   look?: "field" | "grouped";
+  /** Grouped only: label in Ink 2 and the value in ink 600, as F4's Target £2,000 and G5's rows. */
+  strong?: boolean;
 };
 
 /**
@@ -15,7 +17,7 @@ type Props = {
  * fixed 124, value on the right with a chevron in Ink 3. A Date row opens the date picker (PK1) and a
  * pick-one row the list picker (PK2) (R73). The label never wraps; a long value truncates.
  */
-export function PickerRow({ icon, label, value, onOpen, look = "field" }: Props) {
+export function PickerRow({ icon, label, value, onOpen, look = "field", strong = false }: Props) {
   if (look === "grouped") {
     return (
       <button
@@ -29,10 +31,10 @@ export function PickerRow({ icon, label, value, onOpen, look = "field" }: Props)
             <Icon name={icon} size="md" />
           </span>
         ) : null}
-        <span data-row-label className="min-w-0 flex-1 truncate text-left whitespace-nowrap text-text">
+        <span data-row-label className={`min-w-0 flex-1 truncate text-left whitespace-nowrap ${strong ? "text-muted" : "text-text"}`}>
           {label}
         </span>
-        <span className="min-w-0 max-w-1/2 truncate text-right text-muted">{value}</span>
+        <span className={`min-w-0 max-w-1/2 truncate text-right ${strong ? "font-semibold text-text" : "text-muted"}`}>{value}</span>
         <span data-chevron className="text-muted-2">
           <Icon name="chevron-right" size="sm" />
         </span>

@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { convertFundToTripAction } from "@/app/(app)/expenses/trips/actions";
 import { FundToTrip } from "@/components/FundToTrip";
-import { FormPage, Skeleton } from "@/components/ui";
 import { loadConvertibleTrips } from "@/lib/data/trips";
 import { createClient } from "@/lib/supabase/server";
 import { loadFunds } from "../../load";
@@ -16,14 +15,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** "Turn into a trip" (board 2e): a saving fund becomes a trip's money, once. */
 export default async function Page({ params }: PageProps<"/budget/funds/[fundId]/trip">) {
-  const { m } = await getServerI18n();
   const { fundId } = await params;
   return (
-    <FormPage title={m.trips.turnIntoTrip} closeHref={`/budget/funds/${fundId}`} closeLabel={m.common.close}>
-      <Suspense fallback={<Skeleton shape="card" />}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
+      <Suspense fallback={null}>
         <Convert fundId={fundId} />
       </Suspense>
-    </FormPage>
+    </div>
   );
 }
 

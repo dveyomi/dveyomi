@@ -4,7 +4,14 @@ import { allRows } from "./paging";
 import type { Db } from "./types";
 
 /** One payment towards a debt: an expense linked to it. */
-export type DebtPayment = { id: string; name: string; date: IsoDate; amountPence: number };
+export type DebtPayment = {
+  id: string;
+  name: string;
+  date: IsoDate;
+  amountPence: number;
+  /** The fund it was paid from, or null when it came out of the budget (G3's "from your budget"). */
+  fromFund: string | null;
+};
 
 export type DebtView = {
   id: string;
@@ -25,6 +32,8 @@ export type DebtView = {
   payments: DebtPayment[];
   /** Recurring payments linked to it. */
   ruleIds: string[];
+  /** The same, with their names (G3's Recurring payment row). */
+  rules: { id: string; name: string }[];
 };
 
 /** Debts still being paid, and those with nothing left (Paid off). */
@@ -54,12 +63,12 @@ export async function loadDebts(supabase: Db): Promise<DebtsView> {
     allRows((count) =>
       supabase
         .from("transactions")
-        .select("id, name, date, amount_pence, debt_id", count)
+        .select("id, name, date, amount_pence, debt_id, funds(name)", count)
         .not("debt_id", "is", null)
         .order("date", { ascending: false })
         .order("id"),
     ),
-    supabase.from("recurring_rules").select("id, debt_id").not("debt_id", "is", null),
+    supabase.from("recurring_rules").select("id, name, debt_id").not("debt_id", "is", null).order("name"),
   ]);
   if (debtsRes.error) throw debtsRes.error;
   if (rulesRes.error) throw rulesRes.error;
@@ -77,8 +86,9 @@ export async function loadDebts(supabase: Db): Promise<DebtsView> {
       percent: debtPercent(d.owed_pence, paid),
       payBy: d.pay_by as IsoDate | null,
       monthlyPence: d.monthly_pence,
-      payments: mine.map((p) => ({ id: p.id, name: p.name, date: p.date as IsoDate, amountPence: p.amount_pence })),
+      payments: mine.map((p) => ({ id: p.id, name: p.name, date: p.date as IsoDate, amountPence: p.amount_pence, fromFund: p.funds?.name ?? null })),
       ruleIds: rulesRes.data.filter((r) => r.debt_id === d.id).map((r) => r.id),
+      rules: rulesRes.data.filter((r) => r.debt_id === d.id).map((r) => ({ id: r.id, name: r.name })),
     };
   });
   return { debts: views.filter((d) => d.leftPence > 0), cleared: views.filter((d) => d.leftPence === 0) };
@@ -138,6 +148,15 @@ export async function linkRuleToDebt(supabase: Db, ruleId: string, debtId: strin
   const { error } = await supabase.from("recurring_rules").update({ debt_id: debtId }).eq("id", ruleId);
   if (error?.code === "23503") throw new DebtNotFoundError();
   if (error) throw error;
+}
+
+/** G5's Recurring payment: links `ruleId` to the debt and unlinks any other; null unlinks them all. */
+export async function setDebtRule(supabase: Db, debtId: string, ruleId: string | null): Promise<void> {
+  let unlink = supabase.from("recurring_rules").update({ debt_id: null }).eq("debt_id", debtId);
+  if (ruleId) unlink = unlink.neq("id", ruleId);
+  const { error } = await unlink;
+  if (error) throw error;
+  if (ruleId) await linkRuleToDebt(supabase, ruleId, debtId);
 }
 
 /**

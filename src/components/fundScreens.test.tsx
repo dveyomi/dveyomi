@@ -35,30 +35,45 @@ beforeEach(() => {
   router.refresh.mockReset();
 });
 
-describe("FundForm", () => {
-  it("picks the icon from the name, and saves name, target, date, icon and colour", async () => {
+describe("FundForm (F4)", () => {
+  it("is New fund with Close, the icon picked from the name, Name, Colour, then Target and By in one card", async () => {
     render(<FundForm fund={null} suggestedColour="3" today={TODAY} />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Holiday in Spain" } });
-    expect(screen.getByTestId("fund-preview")).toHaveAttribute("data-icon", "plane");
-    fireEvent.change(screen.getByLabelText("Target"), { target: { value: "2000" } });
-    fireEvent.change(screen.getByLabelText("By"), { target: { value: "2027-06-30" } });
-    expect(screen.getByText("About £334 a month gets you there by June 2027.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "New fund" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Holiday in Spain" } });
+    expect(screen.getByText("Picked from the name. Tap to change.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change icon" }).querySelector("[data-icon]") ?? screen.getByRole("button", { name: "Change icon" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Target Optional" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "By Optional" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Target Optional" }));
+    const sheet = screen.getByRole("dialog", { name: "Target" });
+    fireEvent.change(within(sheet).getByRole("textbox", { name: "Target" }), { target: { value: "2000" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Target £2,000" })).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add fund" })));
     expect(actions.saveFundAction).toHaveBeenCalledWith(null, {
       name: "Holiday in Spain",
       targetPence: 200000,
-      targetDate: "2027-06-30",
+      targetDate: "",
       icon: "plane",
       colour: "3",
     });
     expect(router.push).toHaveBeenCalledWith("/budget?tab=saving");
   });
 
+  it("says about how much a month gets there in a tip", () => {
+    render(<FundForm fund={{ ...taiwan, balancePence: 0 }} suggestedColour="3" today={TODAY} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Edit fund" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "By June 2027" })).toBeInTheDocument();
+    expect(screen.getByText("About £334 a month gets you there by June 2027.").closest(".bg-accent-tint")).toBeTruthy();
+  });
+
   it("edits a fund, keeping its saved look, and shows a refusal on the name", async () => {
     actions.saveFundAction.mockResolvedValue({ error: "You already have a fund called Car.", field: "name" });
     render(<FundForm fund={taiwan} suggestedColour="3" today={TODAY} />);
-    expect(screen.getByLabelText("Name")).toHaveValue("Taiwan");
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Taiwan");
     expect(within(screen.getByRole("group", { name: "Colour" })).getByRole("radio", { checked: true })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Car" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save changes" })));
     expect(actions.saveFundAction).toHaveBeenCalledWith("tw", expect.objectContaining({ icon: "plane", colour: "1" }));
     expect(screen.getByText("You already have a fund called Car.")).toBeInTheDocument();

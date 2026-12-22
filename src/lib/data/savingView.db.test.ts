@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { datesFrom } from "@/db/testDates";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
-import { addMoneyToFund, confirmSavingsSplit, loadSavingView, withdrawFromFund } from "./funds";
+import { addMoneyToFund, confirmSavingsSplit, deleteFund, FundNotEmptyError, loadSavingView, withdrawFromFund } from "./funds";
 import type { Db } from "./types";
 
 /**
@@ -66,5 +66,16 @@ describe("loadSavingView for F1 and F3", () => {
         ["withdrawal", "withdrawn", "Car repair"],
       ].toSorted(),
     );
+  });
+});
+
+describe("deleteFund (F2)", () => {
+  it("refuses a fund that holds money, and deletes an empty one with its history", async () => {
+    const { u, emergency, investment } = await seed();
+    await expect(deleteFund(db(u), TODAY, emergency)).rejects.toBeInstanceOf(FundNotEmptyError);
+    await addMoneyToFund(db(u), TODAY, investment, { amountPence: 1000, date: TODAY, note: null }, "elsewhere");
+    await withdrawFromFund(db(u), TODAY, investment, { kind: "withdrawal", amountPence: 1000, date: TODAY, note: null }, "out");
+    await deleteFund(db(u), TODAY, investment);
+    expect((await loadSavingView(db(u), TODAY)).funds.map((f) => f.name)).toEqual(["Emergency savings"]);
   });
 });
