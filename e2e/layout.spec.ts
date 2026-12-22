@@ -174,6 +174,8 @@ async function wrappedButtons(page: Page): Promise<string[]> {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (!node.textContent?.trim()) continue;
+        // A card's description is a sentence, meant to wrap (ChoiceCards, C10s); its title is still checked.
+        if (node.parentElement?.closest("[data-wraps]")) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
         const tops = Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => r.top);
@@ -323,28 +325,28 @@ test("nothing spills out of Add money, with where the money comes from", async (
   }
 });
 
-test("nothing spills out of the Add screen's Saving tab, with Money from", async ({ page, baseURL }) => {
+test("nothing spills out of the Add screen's Saving tab, with Where is it from? (C10s)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
   await page.getByRole("radio", { name: "Saving" }).click();
-  const moneyFrom = page.getByRole("button", { name: "Money from Spending money" });
-  await expect(moneyFrom).toBeVisible();
+  // Where is it from? shows once there is an amount.
+  await page.getByRole("tabpanel", { name: "Saving" }).getByRole("textbox", { name: "Amount" }).fill("50");
+  const whereFrom = page.getByRole("radiogroup", { name: "Where is it from?" });
+  await expect(whereFrom.getByRole("radio", { name: /^From this month’s spending money/ })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   expect(await navOverForm(page), "a form screen hides the floating nav").toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab.png`, fullPage: true });
-  await moneyFrom.click();
-  const sheet = page.getByRole("dialog", { name: "Money from" });
-  await sheet.getByRole("radio", { name: /Money I already had/ }).click();
+  await whereFrom.getByRole("radio", { name: /^Money I already had/ }).click();
+  await expect(whereFrom.getByRole("radio", { name: /^Money I already had/ })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
-  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-source.png`, fullPage: true });
-  await sheet.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: "Money from Money I already had" })).toBeVisible();
   if (process.env.E2E_SHOTS) {
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-source.png`, fullPage: true });
     await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
     await page.reload();
     await page.waitForLoadState("networkidle");
     await page.getByRole("radio", { name: "Saving" }).click();
+    await page.getByRole("tabpanel", { name: "Saving" }).getByRole("textbox", { name: "Amount" }).fill("50");
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-dark.png`, fullPage: true });
   }
 });

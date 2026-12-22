@@ -34,7 +34,10 @@ export function ChoiceCards<T extends string>({ label, options, value, onChange 
               } ${focusRing}`}
             >
               <span className={`text-row font-semibold ${picked ? "text-accent-tint-ink" : "text-text"}`}>{o.title}</span>
-              <span className={`text-caption leading-snug ${picked ? "text-accent-tint-ink" : "text-muted"}`}>{o.body}</span>
+              {/* The body is a sentence and may take two lines (C10s); the title never does. */}
+              <span data-wraps className={`text-caption leading-snug ${picked ? "text-accent-tint-ink" : "text-muted"}`}>
+                {o.body}
+              </span>
             </button>
           );
         })}

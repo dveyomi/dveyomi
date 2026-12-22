@@ -21,6 +21,12 @@ describe("ChoiceCards (C10s)", () => {
     expect(within(other).getByText(options[1].body)).toHaveClass("text-muted");
   });
 
+  it("only the body may wrap: it is marked for the layout check, the title isn't", () => {
+    render(<ChoiceCards label="Where is it from?" options={options} value="spending" onChange={() => {}} />);
+    expect(screen.getByText(options[1].body)).toHaveAttribute("data-wraps");
+    expect(screen.getByText(options[1].title)).not.toHaveAttribute("data-wraps");
+  });
+
   it("tapping a card picks it; a disabled one can't be picked", () => {
     const onChange = vi.fn();
     render(<ChoiceCards label="Where is it from?" options={[{ ...options[0], disabled: true }, options[1]]} value="elsewhere" onChange={onChange} />);
