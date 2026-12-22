@@ -233,6 +233,31 @@ describe("loadBudgetEditor after money moved to savings mid-budget (D8s, to_fund
   });
 });
 
+describe("loadBudgetEditor: money moved to savings in the last budget (D8s, opened on the new budget's first day)", () => {
+  it("lists the last budget's to_fund by fund, and a fund deleted since has no name", async () => {
+    const u = await signIn();
+    const oct = await insertPeriod(u, "2026-10-01", "2026-10-31", {}, { income: 428623, savings: 40000 });
+    await insertPeriod(u, "2026-11-01", "2026-11-30", {}, { income: 428623, savings: 40000 });
+    const db = u.client as unknown as Db;
+    const emergency = await createFund(db, { name: "Emergency savings", targetPence: null, targetDate: null });
+    const gone = await createFund(db, { name: "Old pot", targetPence: null, targetDate: null });
+    const moves = await u.client.from("carry_adjustments").insert([
+      { period_id: oct, fund_id: emergency, amount_pence: -5000, reason: "to_fund" },
+      { period_id: oct, fund_id: gone, amount_pence: -1000, reason: "to_fund" },
+    ]);
+    if (moves.error) throw moves.error;
+    const del = await admin.from("funds").delete().eq("id", gone);
+    if (del.error) throw del.error;
+
+    const editor = (await loadBudgetEditor(db, TODAY))!;
+    expect(editor.toSavings).toEqual([]);
+    expect(editor.lastToSavings).toEqual([
+      { name: "Emergency savings", amountPence: 5000 },
+      { name: null, amountPence: 1000 },
+    ]);
+  });
+});
+
 describe("saveBudget, from this period", () => {
   it("changes the current period's income, savings and allocations, but never a past period", async () => {
     const { u, rent, food, fun, oct, nov } = await seeded();

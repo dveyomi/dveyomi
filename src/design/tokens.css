@@ -136,6 +136,10 @@
   --offset-short-in: -8px; /* from the left */
   --delay-short-in: 120ms; /* after the roll lands */
 
+  /* Motion: D8b's slim bar slides up and fades in (R124). */
+  --motion-slim-in: 240ms;
+  --offset-slim-in: 12px;
+
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */
 }

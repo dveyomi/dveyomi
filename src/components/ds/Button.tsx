@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { focusRing } from "./focus";
 
 export type ButtonSize = "bottom" | "card";
-export type ButtonVariant = "primary" | "tonal" | "text" | "danger";
+export type ButtonVariant = "primary" | "tonal" | "text" | "danger" | "outline";
 
 const sizes: Record<ButtonVariant, Record<ButtonSize, string>> = {
   // 52 when it is the screen's main action at the bottom, 48 inside a card or an empty state (R68).
@@ -13,6 +13,8 @@ const sizes: Record<ButtonVariant, Record<ButtonSize, string>> = {
   text: { bottom: "min-h-icon-button px-4 text-row", card: "min-h-icon-button px-4 text-row" },
   // Delete beside Save (E7): the grey fill, hugging its label.
   danger: { bottom: "h-button px-5.5 text-body", card: "h-button-card px-5.5 text-row" },
+  // An empty state's invitation inside a card, full width and 44 tall (D8e "Add a category").
+  outline: { bottom: "h-icon-button w-full px-5 text-row", card: "h-icon-button w-full px-5 text-row" },
 };
 
 const looks: Record<ButtonVariant, string> = {
@@ -20,6 +22,7 @@ const looks: Record<ButtonVariant, string> = {
   tonal: "bg-card-raised text-text font-medium",
   text: "text-accent-fg font-semibold",
   danger: "bg-card-raised text-danger-fg font-semibold",
+  outline: "border border-border-control text-accent-fg font-semibold",
 };
 
 /** Classes for a ds button; exported for the rare control that must look like one (a file input's label). */

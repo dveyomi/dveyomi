@@ -175,3 +175,30 @@ export function parseBankHolidays(json: unknown): BankHoliday[] | null {
   }
   return rows;
 }
+
+/** Why a budget starts before (or after) its payday: the day it's paid that month and what's on it. */
+export type PaydayMove = { /** "2026-12" */ month: string; day: number } & ({ weekday: number } | { holiday: string });
+
+/**
+ * D8m (R122): the budget starting on `start` was moved off its payday, and why ("your December pay
+ * day, the 20th, is a Sunday"). Only for a day of the month (the last working day and every 4 weeks
+ * aren't a day that moves), and only when the pay settings give this start: a stored budget always
+ * wins, and one starting elsewhere isn't explained. `weekday` is 0 = Sunday … 6 = Saturday.
+ */
+export function paydayMove(start: IsoDate, settings: PaySettings, holidays: readonly BankHoliday[]): PaydayMove | null {
+  if (settings.schedule !== "monthly_date" || settings.nonworking === "none") return null;
+  const own = start.slice(0, 7);
+  const months = [own, ...[1, -1].map((delta) => {
+    const [y, m] = own.split("-").map(Number);
+    const [yy, mm] = shiftMonth(y, m, delta);
+    return `${yy}-${pad(mm)}`;
+  })];
+  const month = months.find((mo) => paydayFor(mo, settings, holidays) === start);
+  if (!month) return null;
+  const [y, m] = month.split("-").map(Number);
+  const day = Math.min(settings.overrides[m] ?? settings.startDay, lastDayOfMonth(y, m));
+  const nominal = `${y}-${pad(m)}-${pad(day)}`;
+  if (nominal === start) return null;
+  const holiday = settings.region ? holidays.find((h) => h.region === settings.region && h.date === nominal) : undefined;
+  return holiday ? { month, day, holiday: holiday.title } : { month, day, weekday: weekday(nominal) };
+}

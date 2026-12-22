@@ -44,9 +44,24 @@ export type BudgetEditor = {
    * period's carry but is not the last budget going over, so D8 shows it as "To savings" (D8s, R124).
    */
   toSavingsPence: number;
-  /** The same money by fund (by name), one D8 "To savings" row each, each a positive number. */
-  toSavings: { name: string; amountPence: number }[];
+  /** The same money by fund, one D8 "To savings" row each, each a positive number; `name` is null for a fund deleted since. */
+  toSavings: SavedTo[];
+  /**
+   * Money moved to savings in the last budget, the same way (D8s): D8 is opened on the new budget's
+   * first day, so the "last budget" of the board is the one before the current period (R124).
+   */
+  lastToSavings: SavedTo[];
 };
+
+export type SavedTo = { name: string | null; amountPence: number };
+
+/** to_fund adjustments by fund, positive, by name; a deleted fund last. */
+function savedTo(rows: { amount_pence: number; fund_id: string | null; funds: { name: string } | null }[]): SavedTo[] {
+  return [...Map.groupBy(rows, (r) => r.fund_id)]
+    .map(([, group]) => ({ name: group[0].funds?.name ?? null, amountPence: -group.reduce((sum, r) => sum + r.amount_pence, 0) }))
+    .filter((r) => r.amountPence !== 0)
+    .toSorted((a, b) => (a.name === null ? 1 : b.name === null ? -1 : a.name.localeCompare(b.name)));
+}
 
 /** A category name is already used by another category (names are unique, ignoring case). */
 export class NameTakenError extends Error {
@@ -121,26 +136,26 @@ function sameFigures(a: BudgetFigures, b: BudgetFigures): boolean {
 export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<BudgetEditor | null> {
   const current = await ensureCurrentPeriod(supabase, today);
   if (!current) return null;
-  const [next, budget, all, fundMoves] = await Promise.all([
+  const [next, budget, all, fundMoves, last] = await Promise.all([
     nextPeriodOf(supabase, current),
     figuresOf(supabase, current),
     supabase.from("categories").select("id, name, kind").order("name"),
     supabase
       .from("carry_adjustments")
-      .select("amount_pence, reason, funds(name)")
+      .select("amount_pence, reason, fund_id, funds(name)")
       .eq("period_id", current.id)
       .in("reason", ["from_fund", "to_fund"]),
+    supabase
+      .from("budget_periods")
+      .select("id, carry_adjustments!carry_adjustments_period_id_user_id_fkey(amount_pence, reason, fund_id, funds(name))")
+      .eq("end_date", addDays(current.start_date, -1))
+      .maybeSingle(),
   ]);
   if (all.error) throw all.error;
   if (fundMoves.error) throw fundMoves.error;
-  const toFunds = Map.groupBy(
-    fundMoves.data.filter((r) => r.reason === "to_fund"),
-    (r) => r.funds?.name ?? "",
-  );
-  const toSavings = [...toFunds]
-    .map(([name, rows]) => ({ name, amountPence: -rows.reduce((sum, r) => sum + r.amount_pence, 0) }))
-    .filter((r) => r.amountPence !== 0)
-    .toSorted((a, b) => a.name.localeCompare(b.name));
+  if (last.error) throw last.error;
+  const toSavings = savedTo(fundMoves.data.filter((r) => r.reason === "to_fund"));
+  const lastToSavings = savedTo((last.data?.carry_adjustments ?? []).filter((r) => r.reason === "to_fund"));
   const nextBudget = next ? await figuresOf(supabase, next) : null;
   const inBudget = new Set(budget.categories.map((c) => c.id));
   return {
@@ -153,6 +168,7 @@ export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<Bu
     fromSavingsPence: fundMoves.data.filter((r) => r.reason === "from_fund").reduce((sum, r) => sum + r.amount_pence, 0),
     toSavingsPence: toSavings.reduce((sum, r) => sum + r.amountPence, 0),
     toSavings,
+    lastToSavings,
   };
 }
 

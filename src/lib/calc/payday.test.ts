@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANK_HOLIDAYS } from "@/test/bankHolidays";
-import { monthlyOn, parseBankHolidays, paydayFor, paySettingsFrom, type PayProfile, type PaySettings } from "./payday";
+import { monthlyOn, parseBankHolidays, paydayFor, paydayMove, paySettingsFrom, type PayProfile, type PaySettings } from "./payday";
 import { payMonthOf, periodContaining, periodStartingInMonth } from "./periods";
 
 // Review Focus 2 (catch-up plan, 21 Dec): the payday edge cases, against a fixed copy of GOV.UK's
@@ -170,5 +170,28 @@ describe("payMonthOf: the month a budget is paid for (the Expenses tab's key for
   it("is the start's month when nothing moved, and for every 4 weeks", () => {
     expect(payMonthOf("2026-12-24", on(24), BANK_HOLIDAYS)).toBe("2026-12");
     expect(payMonthOf("2027-01-29", on(1, { schedule: "every_4_weeks", anchor: "2027-01-01" }), BANK_HOLIDAYS)).toBe("2027-01");
+  });
+});
+
+describe("paydayMove: why a budget starts before its payday (D8m, R122)", () => {
+  it("December's pay day, the 20th, is a Sunday: the budget starts Fri 18 Dec", () => {
+    expect(paydayMove("2026-12-18", on(20), BANK_HOLIDAYS)).toEqual({ month: "2026-12", day: 20, weekday: 0 });
+  });
+
+  it("a bank holiday says which", () => {
+    // Mon 28 Dec 2026 is Boxing Day's substitute: the 28th goes back to Thu 24 Dec.
+    expect(paydayMove("2026-12-24", on(28), BANK_HOLIDAYS)).toEqual({ month: "2026-12", day: 28, holiday: "Boxing Day" });
+  });
+
+  it("nothing when payday didn't move, the rule doesn't move it, or the stored budget starts elsewhere", () => {
+    expect(paydayMove("2026-12-24", on(24), BANK_HOLIDAYS)).toBeNull();
+    expect(paydayMove("2026-12-20", on(20, { nonworking: "none" }), BANK_HOLIDAYS)).toBeNull();
+    // A stored budget always wins (R122): one starting on a day the rule wouldn't give isn't explained.
+    expect(paydayMove("2026-12-19", on(20), BANK_HOLIDAYS)).toBeNull();
+    expect(paydayMove("2026-12-18", { ...on(20), schedule: "last_working_day" }, BANK_HOLIDAYS)).toBeNull();
+  });
+
+  it("a month paid on a different day says that day", () => {
+    expect(paydayMove("2027-01-15", on(24, { overrides: { 1: 17 } }), BANK_HOLIDAYS)).toEqual({ month: "2027-01", day: 17, weekday: 0 });
   });
 });

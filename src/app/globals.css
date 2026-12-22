@@ -221,6 +221,14 @@
       opacity: 0;
     }
   }
+  /* D8b's slim bar: slides up 12 px and fades in, 240 ms (R124). */
+  --animate-slim-in: slim-in var(--motion-slim-in) var(--ease-short) both;
+  @keyframes slim-in {
+    from {
+      transform: translateY(var(--offset-slim-in));
+      opacity: 0;
+    }
+  }
   --animate-grow: grow 1100ms cubic-bezier(0.34, 1.45, 0.64, 1) 200ms both;
   @keyframes grow {
     from {

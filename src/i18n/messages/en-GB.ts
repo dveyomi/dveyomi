@@ -635,6 +635,23 @@ export const enGB = {
     undone: "Put back. Nothing was carried.",
   },
   editor: {
+    /** D8's top card (R124). */
+    spendingForBudget: "Spending money for this budget",
+    inCategories: (amount: string) => `${amount} in categories`,
+    forAnything: (amount: string) => `${amount} for anything`,
+    whereFrom: "Where it comes from",
+    /** D8b's slim bar. */
+    notInCategory: (amount: string) => `${amount} not in a category yet`,
+    /** D8e and D8z. */
+    allFree: "All of it is free to spend on anything.",
+    addIncomeFirst: "Add your income below and this fills in.",
+    giveAJob: "Give some of it a job, like rent or groceries. Anything you don’t plan stays free to spend.",
+    addACategory: "Add a category",
+    /** A "To savings" row whose fund was deleted since. */
+    deletedFund: "A deleted fund",
+    /** D8m (R122): why the budget doesn't start on the payday. `what` is a weekday or a bank holiday's name. */
+    movedWhy: (start: string, month: string, day: number, what: string) => `Starts ${start}: your ${month} pay day, the ${ordinal(day)}, is ${what}.`,
+    movedOnWeekday: (weekday: number) => `a ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}`,
     monthlyIncome: "Monthly income",
     payYourselfFirst: "Pay yourself first",
     savingsHint: "Set aside for savings each month, before spending.",
