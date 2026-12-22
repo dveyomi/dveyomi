@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { saveBudgetAction } from "@/app/(app)/budget/edit/actions";
-import { Button, FieldError, IconCircle, Money, ProgressBar, ScreenHeader, TextInput, currencyIcon, focusRing, type IconName, FormError } from "@/components/ds";
+import { Button, FieldError, IconCircle, Money, Tip, ProgressBar, ScreenHeader, TextInput, currencyIcon, focusRing, type IconName, FormError } from "@/components/ds";
 import Link from "next/link";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import type { IsoDate, Period } from "@/lib/calc";
@@ -145,8 +145,13 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
             {free < 0 ? <FieldError announce>{e.givenTooMuch(fmt.money(-free))}</FieldError> : null}
           </>
         )}
-        {why ? <span className="text-label text-muted">{why}</span> : null}
       </section>
+
+      {why ? (
+        <Tip tone="info">
+          <Bold text={why} part={fmt.shortDate(period.start)} tone="inherit" />
+        </Tip>
+      ) : null}
 
       <h2 className="-mb-2 px-1 pt-1 text-label font-semibold text-muted">{e.whereFrom}</h2>
       <section className="rounded-lg bg-card px-4 py-1 shadow-card">
@@ -249,13 +254,14 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
 }
 
 /** `text` with `part` (an amount) in semibold ink: "£1,850.00 in categories". */
-function Bold({ text, part }: { text: string; part: string }) {
+function Bold({ text, part, tone = "ink" }: { text: string; part: string; tone?: "ink" | "inherit" }) {
   const at = text.indexOf(part);
-  if (at < 0) return <span className="whitespace-nowrap">{text}</span>;
+  const wrap = tone === "ink" ? "whitespace-nowrap" : "";
+  if (at < 0) return <span className={wrap}>{text}</span>;
   return (
-    <span className="whitespace-nowrap">
+    <span className={wrap}>
       {text.slice(0, at)}
-      <b className="font-semibold text-text tabular-nums">{part}</b>
+      <b className={`font-semibold tabular-nums ${tone === "ink" ? "text-text" : ""}`}>{part}</b>
       {text.slice(at + part.length)}
     </span>
   );

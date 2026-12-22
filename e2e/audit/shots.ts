@@ -111,7 +111,9 @@ const putGroceryBack = async ({ admin, userId }: { admin: SupabaseClient; userId
   if (grocery.error) throw new Error(`Putting Grocery back: ${grocery.error.message}`);
   const period = await admin.from("budget_periods").select("id").eq("user_id", userId).lte("start_date", today).gte("end_date", today).single();
   if (period.error) throw new Error(`Reading the budget: ${period.error.message}`);
-  const a = await admin.from("allocations").upsert({ user_id: userId, period_id: period.data.id, category_id: grocery.data.id, amount_pence: 40000 }, { onConflict: "period_id,category_id" });
+  const gone = await admin.from("allocations").delete().eq("period_id", period.data.id).eq("category_id", grocery.data.id);
+  if (gone.error) throw new Error(`Clearing Grocery's allocation: ${gone.error.message}`);
+  const a = await admin.from("allocations").insert({ user_id: userId, period_id: period.data.id, category_id: grocery.data.id, amount_pence: 40000 });
   if (a.error) throw new Error(`Putting Grocery's £400 back: ${a.error.message}`);
 };
 /** ST1c–ST1e: the starts-short roll plays on the first open only (R113); each variant is a first open. */

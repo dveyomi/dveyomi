@@ -152,13 +152,13 @@ describe("Set the budget (D8)", () => {
 
   it("a budget moved off its payday says why in one line (D8m, R122)", () => {
     render(<BudgetPlan {...base} period={{ start: "2026-12-18", end: "2027-01-21", nextStart: "2027-01-22" }} today="2026-12-18" moved={{ month: "2026-12", day: 20, weekday: 0 }} />);
-    expect(screen.getByText("Starts Fri 18 Dec: your December pay day, the 20th, is a Sunday.")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Starts Fri 18 Dec: your December pay day, the 20th, is a Sunday.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start on Fri 18 Dec" })).toBeInTheDocument();
   });
 
   it("a bank holiday is named", () => {
     render(<BudgetPlan {...base} moved={{ month: "2026-12", day: 28, holiday: "Boxing Day" }} />);
-    expect(screen.getByText("Starts Thu 24 Dec: your December pay day, the 28th, is Boxing Day.")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Starts Thu 24 Dec: your December pay day, the 28th, is Boxing Day.")).toBeInTheDocument();
   });
 
   it("money moved to a fund since deleted still says where it went", () => {
