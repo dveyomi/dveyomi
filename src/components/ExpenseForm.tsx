@@ -53,7 +53,10 @@ type TripOption = { id: string; name: string; startDate: IsoDate; endDate: IsoDa
 type ExpenseFormProps = {
   /** Each name's last category and this budget's usage, for suggesting a category as you type (new expenses only). */
   hints?: CategoryHints;
-  /** A new expense that starts as a recurring payment (?repeat= from "Add a recurring payment"). */
+  /**
+   * How often it repeats to begin with: a new expense from "Add a recurring payment" (?repeat=), or a saved
+   * payment's own recurring payment (B10q). Editing, only a changed Repeat is sent (null for Never).
+   */
   initialRepeat?: Frequency | null;
   categories: Category[];
   /** The user's funds; with none, the "Paid from" row is left out. */
@@ -258,7 +261,7 @@ function Form({
       // Account isn't on the form any more (B10); an expense keeps the one it had.
       accountLabel: values.accountLabel,
       notes: values.notes,
-      ...(repeat && !editing && !paidCash ? { repeat } : {}),
+      ...(paidCash ? {} : editing ? (repeat !== initialRepeat ? { repeat } : {}) : repeat ? { repeat } : {}),
       ...(trips.length > 0 ? { trip: values.trip ?? "auto" } : {}),
       // Which debt?: the pick (or None) while the row shows; an edit that leaves the debt category unlinks it.
       ...(askDebt ? { debtId: values.debtId ?? null } : initial.debtId ? { debtId: null } : {}),
@@ -491,8 +494,8 @@ function Form({
             autoComplete="off"
           />
         </div>
-        {editing || paidCash ? null : (
-          <CategoryPill name={repeat ? m.repeat.frequency[repeat] : m.repeat.label} icon="repeat" colour="brand" selected={repeat !== null} onClick={() => setSheet("repeat")} />
+        {paidCash ? null : (
+          <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" colour="brand" selected={repeat !== null} onClick={() => setSheet("repeat")} />
         )}
       </div>
 

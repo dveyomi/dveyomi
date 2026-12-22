@@ -798,6 +798,7 @@ export const enGB = {
     never: "Never",
     button: (value: string) => `Repeat: ${value}`,
     frequency: { weekly: "Weekly", fortnightly: "Every 2 weeks", monthly: "Monthly", quarterly: "Every 3 months", annually: "Yearly" },
+    chosen: { weekly: "Every week", fortnightly: "Every 2 weeks", monthly: "Every month", quarterly: "Every 3 months", annually: "Every year" },
     label: "Repeat",
     description: "Add it again automatically, e.g. a subscription.",
     howOften: "How often",

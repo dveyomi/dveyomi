@@ -1,4 +1,4 @@
-import { budgetPeriodContaining, nameKey, type IsoDate } from "@/lib/calc";
+import { budgetPeriodContaining, nameKey, type Frequency, type IsoDate } from "@/lib/calc";
 import { loadPayContext } from "./payday";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
@@ -23,6 +23,8 @@ export type ExpenseRecord = {
   notes: string | null;
   /** Set when it is a payment of a recurring rule. */
   recurringRuleId: string | null;
+  /** How often its recurring payment repeats while it runs (B10q "Every month"); null when it doesn't repeat. */
+  repeat: Frequency | null;
   /** Added by its recurring rule on its due day (R38a): "Added automatically on its due day". */
   automatic: boolean;
   /** Its trip: automatic (by date), not in a trip, or added to a trip by hand. */
@@ -67,6 +69,14 @@ export class TransactionNotFoundError extends Error {
   constructor() {
     super("This expense no longer exists. It may have been deleted in another tab.");
     this.name = "TransactionNotFoundError";
+  }
+}
+
+/** Repeat asked of an expense that can't repeat: one paid with cash. */
+export class NotRepeatableError extends Error {
+  constructor() {
+    super("A cash expense can't repeat. Change it to card first.");
+    this.name = "NotRepeatableError";
   }
 }
 
@@ -147,7 +157,7 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
   const { data, error } = await supabase
     .from("transactions")
     .select(
-      "id, name, amount_pence, date, category_id, fund_id, debt_id, account_label, notes, recurring_rule_id, source, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
+      "id, name, amount_pence, date, category_id, fund_id, debt_id, account_label, notes, recurring_rule_id, recurring_rules(frequency, end_date), source, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -164,6 +174,7 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
     accountLabel: data.account_label,
     notes: data.notes,
     recurringRuleId: data.recurring_rule_id,
+    repeat: data.recurring_rules && data.recurring_rules.end_date === null ? (data.recurring_rules.frequency as Frequency) : null,
     automatic: isAutomatic(data),
     trip: !data.trip_override ? "auto" : (data.trip_id ?? "none"),
     paidWith: data.paid_with === "cash" ? "cash" : "card",
@@ -275,3 +286,16 @@ export async function saveExpense(supabase: Db, id: string | null, input: Expens
   return data;
 }
 
+
+/**
+ * Sets, changes or removes Repeat on a saved expense (B10, B10q): set_expense_repeat makes its recurring
+ * payment, starts the schedule again from it at a new frequency, or ends it ("Never", null) so the payments
+ * already added stay and no more are added. Throws TransactionNotFoundError for an unknown id or another
+ * user's expense, NotRepeatableError for a cash expense.
+ */
+export async function setExpenseRepeat(supabase: Db, id: string, repeat: Frequency | null, today: IsoDate): Promise<void> {
+  const { error } = await supabase.rpc("set_expense_repeat", { p_id: id, p_repeat: repeat, p_today: today });
+  if (error?.code === "P0002") throw new TransactionNotFoundError();
+  if (error?.code === "22023" && (error.message ?? "").includes("paid by card")) throw new NotRepeatableError();
+  if (error) throw error;
+}

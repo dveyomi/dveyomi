@@ -269,17 +269,17 @@ describe("ExpenseForm (C2)", () => {
     expect(within(sheet).getByRole("radio", { name: "Never" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(within(sheet).getByRole("radio", { name: "Monthly" }));
     fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
-    expect(screen.getByRole("button", { name: "Monthly" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
     fill({ amount: "11.99", name: "Spotify" });
     await submit();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ notes: "family plan", repeat: "monthly" }));
   });
 
-  it("?repeat=monthly opens with Repeat set to Monthly", () => {
+  it("?repeat=monthly opens with Repeat set to Every month", () => {
     render(
       <ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/expenses" save={save} initialRepeat="monthly" />,
     );
-    expect(screen.getByRole("button", { name: "Monthly" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -319,10 +319,35 @@ describe("ExpenseForm editing (B10)", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: "Waitrose", amountPence: 3000, date: "2026-11-04", accountLabel: "Monzo" }));
   });
 
-  it("has no Repeat or Add another when editing", () => {
+  it("has Repeat beside Note but no Add another; an unchanged Repeat isn't sent (B10)", async () => {
     renderEdit();
-    expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Repeat" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("button", { name: "Add another" })).toBeNull();
+    await submit();
+    expect(save.mock.calls[0][0]).not.toHaveProperty("repeat");
+  });
+
+  it("Repeat opens the same sheet as adding (C8) and sends the choice with the save (B10, B10q)", async () => {
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    const sheet = screen.getByRole("dialog", { name: "Repeat" });
+    expect(sheet).toHaveTextContent("The app adds it for you on these dates. You can change or stop it in Recurring.");
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Monthly" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ repeat: "monthly" }));
+  });
+
+  it("a recurring payment shows how often it repeats (B10q), and Never sends null", async () => {
+    renderEdit({ recurring: true, initialRepeat: "monthly" });
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    const sheet = screen.getByRole("dialog", { name: "Repeat" });
+    expect(within(sheet).getByRole("radio", { name: "Monthly" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Never" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ repeat: null }));
   });
 
   it("deletes only from the confirming button, never when the sheet is closed", async () => {

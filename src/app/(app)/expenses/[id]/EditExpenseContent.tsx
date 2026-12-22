@@ -60,6 +60,7 @@ export async function EditExpenseContent({ params, searchParams }: EditExpenseCo
       save={saveExpenseAction.bind(null, { id: txn.id, returnTo })}
       remove={deleteExpenseAction.bind(null, { id: txn.id, returnTo })}
       recurring={txn.recurringRuleId !== null}
+      initialRepeat={txn.repeat}
       automatic={txn.automatic}
     />
   );

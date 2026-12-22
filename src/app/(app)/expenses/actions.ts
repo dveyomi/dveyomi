@@ -23,7 +23,9 @@ import {
   deleteTransaction,
   DuplicateOccurrenceError,
   MissingReferenceError,
+  NotRepeatableError,
   saveExpense,
+  setExpenseRepeat,
   TransactionNotFoundError,
 } from "@/lib/data/transactions";
 import { safeNext } from "@/lib/safeNext";
@@ -60,7 +62,8 @@ const knownError = async (e: unknown): Promise<string | null> =>
  * `amountScope: "this_and_future"` (the form's "This and future payments")
  * also moves the rule's price from this payment's date and the later
  * payments still unchecked, in the same save; "this" changes only this
- * expense. Repeat applies to new expenses only and is dropped when editing.
+ * expense. Repeat on a new expense is saved with it; editing, a `repeat` in the form (a frequency, or
+ * null for Never) is set on the saved expense after it saves (set_expense_repeat), and none leaves it.
  */
 export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promise<ExpenseActionResult> {
   if (!(await getUserId())) redirect("/login");
@@ -74,16 +77,20 @@ export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promis
   redirect(safeNext(target.returnTo, DEFAULT_RETURN));
 }
 
-/** Validates and saves an expense (Repeat only when adding). Returns its id, or an error for the form. */
+/** Validates and saves an expense, with its Repeat (see saveExpenseAction). Returns its id, or an error for the form. */
 async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActionResult | { id: string }> {
-  const checked = validateExpense(raw, await getToday(), await getServerI18n());
+  const today = await getToday();
+  const checked = validateExpense(raw, today, await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
 
   const { repeat, debtId, ...edit } = checked.input;
+  // Editing: Repeat is set apart from the save, and only when the form sends it (null is Never).
+  const repeatChange = id && isRecord(raw) && "repeat" in raw ? (repeat ?? null) : undefined;
   let savedId: string;
   try {
     const supabase = await createClient();
     savedId = await saveExpense(supabase, id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
+    if (id && repeatChange !== undefined) await setExpenseRepeat(supabase, savedId, repeatChange, today);
     // Which debt?: link (or unlink) after saving; with Repeat, its recurring payment too, so each instalment counts.
     if (debtId !== undefined) {
       await linkExpenseToDebt(supabase, savedId, debtId);
@@ -95,6 +102,7 @@ async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActi
     if (e instanceof DuplicateOccurrenceError) return { error: localizeError(e, await getServerI18n()), field: "date" };
     if (e instanceof NotEnoughCashError) return { error: localizeError(e, await getServerI18n()), field: "amount" };
     if (e instanceof DebtNotFoundError) return { error: localizeError(e, await getServerI18n()), field: "debt" };
+    if (e instanceof NotRepeatableError) return { error: (await getServerI18n()).m.cash.checks.cashRepeat, field: "repeat" };
     const known = await knownError(e);
     if (known) return { error: known };
     console.error("saveExpense failed", e);

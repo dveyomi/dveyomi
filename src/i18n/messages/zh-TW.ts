@@ -750,6 +750,7 @@ export const zhTW: Messages = {
     never: "不重複",
     button: (value: string) => `重複：${value}`,
     frequency: { weekly: "每週", fortnightly: "每兩週", monthly: "每月", quarterly: "每三個月", annually: "每年" },
+    chosen: { weekly: "每週", fortnightly: "每兩週", monthly: "每月", quarterly: "每三個月", annually: "每年" },
     label: "重複",
     description: "自動再次新增，例如訂閱服務。",
     howOften: "頻率",

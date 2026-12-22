@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { saveExpense, deleteTransaction, redirect, getUserId } = vi.hoisted(() => ({
+const { saveExpense, setExpenseRepeat, deleteTransaction, redirect, getUserId } = vi.hoisted(() => ({
   saveExpense: vi.fn(),
+  setExpenseRepeat: vi.fn(),
   deleteTransaction: vi.fn(),
   getUserId: vi.fn(),
   redirect: vi.fn((url: string) => {
@@ -18,6 +19,7 @@ vi.mock("@/lib/data/budget", () => ({ loadBudgetView }));
 vi.mock("@/lib/data/transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/transactions")>()),
   saveExpense,
+  setExpenseRepeat,
   deleteTransaction,
   loadExpenseOptions: async () => ({ categories: [{ id: "11111111-1111-4111-8111-111111111111", name: "Eating out", kind: "want" }], funds: [] }),
 }));
@@ -44,7 +46,7 @@ vi.mock("@/lib/data/cash", async (importOriginal) => ({
 }));
 
 import { NameTakenError } from "@/lib/data/budgetEdit";
-import { DuplicateOccurrenceError, MissingReferenceError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { DuplicateOccurrenceError, MissingReferenceError, NotRepeatableError, TransactionNotFoundError } from "@/lib/data/transactions";
 import { addAnotherExpenseAction, deleteExpenseAction, readVoiceAction, removeExpenseAction, saveExpenseAction, saveVoiceEntriesAction } from "./actions";
 
 const GROCERIES = "11111111-1111-4111-8111-111111111111";
@@ -55,6 +57,7 @@ const checked = { name: "Tesco", amountPence: 1250, date: "2026-11-21", category
 describe("saveExpenseAction", () => {
   beforeEach(() => {
     saveExpense.mockReset().mockResolvedValue(TXN);
+    setExpenseRepeat.mockReset().mockResolvedValue(undefined);
     getUserId.mockReset().mockResolvedValue("user-1");
   });
 
@@ -150,9 +153,32 @@ describe("saveExpenseAction", () => {
     expect(saveExpense).toHaveBeenCalledWith({}, TXN, { ...checked, amountScope: "this_and_future" });
   });
 
-  it("drops Repeat when editing", async () => {
+  it("editing, a changed Repeat is set on the saved expense after it is saved (B10, B10q)", async () => {
     await expect(saveExpenseAction({ id: TXN }, { ...valid, repeat: "monthly" })).rejects.toThrow("NEXT_REDIRECT");
     expect(saveExpense).toHaveBeenCalledWith({}, TXN, checked);
+    expect(setExpenseRepeat).toHaveBeenCalledWith({}, TXN, "monthly", "2026-11-21");
+    expect(saveExpense.mock.invocationCallOrder[0]).toBeLessThan(setExpenseRepeat.mock.invocationCallOrder[0]);
+  });
+
+  it("editing, Repeat null is Never: it stops the recurring payment", async () => {
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, repeat: null })).rejects.toThrow("NEXT_REDIRECT");
+    expect(setExpenseRepeat).toHaveBeenCalledWith({}, TXN, null, "2026-11-21");
+  });
+
+  it("editing without Repeat in the form leaves it alone; adding never calls it", async () => {
+    await expect(saveExpenseAction({ id: TXN }, valid)).rejects.toThrow("NEXT_REDIRECT");
+    await expect(saveExpenseAction({}, { ...valid, repeat: "monthly" })).rejects.toThrow("NEXT_REDIRECT");
+    expect(setExpenseRepeat).not.toHaveBeenCalled();
+  });
+
+  it("refuses a Repeat that isn't a frequency, and saves nothing", async () => {
+    expect(await saveExpenseAction({ id: TXN }, { ...valid, repeat: "daily" })).toEqual({ error: expect.any(String), field: "repeat" });
+    expect(saveExpense).not.toHaveBeenCalled();
+  });
+
+  it("a cash expense that can't repeat says so on Repeat", async () => {
+    setExpenseRepeat.mockRejectedValue(new NotRepeatableError());
+    expect(await saveExpenseAction({ id: TXN }, { ...valid, repeat: "monthly" })).toEqual({ error: expect.any(String), field: "repeat" });
   });
 
   it("puts a clash with another payment of the same recurring payment on the date", async () => {
