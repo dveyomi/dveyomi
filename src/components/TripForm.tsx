@@ -82,6 +82,9 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
   const [stops, setStops] = useState<TripStopInput[]>([]);
   // The stops new dates took off (they fell wholly outside them), said once under the list.
   const [stopsOff, setStopsOff] = useState<string[]>([]);
+  // A first day tapped in the dates sheet, kept apart until the last is tapped: half-picked dates never
+  // replace the trip's (closing the sheet then keeps the old ones).
+  const [pickedStart, setPickedStart] = useState<IsoDate | null>(null);
   // The fixed footer (Create, and the toast above it) changes height; the form keeps that much room at
   // its end so nothing sits under it when scrolled to the bottom (H1-13).
   const footerRef = useRef<HTMLDivElement>(null);
@@ -148,11 +151,11 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
       const kept = all.map((s, i) => (trimmed && String(i) === trimmed.id ? { ...s, endDate: trimmed.endDate } : s));
       return [...kept, stop].sort((a, b) => (a.startDate < b.startDate ? -1 : 1));
     });
-    setValues((v) =>
-      datesOk
-        ? { ...v, startDate: stop.startDate < v.startDate ? stop.startDate : v.startDate, endDate: stop.endDate > v.endDate ? stop.endDate : v.endDate }
-        : { ...v, startDate: stop.startDate, endDate: stop.endDate },
-    );
+    // The dates take in every stop, and the Dates row shows it: Create never widens them unseen.
+    const all = [...stops, stop];
+    const first = all.reduce((d, s) => (s.startDate < d ? s.startDate : d), datesOk ? values.startDate : stop.startDate);
+    const last = all.reduce((d, s) => (s.endDate > d ? s.endDate : d), datesOk ? values.endDate : stop.endDate);
+    setValues((v) => ({ ...v, startDate: first, endDate: last }));
   }
 
   /** The plan with one cost changed or added: spending money (left, while away) and a day. */
@@ -425,19 +428,22 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
       <DateRangeSheet
         title={t_.tripDates}
         open={sheet === "dates"}
-        onClose={() => setSheet(null)}
-        start={isIsoDate(values.startDate) ? values.startDate : null}
-        end={isIsoDate(values.endDate) ? values.endDate : null}
+        onClose={() => {
+          setPickedStart(null);
+          setSheet(null);
+        }}
+        start={pickedStart ?? (isIsoDate(values.startDate) ? values.startDate : null)}
+        end={pickedStart ? null : isIsoDate(values.endDate) ? values.endDate : null}
         month={firstMonth}
         onChange={({ start, end }) => {
-          setValues((v) => ({ ...v, startDate: start ?? "", endDate: end ?? "" }));
-          // New dates: the draft stops are cut to them, and any wholly outside go (H3-15). Create then
-          // saves the dates shown, never longer ones made to fit a stop.
-          if (start && end && stops.length > 0) {
-            const { kept, dropped } = clipStops(stops, start, end);
-            setStops(kept);
-            setStopsOff(dropped.map((d) => d.place));
-          }
+          if (!start || !end) return setPickedStart(start);
+          setPickedStart(null);
+          setValues((v) => ({ ...v, startDate: start, endDate: end }));
+          // New dates: the draft stops are cut to them, and any wholly outside go, said in a line that
+          // each change of dates redoes (H3-15). Create then saves the dates shown.
+          const { kept, dropped } = clipStops(stops, start, end);
+          setStops(kept);
+          setStopsOff(dropped.map((d) => d.place));
           if (error?.field === "startDate" || error?.field === "endDate") setError(null);
         }}
       />

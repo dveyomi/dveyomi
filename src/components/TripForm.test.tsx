@@ -163,6 +163,40 @@ describe("New trip with stops (H1-3, H3-15)", () => {
     );
   });
 
+  it("half-picked dates keep the old ones, so a stop added after can't widen the trip unseen", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    fireEvent.click(screen.getByRole("button", { name: /^Dates/ }));
+    const sheet = screen.getByRole("dialog", { name: "Trip dates" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Saturday 20 March" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Dates 1–28 Mar 2027" })).toBeInTheDocument();
+    addStop("Pai", "Saturday 20 March", "Thursday 25 March");
+    expect(screen.getByRole("button", { name: "Dates 1–28 Mar 2027" })).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startDate: "2027-03-01",
+        endDate: "2027-03-28",
+        stops: [
+          { place: "Bangkok", flag: "🇹🇭", startDate: "2027-03-01", endDate: "2027-03-06" },
+          { place: "Pai", flag: "🇹🇭", startDate: "2027-03-20", endDate: "2027-03-25" },
+        ],
+      }),
+    );
+  });
+
+  it("the taken-off line follows every date change, even with no stops left", () => {
+    show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    pickDates("Wednesday 10 March", "Saturday 20 March");
+    expect(screen.getByText("Bangkok is outside the new dates, so it was taken off.")).toBeInTheDocument();
+    pickDates("Monday 1 March", "Saturday 20 March");
+    expect(screen.queryByText(/outside the new dates/)).toBeNull();
+  });
+
   it("the form's bottom room follows its footer's height, so the toast never hides the form (H1-13)", () => {
     const observers: (() => void)[] = [];
     vi.stubGlobal(
