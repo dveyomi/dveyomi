@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useId, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
-import { ButtonLink, Card, EmptyState, ListRow } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
+import { EmptyState, FlagCircle, ListCard, ListRow, focusRing } from "@/components/ds";
 import { daysBetween, flagFor, shortTripRange, tripLength, type IsoDate } from "@/lib/calc";
 import type { Trip } from "@/lib/data/trips";
-import { TripFlag } from "./TripPlanParts";
 
 /** What each row needs beyond the trip: spent so far, spent today, and what's saved towards its budget. */
 export type TripFacts = { spentPence: number; todayPence: number; savedPence: number | null };
@@ -21,65 +20,62 @@ type TripsOverviewProps = {
   averagePence: number | null;
 };
 
+function Group({ label, trips, add, row }: { label: string; trips: Trip[]; add?: ReactNode; row: (t: Trip) => ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <div className="mx-1 flex min-h-icon-button items-center justify-between gap-3">
+        <h2 id={id} className="text-row font-semibold">
+          {label}
+        </h2>
+        {add}
+      </div>
+      <ListCard startsWith="row">
+        <ul aria-label={label}>
+          {trips.map((t) => (
+            <li key={t.id}>{row(t)}</li>
+          ))}
+        </ul>
+      </ListCard>
+    </section>
+  );
+}
+
 /**
- * The Trips list (boards J02, J03): Now, Coming up and Past, each a card of rows that open the
- * trip, with Add a trip beside the first heading and the average a day underneath. With no trips,
- * one centred empty state.
+ * The Trips list (H1-2): Now, Coming up and Past, each heading over a card of rows that open the trip,
+ * with Add a trip beside the first heading and the average a day underneath. A group with no trips has
+ * no heading (H4-9). With no trips at all, the empty page (H1-1).
  */
 export function TripsOverview({ today, now, coming, past, facts, averagePence }: TripsOverviewProps) {
   const { m, fmt, locale } = useI18n();
   const t_ = m.trips;
+
+  if (now.length + coming.length + past.length === 0)
+    return <EmptyState size="page" icon="plane" title={t_.emptyTitle} body={t_.emptyBody} action={{ label: t_.addTrip, href: "/expenses/trips/new" }} />;
+
   const add = (
-    <Link href="/expenses/trips/new" className={`inline-flex min-h-11 items-center text-body font-semibold whitespace-nowrap text-accent-fg ${focusRing}`}>
+    <Link href="/expenses/trips/new" className={`inline-flex min-h-icon-button items-center text-label font-semibold whitespace-nowrap text-accent-fg ${focusRing}`}>
       {t_.addTrip}
     </Link>
   );
-
-  if (now.length + coming.length + past.length === 0)
-    return (
-      <Card>
-        <EmptyState
-          icon="plane"
-          title={t_.emptyTitle}
-          body={t_.emptyBody}
-          action={
-            <ButtonLink href="/expenses/trips/new" variant="primary" icon="plus">
-              {t_.addTrip}
-            </ButtonLink>
-          }
-        />
-      </Card>
-    );
-
   const fact = (t: Trip) => facts[t.id] ?? { spentPence: 0, todayPence: 0, savedPence: null };
   const row = (t: Trip) => {
     const f = fact(t);
     const days = tripLength({ start: t.startDate, end: t.endDate });
-    let subtitle: string;
-    let trailing: string;
+    let detail: string;
+    let amount: string;
     if (t.startDate > today) {
       const plan = t.budgetPence !== null ? t_.savedOfShort(fmt.moneyWhole(f.savedPence ?? 0), fmt.moneyWhole(t.budgetPence)) : t_.noBudget;
-      subtitle = `${shortTripRange(t.startDate, t.endDate, locale)} · ${plan}`;
-      trailing = t_.inDays(daysBetween(today, t.startDate));
+      detail = `${shortTripRange(t.startDate, t.endDate, locale)} · ${plan}`;
+      amount = t_.inDays(daysBetween(today, t.startDate));
     } else if (t.endDate < today) {
-      subtitle = [fmt.monthYear(t.startDate.slice(0, 7)), t_.days(days), t_.aDay(fmt.moneyWhole(f.spentPence / days))].join(" · ");
-      trailing = fmt.money(f.spentPence);
+      detail = [fmt.shortMonthYear(t.startDate.slice(0, 7)), t_.days(days), t_.aDay(fmt.moneyWhole(f.spentPence / days))].join(" · ");
+      amount = fmt.money(f.spentPence);
     } else {
-      subtitle = `${t_.dayOf(daysBetween(t.startDate, today) + 1, days)} · ${t_.spentLine(fmt.money(f.spentPence))}`;
-      trailing = t_.todayAmount(fmt.money(f.todayPence));
+      detail = `${t_.dayOf(daysBetween(t.startDate, today) + 1, days)} · ${t_.spentLine(fmt.money(f.spentPence))}`;
+      amount = t_.todayAmount(fmt.money(f.todayPence));
     }
-    return (
-      <li key={t.id}>
-        <ListRow
-          href={`/expenses/trips/${t.id}`}
-          lead={<TripFlag flag={t.flag ?? flagFor(t.name)} />}
-          title={t.name}
-          subtitle={subtitle}
-          chevron={false}
-          trailing={<span className="font-semibold whitespace-nowrap">{trailing}</span>}
-        />
-      </li>
-    );
+    return <ListRow href={`/expenses/trips/${t.id}`} icon={<FlagCircle flag={t.flag ?? flagFor(t.name)} />} title={t.name} detail={detail} amount={amount} wrapDetail />;
   };
 
   const groups = [
@@ -91,17 +87,7 @@ export function TripsOverview({ today, now, coming, past, facts, averagePence }:
   return (
     <div className="flex flex-col gap-4">
       {groups.map((g, i) => (
-        <section key={g.label} className="flex flex-col gap-2">
-          <div className="flex min-h-11 items-center justify-between gap-3 px-1">
-            <h2 className="text-body font-semibold text-text">{g.label}</h2>
-            {i === 0 ? add : null}
-          </div>
-          <Card className="overflow-hidden px-2 py-0">
-            <ul aria-label={g.label} className="flex flex-col divide-y divide-border">
-              {g.trips.map(row)}
-            </ul>
-          </Card>
-        </section>
+        <Group key={g.label} label={g.label} trips={g.trips} add={i === 0 ? add : undefined} row={row} />
       ))}
       {averagePence !== null ? <p className="text-center text-caption text-muted">{t_.averageAll(fmt.moneyWhole(averagePence))}</p> : null}
     </div>

@@ -8,6 +8,7 @@ import {
   foldCategories,
   formatMonth,
   formatMonthYear,
+  formatShortMonthYear,
   isYearMonth,
   shiftYearMonth,
   summariseExpenses,
@@ -49,6 +50,12 @@ describe("year-months", () => {
   it("formats for people", () => {
     expect(formatMonthYear("2026-11")).toBe("November 2026");
     expect(formatMonth("2026-11")).toBe("November");
+  });
+
+  it("a short month and year for a past trip (H1-2, H4-5): three letters, Sep never Sept (R38)", () => {
+    expect(formatShortMonthYear("2026-08")).toBe("Aug 2026");
+    expect(formatShortMonthYear("2026-09")).toBe("Sep 2026");
+    expect(formatShortMonthYear("2026-08", "zh-TW")).toBe("2026年8月");
   });
 });
 

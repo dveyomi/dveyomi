@@ -12,6 +12,8 @@ const sizes = {
   sm: "size-icon-circle-sm",
   // 56 only at the top of an empty state (D11, D12).
   xl: "size-14",
+  // 72 only on an empty page with no card (H1-1).
+  "2xl": "size-18",
 };
 
 function look(tone: CircleTone): string {
@@ -25,7 +27,7 @@ function look(tone: CircleTone): string {
 export function IconCircle({ icon, tone, size = "md" }: { icon: IconName; tone: CircleTone; size?: keyof typeof sizes }) {
   return (
     <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-pill ${sizes[size]} ${look(tone)}`}>
-      <Icon name={icon} size={size === "sm" ? "xs" : size === "xl" ? "empty" : "md"} />
+      <Icon name={icon} size={size === "sm" ? "xs" : size === "xl" ? "empty" : size === "2xl" ? "page" : "md"} />
     </span>
   );
 }

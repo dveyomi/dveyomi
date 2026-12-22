@@ -10,7 +10,7 @@ const JAPAN = trip("jp", "Japan", "2027-04-04", "2027-04-18", { flag: "🇯🇵"
 const LISBON = trip("li", "Lisbon", "2027-05-20", "2027-05-23", { flag: "🇵🇹" });
 const PARIS = trip("pa", "Paris", "2026-08-10", "2026-08-14", { flag: "🇫🇷" });
 
-describe("TripsOverview (board J03)", () => {
+describe("TripsOverview (H1-2)", () => {
   it("groups trips into Now, Coming up and Past, each row saying what matters for it", () => {
     render(
       <TripsOverview
@@ -33,7 +33,7 @@ describe("TripsOverview (board J03)", () => {
     expect(within(coming).getByText("20–23 May · no budget")).toBeInTheDocument();
 
     const past = screen.getByRole("list", { name: "Past" });
-    expect(within(past).getByText("August 2026 · 5 days · £97 a day")).toBeInTheDocument();
+    expect(within(past).getByText("Aug 2026 · 5 days · £97 a day")).toBeInTheDocument();
     expect(within(past).getByText("£486.20")).toBeInTheDocument();
 
     expect(screen.getByText("Your trips average £92 a day")).toBeInTheDocument();
@@ -41,10 +41,22 @@ describe("TripsOverview (board J03)", () => {
     // The old page had Cash and a "How trips work" card; the design has neither.
     expect(screen.queryByText("How trips work")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /cash/i })).not.toBeInTheDocument();
+    // Each group's heading sits above its card, Add a trip beside the first (H1-2).
+    expect(screen.getByRole("heading", { name: "Now" }).parentElement).toContainElement(screen.getByRole("link", { name: "Add a trip" }));
+    // A detail that doesn't fit takes two lines; it is never cut.
+    expect(within(now).getByText("Day 10 of 43 · £312.40 spent")).toHaveClass("line-clamp-2");
+    expect(within(now).getByRole("link", { name: /Taiwan/ })).toHaveAttribute("href", "/expenses/trips/tw");
   });
 
-  it("with no trips, says so and offers to add one (board J02)", () => {
-    render(<TripsOverview today="2026-12-13" now={[]} coming={[]} past={[]} facts={{}} averagePence={null} />);
+  it("with no past trips there is no Past heading at all (H4-9)", () => {
+    render(<TripsOverview today="2026-12-13" now={[TAIWAN]} coming={[JAPAN]} past={[]} facts={{}} averagePence={null} />);
+    expect(screen.queryByRole("heading", { name: "Past" })).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Coming up" })).toBeInTheDocument();
+  });
+
+  it("with no trips, says so and offers to add one, with no card (H1-1)", () => {
+    const { container } = render(<TripsOverview today="2026-12-13" now={[]} coming={[]} past={[]} facts={{}} averagePence={null} />);
+    expect(container.querySelector(".shadow-card")).toBeNull();
     expect(screen.getByRole("heading", { name: "No trips yet" })).toBeInTheDocument();
     expect(screen.getByText("Add a trip to see everything you spend while you're away in one place. Expenses on those dates are added for you.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add a trip" })).toHaveAttribute("href", "/expenses/trips/new");

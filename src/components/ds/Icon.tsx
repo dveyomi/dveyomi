@@ -4,6 +4,8 @@ import {
   ArrowLeftRight,
   ArrowUp,
   Baby,
+  Banknote,
+  Bed,
   Beer,
   Bike,
   BookOpen,
@@ -18,6 +20,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleDot,
   CircleMinus,
   Coffee,
   CreditCard,
@@ -178,6 +181,9 @@ const icons = {
   fuel: Fuel,
   bike: Bike,
   plane: Plane,
+  bed: Bed,
+  banknote: Banknote,
+  target: CircleDot,
   heart: Heart,
   dumbbell: Dumbbell,
   pill: Pill,
@@ -220,8 +226,8 @@ export function currencyIcon(currency: CurrencyCode): IconName {
   return CURRENCY_ICONS[currency];
 }
 
-// empty: 26, only in an empty state's 56 circle (D11, D12). 2xs: 10, the plane on a trip day (B4).
-const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7", empty: "size-6.5" } as const;
+// empty: 26, only in an empty state's 56 circle (D11, D12). page: 36, in the 72 circle of an empty page (H1-1). 2xs: 10, the plane on a trip day (B4).
+const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7", empty: "size-6.5", page: "size-9" } as const;
 
 export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeof sizes }) {
   const Glyph = icons[name];

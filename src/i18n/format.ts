@@ -7,6 +7,7 @@ import {
   formatMoneyShort,
   formatMonth,
   formatMonthYear,
+  formatShortMonthYear,
   formatPeriodRange,
   formatShortDate,
   formatSignedMoney,
@@ -40,6 +41,8 @@ export type Format = {
   periodRange(start: IsoDate, end: IsoDate): string;
   month(m: YearMonth): string;
   monthYear(m: YearMonth): string;
+  /** "Aug 2026" (zh-TW: "2026年8月"). */
+  shortMonthYear(m: YearMonth): string;
   /** "Today", "Tomorrow", else the weekday and date (with the year when not this year's). */
   relativeDay(d: IsoDate, today: IsoDate): string;
   /** A date picked for an entry: "Today, 13 Dec", "Yesterday, 12 Dec", "Tomorrow, 14 Dec", else "Fri 11 Dec". */
@@ -67,6 +70,7 @@ export function makeFormat(locale: Locale, currency: CurrencyCode): Format {
     periodRange: (a, b) => formatPeriodRange(a, b, locale),
     month: (ym) => formatMonth(ym, locale),
     monthYear: (ym) => formatMonthYear(ym, locale),
+    shortMonthYear: (ym) => formatShortMonthYear(ym, locale),
     relativeDay: (d, today) => {
       const diff = daysBetween(today, d);
       if (diff === 0) return m.dates.today;

@@ -50,6 +50,13 @@ export function formatMonthYear(m: YearMonth, locale: Locale = "en-GB"): string 
   return monthFormat(locale, true).format(Date.UTC(y, mo - 1, 1));
 }
 
+/** "2026-08" -> "Aug 2026" (zh-TW: "2026年8月"), a past trip's month (H1-2, H4-5). Sep, never Sept (R38). */
+export function formatShortMonthYear(m: YearMonth, locale: Locale = "en-GB"): string {
+  if (locale !== "en-GB") return formatMonthYear(m, locale);
+  const [y, mo] = m.split("-").map(Number);
+  return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(Date.UTC(y, mo - 1, 1)).replace(/\bSept\b/, "Sep");
+}
+
 export type ExpenseWindow = {
   /** The month the window starts in: the calendar month, or the month the budget period starts. */
   month: YearMonth;

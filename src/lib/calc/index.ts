@@ -59,6 +59,7 @@ export {
   foldCategories,
   formatMonth,
   formatMonthYear,
+  formatShortMonthYear,
   isYearMonth,
   needsWants,
   shiftYearMonth,

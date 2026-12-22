@@ -18,6 +18,7 @@ export { DayHeader } from "./DayHeader";
 export { Donut, type DonutSlice } from "./Donut";
 export { EmptyState } from "./EmptyState";
 export { FieldError, FormError } from "./FieldError";
+export { FlagCircle } from "./FlagCircle";
 export { ExpenseRow } from "./ExpenseRow";
 export { Fab } from "./Fab";
 export { focusRing } from "./focus";
