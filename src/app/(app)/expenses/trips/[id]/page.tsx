@@ -20,7 +20,7 @@ export default function Page({ params, searchParams }: PageProps<"/expenses/trip
           </div>
         }
       >
-        <TripContent params={params} searchParams={searchParams as Promise<{ view?: string | string[] }>} />
+        <TripContent params={params} searchParams={searchParams as Promise<{ view?: string | string[]; cash?: string | string[] }>} />
       </Suspense>
     </div>
   );

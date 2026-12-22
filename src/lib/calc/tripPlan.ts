@@ -1,4 +1,4 @@
-import { daysBetween, type IsoDate } from "./dates";
+import { addDays, daysBetween, type IsoDate } from "./dates";
 
 /**
  * A planned trip's figures (spec 2026-12-13, step 5): a budget, all in, minus the known costs
@@ -95,11 +95,43 @@ export function chartBuckets(start: IsoDate, end: IsoDate): "day" | "week" | "mo
  * Before a trip: what to set aside each month to have `neededPence` by `by` (the trip's start),
  * one payment for each month that starts before it (at least one), rounded up to the penny.
  */
+/** Whole months from today's month to the start's, at least 1 ("in 2 months", H2-3). */
+export function monthsToSave(today: IsoDate, by: IsoDate): number {
+  const month = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  return Math.max(1, month(by) - month(today));
+}
+
 export function monthlyToSave(neededPence: number, today: IsoDate, by: IsoDate): number {
   if (neededPence <= 0) return 0;
-  const month = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
-  const months = Math.max(1, month(by) - month(today));
-  return Math.ceil(neededPence / months);
+  return Math.ceil(neededPence / monthsToSave(today, by));
+}
+
+/**
+ * A coming trip's saving (H2-2, H2-3, flows "saving is behind"): behind when its pot holds less than an
+ * even pace from the day the budget was set (what was saved then, up to the budget by the start) would
+ * have it hold today. On track with no such day, or once it's all saved.
+ */
+export function tripSavingPace(p: {
+  savedPence: number;
+  budgetPence: number;
+  openingPence: number;
+  setOn: IsoDate | null;
+  start: IsoDate;
+  today: IsoDate;
+}): "on_track" | "behind" {
+  if (p.setOn === null || p.savedPence >= p.budgetPence) return "on_track";
+  const span = daysBetween(p.setOn, p.start);
+  if (span <= 0) return "on_track";
+  const gone = Math.min(span, Math.max(0, daysBetween(p.setOn, p.today)));
+  const from = Math.min(p.openingPence, p.budgetPence);
+  const expected = from + ((p.budgetPence - from) * gone) / span;
+  return p.savedPence < Math.floor(expected) ? "behind" : "on_track";
+}
+
+/** The day the spending money left runs out at the average a day so far (H3-9), or null. */
+export function runOutDate(p: { leftPence: number; spentPence: number; daysSoFar: number; today: IsoDate }): IsoDate | null {
+  if (p.leftPence <= 0 || p.spentPence <= 0 || p.daysSoFar <= 0) return null;
+  return addDays(p.today, Math.floor((p.leftPence * p.daysSoFar) / p.spentPence));
 }
 
 export type StopSpending = { id: string; spentPence: number; days: number; perDayPence: number | null; now: boolean };

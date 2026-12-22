@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
+import { datesFrom } from "@/db/testDates";
 import { loadSavingView } from "./funds";
-import { addTripCost, addTripStop, loadTripBanner, createTrip, deleteTrip, deleteTripCost, handleLeftover, loadTrip, loadTripPlan, TripOverlapError, updateTrip, updateTripCost } from "./trips";
+import { addTripCost, addTripStop, loadTripBanner, createTrip, deleteTrip, deleteTripCost, moveTripLeftover, loadTrip, loadTripPlan, TripOverlapError, updateTrip, updateTripCost } from "./trips";
 import type { Db } from "./types";
 
 const users: TestUser[] = [];
@@ -67,6 +68,17 @@ describe("planned trips (0019)", () => {
     expect(await loadTrip(db(u), id)).toMatchObject({ budgetPence: null, fundId: withMoney.fundId });
   });
 
+  it("remembers the day a budget was set, for the saving pace, and forgets it when the budget goes (0040)", async () => {
+    const u = await signIn();
+    const id = await createTrip(db(u), JAPAN);
+    expect((await loadTrip(db(u), id))!.budgetSetOn).toBeNull();
+    await updateTrip(db(u), id, { ...JAPAN, budgetPence: 150000 });
+    const today = new Date().toISOString().slice(0, 10);
+    expect((await loadTrip(db(u), id))!.budgetSetOn).toBe(today);
+    await updateTrip(db(u), id, { ...JAPAN, budgetPence: null });
+    expect((await loadTrip(db(u), id))!.budgetSetOn).toBeNull();
+  });
+
   it("keeps stops in date order", async () => {
     const u = await signIn();
     const id = await createTrip(db(u), { ...JAPAN, name: "Southeast Asia", flag: null });
@@ -104,12 +116,13 @@ describe("planned trips (0019)", () => {
 
   it("after the trip, moves what is left into another fund once", async () => {
     const u = await signIn();
-    const id = await createTrip(db(u), { ...JAPAN, budgetPence: 200000 });
+    const at = datesFrom("2026-12-22");
+    const id = await createTrip(db(u), { ...JAPAN, startDate: at("2026-12-01"), endDate: at("2026-12-21"), budgetPence: 200000 });
     const trip = (await loadTrip(db(u), id))!;
     const { data: savings } = await u.client.from("funds").insert({ name: "Savings" }).select("id").single();
-    await u.client.from("fund_movements").insert({ fund_id: trip.fundId!, date: "2027-03-01", kind: "contribution", amount_pence: 5000 });
-    await handleLeftover(db(u), id, { to: savings!.id }, "2027-04-20");
-    const funds = (await loadSavingView(db(u), "2027-04-20")).funds;
+    await u.client.from("fund_movements").insert({ fund_id: trip.fundId!, date: at("2026-11-01"), kind: "contribution", amount_pence: 5000 });
+    await moveTripLeftover(db(u), id, savings!.id, at("2026-12-22"));
+    const funds = (await loadSavingView(db(u), at("2026-12-22"))).funds;
     expect(funds.find((f) => f.id === savings!.id)!.balancePence).toBe(5000);
     expect(funds.find((f) => f.id === trip.fundId)!.balancePence).toBe(0);
     expect((await loadTrip(db(u), id))!.leftoverHandledAt).not.toBeNull();

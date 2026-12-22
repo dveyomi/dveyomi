@@ -33,8 +33,8 @@ type MovementSheetProps = {
   kind: "contribution" | "withdrawal";
   today: IsoDate;
   onClose: () => void;
-  /** After it was saved; the parent refreshes and says so. */
-  onDone: (message: string) => void;
+  /** After it was saved; the parent refreshes and says so. Adding gives the addition's id, for Undo (R132). */
+  onDone: (message: string, addedId?: string) => void;
 };
 
 function destinations(m: Messages) {
@@ -99,6 +99,7 @@ export function FundMovementSheet({ fund, kind, today, onClose, onDone }: Moveme
           : destination === "spending"
             ? sv.addedToSpending(fmt.money(amountPence), fund.name)
             : sv.withdrawnFrom(fund.name),
+        "id" in result && typeof result.id === "string" ? result.id : undefined,
       );
     } catch {
       setProblem({ message: sv.failed });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripSpentPence } from "./tripPlan";
+import { chartBuckets, knownCostsPence, monthsToSave, runOutDate, stopSpending, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -148,5 +148,37 @@ describe("a booked cost paid with a linked expense counts once (R134, FX3)", () 
     const plan = tripPlan(trip, tripSpentPence(txns, trip.costs), "2027-04-05")!;
     expect(plan.knownPence).toBe(50000);
     expect(plan.leftPence).toBe(200000 - 50000 - 1200);
+  });
+});
+
+describe("a coming trip's saving pace (H2-2, H2-3)", () => {
+  const base = { budgetPence: 200000, openingPence: 80000, setOn: "2026-12-13" as const, start: "2027-04-04" as const };
+  it("is on track the day the budget is set, and while the pot keeps up with an even pace to the start", () => {
+    expect(tripSavingPace({ ...base, savedPence: 80000, today: "2026-12-13" })).toBe("on_track");
+    // 2 Feb is 51 of 112 days: an even pace has £800 + £1,200 × 51/112 = £1,346.43.
+    expect(tripSavingPace({ ...base, savedPence: 135000, today: "2027-02-02" })).toBe("on_track");
+  });
+  it("is behind when the pot holds less than that pace", () => {
+    expect(tripSavingPace({ ...base, savedPence: 110000, today: "2027-02-23" })).toBe("behind");
+  });
+  it("with no day the budget was set, or all of it saved, it's on track", () => {
+    expect(tripSavingPace({ ...base, setOn: null, savedPence: 0, today: "2027-02-23" })).toBe("on_track");
+    expect(tripSavingPace({ ...base, savedPence: 200000, today: "2027-04-03" })).toBe("on_track");
+  });
+  it("counts whole months to the start, as the monthly figure does", () => {
+    expect(monthsToSave("2026-12-13", "2027-04-04")).toBe(4);
+    expect(monthsToSave("2027-02-23", "2027-04-04")).toBe(2);
+    expect(monthsToSave("2027-04-01", "2027-04-04")).toBe(1);
+  });
+});
+
+describe("when the spending money runs out at the pace so far (H3-9)", () => {
+  it("is today plus the whole days the money left lasts at the average a day so far", () => {
+    // £1,790 over 30 days is £59.67 a day; £140 lasts 2 more days.
+    expect(runOutDate({ leftPence: 14000, spentPence: 179000, daysSoFar: 30, today: "2027-01-02" })).toBe("2027-01-04");
+  });
+  it("is null with nothing spent yet or nothing left", () => {
+    expect(runOutDate({ leftPence: 14000, spentPence: 0, daysSoFar: 3, today: "2027-01-02" })).toBeNull();
+    expect(runOutDate({ leftPence: 0, spentPence: 100, daysSoFar: 3, today: "2027-01-02" })).toBeNull();
   });
 });

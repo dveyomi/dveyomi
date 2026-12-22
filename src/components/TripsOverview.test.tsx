@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { TripsOverview } from "./TripsOverview";
 
 const trip = (id: string, name: string, startDate: string, endDate: string, extra: { flag?: string; budgetPence?: number } = {}) => ({
-  id, name, startDate, endDate, place: null, flag: extra.flag ?? null, budgetPence: extra.budgetPence ?? null, fundId: null, leftoverHandledAt: null,
+  id, name, startDate, endDate, place: null, flag: extra.flag ?? null, budgetPence: extra.budgetPence ?? null, fundId: null, leftoverHandledAt: null, budgetSetOn: null,
 });
 const TAIWAN = trip("tw", "Taiwan", "2026-12-04", "2027-01-15", { flag: "🇹🇼" });
 const JAPAN = trip("jp", "Japan", "2027-04-04", "2027-04-18", { flag: "🇯🇵", budgetPence: 200000 });

@@ -1,7 +1,7 @@
 import { formatTripRange, tripPlan, tripSpentPence, daysBetween, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/trip";
-import { loadSavingView, moveBetweenFunds, withdrawFromFund } from "./funds";
+import { loadSavingView } from "./funds";
 import { isAutomatic } from "./automatic";
 import type { ExpenseTxn } from "./expenses";
 import { MissingReferenceError, TransactionNotFoundError } from "./transactions";
@@ -32,6 +32,8 @@ export type Trip = {
   fundId: string | null;
   /** When "what's left after the trip" was answered, or null. */
   leftoverHandledAt: string | null;
+  /** The day the trip got its budget, for its saving pace (H2-3); null without one. */
+  budgetSetOn: IsoDate | null;
 };
 
 /** A known cost; `transactionId` is the expense it was paid with (R134), whose amount is its price. */
@@ -74,7 +76,7 @@ export class TripNotCurrentError extends Error {
   }
 }
 
-const TRIP_COLUMNS = "id, name, place, start_date, end_date, flag, budget_pence, fund_id, leftover_handled_at";
+const TRIP_COLUMNS = "id, name, place, start_date, end_date, flag, budget_pence, fund_id, leftover_handled_at, budget_set_on";
 type TripRow = {
   id: string;
   name: string;
@@ -85,6 +87,7 @@ type TripRow = {
   budget_pence: number | null;
   fund_id: string | null;
   leftover_handled_at: string | null;
+  budget_set_on: string | null;
 };
 const toTrip = (r: TripRow): Trip => ({
   id: r.id,
@@ -96,6 +99,7 @@ const toTrip = (r: TripRow): Trip => ({
   budgetPence: r.budget_pence,
   fundId: r.fund_id,
   leftoverHandledAt: r.leftover_handled_at,
+  budgetSetOn: r.budget_set_on as IsoDate | null,
 });
 const columns = (input: TripInput) => ({
   name: input.name,
@@ -318,26 +322,90 @@ export async function deleteTripStop(supabase: Db, stopId: string): Promise<void
  * After the trip: what is left in its money goes to another fund (`to`), or back into this
  * month's spending (`spending`). Answered once; the trip's money keeps its history.
  */
-export async function handleLeftover(supabase: Db, tripId: string, where: { to: string } | { spending: true }, today: IsoDate): Promise<void> {
-  const trip = await requireTrip(supabase, tripId);
-  if (trip.fundId) {
-    const view = await loadSavingView(supabase, today);
-    const left = view.funds.find((f) => f.id === trip.fundId)?.balancePence ?? 0;
-    if (left > 0) {
-      const movement = { amountPence: left, date: today, note: null };
-      if ("to" in where) await moveBetweenFunds(supabase, trip.fundId, where.to, movement);
-      else await withdrawFromFund(supabase, today, trip.fundId, { ...movement, kind: "withdrawal" }, "spending");
-    }
-  }
-  const { error } = await supabase.from("trips").update({ leftover_handled_at: new Date().toISOString() }).eq("id", tripId);
+/**
+ * Moves everything left in an ended trip's pot (H4-2), once: to a saving fund, or with null into this
+ * month's budget (`move_trip_leftover`, 0040). Returns the amount moved.
+ */
+export async function moveTripLeftover(supabase: Db, tripId: string, toFundId: string | null, today: IsoDate): Promise<number> {
+  if (!isId(tripId)) throw new TripNotFoundError();
+  const { data, error } = await supabase.rpc("move_trip_leftover", { p_trip_id: tripId, p_to_fund_id: toFundId as string, p_today: today });
+  if (error?.code === "PT404") throw new TripNotFoundError();
+  if (error) throw error;
+  return data as number;
+}
+
+/** The toast's Undo (H4-3): every penny back in the trip's pot, and the trip asks again. */
+export async function undoTripLeftover(supabase: Db, tripId: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_trip_leftover", { p_trip_id: tripId });
   if (error) throw error;
 }
 
-/**
- * "Back home? End your trip?": the trip covering `today` now ends today.
- * Throws TripNotCurrentError when its dates don't include today (nothing
- * changes) and TripNotFoundError for an unknown trip or another user's.
- */
+export type CashAnswer = "kept" | "exchanged" | "spent";
+
+/** What happened to the trip's leftover cash (H4-8, `answer_trip_cash`, 0040). Spent needs a category and a name. */
+export async function answerTripCash(
+  supabase: Db,
+  tripId: string,
+  a: { currency: string; answer: CashAnswer; categoryId: string | null; name: string | null },
+  today: IsoDate,
+): Promise<void> {
+  if (!isId(tripId)) throw new TripNotFoundError();
+  const { error } = await supabase.rpc("answer_trip_cash", {
+    p_trip_id: tripId,
+    p_currency: a.currency,
+    p_answer: a.answer,
+    p_category_id: a.categoryId as string,
+    p_today: today,
+    p_name: a.name as string,
+  });
+  if (error?.code === "PT404") throw new TripNotFoundError();
+  if (error) throw error;
+}
+
+/** The toast's Undo (H4-3c): the cash back exactly as it was. */
+export async function undoTripCashAnswer(supabase: Db, tripId: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_trip_cash_answer", { p_trip_id: tripId });
+  if (error) throw error;
+}
+
+/** The category the trip's cash spending used most (then its spending as a whole): where "I spent it" goes. */
+export async function tripCashCategory(supabase: Db, tripId: string): Promise<string> {
+  const txns = await tripTransactions(supabase, tripId);
+  const count = (list: TripTxn[]) => {
+    const n = new Map<string, number>();
+    for (const t of list) if (t.categoryId) n.set(t.categoryId, (n.get(t.categoryId) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  };
+  const id = count(txns.filter((t) => t.cash)) ?? count(txns);
+  if (id) return id;
+  const { data, error } = await supabase.from("categories").select("id").order("name").limit(1);
+  if (error) throw error;
+  if (!data[0]) throw new MissingReferenceError();
+  return data[0].id;
+}
+
+export type TripEnding = {
+  /** Where the leftover went (null: this month's budget); null until it was moved. */
+  leftover: { amountPence: number; fundName: string | null } | null;
+  cash: { answer: CashAnswer; currency: string; localAmount: number; homePence: number } | null;
+};
+
+/** What the trip says once it has ended (H4-3, H4-3c, H4-5b). */
+export async function loadTripEnding(supabase: Db, tripId: string): Promise<TripEnding> {
+  const [left, cash] = await Promise.all([
+    supabase.from("trip_leftovers").select("amount_pence, fund_id, funds(name)").eq("trip_id", tripId).maybeSingle(),
+    supabase.from("trip_cash_answers").select("answer, currency, local_amount, home_amount").eq("trip_id", tripId).maybeSingle(),
+  ]);
+  if (left.error) throw left.error;
+  if (cash.error) throw cash.error;
+  const fund = left.data?.funds as { name: string } | { name: string }[] | null | undefined;
+  const fundName = Array.isArray(fund) ? (fund[0]?.name ?? null) : (fund?.name ?? null);
+  return {
+    leftover: left.data ? { amountPence: left.data.amount_pence, fundName } : null,
+    cash: cash.data ? { answer: cash.data.answer as CashAnswer, currency: cash.data.currency, localAmount: cash.data.local_amount, homePence: cash.data.home_amount } : null,
+  };
+}
+
 export async function endTrip(supabase: Db, id: string, today: IsoDate): Promise<void> {
   if (!isId(id)) throw new TripNotFoundError();
   const { data, error } = await supabase

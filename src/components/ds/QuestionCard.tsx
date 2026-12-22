@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { Button } from "./Button";
 import { focusRing } from "./focus";
@@ -23,6 +24,8 @@ type Props = {
   /** Under the context: where the amount came from, one line each, named by `linesLabel` (R130, D9). */
   lines?: { label: string; pence: number }[];
   linesLabel?: string;
+  /** An icon circle beside the label and amount (H4-8's cash). */
+  icon?: ReactNode;
 };
 
 /**
@@ -30,14 +33,26 @@ type Props = {
  * divider, the question (17/600), choice boxes (52, radius 12, Control border; picked = brand tint and a
  * 1.5 brand border), then the primary button and Decide later, both inside the card.
  */
-export function QuestionCard({ label, amountPence, context, question, choices, value, onChange, primary, onDecideLater, lines = [], linesLabel }: Props) {
+export function QuestionCard({ label, amountPence, context, question, choices, value, onChange, primary, onDecideLater, lines = [], linesLabel, icon }: Props) {
   const { m, fmt } = useI18n();
   return (
     <section className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card">
-      <span className="text-caption text-muted">{label}</span>
-      <span className="-mt-1.5">
-        <Money pence={amountPence} size="card" />
-      </span>
+      {icon ? (
+        <div className="flex items-center gap-3">
+          {icon}
+          <div className="flex flex-col">
+            <span className="text-caption text-muted">{label}</span>
+            <Money pence={amountPence} size="card" />
+          </div>
+        </div>
+      ) : (
+        <>
+          <span className="text-caption text-muted">{label}</span>
+          <span className="-mt-1.5">
+            <Money pence={amountPence} size="card" />
+          </span>
+        </>
+      )}
       <p className="text-caption text-muted">{context}</p>
       {lines.length > 0 ? (
         <ul aria-label={linesLabel} className="-mt-1 flex flex-col gap-1">

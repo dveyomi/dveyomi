@@ -1,5 +1,6 @@
 import { averagePerDay, tripDaysSoFar, type IsoDate } from "@/lib/calc";
-import { tripTransactions, type Trip } from "@/lib/data/trips";
+import type { CashPot } from "@/lib/data/cash";
+import { tripTransactions, type Trip, type TripTxn } from "@/lib/data/trips";
 import type { createClient } from "@/lib/supabase/server";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -27,4 +28,10 @@ export async function startedTripTotals(supabase: Db, trips: Trip[], today: IsoD
 /** Spending a day across these trips' totals, leaving one out (the trip on screen), or null with none. */
 export function averageOf(totals: Map<string, TripTotal>, except?: string): number | null {
   return averagePerDay([...totals].filter(([id, t]) => id !== except && t.spentPence > 0).map(([, t]) => t));
+}
+
+/** The trip's cash: the pot in the currency of its cash expenses, or of cash taken out of its money. */
+export function tripCashPot(pots: CashPot[], txns: TripTxn[], fundId: string | null): CashPot | null {
+  const currencies = new Set(txns.flatMap((t) => (t.cash ? [t.cash.currency] : [])));
+  return pots.find((p) => currencies.has(p.currency) || (fundId !== null && p.withdrawals.some((w) => w.fundId === fundId))) ?? null;
 }
