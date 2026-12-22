@@ -4,7 +4,7 @@ import { I18nProvider } from "@/i18n/client";
 import type { BudgetSummary, Period } from "@/lib/calc";
 import type { CategoryRow } from "@/lib/data/types";
 
-vi.mock("@/app/(app)/budget/actions", () => ({ saveCategoryAction: vi.fn(), deleteCategoryAction: vi.fn(), removeFromBudgetAction: vi.fn() }));
+vi.mock("@/app/(app)/budget/actions", () => ({ saveCategoryAction: vi.fn(), deleteCategoryAction: vi.fn(), removeCategoryFromBudgetAction: vi.fn(), undoRemoveCategoryFromBudgetAction: vi.fn(), markShortSeenAction: vi.fn() }));
 vi.mock("@/app/(app)/budget/fundActions", () => ({ confirmSavingsAction: vi.fn(), saveFundAction: vi.fn(), addToFundAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
