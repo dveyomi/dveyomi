@@ -384,6 +384,23 @@ describe("saveBudget, from next period", () => {
     expect((await periods(u))[1]).toMatchObject({ start_date: "2026-11-25", end_date: "2026-12-24" });
   });
 
+  it("a next budget over 31 days long, as moved paydays make it: paid on the 28th, 24 Dec to Wed 27 Jan", async () => {
+    // 'before': Sat 28 Nov moved to Fri 27 Nov; Mon 28 Dec (Boxing Day's substitute, after Christmas
+    // on the Friday) moves to Thu 24 Dec; Thu 28 Jan 2027 doesn't move. 24 Dec to 27 Jan is 35 days.
+    const u = await signIn(28);
+    const moved = await u.client.from("profiles").update({ nonworking_rule: "before" }).eq("user_id", u.id);
+    if (moved.error) throw moved.error;
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-11-27", "2026-12-23", { [rent]: 1000 });
+    await saveBudget(u.client, "2026-12-10", {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2026-12-24", end_date: "2027-01-27" });
+  });
+
   it("updates a next period that already exists, and only that one", async () => {
     const { u, rent, food, fun, nov } = await seeded();
     const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1 });
