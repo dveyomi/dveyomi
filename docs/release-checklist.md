@@ -27,6 +27,7 @@ Migration `0021_add_to_fund.sql` belongs to the live app (PR #28, merged 20 Dec)
 | 0036 | Task 10b: Repeat on a saved expense (B10, B10q). `set_expense_repeat(uuid, text, date)`: makes a recurring payment from a saved expense, starts its schedule again from that payment at a new frequency, or ends it ("Never", as of yesterday like `delete_recurring_rule`) | none |
 | 0037 | Task 10b: delete an expense with no confirm, then Undo (B1d, R131). `delete_expense(uuid)` returns what Undo needs; `undo_delete_expense(jsonb)` puts it back with its id, cash parts and trip cost links, or refuses (PT409) | none |
 | 0038 | Task 10b: a manual expense counts as the recurring payment it matches (C2n, R133). `count_as_recurring_payment(uuid, uuid, date)` links the expense to the rule and skips that due date; names match with all whitespace (tabs, NBSP) as one space, as the form does | none |
+| 0039 | Task 10b fix round 1: two renewals for one user take turns. `renew_period` takes the profile's row lock first, as every other budget write does, so two at once (two tabs) can't deadlock on `budget_periods_no_overlap` | **Replaces `renew_period(date, date)`** (0031): same signature, result, errors and grants; only the lock is new |
 
 Add each new migration here as it lands, noting any constraint or function it changes or drops.
 
