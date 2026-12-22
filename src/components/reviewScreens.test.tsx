@@ -156,6 +156,19 @@ describe("Review done (D9c) and coming back later (D9r)", () => {
     }
   });
 
+  it("D9c: another budget's review done on the same screen shows its own toast", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<ReviewOutcomeView outcome={outcome} justDone undo={vi.fn()} />);
+      act(() => vi.advanceTimersByTime(8_500));
+      expect(screen.queryByRole("status")).toBeNull();
+      rerender(<ReviewOutcomeView outcome={{ ...outcome, periodId: "p2" }} justDone undo={vi.fn()} />);
+      expect(screen.getByRole("status")).toHaveTextContent("£373.83 carried into your next budget");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("D9r: a quiet row, no toast", () => {
     render(<ReviewOutcomeView outcome={outcome} justDone={false} undo={vi.fn()} />);
     expect(screen.getByText("£373.83 left over")).toBeInTheDocument();
