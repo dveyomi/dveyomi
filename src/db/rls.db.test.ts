@@ -176,7 +176,7 @@ describe("transaction constraints", () => {
 });
 
 describe("table privileges", () => {
-  it("authenticated has exactly select/insert/update/delete (profiles: no delete; leftover_movements: update on one column; carry_adjustments: select/insert/delete, no update (0035, D1m's Undo); feedback: select, insert on some columns; cash_spends: no update; bank_holidays: select only); anon has none", () => {
+  it("authenticated has exactly select/insert/update/delete (profiles: no delete; leftover_movements: update on one column; carry_adjustments: select/insert only; feedback: select, insert on some columns; cash_spends: no update; bank_holidays: select only); anon has none", () => {
     const rows = queryAsPostgres<{ table_name: string; anon: string | null; authenticated: string | null }>(`
       select t.table_name,
         (select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants g
@@ -194,7 +194,7 @@ describe("table privileges", () => {
           : row.table_name === "leftover_movements" || row.table_name === "cash_spends"
             ? "DELETE,INSERT,SELECT"
             : row.table_name === "carry_adjustments"
-              ? "DELETE,INSERT,SELECT"
+              ? "INSERT,SELECT"
               : row.table_name === "feedback" || row.table_name === "bank_holidays"
                 ? "SELECT"
               : "DELETE,INSERT,SELECT,UPDATE";
