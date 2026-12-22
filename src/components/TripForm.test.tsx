@@ -240,6 +240,9 @@ describe("New trip with a budget (H1-10 – H1-13)", () => {
     expect(booked.querySelector("svg")).not.toBeNull();
     expect(screen.getByText("£1,500")).toBeInTheDocument();
     expect(screen.getByText("from flights, booked for less")).toBeInTheDocument();
+    // The board's "+£100" is a 24 positive chip, and the gain line takes the sum line's place.
+    expect(screen.getByText("+£100")).toHaveClass("h-chip", "bg-positive-tint", "text-positive-fg");
+    expect(screen.queryByText(/known costs, over/)).toBeNull();
     const toast = screen.getByRole("status");
     expect(toast).toHaveTextContent("Flights cost £100 less, so £100 went to spending money.");
     expect(within(toast).getByText("£100 went to spending money.").tagName).toBe("B");

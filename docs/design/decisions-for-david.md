@@ -485,3 +485,13 @@ Calls made while building the redesign overnight, in the form: what was decided,
 - **The new tables are writable by their owners** (`trip_leftovers`, `trip_cash_answers`, `fund_additions`): the functions are security invoker, so the grants are needed. An owner could forge a row that an Undo then acts on, harming only their own data. A definer function or a check on the row is the fix if you want it.
 - **FundToTrip is still on `components/ui`.** Task 12 or 14.
 - **Add money's wording** ("存入") waits for Task 12, which settles FA1.
+
+### Task 11 · Fix round 2
+
+- **H1-13 · Nothing sits under New trip's footer.** The form's bottom room is the fixed footer's measured height + 16 (a ResizeObserver), not `pb-28`, so the toast never covers the form. The compare had also hidden the Spending money card because Chromium's full-page shot draws a fixed footer where the window ends; H1-13's shot now scrolls to the end first. Rule in docs/design-system-rules.md §3b. Cost if wrong: none.
+- **H1-13 · "+£100" is the board's 24 positive chip (ds Chip, read), and it takes the sum line's place** ("£2,000 − £500 known costs…" shows again once the toast's gain is gone or undone), as H1-10 and H1-13 draw. **Not changed: the spending amount is 40 (`text-display`), where H1-10 – H1-13 draw 28 and design-system.md says a card amount is 34.** No 28 type token exists except the ring's; yours to pick (28 as drawn needs a token). Cost if wrong: a class.
+- **New trip's dates win over its draft stops.** New dates cut every draft stop to them; a stop wholly outside goes, and the form says so under the list ("Bangkok is outside the new dates, so it was taken off." / 「Bangkok不在新的日期內，已移除。」). A stop added later outside the dates still makes the trip longer, as on a saved trip, and the Dates row shows it. So Create only ever saves the dates on the screen. Cost if wrong: the clip.
+- **A draft stop can be removed:** a plain × at the row's end ("Remove Bangkok" / 「移除Bangkok」), which H3-15 doesn't draw. Editing a draft stop is remove and add again. Cost if wrong: a prop.
+- **The overlap message says what's possible:** "These dates overlap Chiang Mai. Pick other dates, or remove Chiang Mai first." / 「這些日期和清邁重疊了。請選其他日期，或先移除清邁。」 (移除 as language.md's "Remove from budget"). No screen edits a stop's dates. Cost if wrong: a string.
+- **A failed New trip leaves no pot.** createTrip deletes the empty fund it just made along with the trip. Cost if wrong: none.
+- **0040 unchanged this round.**

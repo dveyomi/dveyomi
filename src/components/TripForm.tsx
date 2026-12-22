@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
-import { AmountHero, Button, Card, DateRangeSheet, Emphasis, FormError, Icon, IconCircle, NumberedRow, PickerRow, PlanRow, RowInput, Switch, Toast, focusRing } from "@/components/ds";
+import { AmountHero, Button, Card, Chip, DateRangeSheet, Emphasis, FormError, Icon, IconCircle, NumberedRow, PickerRow, PlanRow, RowInput, Switch, Toast, focusRing } from "@/components/ds";
 import { addDays, clipStops, flagFor, formatStopRange, formatTripRange, stopTrimmedBy, tripPlan, type IsoDate } from "@/lib/calc";
 import type { TripCostView } from "@/lib/data/trips";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
@@ -371,15 +371,20 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
                   <span className="text-row font-semibold text-accent-fg tabular-nums">{t_.aDay(during ? fmt.money(plan.perDayPence) : fmt.moneyWhole(plan.perDayPence))}</span>
                 </div>
                 {gain ? (
-                  <p className="text-label">
-                    <b className="font-semibold text-positive-fg">+{fmt.moneyTrim(gain.gainPence)}</b> {t_.fromBookedLess(gain.was.name)}
+                  // H1-13: the gain in a positive chip, in the sum line's place.
+                  <p className="flex items-center gap-1.5 text-caption text-muted">
+                    <Chip size="read" tone="positive">
+                      +{fmt.moneyTrim(gain.gainPence)}
+                    </Chip>
+                    <span className="min-w-0">{t_.fromBookedLess(gain.was.name)}</span>
                   </p>
-                ) : null}
-                <p className="text-caption text-muted">
-                  {during
-                    ? t_.spendingSumLeft(fmt.moneyTrim(budgetPence ?? 0), fmt.moneyTrim(known), namesText, fmt.money(spentPence), plan.daysLeft)
-                    : t_.spendingSum(fmt.moneyTrim(budgetPence ?? 0), fmt.moneyTrim(known), plan.days)}
-                </p>
+                ) : (
+                  <p className="text-caption text-muted">
+                    {during
+                      ? t_.spendingSumLeft(fmt.moneyTrim(budgetPence ?? 0), fmt.moneyTrim(known), namesText, fmt.money(spentPence), plan.daysLeft)
+                      : t_.spendingSum(fmt.moneyTrim(budgetPence ?? 0), fmt.moneyTrim(known), plan.days)}
+                  </p>
+                )}
               </Card>
             </section>
           ) : null}
