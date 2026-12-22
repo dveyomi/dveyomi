@@ -154,7 +154,7 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
           </h2>
           <span className="text-caption text-muted">{t_.averageADay(fmt.money(perDay))}</span>
         </div>
-        <TripDayChart start={trip.startDate} end={trip.endDate} days={summariseTrip(txns, range).days} today={today} />
+        <TripDayChart start={trip.startDate} end={trip.endDate} days={summariseTrip(txns, range).days} today={today} expensesHref={`/expenses/trips/${trip.id}?view=expenses`} />
       </Card>
     ) : null;
 

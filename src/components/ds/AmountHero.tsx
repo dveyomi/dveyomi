@@ -22,6 +22,8 @@ type Props = {
   typingCaption?: string;
   /** The symbol before the amount: the home currency's by default ("£12.50", "NT$350"); a cash currency's when paying cash. */
   symbol?: string;
+  /** An amount that can't change any more (a withdrawal whose cash is partly spent). */
+  disabled?: boolean;
 };
 
 const sizes = {
@@ -36,7 +38,7 @@ const sizes = {
  * is the brand caret, a brand line under the amount and, where given, the typing caption (C3); never a box
  * round the amount.
  */
-export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption, symbol }: Props) {
+export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption, symbol, disabled }: Props) {
   const { currency } = useI18n();
   const sign = symbol ?? CURRENCIES[currency].symbol;
   // The symbol is shown, never handed back: the caller keeps just the number ("12.50"). Everything but
@@ -59,6 +61,7 @@ export function AmountHero({ label, value, onChange, size, caption, error, place
         autoComplete="off"
         value={shown}
         placeholder={placeholder}
+        disabled={disabled}
         onChange={(e) => onChange(bare(e.target.value))}
         onFocus={() => setTyping(true)}
         onBlur={() => setTyping(false)}

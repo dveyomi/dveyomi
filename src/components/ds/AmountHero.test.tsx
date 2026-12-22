@@ -123,5 +123,9 @@ describe("AmountHero currency symbol (B10, C3)", () => {
     render(<AmountHero label="Amount" value="35" onChange={() => {}} size="form" symbol="NT$" />);
     expect(screen.getByRole("textbox", { name: "Amount" })).toHaveValue("NT$35");
   });
-});
 
+  it("can be disabled", () => {
+    render(<AmountHero label="Amount" value="12" onChange={() => {}} size="form" disabled />);
+    expect(screen.getByRole("textbox", { name: "Amount" })).toBeDisabled();
+  });
+});

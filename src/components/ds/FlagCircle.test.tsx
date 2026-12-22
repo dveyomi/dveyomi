@@ -21,4 +21,9 @@ describe("FlagCircle", () => {
     expect(container.querySelector("svg")).not.toBeNull();
     expect(container.firstElementChild).toHaveClass("text-muted");
   });
+
+  it("on the trip banner, sits in the brand tint (H3-1)", () => {
+    const { container } = render(<FlagCircle flag="🇹🇼" size="banner" />);
+    expect(container.firstChild).toHaveClass("bg-accent-tint", "size-icon-circle");
+  });
 });
