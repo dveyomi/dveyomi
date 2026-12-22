@@ -50,8 +50,9 @@ describe("loadSettings", () => {
       currency: "GBP",
       nextBudgetStart: "2026-12-01",
       payContext: {
-        pay: { ...monthlyOn(1), region: "england-and-wales" },
+        pay: { ...monthlyOn(1), nonworking: "before", region: "england-and-wales" },
         holidays: BANK_HOLIDAYS.filter((h) => h.region === "england-and-wales"),
+        stored: [{ start: "2026-11-01", end: "2026-11-30" }],
       },
     });
   });

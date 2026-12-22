@@ -29,7 +29,8 @@ afterEach(async () => {
 async function signIn(startDay = 1): Promise<TestUser> {
   const u = await createSignedInUser("edit");
   users.push(u);
-  const { error } = await u.client.from("profiles").update({ budget_start_day: startDay }).eq("user_id", u.id);
+  // Paydays don't move here: these tests are about editing budgets and start-day maths, on dates 'before' (the default) would move.
+  const { error } = await u.client.from("profiles").update({ budget_start_day: startDay, nonworking_rule: "none" }).eq("user_id", u.id);
   if (error) throw error;
   return u;
 }

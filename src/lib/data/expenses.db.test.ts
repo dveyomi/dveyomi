@@ -10,7 +10,8 @@ afterEach(async () => {
 async function signIn(label = "expenses"): Promise<TestUser> {
   const u = await createSignedInUser(label);
   users.push(u);
-  const { error } = await u.client.from("profiles").update({ budget_start_day: 25 }).eq("user_id", u.id);
+  // Paydays don't move here: these tests are about what the Expenses tab lists, on dates 'before' (the default) would move.
+  const { error } = await u.client.from("profiles").update({ budget_start_day: 25, nonworking_rule: "none" }).eq("user_id", u.id);
   if (error) throw error;
   return u;
 }

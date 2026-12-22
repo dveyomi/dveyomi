@@ -23,12 +23,12 @@ async function signIn(patch: Record<string, unknown> = {}): Promise<TestUser> {
 }
 
 describe("loadPayContext", () => {
-  it("today's default profile is a plain day of the month: nothing moves", async () => {
+  it("the default profile moves a payday on a weekend or bank holiday to the working day before", async () => {
     const u = await signIn({ budget_start_day: 24 });
-    const { pay } = await loadPayContext(u.client);
-    expect(pay).toMatchObject({ schedule: "monthly_date", startDay: 24, nonworking: "none", region: "england-and-wales", overrides: {} });
-    // 24 Jan 2027 is a Sunday; with 'none' the budget still starts on it, as before 0029.
-    expect(periodContaining("2027-01-01", pay, (await loadPayContext(u.client)).holidays).nextStart).toBe("2027-01-24");
+    const { pay, holidays } = await loadPayContext(u.client);
+    expect(pay).toMatchObject({ schedule: "monthly_date", startDay: 24, nonworking: "before", region: "england-and-wales", overrides: {} });
+    // 24 Jan 2027 is a Sunday: the budget from 24 Dec ends Thu 21 Jan, the day before Fri 22 Jan.
+    expect(periodContaining("2027-01-01", pay, holidays)).toEqual({ start: "2026-12-24", end: "2027-01-21", nextStart: "2027-01-22" });
   });
 
   it("reads the schedule, the rule, the region's bank holidays and the months paid on another day", async () => {

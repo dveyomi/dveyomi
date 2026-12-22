@@ -13,18 +13,19 @@
 --   bank_holidays            GOV.UK's list by region, written only by the server's job
 --                            (/api/cron/bank-holidays, service_role), read by anyone signed in.
 --
--- nonworking_rule defaults to 'none' for now, existing and new profiles alike: a payday on a
--- weekend doesn't move, exactly as before this migration, so nobody's budget dates change on
--- release day. R122's default is 'before'; switching to it moves some budgets' dates (1 May 2027
--- is a Saturday, so a budget paid on the 1st would end Thu 29 Apr, not Fri 30 Apr), so it waits
--- for David's yes (decisions-for-david.md, Task 0b). holiday_region gets R122's default for £
--- budgets, England and Wales; with 'none' it only matters for the last working day.
+-- nonworking_rule is 'before' (R122) for every profile, existing ones too: adding the column with
+-- that default fills it in (David, 21 Dec: "Everyone at release"). Budgets already stored keep
+-- their dates: the app never contradicts a stored budget_periods row (budgetPeriodContaining), so a
+-- budget that started on Sun 20 Dec still runs to its stored end, and the rule applies from the next
+-- budget created (renew_period, from ensureCurrentPeriod or an edit to the next budget). Paid on the
+-- 24th, the budget from 24 Dec 2026 ends Thu 21 Jan 2027 (Sun 24 Jan moves to Fri 22 Jan), not
+-- Sat 23 Jan. holiday_region gets R122's default for £ budgets, England and Wales.
 
 alter table public.profiles
   add column pay_schedule text not null default 'monthly_date'
     constraint profiles_pay_schedule_check check (pay_schedule in ('monthly_date', 'last_working_day', 'every_4_weeks')),
   add column pay_anchor date,
-  add column nonworking_rule text not null default 'none'
+  add column nonworking_rule text not null default 'before'
     constraint profiles_nonworking_rule_check check (nonworking_rule in ('before', 'after', 'none')),
   add column holiday_region text
     constraint profiles_holiday_region_check check (holiday_region in ('england-and-wales', 'scotland', 'northern-ireland')),
