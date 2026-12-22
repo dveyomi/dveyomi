@@ -721,6 +721,8 @@ export const enGB = {
     tripDay: (trip: string) => `${trip} trip`,
   },
   expenseForm: {
+    countsAs: (name: string, date: string) => `This is your ${name} payment due ${date}, so it won’t be added again.`,
+    differentPayment: "It’s a different payment",
     entryTypes: { expense: "Expense", saving: "Saving" },
     entryType: "What are you adding",
     intoFund: "Into which fund?",
@@ -1607,6 +1609,7 @@ export const enGB = {
     chooseKind: "Choose Bug or Idea.",
   },
   errors: {
+    paymentNotMatched: "This isn't that payment any more. Tap It's a different payment to save it as its own.",
     expenseUndoRefused: "This expense can't be put back any more. Add it again if you need it.",
     categoryTaken: (name: string) => `You already have a category called ${name}.`,
     categoryTakenAny: "Another category already has that name.",

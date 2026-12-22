@@ -674,6 +674,8 @@ export const zhTW: Messages = {
     tripDay: (trip: string) => `${trip}旅程`,
   },
   expenseForm: {
+    countsAs: (name: string, date: string) => `這筆就是 ${date} 要扣的 ${name}，不會再重複記一次。`,
+    differentPayment: "這是另一筆",
     entryTypes: { expense: "支出", saving: "儲蓄" },
     entryType: "要新增什麼",
     intoFund: "存到哪個基金？",
@@ -1554,6 +1556,7 @@ export const zhTW: Messages = {
     chooseKind: "請選擇「問題」或「點子」。",
   },
   errors: {
+    paymentNotMatched: "這筆已經對不上那筆固定支出了。點「這是另一筆」就能單獨儲存。",
     expenseUndoRefused: "這筆支出已經無法復原，需要的話請重新新增。",
     categoryTaken: (name: string) => `你已經有一個叫「${name}」的類別了。`,
     categoryTakenAny: "已經有其他類別使用這個名稱。",

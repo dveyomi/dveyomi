@@ -654,3 +654,66 @@ describe("Which debt? (step 4)", () => {
     expect(save.mock.calls[0][0]).not.toHaveProperty("debtId");
   });
 });
+
+describe("ExpenseForm: a manual expense that is a recurring payment (C2n, R133)", () => {
+  const netflix = { ruleId: "r-netflix", name: "Netflix", categoryId: RENT, frequency: "monthly" as const, date: "2026-11-23", pence: 1099 };
+  function renderWithDue(extra: Partial<Parameters<typeof ExpenseForm>[0]> = {}) {
+    render(
+      <ExpenseForm
+        categories={categories}
+        funds={[]}
+        today={TODAY}
+        initial={newExpenseValues({}, categories, TODAY)}
+        returnTo="/expenses"
+        save={save}
+        due={[netflix]}
+        {...extra}
+      />,
+    );
+  }
+  const tip = () => screen.queryByText(/This is your Netflix payment due/);
+
+  it("says so under Name once the name and amount match, and saves it as that payment", async () => {
+    renderWithDue();
+    fill({ name: "Netflix" });
+    expect(tip()).toBeNull();
+    fill({ amount: "10.99", category: RENT });
+    expect(tip()).toHaveTextContent("This is your Netflix payment due Mon 23 Nov, so it won’t be added again.");
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ countsAs: { ruleId: "r-netflix", date: "2026-11-23" } }));
+  });
+
+  it("It's a different payment keeps both: the tip goes and the save is a plain expense", async () => {
+    renderWithDue();
+    fill({ name: "Netflix", amount: "10.99", category: RENT });
+    fireEvent.click(screen.getByRole("button", { name: "It’s a different payment" }));
+    expect(tip()).toBeNull();
+    await submit();
+    expect(save.mock.calls[0][0]).not.toHaveProperty("countsAs");
+  });
+
+  it("no tip past 10% of the amount, or more than 2 days from the due date", () => {
+    renderWithDue();
+    fill({ name: "Netflix", amount: "12.50" });
+    expect(tip()).toBeNull();
+    fill({ amount: "10.99" });
+    expect(tip()).not.toBeNull();
+    cleanupAndRender({ ...netflix, date: "2026-11-24" });
+    fill({ name: "Netflix", amount: "10.99" });
+    expect(tip()).toBeNull();
+  });
+
+  function cleanupAndRender(due: typeof netflix) {
+    document.body.innerHTML = "";
+    renderWithDue({ due: [due] });
+  }
+
+  it("never with Repeat on (that makes a new recurring payment)", () => {
+    renderWithDue();
+    fill({ name: "Netflix", amount: "10.99" });
+    fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Repeat" })).getByRole("radio", { name: "Monthly" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Repeat" })).getByRole("button", { name: "Done" }));
+    expect(tip()).toBeNull();
+  });
+});

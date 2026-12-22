@@ -28,6 +28,8 @@ import {
   type DeletedExpense,
   MissingReferenceError,
   NotRepeatableError,
+  PaymentNotMatchedError,
+  countAsPayment,
   saveExpense,
   setExpenseRepeat,
   TransactionNotFoundError,
@@ -81,6 +83,12 @@ export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promis
   redirect(safeNext(target.returnTo, DEFAULT_RETURN));
 }
 
+/** The recurring payment a new expense is (C2n): `countsAs: { ruleId, date }` from the form, or null. */
+function countsAsOf(raw: unknown): { ruleId: string; date: IsoDate } | null {
+  const c = isRecord(raw) && isRecord(raw.countsAs) ? raw.countsAs : null;
+  return c && isId(c.ruleId) && typeof c.date === "string" && isIsoDate(c.date) ? { ruleId: c.ruleId, date: c.date as IsoDate } : null;
+}
+
 /** Validates and saves an expense, with its Repeat (see saveExpenseAction). Returns its id, or an error for the form. */
 async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActionResult | { id: string }> {
   const today = await getToday();
@@ -95,6 +103,17 @@ async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActi
     const supabase = await createClient();
     savedId = await saveExpense(supabase, id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
     if (id && repeatChange !== undefined) await setExpenseRepeat(supabase, savedId, repeatChange, today);
+    // A new expense the form matched to a recurring payment is saved as that payment (C2n, R133). If the
+    // match no longer holds, the expense comes back out, so it can never count twice.
+    const countsAs = !id && !repeat ? countsAsOf(raw) : null;
+    if (countsAs) {
+      try {
+        await countAsPayment(supabase, savedId, countsAs.ruleId, countsAs.date);
+      } catch (e) {
+        await deleteTransaction(supabase, savedId);
+        throw e;
+      }
+    }
     // Which debt?: link (or unlink) after saving; with Repeat, its recurring payment too, so each instalment counts.
     if (debtId !== undefined) {
       await linkExpenseToDebt(supabase, savedId, debtId);
@@ -106,6 +125,7 @@ async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActi
     if (e instanceof DuplicateOccurrenceError) return { error: localizeError(e, await getServerI18n()), field: "date" };
     if (e instanceof NotEnoughCashError) return { error: localizeError(e, await getServerI18n()), field: "amount" };
     if (e instanceof DebtNotFoundError) return { error: localizeError(e, await getServerI18n()), field: "debt" };
+    if (e instanceof PaymentNotMatchedError) return { error: localizeError(e, await getServerI18n()) };
     if (e instanceof NotRepeatableError) return { error: (await getServerI18n()).m.cash.checks.cashRepeat, field: "repeat" };
     const known = await knownError(e);
     if (known) return { error: known };

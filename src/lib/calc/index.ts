@@ -70,7 +70,7 @@ export type { TripRange, TripSummary } from "./trips";
 export { averagePerDay, comparePerDay, paidSplit, shortTripRange, tripDaysSoFar } from "./tripFacts";
 export { allocateCash, rateText } from "./cash";
 export type { CashSource, CashPart } from "./cash";
-export { dueBetween, dueByDay, leftToPay } from "./upcoming";
+export { dueBetween, dueByDay, leftToPay, matchingPayment } from "./upcoming";
 export type { DueItem, DueRule } from "./upcoming";
 export { suggestCategory, suggestionFor } from "./suggestCategory";
 export type { Suggestion } from "./suggestCategory";

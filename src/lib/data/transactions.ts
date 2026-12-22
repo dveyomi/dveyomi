@@ -81,6 +81,14 @@ export class ExpenseUndoRefusedError extends Error {
   }
 }
 
+/** A manual expense that isn't the recurring payment it was saved as (C2n): the match no longer holds. */
+export class PaymentNotMatchedError extends Error {
+  constructor() {
+    super("This isn't that payment any more. Save it as its own expense.");
+    this.name = "PaymentNotMatchedError";
+  }
+}
+
 /** Repeat asked of an expense that can't repeat: one paid with cash. */
 export class NotRepeatableError extends Error {
   constructor() {
@@ -329,4 +337,15 @@ export async function undoDeleteExpense(supabase: Db, deleted: DeletedExpense): 
   if (error?.code === "PT409" || error?.code === "22023") throw new ExpenseUndoRefusedError();
   if (error) throw error;
   return data;
+}
+
+/**
+ * Saves a manual expense as the recurring payment due on `dueDate` that it matches (C2n, R133): it is
+ * linked to the rule and that date is skipped, so the recurring job never adds it again and it leaves
+ * Coming up. PaymentNotMatchedError when the match doesn't hold (count_as_recurring_payment checks it).
+ */
+export async function countAsPayment(supabase: Db, txnId: string, ruleId: string, dueDate: IsoDate): Promise<void> {
+  const { error } = await supabase.rpc("count_as_recurring_payment", { p_transaction_id: txnId, p_rule_id: ruleId, p_due_date: dueDate });
+  if (error?.code === "PT409") throw new PaymentNotMatchedError();
+  if (error) throw error;
 }

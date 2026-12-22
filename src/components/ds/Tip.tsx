@@ -7,7 +7,8 @@ type Props = {
   /** Amber: a heads-up with one action. Info: brand tint, explains a default. Danger: over budget. */
   tone: "amber" | "info" | "danger";
   children: ReactNode;
-  action?: { label: string; href?: string; onClick?: () => void };
+  /** `inline`: the action ends the sentence, underlined in the tip's ink (C2n's "It’s a different payment"). */
+  action?: { label: string; href?: string; onClick?: () => void; inline?: boolean };
 };
 
 const tones = {
@@ -20,6 +21,17 @@ const actionClasses = `${hitArea} shrink-0 text-label font-semibold whitespace-n
 
 /** DS3 Tip. No icon (R71). Its action is a brand text link, 14/600, no pill and no arrow (R69, R70). */
 export function Tip({ tone, children, action }: Props) {
+  if (action?.inline && action.onClick)
+    return (
+      <div className={`rounded-field ${tones[tone]}`}>
+        <p>
+          {children}{" "}
+          <button type="button" onClick={action.onClick} className={`${hitArea} font-semibold underline ${focusRing}`}>
+            {action.label}
+          </button>
+        </p>
+      </div>
+    );
   return (
     <div className={`flex items-center gap-2.5 rounded-field ${tones[tone]}`}>
       <p className="min-w-0 flex-1">{children}</p>

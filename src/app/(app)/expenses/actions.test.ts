@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { saveExpense, setExpenseRepeat, deleteTransaction, deleteExpense, undoDeleteExpense, redirect, getUserId } = vi.hoisted(() => ({
+const { saveExpense, setExpenseRepeat, countAsPayment, deleteTransaction, deleteExpense, undoDeleteExpense, redirect, getUserId } = vi.hoisted(() => ({
   saveExpense: vi.fn(),
+  countAsPayment: vi.fn(),
   deleteExpense: vi.fn(),
   undoDeleteExpense: vi.fn(),
   setExpenseRepeat: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock("@/lib/data/transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/transactions")>()),
   saveExpense,
   setExpenseRepeat,
+  countAsPayment,
   deleteTransaction,
   deleteExpense,
   undoDeleteExpense,
@@ -50,7 +52,7 @@ vi.mock("@/lib/data/cash", async (importOriginal) => ({
 }));
 
 import { NameTakenError } from "@/lib/data/budgetEdit";
-import { DuplicateOccurrenceError, ExpenseUndoRefusedError, MissingReferenceError, NotRepeatableError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { DuplicateOccurrenceError, ExpenseUndoRefusedError, MissingReferenceError, NotRepeatableError, PaymentNotMatchedError, TransactionNotFoundError } from "@/lib/data/transactions";
 import { undoDeleteExpenseAction } from "./actions";
 import { addAnotherExpenseAction, deleteExpenseAction, readVoiceAction, removeExpenseAction, saveExpenseAction, saveVoiceEntriesAction } from "./actions";
 
@@ -63,7 +65,33 @@ describe("saveExpenseAction", () => {
   beforeEach(() => {
     saveExpense.mockReset().mockResolvedValue(TXN);
     setExpenseRepeat.mockReset().mockResolvedValue(undefined);
+    countAsPayment.mockReset().mockResolvedValue(undefined);
+    deleteTransaction.mockReset().mockResolvedValue(undefined);
     getUserId.mockReset().mockResolvedValue("user-1");
+  });
+
+  const RULE = "44444444-4444-4444-8444-444444444444";
+  it("a new expense that matches a recurring payment is saved as that payment (C2n, R133)", async () => {
+    await expect(saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).rejects.toThrow("NEXT_REDIRECT");
+    expect(saveExpense).toHaveBeenCalledWith({}, null, checked);
+    expect(countAsPayment).toHaveBeenCalledWith({}, TXN, RULE, "2026-11-22");
+  });
+
+  it("without the match (It's a different payment), nothing links it", async () => {
+    await expect(saveExpenseAction({}, valid)).rejects.toThrow("NEXT_REDIRECT");
+    expect(countAsPayment).not.toHaveBeenCalled();
+  });
+
+  it("ignores a malformed match, and never links when editing", async () => {
+    await expect(saveExpenseAction({}, { ...valid, countsAs: { ruleId: "x", date: "2026-11-22" } })).rejects.toThrow("NEXT_REDIRECT");
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).rejects.toThrow("NEXT_REDIRECT");
+    expect(countAsPayment).not.toHaveBeenCalled();
+  });
+
+  it("a match that no longer holds takes the new expense back out and says so, so nothing counts twice", async () => {
+    countAsPayment.mockRejectedValue(new PaymentNotMatchedError());
+    expect(await saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).toEqual({ error: expect.stringMatching(/isn't that payment/) });
+    expect(deleteTransaction).toHaveBeenCalledWith({}, TXN);
   });
 
   it("saves the checked expense, then returns to returnTo", async () => {

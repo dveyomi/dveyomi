@@ -26,6 +26,7 @@ Migration `0021_add_to_fund.sql` belongs to the live app (PR #28, merged 20 Dec)
 | 0035 | Task 8c: Move money into one category (D13o) and its Undo (D1m). Table `category_moves` (owner's RLS), `budget_periods.short_seen_at` (R113's roll), `move_money_to_category(uuid, date, uuid, jsonb)`, `undo_move_money_to_category(uuid)` | none. carry_adjustments stay select/insert only: Undo of a savings part deletes the fund's withdrawal and writes a balancing `to_fund` line. Undo refuses (PT409) once the move's budget is reviewed or closed (as 0027 does for `undo_leftover`). **Edited in place before release** (local only): a local database with an earlier 0035 needs `npx supabase db reset` |
 | 0036 | Task 10b: Repeat on a saved expense (B10, B10q). `set_expense_repeat(uuid, text, date)`: makes a recurring payment from a saved expense, starts its schedule again from that payment at a new frequency, or ends it ("Never") | none |
 | 0037 | Task 10b: delete an expense with no confirm, then Undo (B1d, R131). `delete_expense(uuid)` returns what Undo needs; `undo_delete_expense(jsonb)` puts it back with its id, cash parts and trip cost links, or refuses (PT409) | none |
+| 0038 | Task 10b: a manual expense counts as the recurring payment it matches (C2n, R133). `count_as_recurring_payment(uuid, uuid, date)` links the expense to the rule and skips that due date | none |
 
 Add each new migration here as it lands, noting any constraint or function it changes or drops.
 

@@ -21,7 +21,20 @@ import {
   Tip,
   Toast,
 } from "@/components/ds";
-import { allocateCash, debtLeft, looksLikeDebt, rateText, suggestionFor, tripOn, type CashSource, type Frequency, type IsoDate, type Suggestion } from "@/lib/calc";
+import {
+  allocateCash,
+  debtLeft,
+  looksLikeDebt,
+  matchingPayment,
+  rateText,
+  suggestionFor,
+  tripOn,
+  type CashSource,
+  type DueItem,
+  type Frequency,
+  type IsoDate,
+  type Suggestion,
+} from "@/lib/calc";
 import type { CategoryHints } from "@/lib/data/transactions";
 import { formatLocal, parseLocal, symbolOf } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
@@ -89,6 +102,8 @@ type ExpenseFormProps = {
   undo?: (id: string) => Promise<{ error?: string }>;
   /** Under the Add screen's Expense / Saving tabs, which carry Close: no header of its own. */
   inTabs?: boolean;
+  /** Recurring payments still to be added (new expenses only): one this expense matches is saved as it (C2n, R133). */
+  due?: DueItem[];
 };
 
 /** How many category pills show before More (R43). */
@@ -141,6 +156,7 @@ function Form({
   addAnother,
   undo,
   inTabs = false,
+  due = [],
 }: ExpenseFormProps) {
   const router = useRouter();
   const editing = remove !== undefined;
@@ -251,6 +267,15 @@ function Form({
       ? m.debts.hintPaysOff(categoryName, pickedDebt.name)
       : m.debts.hintDown(categoryName, pickedDebt.name, fmt.money(debtAfter ?? pickedDebt.leftPence));
 
+  // A manual payment that matches one still to be added counts as it (C2n, R133), unless you say it is a
+  // different payment (kept per payment) or it repeats (then it is a recurring payment of its own).
+  const [different, setDifferent] = useState<string | null>(null);
+  const matched =
+    editing || paidCash || repeat !== null || !isIsoDate(values.date)
+      ? null
+      : matchingPayment({ name: values.name, amountPence: fmt.parse(values.amountText), date: values.date }, due);
+  const countsAs = matched && different !== `${matched.ruleId}|${matched.date}` ? matched : null;
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -266,6 +291,7 @@ function Form({
       accountLabel: values.accountLabel,
       notes: values.notes,
       ...(paidCash ? {} : editing ? (repeat !== initialRepeat ? { repeat } : {}) : repeat ? { repeat } : {}),
+      ...(countsAs ? { countsAs: { ruleId: countsAs.ruleId, date: countsAs.date } } : {}),
       ...(trips.length > 0 ? { trip: values.trip ?? "auto" } : {}),
       // Which debt?: the pick (or None) while the row shows; an edit that leaves the debt category unlinks it.
       ...(askDebt ? { debtId: values.debtId ?? null } : initial.debtId ? { debtId: null } : {}),
@@ -409,6 +435,11 @@ function Form({
           autoComplete="off"
           placeholder={f.whatWasIt}
         />
+        {countsAs ? (
+          <Tip tone="info" action={{ label: f.differentPayment, onClick: () => setDifferent(`${countsAs.ruleId}|${countsAs.date}`), inline: true }}>
+            {f.countsAs(countsAs.name, fmt.shortDate(countsAs.date))}
+          </Tip>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2">
