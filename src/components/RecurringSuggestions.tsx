@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import {
   acceptDetectionAction,
@@ -13,10 +13,8 @@ import {
 import { AskCard, IconCircle, Toast, FormError } from "@/components/ds";
 import type { DetectionSuggestion } from "@/lib/data/recurring";
 
-/** How long the toast and its Undo stay. */
-const TOAST_MS = 8000;
-
-type Answered = { suggestion: DetectionSuggestion; kind: "yes" | "no"; ruleId?: string };
+/** `n` counts the answers, so each one is a new toast (the toast keeps its own 8 s). */
+type Answered = { suggestion: DetectionSuggestion; kind: "yes" | "no"; ruleId?: string; n: number };
 
 /**
  * The suggestion card on Expenses (E6): a name paid three times at an even gap with no recurring payment
@@ -33,12 +31,6 @@ export function RecurringSuggestions({ suggestions }: { suggestions: DetectionSu
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
-
-  useEffect(() => {
-    if (!answered) return;
-    const t = setTimeout(() => setAnswered(null), TOAST_MS);
-    return () => clearTimeout(t);
-  }, [answered]);
 
   async function attempt(run: () => Promise<RecurringActionResult>): Promise<RecurringActionResult | null> {
     try {
@@ -61,7 +53,7 @@ export function RecurringSuggestions({ suggestions }: { suggestions: DetectionSu
       if (!result) return;
       setHidden((h) => new Set(h).add(s.nameKey));
       setRestored((r) => r.filter((x) => x.nameKey !== s.nameKey));
-      setAnswered({ suggestion: s, kind, ruleId: result.ruleId });
+      setAnswered((was) => ({ suggestion: s, kind, ruleId: result.ruleId, n: (was?.n ?? 0) + 1 }));
       router.refresh();
     });
   }
@@ -109,6 +101,7 @@ export function RecurringSuggestions({ suggestions }: { suggestions: DetectionSu
       ))}
       {answered && toastFor ? (
         <Toast
+          key={answered.n}
           message={answered.kind === "yes" ? a.added(toastFor.name) : a.dismissed(toastFor.name)}
           subline={
             answered.kind === "yes"
@@ -116,6 +109,7 @@ export function RecurringSuggestions({ suggestions }: { suggestions: DetectionSu
               : a.dismissedLine
           }
           onUndo={() => undo(answered)}
+          onClose={() => setAnswered((now) => (now?.n === answered.n ? null : now))}
         />
       ) : null}
     </>
