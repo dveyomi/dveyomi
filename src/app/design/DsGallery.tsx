@@ -222,8 +222,7 @@ export function DsGallery() {
         </Tip>
         <Toast
           position="inline"
-          message="6 expenses saved"
-          detail="£94.84"
+          message="6 expenses saved · £94.84"
           onUndo={() => setUndone((n) => n + 1)}
         />
         {undone > 0 ? (

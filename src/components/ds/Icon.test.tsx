@@ -68,3 +68,14 @@ describe("import icons (C16)", () => {
     expect(iconNames).toEqual(expect.arrayContaining(["file", "question", "loader"]));
   });
 });
+
+describe("the toast's check (TS2)", () => {
+  it("is drawn left to right from M4 12l5 5L20 6, 2.5 thick, so it can draw itself in", () => {
+    const { container } = render(<Icon name="check-drawn" size="xs" />);
+    const svg = container.querySelector("svg")!;
+    expect(svg).toHaveAttribute("stroke-width", "2.5");
+    const path = container.querySelector("path")!;
+    expect(path).toHaveAttribute("d", "M4 12l5 5L20 6");
+    expect(path).toHaveClass("check-draw");
+  });
+});

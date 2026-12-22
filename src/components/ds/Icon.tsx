@@ -100,6 +100,8 @@ const GaugeFilled = createLucideIcon("gauge-filled", [
   ["path", { d: "m12 14 4-4", strokeWidth: 2, className: "stroke-accent-tint", key: "needle" }],
   ["circle", { cx: "12", cy: "14", r: "1.2", stroke: "none", className: "fill-accent-tint", key: "hub" }],
 ]);
+// The toast's check (TS2): drawn left to right so it can draw itself in (check-draw); Lucide's runs the other way.
+const CheckDrawn = createLucideIcon("check-drawn", [["path", { d: "M4 12l5 5L20 6", className: "check-draw", key: "tick" }]]);
 const SettingsFilled = createLucideIcon("settings-filled", [
   ["path", { d: GEAR, fill: "currentColor", key: "gear" }],
   ["circle", { cx: "12", cy: "12", r: "3", className: "fill-accent-tint stroke-accent-tint", key: "hole" }],
@@ -115,6 +117,7 @@ const icons = {
   minus: Minus,
   close: X,
   check: Check,
+  "check-drawn": CheckDrawn,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
   "chevron-down": ChevronDown,
@@ -216,6 +219,6 @@ const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", l
 
 export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeof sizes }) {
   const Glyph = icons[name];
-  // The ⋯ dots get a heavier stroke so they read as dots, not specks.
-  return <Glyph aria-hidden="true" focusable="false" strokeWidth={name === "more" ? 3 : 1.75} className={`shrink-0 ${sizes[size]}`} />;
+  // The ⋯ dots get a heavier stroke so they read as dots, not specks; the toast's check is 2.5 (TS2).
+  return <Glyph aria-hidden="true" focusable="false" strokeWidth={name === "more" ? 3 : name === "check-drawn" ? 2.5 : 1.75} className={`shrink-0 ${sizes[size]}`} />;
 }

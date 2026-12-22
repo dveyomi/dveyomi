@@ -498,7 +498,7 @@ function Form({
       </div>
 
       <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-bg pt-4 pb-4">
-        {toast ? <Toast position="inline" done={!toast.undone} message={toast.message} subline={toast.subline} onUndo={undo && !toast.undone ? undoLast : undefined} /> : null}
+        {toast ? <Toast position="inline" message={toast.message} subline={toast.subline} onUndo={undo && !toast.undone ? undoLast : undefined} /> : null}
         <div className="flex gap-2.5">
           {editing ? (
             <Button size="bottom" variant="danger" disabled={busy} onClick={() => setSheet("delete")}>

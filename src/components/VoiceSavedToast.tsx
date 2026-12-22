@@ -78,5 +78,5 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
       : saved.on
         ? v.savedOn(fmt.shortDate(saved.on))
         : v.savedRecent;
-  return <Toast done message={v.savedToast(saved.count, fmt.money(saved.totalPence))} subline={subline} onUndo={ids.length > 0 && !undoing ? undo : undefined} />;
+  return <Toast message={v.savedToast(saved.count, fmt.money(saved.totalPence))} subline={subline} onUndo={ids.length > 0 && !undoing ? undo : undefined} />;
 }

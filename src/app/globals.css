@@ -41,6 +41,8 @@
   --color-border-line: var(--border-line);
   --color-inverse: var(--inverse);
   --color-inverse-soft: var(--inverse-soft);
+  --color-toast-track: var(--toast-track);
+  --color-toast-line: var(--toast-line);
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-ink: var(--accent-tint-ink);
   --color-positive-tint: var(--positive-tint);
@@ -152,6 +154,7 @@
   --shadow-float: var(--shadow-float);
   --shadow-pill: var(--shadow-pill);
   --shadow-card: var(--shadow-card);
+  --shadow-toast: var(--shadow-toast);
 
   /* The pace bar grows from empty, overshoots a touch, then settles. */
   --animate-pop: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -167,6 +170,33 @@
     0% { transform: scale(0.6); opacity: 0; }
     60% { transform: scale(1.15); opacity: 1; }
     100% { transform: scale(1); }
+  }
+  /* The toast (R131, TS3): springs in from below and sinks out; with reduced motion it only fades. */
+  --animate-toast-in: toast-in var(--motion-toast-in) var(--ease-toast-in) both;
+  --animate-toast-out: toast-out var(--motion-toast-out) ease-in both;
+  --animate-toast-fade-in: toast-fade-in var(--motion-toast-fade) linear both;
+  --animate-toast-fade-out: toast-fade-out var(--motion-toast-fade) linear both;
+  @keyframes toast-in {
+    from {
+      transform: translateY(var(--offset-toast-in)) scale(var(--scale-toast-in));
+      opacity: 0;
+    }
+  }
+  @keyframes toast-out {
+    to {
+      transform: translateY(var(--offset-toast-out));
+      opacity: 0;
+    }
+  }
+  @keyframes toast-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-fade-out {
+    to {
+      opacity: 0;
+    }
   }
   --animate-grow: grow 1100ms cubic-bezier(0.34, 1.45, 0.64, 1) 200ms both;
   @keyframes grow {
@@ -249,6 +279,47 @@
 /* A card floating just above the phone nav (as tall as pb-nav-clearance leaves room for). */
 @utility bottom-nav-clearance {
   bottom: calc(var(--space-8) * 3 + env(safe-area-inset-bottom));
+}
+
+/* The toast: 100 above the bottom over the nav and the +, 24 where there is no nav (R131, TS2). */
+@utility bottom-toast-nav {
+  bottom: calc(var(--offset-toast-nav) + env(safe-area-inset-bottom));
+}
+
+@utility bottom-toast {
+  bottom: calc(var(--offset-toast) + env(safe-area-inset-bottom));
+}
+
+/* The toast's check draws itself in once the toast lands (TS3); with reduced motion it is simply there. */
+@utility check-draw {
+  stroke-dasharray: 23;
+  stroke-dashoffset: 23;
+  animation: check-draw var(--motion-check-draw) ease-out var(--delay-check-draw) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The toast's time-left line runs down over the 8 s a toast with Undo stays, and stops while it is held. */
+@utility toast-line {
+  transform-origin: left;
+  animation: toast-line var(--motion-toast-undo) linear forwards;
+  [data-paused] & {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes toast-line {
+  to {
+    transform: scaleX(0);
+  }
 }
 
 /* A fixed footer's bottom padding, clear of the home indicator. */
