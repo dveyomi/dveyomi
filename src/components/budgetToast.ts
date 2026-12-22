@@ -6,7 +6,7 @@
 export const BUDGET_TOAST = "pocket:budget-toast";
 
 /** D1m: what moved into a category, for the toast and its Undo. */
-export type MovedToast = { kind: "moved"; moveId: string; categoryId: string; amountPence: number; to: string; from: string[] };
+export type MovedToast = { kind: "moved"; moveId: string; categoryId: string; amountPence: number; to: string; from: string[]; categorySources: number };
 
 export function keepBudgetToast(toast: MovedToast): void {
   try {
@@ -27,6 +27,7 @@ export function takeBudgetToast(): MovedToast | null {
       typeof t.moveId !== "string" ||
       typeof t.categoryId !== "string" ||
       !Number.isSafeInteger(t.amountPence) ||
+      !Number.isSafeInteger(t.categorySources) ||
       typeof t.to !== "string" ||
       !Array.isArray(t.from) ||
       !t.from.every((f) => typeof f === "string")

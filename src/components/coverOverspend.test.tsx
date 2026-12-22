@@ -172,6 +172,7 @@ describe("Move money into one category (D13o, from the ⋯ menu)", () => {
       amountPence: 1240,
       to: "Eating out & Socialising",
       from: ["Shopping"],
+      categorySources: 1,
     });
     expect(router.push).toHaveBeenCalledWith("/budget");
   });

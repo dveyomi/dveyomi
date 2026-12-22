@@ -343,7 +343,9 @@ export const enGB = {
     removedToastLine: (spent: string) => `Its ${spent} spent still counts`,
     /** D1m's toast (R131). */
     movedToast: (amount: string, name: string) => `Moved ${amount} to ${name}`,
-    movedToastLine: (from: string) => `From ${from} · both limits updated`,
+    /** D1m's second line: the sources, then the limits that changed (the category's, and each category it came from; a fund has none). */
+    movedToastLine: (from: string[], categorySources: number) =>
+      `From ${from.join(", ")} · ${categorySources === 0 ? "its limit updated" : categorySources === 1 ? "both limits updated" : `all ${categorySources + 1} limits updated`}`,
     /** D1m's Undo, refused: the budget changed since the move. */
     moveUndoChanged: "Your budget changed since, so this can't be undone.",
   },

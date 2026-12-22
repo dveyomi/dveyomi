@@ -154,6 +154,7 @@ export function CoverOverspend({ over, categories, funds, target }: Props) {
         ...result.moved,
         to: target.name,
         from: taken.map((a) => a.source.name),
+        categorySources: taken.filter((a) => a.source.kind === "category").length,
       });
       router.push("/budget");
     });

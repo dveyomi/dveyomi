@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { BudgetOverview } from "./BudgetOverview";
 import { BUDGET_TOAST, keepBudgetToast } from "./budgetToast";
+import { zhTW } from "@/i18n/messages/zh-TW";
 
 const period: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
 const today = "2026-12-13";
@@ -272,7 +273,7 @@ describe("row 3 · the category ⋯ menu (D2, D2o, R12, R138)", () => {
   });
 
   it("D1m: after Move money the toast reads 'Moved £12.40 to Eating out & Socialising · From Shopping · both limits updated', with Undo", async () => {
-    keepBudgetToast({ kind: "moved", moveId: "m1", categoryId: "eating", amountPence: 1240, to: "Eating out & Socialising", from: ["Shopping"] });
+    keepBudgetToast({ kind: "moved", moveId: "m1", categoryId: "eating", amountPence: 1240, to: "Eating out & Socialising", from: ["Shopping"], categorySources: 1 });
     moves.undoMoveMoneyAction.mockResolvedValue(undefined);
     render(<BudgetOverview {...base} />);
     const toast = await screen.findByRole("status");
@@ -282,6 +283,30 @@ describe("row 3 · the category ⋯ menu (D2, D2o, R12, R138)", () => {
     await act(async () => fireEvent.click(within(toast).getByRole("button", { name: "Undo" })));
     expect(moves.undoMoveMoneyAction).toHaveBeenCalledWith({ moveId: "m1", categoryId: "eating", amountPence: 1240 });
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+});
+
+describe("D1m's second line says only what changed (a fund has no limit)", () => {
+  const line = async (from: string[], categorySources: number) => {
+    keepBudgetToast({ kind: "moved", moveId: "m1", categoryId: "eating", amountPence: 1240, to: "Eating out & Socialising", from, categorySources });
+    const { unmount } = render(<BudgetOverview {...base} />);
+    const text = (await screen.findByRole("status")).textContent;
+    unmount();
+    return text;
+  };
+
+  it("from savings only: just the category's limit", async () => {
+    expect(await line(["Emergency savings"], 0)).toContain("From Emergency savings · its limit updated");
+  });
+
+  it("from a category and savings: both limits; from two categories: every limit", async () => {
+    expect(await line(["Shopping", "Emergency savings"], 1)).toContain("From Shopping, Emergency savings · both limits updated");
+    expect(await line(["Shopping", "Grocery"], 2)).toContain("From Shopping, Grocery · all 3 limits updated");
+  });
+
+  it("zh-TW lists the sources with 、", () => {
+    expect(zhTW.budget.movedToastLine(["購物", "緊急存款"], 1)).toBe("從「購物」、「緊急存款」轉出，兩邊的上限都已更新");
+    expect(zhTW.budget.movedToastLine(["緊急存款"], 0)).toBe("從「緊急存款」轉出，上限已更新");
   });
 });
 

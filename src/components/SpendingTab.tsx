@@ -204,7 +204,7 @@ export function SpendingTab({ period, summary, categories: all, today, review, u
         <Toast
           key={toast.id}
           message={b.movedToast(fmt.money(toast.amountPence), toast.to)}
-          subline={b.movedToastLine(toast.from.join(", "))}
+          subline={b.movedToastLine(toast.from, toast.categorySources)}
           onUndo={() => undo(toast)}
           onClose={() => setToast((t) => (t?.id === toast.id ? null : t))}
         />

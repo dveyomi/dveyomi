@@ -230,6 +230,8 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | Remove from budget · Delete category | 從預算移除 · 刪除類別 |
 | {Grocery} removed from budget · Its £312.43 spent still counts | 已將「{Grocery}」從預算移除 · 已花的 £312.43 照樣計算 |
 | Moved £12.40 to {Eating out} · From {Shopping} · both limits updated | 已轉 £12.40 到「{Eating out}」· 從「{Shopping}」轉出，兩邊的上限都已更新 |
+| From {Emergency savings} · its limit updated (D1m, savings only: a fund has no limit; composed, Task 8c) | 從「{Emergency savings}」轉出，上限已更新 |
+| From {Shopping}, {Grocery} · all 3 limits updated (D1m, two categories; composed, Task 8c) | 從「{Shopping}」、「{Grocery}」轉出，3 個上限都已更新 |
 | Nothing left to move. The £84.20 comes off your next budget. | 沒有錢可以轉了，這 £84.20 會從下期預算扣。 |
 | Still over · Comes off your next budget | 還超支 · 從下期預算扣 |
 | Move £13.60 | 轉移 £13.60 |

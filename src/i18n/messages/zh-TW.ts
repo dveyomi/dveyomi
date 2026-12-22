@@ -307,7 +307,8 @@ export const zhTW: Messages = {
     removedToast: (name: string) => `已將「${name}」從預算移除`,
     removedToastLine: (spent: string) => `已花的 ${spent} 照樣計算`,
     movedToast: (amount: string, name: string) => `已轉 ${amount} 到「${name}」`,
-    movedToastLine: (from: string) => `從「${from}」轉出，兩邊的上限都已更新`,
+    movedToastLine: (from: string[], categorySources: number) =>
+      `從${from.map((f) => `「${f}」`).join("、")}轉出，${categorySources === 0 ? "上限已更新" : categorySources === 1 ? "兩邊的上限都已更新" : `${categorySources + 1} 個上限都已更新`}`,
     moveUndoChanged: "預算之後有變動，這次無法復原。",
   },
   category: {
