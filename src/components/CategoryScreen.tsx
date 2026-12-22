@@ -13,6 +13,7 @@ import type { CategoryFigure, IsoDate, Period } from "@/lib/calc";
 import type { CategoryUse } from "@/lib/data/budgetEdit";
 import type { CategoryTxn } from "@/lib/data/category";
 import type { CategoryRow } from "@/lib/data/types";
+import { keepBudgetToast } from "./budgetToast";
 
 type Props = {
   period: Period;
@@ -155,6 +156,17 @@ function DeleteSheet({ open, onClose, category, inUse, inBudget }: { open: boole
     });
   }
 
+  // D1r: the budget shows the toast with Undo, as when it's removed from the budget's own ⋯ menu.
+  function remove() {
+    start(async () => {
+      const result = await removeCategoryFromBudgetAction(category.id);
+      if ("error" in result) return setError(result.error);
+      keepBudgetToast({ kind: "removed", name: category.name, spentPence: result.spentPence, removed: result.removed });
+      onClose();
+      router.push("/budget");
+    });
+  }
+
   const reasons: Record<CategoryUse, string> = c.reasons;
   const title = inUse === null ? c.deleteTitle(category.name) : c.inUseTitle(category.name);
   const body = error ?? (inUse === null ? c.deleteBody : inBudget ? c.inUseRemove(reasons[inUse]) : c.inUseNothing(reasons[inUse]));
@@ -170,10 +182,7 @@ function DeleteSheet({ open, onClose, category, inUse, inBudget }: { open: boole
             {pending ? c.deleting : m.common.delete}
           </Button>
         ) : inBudget ? (
-          <Button size="bottom" variant="primary" disabled={pending} onClick={() => run(async () => {
-              const result = await removeCategoryFromBudgetAction(category.id);
-              return "error" in result ? result : undefined;
-            })}>
+          <Button size="bottom" variant="primary" disabled={pending} onClick={remove}>
             {pending ? c.removing : c.removeFromBudget}
           </Button>
         ) : null}

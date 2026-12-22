@@ -261,6 +261,18 @@ describe("row 3 · the category ⋯ menu (D2, D2o, R12, R138)", () => {
     expect(actions.undoRemoveCategoryFromBudgetAction).toHaveBeenCalledWith({ categoryId: "grocery", allocations: [{ periodId: "p", amountPence: 40000 }] });
   });
 
+  it("D1r from the category's own screen: the kept toast shows on the budget, with Undo", async () => {
+    const removed = { categoryId: "grocery", allocations: [{ periodId: "p1", amountPence: 40000 }] };
+    keepBudgetToast({ kind: "removed", name: "Grocery", spentPence: 31243, removed });
+    actions.undoRemoveCategoryFromBudgetAction.mockResolvedValue(undefined);
+    render(<BudgetOverview {...base} />);
+    const toast = await screen.findByRole("status");
+    expect(toast).toHaveTextContent("Grocery removed from budget");
+    expect(toast).toHaveTextContent("Its £312.43 spent still counts");
+    await act(async () => fireEvent.click(within(toast).getByRole("button", { name: "Undo" })));
+    expect(actions.undoRemoveCategoryFromBudgetAction).toHaveBeenCalledWith(removed);
+  });
+
   it("D1r: a failed Undo is said on the screen, not in a toast (R131)", async () => {
     actions.removeCategoryFromBudgetAction.mockResolvedValue({ removed: { categoryId: "grocery", allocations: [] }, spentPence: 31243 });
     actions.undoRemoveCategoryFromBudgetAction.mockResolvedValue({ error: "This budget changed in another tab. Reload and try again." });

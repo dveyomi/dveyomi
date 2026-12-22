@@ -8,14 +8,13 @@ import { markShortSeenAction, removeCategoryFromBudgetAction, undoRemoveCategory
 import { undoMoveMoneyAction } from "@/app/(app)/budget/cover/actions";
 import { BannerCard, Button, Chip, EmptyState, FormError, Icon, IconCircle, ListRow, PopoverMenu, SummaryCard, Tip, Toast, focusRing, rollEnd, rolledDigits } from "@/components/ds";
 import type { StartsShort } from "./BudgetOverview";
-import { takeBudgetToast, type MovedToast } from "./budgetToast";
+import { takeBudgetToast, type MovedToast, type RemovedToast } from "./budgetToast";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import { DailyAmountSheet } from "./DailyAmountSheet";
 import { TripBanner, type TripBannerData } from "./TripBanner";
 import { displaySafeToSpend, leftToPay, overBudgetPence, pace, type BudgetSummary, type CategoryFigure, type IsoDate, type Period } from "@/lib/calc";
 import type { DueItem } from "@/lib/calc";
 import type { PaidItem } from "@/lib/data/recurring";
-import type { RemovedFromBudget } from "@/lib/data/budgetEdit";
 import type { ReviewStatus } from "@/lib/data/review";
 import type { CategoryRow } from "@/lib/data/types";
 
@@ -39,7 +38,7 @@ type Props = {
 
 /** D1r and D1m: one toast at a time, each a new one (its `id` is its key). */
 type ToastState =
-  | { id: number; kind: "removed"; name: string; spentPence: number; removed: RemovedFromBudget }
+  | ({ id: number } & RemovedToast)
   | ({ id: number } & MovedToast);
 
 let toastIds = 0;
