@@ -4,6 +4,40 @@ import { budgetContaining, paydayFor, type BankHoliday, type PaySettings } from 
 /** A budget period. `end` is inclusive; `nextStart` is `end` + 1 day. */
 export type Period = { start: IsoDate; end: IsoDate; nextStart: IsoDate };
 
+/** A budget as stored (budget_periods), whatever rule made its dates. */
+export type StoredPeriod = { start: IsoDate; end: IsoDate };
+
+/** What a user's budget dates come from: their pay settings, their bank holidays and the budgets already stored. */
+export type Paydays = { pay: PaySettings; holidays: readonly BankHoliday[]; stored: readonly StoredPeriod[] };
+
+const fromStored = (s: StoredPeriod): Period => ({ start: s.start, end: s.end, nextStart: addDays(s.end, 1) });
+
+/** A computed budget cut so it overlaps no stored one: it starts after any it would cover the start of, and ends before the next. */
+function fitAround(p: Period, stored: readonly StoredPeriod[]): Period {
+  let { start, end } = p;
+  for (const s of stored) {
+    if (s.start < start && s.end >= start) start = addDays(s.end, 1);
+    if (s.start > start && s.start <= end) end = addDays(s.start, -1);
+  }
+  return { start, end, nextStart: addDays(end, 1) };
+}
+
+/**
+ * The budget containing `date`, stored ones first (David, 21 Dec): a stored budget keeps the dates it
+ * was made with, so the payday rule a user had then is never contradicted. Otherwise it is the one
+ * the pay settings give, cut so it doesn't overlap a stored one, as `ensureCurrentPeriod` makes it.
+ */
+export function budgetPeriodContaining(date: IsoDate, { pay, holidays, stored }: Paydays): Period {
+  const own = stored.find((s) => s.start <= date && date <= s.end);
+  return own ? fromStored(own) : fitAround(periodContaining(date, pay, holidays), stored);
+}
+
+/** The budget of pay month `yearMonth` (`payMonthOf`), the stored one if there is one. */
+export function budgetPeriodInMonth(yearMonth: string, { pay, holidays, stored }: Paydays): Period {
+  const own = stored.filter((s) => payMonthOf(s.start, pay, holidays) === yearMonth).at(-1);
+  return own ? fromStored(own) : fitAround(periodStartingInMonth(yearMonth, pay, holidays), stored);
+}
+
 /** The budget containing `date`: from the last payday on or before it (R122, `payday.ts`). */
 export function periodContaining(date: IsoDate, pay: PaySettings, holidays: readonly BankHoliday[]): Period {
   const { start, nextStart } = budgetContaining(date, pay, holidays);

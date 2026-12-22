@@ -13,8 +13,8 @@ export {
   todayIn,
 } from "./dates";
 export type { IsoDate } from "./dates";
-export { payMonthOf, periodContaining, periodStartingInMonth, periodStartingOn, daysLeft, previousPeriod, startDayLabel } from "./periods";
-export type { Period } from "./periods";
+export { budgetPeriodContaining, budgetPeriodInMonth, payMonthOf, periodContaining, periodStartingInMonth, periodStartingOn, daysLeft, previousPeriod, startDayLabel } from "./periods";
+export type { Paydays, Period, StoredPeriod } from "./periods";
 export { HOLIDAY_REGIONS, NONWORKING_RULES, PAY_SCHEDULES, monthlyOn, parseBankHolidays, paydayFor, paySettingsFrom } from "./payday";
 export type { BankHoliday, HolidayRegion, NonworkingRule, PayProfile, PaySchedule, PaySettings } from "./payday";
 export { dailyAllowance, heldBack, pace, summarise } from "./budget";

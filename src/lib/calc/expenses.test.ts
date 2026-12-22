@@ -77,6 +77,23 @@ describe("expenseWindow", () => {
       nextStart: "2026-12-25",
     });
   });
+
+  it("period range: stored budgets keep their dates, this one and the one before (David, 21 Dec)", () => {
+    const before = { ...monthlyOn(20), nonworking: "before" as const, region: null };
+    const stored = [
+      { start: "2026-11-20", end: "2026-12-19" },
+      { start: "2026-12-20", end: "2027-01-19" },
+    ];
+    // Sun 20 Dec would move to Fri 18 Dec under 'before'; the stored budget started on the 20th.
+    expect(expenseWindow("period", null, before, [], "2026-12-21", stored)).toEqual({
+      month: "2026-12",
+      current: { start: "2026-12-20", end: "2027-01-19", nextStart: "2027-01-20" },
+      previous: { start: "2026-11-20", end: "2026-12-19", nextStart: "2026-12-20" },
+    });
+    expect(expenseWindow("period", "2026-12", before, [], "2026-12-21", stored).current.start).toBe("2026-12-20");
+    // A calendar month ignores them.
+    expect(expenseWindow("month", null, before, [], "2026-12-21", stored).current.start).toBe("2026-12-01");
+  });
 });
 
 describe("calendarWeeks", () => {

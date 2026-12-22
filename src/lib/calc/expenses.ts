@@ -4,7 +4,7 @@ import { compareToPrevious, type Comparison } from "./comparison";
 import { addDays, daysBetween, type IsoDate } from "./dates";
 import { divRound } from "./money";
 import { monthlyOn, type BankHoliday, type PaySettings } from "./payday";
-import { payMonthOf, periodContaining, periodStartingInMonth, previousPeriod, type Period } from "./periods";
+import { budgetPeriodContaining, budgetPeriodInMonth, payMonthOf, type Paydays, type Period, type StoredPeriod } from "./periods";
 import { totalsByCategory, totalsByDay, totalSpent } from "./totals";
 
 /**
@@ -60,7 +60,7 @@ export type ExpenseWindow = {
 /**
  * The dates the Expenses tab shows. "month": calendar month `month` (today's
  * by default). "period": the budget period starting in `month`, by default the
- * one containing today (periodContaining with the user's pay settings).
+ * one containing today: a stored budget keeps its dates (`budgetPeriodContaining`), others follow the pay settings.
  */
 export function expenseWindow(
   range: ExpenseRange,
@@ -68,10 +68,16 @@ export function expenseWindow(
   pay: PaySettings,
   holidays: readonly BankHoliday[],
   today: IsoDate,
+  stored: readonly StoredPeriod[] = [],
 ): ExpenseWindow {
-  const [s, h] = range === "month" ? [monthlyOn(1), []] : [pay, holidays];
-  const current = month ? periodStartingInMonth(month, s, h) : periodContaining(today, s, h);
-  return { month: payMonthOf(current.start, s, h), current, previous: previousPeriod(current, s, h) };
+  // A calendar month is the 1st to the month's end; a budget is the stored one where there is one.
+  const paydays: Paydays = range === "month" ? { pay: monthlyOn(1), holidays: [], stored: [] } : { pay, holidays, stored };
+  const current = month ? budgetPeriodInMonth(month, paydays) : budgetPeriodContaining(today, paydays);
+  return {
+    month: payMonthOf(current.start, paydays.pay, paydays.holidays),
+    current,
+    previous: budgetPeriodContaining(addDays(current.start, -1), paydays),
+  };
 }
 
 /** Monday-first weeks covering `period`; days outside it are null. */
