@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { AmountHero, Button, Card, DateRangeSheet, Emphasis, FormError, Icon, IconCircle, NumberedRow, PickerRow, PlanRow, RowInput, Switch, Toast, focusRing } from "@/components/ds";
-import { addDays, flagFor, formatStopRange, formatTripRange, stopTrimmedBy, tripPlan, type IsoDate } from "@/lib/calc";
+import { addDays, clipStops, flagFor, formatStopRange, formatTripRange, stopTrimmedBy, tripPlan, type IsoDate } from "@/lib/calc";
 import type { TripCostView } from "@/lib/data/trips";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { isIsoDate } from "@/lib/validation/expense";
@@ -80,6 +80,21 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
   // New trip's stops (H3-15), kept here until Create like its costs; shown once Add stops is tapped (H1-3).
   const [stopsOpen, setStopsOpen] = useState(false);
   const [stops, setStops] = useState<TripStopInput[]>([]);
+  // The stops new dates took off (they fell wholly outside them), said once under the list.
+  const [stopsOff, setStopsOff] = useState<string[]>([]);
+  // The fixed footer (Create, and the toast above it) changes height; the form keeps that much room at
+  // its end so nothing sits under it when scrolled to the bottom (H1-13).
+  const footerRef = useRef<HTMLDivElement>(null);
+  const [footerHeight, setFooterHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = footerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setFooterHeight(el.offsetHeight);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const [saving, startSaving] = useTransition();
   const [error, setError] = useState<{ message: string; field?: TripField } | null>(null);
   const [gain, setGain] = useState<{ n: number; index: number; was: Cost; gainPence: number } | null>(null);
@@ -126,6 +141,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
    */
   function addStop(stop: TripStopInput) {
     setSheet(null);
+    setStopsOff([]);
     setStops((all) => {
       const listed = all.map((s, i) => ({ ...s, id: String(i) }));
       const trimmed = stopTrimmedBy(listed, stop.startDate, stop.endDate);
@@ -200,7 +216,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
   const firstMonth = (isIsoDate(values.startDate) ? values.startDate : realToday).slice(0, 7);
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4 pb-28">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4 pb-28" style={footerHeight === null ? undefined : { paddingBottom: footerHeight + 16 }}>
       {error && !error.field ? <FormError>{error.message}</FormError> : null}
       <RowInput
         label={t_.name}
@@ -249,9 +265,21 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
                   n={i + 1}
                   name={s.place}
                   value={i === stops.length - 1 && s.endDate === values.endDate ? t_.stopOnwards(fmt.dayMonth(s.startDate)) : formatStopRange(s.startDate, s.endDate, locale)}
+                  remove={{
+                    label: t_.removeNamed(s.place),
+                    onClick: () => {
+                      setStops((all) => all.filter((_, j) => j !== i));
+                      setStopsOff([]);
+                    },
+                  }}
                 />
               ))}
             </ul>
+          ) : null}
+          {stopsOff.length > 0 ? (
+            <p role="status" className="mx-1 -mt-1 text-caption text-muted">
+              {t_.stopsOffDates(stopsOff.length <= 2 ? stopsOff.join(t_.and) : `${stopsOff.slice(0, -1).join(", ")}${t_.and}${stopsOff.at(-1)}`, stopsOff.length)}
+            </p>
           ) : null}
           <button type="button" onClick={() => setSheet("stop")} className={`-mt-1.5 flex min-h-icon-button items-center gap-1.5 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
             <Icon name="plus" size="sm" />
@@ -358,7 +386,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
         </>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-phone flex-col gap-3 bg-bg px-4 pt-3 pb-safe">
+      <div ref={footerRef} className="fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-phone flex-col gap-3 bg-bg px-4 pt-3 pb-safe">
         {gain ? (
           <Toast
             key={gain.n}
@@ -398,6 +426,13 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
         month={firstMonth}
         onChange={({ start, end }) => {
           setValues((v) => ({ ...v, startDate: start ?? "", endDate: end ?? "" }));
+          // New dates: the draft stops are cut to them, and any wholly outside go (H3-15). Create then
+          // saves the dates shown, never longer ones made to fit a stop.
+          if (start && end && stops.length > 0) {
+            const { kept, dropped } = clipStops(stops, start, end);
+            setStops(kept);
+            setStopsOff(dropped.map((d) => d.place));
+          }
           if (error?.field === "startDate" || error?.field === "endDate") setError(null);
         }}
       />

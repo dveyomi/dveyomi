@@ -21,8 +21,8 @@ describe("localizeError", () => {
     expect(localizeError(new TripOverlapError({ name: "台北", startDate: "2026-12-01", endDate: "2026-12-15" }), zh)).toBe(
       "這些日期和你的旅程「台北」（2026年12月1日 – 12月15日）重疊了。旅程不能重疊。",
     );
-    expect(localizeError(new StopOverlapError("清邁"), zh)).toBe("這些日期和清邁重疊了。先改清邁的日期，或選其他日期。");
-    expect(localizeError(new StopOverlapError("Chiang Mai"), DEFAULT_I18N)).toBe("These dates overlap Chiang Mai. Change its dates first, or pick other dates.");
+    expect(localizeError(new StopOverlapError("清邁"), zh)).toBe("這些日期和清邁重疊了。請選其他日期，或先移除清邁。");
+    expect(localizeError(new StopOverlapError("Chiang Mai"), DEFAULT_I18N)).toBe("These dates overlap Chiang Mai. Pick other dates, or remove Chiang Mai first.");
   });
 
   it("words the split and undo refusals in both languages", () => {

@@ -113,6 +113,80 @@ describe("New trip with stops (H1-3, H3-15)", () => {
     expect(rows.map((r) => r.textContent)).toEqual(["1Chiang Mai7–19 Mar", "2Pai20 Mar →"]);
   });
 
+  it("a draft stop can be removed", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Bangkok" }));
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Chiang Mai7 Mar →"]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ stops: [{ place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-03-07", endDate: "2027-03-28" }] }));
+  });
+
+  it("new dates clip the stops to them, and Create saves the dates shown", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    pickDates("Monday 1 March", "Saturday 20 March");
+    expect(screen.getByRole("button", { name: "Dates 1–20 Mar 2027" })).toBeInTheDocument();
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Bangkok1–6 Mar", "2Chiang Mai7 Mar →"]);
+    expect(screen.queryByText(/outside the new dates/)).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startDate: "2027-03-01",
+        endDate: "2027-03-20",
+        stops: [
+          { place: "Bangkok", flag: "🇹🇭", startDate: "2027-03-01", endDate: "2027-03-06" },
+          { place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-03-07", endDate: "2027-03-20" },
+        ],
+      }),
+    );
+  });
+
+  it("a stop wholly outside the new dates is taken off, and the form says so", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    pickDates("Wednesday 10 March", "Saturday 20 March");
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Chiang Mai10 Mar →"]);
+    expect(screen.getByText("Bangkok is outside the new dates, so it was taken off.")).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate: "2027-03-10", endDate: "2027-03-20", stops: [{ place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-03-10", endDate: "2027-03-20" }] }),
+    );
+  });
+
+  it("the form's bottom room follows its footer's height, so the toast never hides the form (H1-13)", () => {
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private cb: () => void) {
+          observers.push(() => this.cb());
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(190);
+    try {
+      show({ initial: thailand });
+      act(() => observers.forEach((o) => o()));
+      const form = screen.getByRole("button", { name: "Create trip" }).closest("form")!;
+      expect(form.style.paddingBottom).toBe("206px");
+    } finally {
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("a stop outside the dates makes the trip longer", () => {
     show({ initial: thailand });
     fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));

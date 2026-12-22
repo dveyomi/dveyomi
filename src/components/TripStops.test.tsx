@@ -62,7 +62,7 @@ describe("TripStops (H3-16, H3-17)", () => {
     fireEvent.click(within(dates).getByRole("button", { name: "Wednesday 10 March" }));
     fireEvent.click(within(dates).getByRole("button", { name: "Friday 12 March" }));
     fireEvent.click(within(dates).getByRole("button", { name: "Done" }));
-    expect(sheet).toHaveTextContent("These dates overlap Chiang Mai. Change its dates first, or pick other dates.");
+    expect(sheet).toHaveTextContent("These dates overlap Chiang Mai. Pick other dates, or remove Chiang Mai first.");
     expect(sheet).not.toHaveTextContent("Chiang Mai now ends");
     expect(within(sheet).getByRole("button", { name: "Add stop" })).toBeDisabled();
   });

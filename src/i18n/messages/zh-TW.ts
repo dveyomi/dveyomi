@@ -1326,6 +1326,8 @@ export const zhTW: Messages = {
     stopsOptional: "停留地點（選填）",
     firstStopOnly: "只知道第一站？其他的到了再加。",
     stopOnwards: (date: string) => `${date} →`,
+    removeNamed: (place: string) => `移除${place}`,
+    stopsOffDates: (places: string) => `${places}不在新的日期內，已移除。`,
     savedInPot: "出發前存在旅程資金裡",
     spendingLeftTitle: "剩下的零用錢",
     spendingSumLeft: (budget: string, known: string, names: string, spent: string, days: number) =>
@@ -1777,7 +1779,7 @@ export const zhTW: Messages = {
     duplicateOccurrence: "那一天已經有這筆付款了。請選擇其他日期。",
     tripOverlap: (name: string, range: string) => `這些日期和你的旅程「${name}」（${range}）重疊了。旅程不能重疊。`,
     tripOverlapAny: "這些日期和另一段旅程重疊了。旅程不能重疊。",
-    stopOverlap: (place: string) => `這些日期和${place}重疊了。先改${place}的日期，或選其他日期。`,
+    stopOverlap: (place: string) => `這些日期和${place}重疊了。請選其他日期，或先移除${place}。`,
     tripNotFound: "這段旅程已不存在，可能已在另一個分頁中刪除。",
     tripCostLinked: "這筆已付，已記入支出。",
     notEnoughCash: (left: string) => `你手上的現金只有 ${left}。請先記錄提領現金，或降低金額。`,

@@ -257,6 +257,13 @@ The Add expense form is the standard for every form (audit:
   A typed £0 is an amount, not a mistake: optional amounts parse with `fmt.parseOptional`
   (`fmt.parse` refuses 0, which made "Savings £0" block Save budget). **(tested:
   `budgetPlan.test.tsx`, `coverOverspend.test.tsx`, `CategoryForm.test.tsx`)**
+- A form with a fixed footer (its button, and a toast above it) keeps room at its end that follows the
+  footer's real height, measured, never a fixed `pb-*`: New trip's toast made the footer taller than its
+  `pb-28` and covered the Spending money card H1-13 is about. **(tested: `TripForm.test.tsx`, e2e layout
+  "New trip's toast never hides the form")**
+- A draft list that changes the dates it sits in follows them: New trip's draft stops are cut to new
+  dates and those wholly outside go, with a line saying so, so Create never saves dates the form didn't
+  show. **(tested: `TripForm.test.tsx`)**
 
 ## 4. Tokens only
 

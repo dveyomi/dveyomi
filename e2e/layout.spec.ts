@@ -486,6 +486,71 @@ test("the ring's centre text stays inside the hole, also with a category in focu
   expect(await overflowing(page)).toEqual([]);
 });
 
+/**
+ * Content a fixed footer covers even when scrolled to the end: the visible elements of the form whose
+ * bottom sits below the footer's top. The footer is the fixed element holding the form's submit button.
+ */
+async function hiddenUnderFooter(page: Page): Promise<string[]> {
+  // Scrolled to the end, and with the whole page in view (a full-page shot, or a tall phone).
+  const hidden = await coveredByFooter(page, true);
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+  await page.waitForTimeout(150);
+  hidden.push(...(await coveredByFooter(page, false)).map((t) => `${t} (whole page in view)`));
+  await page.setViewportSize(size);
+  return hidden;
+}
+
+async function coveredByFooter(page: Page, scroll: boolean): Promise<string[]> {
+  if (scroll) await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(150);
+  return page.evaluate(() => {
+    const submit = document.querySelector<HTMLElement>("form button[type=submit]");
+    let footer = submit?.parentElement ?? null;
+    while (footer && getComputedStyle(footer).position !== "fixed") footer = footer.parentElement;
+    if (!footer) return ["no fixed footer"];
+    const top = footer.getBoundingClientRect().top;
+    const form = footer.closest("form")!;
+    return [...form.querySelectorAll<HTMLElement>("p, h2, h3, li, button, input, [role=switch]")]
+      .filter((el) => !footer!.contains(el) && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== "hidden")
+      .filter((el) => el.getBoundingClientRect().bottom > top + 1)
+      .map((el) => (el.textContent ?? el.tagName).trim().slice(0, 40));
+  });
+}
+
+test("New trip's toast never hides the form: Spending money shows above the footer, English and Chinese (H1-13)", async ({ page, baseURL }) => {
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      await page.goto("/expenses/trips/new?start=2027-04-04&end=2027-04-18");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.getByRole("textbox").first().fill("Japan and the Kansai region, with a week in Hokkaido");
+      await page.getByRole("switch").click();
+      await page.getByRole("textbox").nth(1).fill("1234567");
+      await page.getByRole("button", { name: /^Add a cost$|^新增費用$/ }).click();
+      let sheet = page.getByRole("dialog");
+      await sheet.getByRole("textbox").first().fill("Flights");
+      await sheet.getByRole("textbox").nth(1).fill("600");
+      await sheet.getByRole("button").last().click();
+      await expect(sheet).toBeHidden();
+      await page.getByRole("button", { name: /Flights/ }).click();
+      sheet = page.getByRole("dialog");
+      await sheet.getByRole("textbox").first().fill("500");
+      await sheet.getByRole("button").last().click();
+      await expect(page.getByRole("status").filter({ visible: true }).first()).toBeVisible();
+      await page.waitForTimeout(900);
+      const hidden = await hiddenUnderFooter(page);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/new-trip-toast-${locale}.png` });
+      expect(hidden, `New trip with its toast, ${locale}`).toEqual([]);
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+  }
+});
+
 test("nothing spills out of a trip's ending, its cash, a stop, Edit trip or Take out cash: long names and big amounts, English and Chinese (H4-2, H4-8, H3-18, H4-10, H3-14)", async ({ page, baseURL }) => {
   const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
   const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
