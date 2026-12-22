@@ -332,11 +332,13 @@ describe("Toast (TS3): motion", () => {
     expect(keyframes("toast-out")).toMatch(/var\(--offset-toast-out\)/);
   });
 
-  it("reduced motion uses no transform: the fades, the drag and the check", () => {
+  it("reduced motion moves nothing: the fades, the drag and the check use no transform (the time-left line still runs down, as TS3 does)", () => {
     expect(keyframes("toast-fade-in")).not.toMatch(/transform/);
     expect(keyframes("toast-fade-in")).toMatch(/opacity/);
     expect(keyframes("toast-fade-out")).not.toMatch(/transform/);
     expect(block(globals, "@utility check-draw {")).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*animation: none/);
+    // TS3's prototype keeps the line running with reduced motion: it says how long Undo lasts.
+    expect(block(globals, "@utility toast-line {")).not.toMatch(/prefers-reduced-motion/);
 
     reducedMotion(true);
     render(<Toast message="Saved" onUndo={() => {}} />);
