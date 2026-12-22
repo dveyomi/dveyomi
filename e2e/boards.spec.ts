@@ -59,7 +59,7 @@ test.describe("D · Budget and review", () => {
   test("D1t: tapping the bar shows what was spent", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget");
     await page.getByRole("button", { name: "Show amount spent" }).click();
-    await expect(page.getByText(/^£[\d,.]+ spent of £[\d,.]+$/)).toBeVisible();
+    await expect(page.getByText(/^£[\d,.]+ of £[\d,.]+ spent from your budget$/)).toBeVisible();
   });
 
   test("D1i: the daily line opens how it is worked out, with five rows and Done", async ({ page, baseURL }) => {
@@ -71,11 +71,13 @@ test.describe("D · Budget and review", () => {
     await expect(sheet).toBeHidden();
   });
 
-  test("D2: a category's ⋯ offers Edit and Delete category", async ({ page, baseURL }) => {
+  test("D2: a category in use's ⋯ offers Edit, Move money and Remove from budget, never Delete (R138)", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget");
     await page.getByRole("button", { name: "More for Grocery" }).click();
     await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Delete category" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Move money" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Remove from budget" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Delete category" })).toHaveCount(0);
   });
 
   test("D3 and D3e: a category's own screen shows five expenses, then all of them in place", async ({ page, baseURL }) => {
@@ -99,13 +101,15 @@ test.describe("D · Budget and review", () => {
     await expect(page.getByRole("button", { name: "Create category" })).toBeEnabled();
   });
 
-  test("D8: setting the budget shows spending money and every category's amount", async ({ page, baseURL }) => {
+  test("D8: the total first, split into categories and anything, then where it comes from (R124)", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget/edit");
     await expect(page.getByRole("heading", { level: 1, name: "Edit budget" })).toBeVisible();
+    await expect(page.getByText("Spending money for this budget")).toBeVisible();
+    await expect(page.getByText(/^£[\d,.]+ in categories$/)).toBeVisible();
+    await expect(page.getByText(/^£[\d,.]+ for anything$/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Where it comes from" })).toBeVisible();
     await expect(page.getByLabel("Income")).toHaveValue(/^£[\d,.]+$/);
-    await expect(page.getByText("Spending money")).toBeVisible();
     await expect(page.getByLabel("Budget for Grocery")).toHaveValue(/^£[\d,.]+$/);
-    await expect(page.getByText(/still to give out|All given out|more than your spending money/)).toBeVisible();
   });
 
   test("D13: with a category over, Cover the overspend offers categories with money left and funds", async ({ page, baseURL }) => {

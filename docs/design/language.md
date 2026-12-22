@@ -230,12 +230,22 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | Remove from budget · Delete category | 從預算移除 · 刪除類別 |
 | {Grocery} removed from budget · Its £312.43 spent still counts | 已將「{Grocery}」從預算移除 · 已花的 £312.43 照樣計算 |
 | Moved £12.40 to {Eating out} · From {Shopping} · both limits updated | 已轉 £12.40 到「{Eating out}」· 從「{Shopping}」轉出，兩邊的上限都已更新 |
+| From {Emergency savings} · its limit updated (D1m, savings only: a fund has no limit; composed, Task 8c) | 從「{Emergency savings}」轉出，上限已更新 |
+| From {Shopping}, {Grocery} · all 3 limits updated (D1m, two categories; composed, Task 8c) | 從「{Shopping}」、「{Grocery}」轉出，3 個上限都已更新 |
 | Nothing left to move. The £84.20 comes off your next budget. | 沒有錢可以轉了，這 £84.20 會從下期預算扣。 |
 | Still over · Comes off your next budget | 還超支 · 從下期預算扣 |
 | Move £13.60 | 轉移 £13.60 |
 | Not spent in categories · Freed by paused payments · Gym · Kept from an earlier budget | 類別裡沒花完 · 暫停扣款省下 · 健身房 · 前幾期留下的 |
 | 1 category over · 2 categories over | 1 個類別超支 · 2 個類別超支 |
 | Your plan · Over last budget · You chose to take it from this one | 原本的預算 · 上期超支 · 你選擇從這期扣 |
+| £1,529.25 of £3,886.23 spent from your budget (D1t's tooltip, as the board has it) | 預算 £3,886.23 中已花 £1,529.25 |
+| Over its limit by (D13o) | 超出上限 |
+| of £65.70 left (D13o, part of it filled in) | 共剩 £65.70 |
+| Your budget changed since, so this can't be undone. (D1m's Undo, refused) | 預算之後有變動，這次無法復原。 |
+| A deleted fund (a To savings row whose fund was deleted) | 已刪除的基金 |
+| Starts Thu 24 Dec: your December pay day, the 28th, is Boxing Day. (D8m, a bank holiday by its GOV.UK name) | 12月24日（週四）開始：12月發薪日 28 號是Boxing Day。 |
+| Add a category (D8e) | 新增類別 |
+| Where it came from (the review's source lines, read out) | 錢從哪裡來 |
 
 **Saving, funds and Expenses (Tasks 10, 11, 12)**
 | English | zh-TW |

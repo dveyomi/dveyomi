@@ -1,14 +1,16 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { CategoryFigure, Period } from "@/lib/calc";
 import type { CategoryTxn } from "@/lib/data/category";
 import type { CategoryRow } from "@/lib/data/types";
 
-const actions = vi.hoisted(() => ({ deleteCategoryAction: vi.fn(), removeFromBudgetAction: vi.fn() }));
+const actions = vi.hoisted(() => ({ deleteCategoryAction: vi.fn(), removeCategoryFromBudgetAction: vi.fn() }));
 vi.mock("@/app/(app)/budget/actions", () => actions);
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), back: vi.fn() }) }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), back: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { CategoryScreen } from "./CategoryScreen";
+import { BUDGET_TOAST } from "./budgetToast";
 
 const period: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
 const eating: CategoryRow = { id: "eating", name: "Eating out & Socialising", kind: "want", icon: "utensils", colour: null, removed_from: null, user_id: "u" };
@@ -80,6 +82,18 @@ describe("Category screen (D3)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete category" }));
     const sheet = screen.getByRole("dialog", { name: "Eating out & Socialising is in use" });
     expect(within(sheet).getByRole("button", { name: "Remove from budget" })).toBeInTheDocument();
+  });
+
+  it("Remove from budget opens the budget with D1r's toast and its Undo", async () => {
+    const removed = { categoryId: "eating", allocations: [{ periodId: "p1", amountPence: 16000 }] };
+    actions.removeCategoryFromBudgetAction.mockResolvedValue({ removed, spentPence: 13850 });
+    render(<CategoryScreen {...base} />);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete category" }));
+    const sheet = screen.getByRole("dialog", { name: "Eating out & Socialising is in use" });
+    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Remove from budget" })));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/budget"));
+    expect(JSON.parse(window.sessionStorage.getItem(BUDGET_TOAST)!)).toEqual({ kind: "removed", name: "Eating out & Socialising", spentPence: 13850, removed });
   });
 });
 

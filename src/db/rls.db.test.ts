@@ -186,7 +186,7 @@ describe("table privileges", () => {
       from information_schema.tables t
       where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
       order by t.table_name`);
-    expect(rows).toHaveLength(23);
+    expect(rows).toHaveLength(24);
     for (const row of rows) {
       const expected =
         row.table_name === "profiles"

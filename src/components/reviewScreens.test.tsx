@@ -100,6 +100,27 @@ describe("Budget review (D9, D9s)", () => {
     expect(within(card).getByRole("link", { name: "See all" })).toHaveAttribute("href", "/expenses?view=analytics");
   });
 
+  it("says where the left-over came from, one line per paused payment, no £0 line (R130)", () => {
+    const sources = [
+      { kind: "unspent_categories" as const, amountPence: 29883 },
+      { kind: "freed_by_pause" as const, amountPence: 4000 },
+      { kind: "previously_unassigned" as const, amountPence: 3500 },
+    ];
+    render(<ReviewQuestion {...question} sources={sources} freed={[{ ruleId: "g", name: "Gym", pence: 4000 }]} record={record} />);
+    const lines = screen.getByRole("list", { name: "Where it came from" });
+    expect(within(lines).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Not spent in categories£298.83",
+      "Freed by paused payments · Gym£40.00",
+      "Kept from an earlier budget£35.00",
+    ]);
+  });
+
+  it("leaves out a source with nothing in it", () => {
+    render(<ReviewQuestion {...question} sources={[{ kind: "unspent_categories", amountPence: 37383 }, { kind: "previously_unassigned", amountPence: 0 }]} freed={[]} record={record} />);
+    expect(within(screen.getByRole("list", { name: "Where it came from" })).getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.queryByText("Kept from an earlier budget")).toBeNull();
+  });
+
   it("an overspend asks where it should come from", async () => {
     render(<ReviewQuestion {...question} resultPence={-8420} record={record} />);
     expect(screen.getByText("Over budget by")).toBeInTheDocument();

@@ -64,6 +64,7 @@ export async function seedEveryTable(userId: string, extraTransactions = 0): Pro
   const [batch] = await insert("import_batches", { user_id, filename: "bank.csv" });
   await insert("recurring_dismissals", { user_id, name_key: "netflix" });
   await insert("carry_adjustments", { user_id, period_id: period.id, fund_id: fund.id, amount_pence: 2000, reason: "from_fund" });
+  await insert("category_moves", { user_id, period_id: period.id, category_id: cat.id, parts: [{ category_id: cat.id, amount_pence: 500 }] });
   await insert("feedback", { user_id, kind: "bug", message: "The calendar skips a day.", context: { from: "/expenses" } });
 
   const txn = (over: Record<string, unknown>) => ({

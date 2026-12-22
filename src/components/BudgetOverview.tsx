@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { Chip, Icon, ScreenHeader, SegmentedControl } from "@/components/ds";
+import { Chip, Icon, ScreenHeader, SegmentedControl, focusRing } from "@/components/ds";
 import { DebtsTab } from "./DebtsTab";
 import { SavingTab } from "./SavingTab";
 import { SpendingTab, type SpendingUpcoming } from "./SpendingTab";
 import type { TripBannerData } from "./TripBanner";
-import { looksLikeDebt, type BudgetSummary, type IsoDate, type Period } from "@/lib/calc";
+import { addDays, looksLikeDebt, type BudgetSummary, type IsoDate, type Period } from "@/lib/calc";
 import type { DebtsView } from "@/lib/data/debts";
 import type { SavingView } from "@/lib/data/funds";
 import type { ReviewStatus } from "@/lib/data/review";
@@ -32,16 +32,42 @@ type BudgetOverviewProps = {
   upcoming?: SpendingUpcoming;
   /** While away: the trip's banner, at the top. */
   tripBanner?: TripBannerData | null;
+  /** Categories with anything logged: their ⋯ offers Remove from budget, the others Delete category (R138). */
+  inUse?: string[];
+  /** What Move money could take from (other categories' spare money and savings), for D10n. */
+  coverablePence?: number;
+  /** A budget that starts short (an overspend carried from the last one, R112), and whether this is its first open (R113). */
+  startsShort?: StartsShort | null;
 };
+
+export type StartsShort = { pence: number; firstOpen: boolean };
 
 /**
  * The Budget tab (D1): the title with its status, Spending | Saving | Debts, then the tab. The tab
  * lives in `?tab=saving` / `?tab=debts` so it can be linked to.
  */
-export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, review, upcoming, tripBanner }: BudgetOverviewProps) {
+export function BudgetOverview({
+  period,
+  summary,
+  categories,
+  tab,
+  saving,
+  debts = { debts: [], cleared: [] },
+  today,
+  review,
+  upcoming,
+  tripBanner,
+  inUse = [],
+  coverablePence,
+  startsShort = null,
+}: BudgetOverviewProps) {
   const { m } = useI18n();
   const b = m.budget;
   const [current, setCurrent] = useState<BudgetTab>(tab);
+  // The a-day sheet (D1i, or ST1e on a budget that starts short), opened from the card or the pill.
+  const [explain, setExplain] = useState(false);
+  // Starts short only on the budget's own days 1–2 for the pill (R112); its −£X and sheet rows while it applies.
+  const short = startsShort && startsShort.pence > 0 ? startsShort : null;
   const debtCategoryId = categories.find((c) => looksLikeDebt(c.name))?.id ?? null;
 
   function change(next: BudgetTab) {
@@ -55,7 +81,11 @@ export function BudgetOverview({ period, summary, categories, tab, saving, debts
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenHeader kind="tab" title={b.title} action={<StatusChip summary={summary} period={period} today={today} />} />
+      <ScreenHeader
+        kind="tab"
+        title={b.title}
+        action={<StatusChip summary={summary} period={period} today={today} startsShortPence={short?.pence ?? 0} onExplain={() => setExplain(true)} />}
+      />
       <BudgetTabsControl value={current} onChange={change} />
       <div role="tabpanel" aria-label={b.tabs[current]} className="flex flex-col gap-4">
         {current === "saving" ? (
@@ -71,6 +101,11 @@ export function BudgetOverview({ period, summary, categories, tab, saving, debts
             review={review}
             upcoming={upcoming ?? { due: [], paid: [], hasRules: false }}
             tripBanner={tripBanner}
+            inUse={inUse}
+            coverablePence={coverablePence}
+            startsShort={short}
+            explain={explain}
+            onExplain={setExplain}
           />
         )}
       </div>
@@ -97,9 +132,29 @@ export function BudgetTabsControl({ value, onChange }: { value: BudgetTab; onCha
   );
 }
 
-/** "✓ On track", "Spending fast", "Tight", "Over budget", or "New budget" on a budget's first day; nothing good to say with no categories yet. */
-function StatusChip({ summary, period, today }: { summary: BudgetSummary; period: Period; today: IsoDate }) {
-  const { m } = useI18n();
+/** Days 1–2 of a budget are its own first two days, not the calendar's (R112, R30). */
+const onDayOneOrTwo = (period: Period, today: IsoDate) => today >= period.start && today <= addDays(period.start, 1);
+
+/**
+ * The one status pill (R129, DP): the first that's true wins. 1 Over budget · 2 Action required (on
+ * D1b it is the review banner's pill) · 3 "N categories over" · 4 Tight · 5 "Starts £X short" ·
+ * 6 Spending fast · 7 New budget · 8 On track. No "1 category low". With no categories yet there is
+ * nothing to be on track with (D11).
+ */
+function StatusChip({
+  summary,
+  period,
+  today,
+  startsShortPence,
+  onExplain,
+}: {
+  summary: BudgetSummary;
+  period: Period;
+  today: IsoDate;
+  startsShortPence: number;
+  onExplain: () => void;
+}) {
+  const { m, fmt } = useI18n();
   if (summary.status === "out_of_budget") {
     return (
       <Chip size="header" tone="danger">
@@ -107,19 +162,42 @@ function StatusChip({ summary, period, today }: { summary: BudgetSummary; period
       </Chip>
     );
   }
-  // Amber heads-ups: a category over its limit or wants ahead of pace (Spending fast), or essentials
-  // and bills that don't fit in what's left (Tight, R12). Red is only for money spent past the budget.
-  // Tight has no board, so it follows the rule that status is never colour alone: a ⚠ and the word.
-  // Spending fast keeps D2's word-only chip.
-  if (summary.status === "spending_fast" || summary.status === "tight") {
+  const over = summary.categories.filter((f) => !f.noBudget && f.overPence > 0).length;
+  // Amber heads-ups, each with the alert icon so status is never colour alone; Spending fast keeps D2's word-only chip.
+  if (over > 0) {
     return (
       <Chip size="header" tone="warning">
-        {summary.status === "tight" ? <Icon name="alert" size="sm" /> : null}
-        {m.ui.status[summary.status]}
+        <Icon name="alert" size="sm" />
+        {m.budget.categoriesOver(over)}
       </Chip>
     );
   }
-  // With no categories yet there is nothing to be on track with (D11).
+  if (summary.status === "tight") {
+    return (
+      <Chip size="header" tone="warning">
+        <Icon name="alert" size="sm" />
+        {m.ui.status.tight}
+      </Chip>
+    );
+  }
+  if (startsShortPence > 0 && onDayOneOrTwo(period, today)) {
+    // It opens what explains it: ST1e.
+    return (
+      <button type="button" aria-haspopup="dialog" onClick={onExplain} className={`rounded-pill ${focusRing}`}>
+        <Chip size="header" tone="warning">
+          <Icon name="alert" size="sm" />
+          {m.budget.startsShort(fmt.money(startsShortPence))}
+        </Chip>
+      </button>
+    );
+  }
+  if (summary.status === "spending_fast") {
+    return (
+      <Chip size="header" tone="warning">
+        {m.ui.status.spending_fast}
+      </Chip>
+    );
+  }
   if (summary.categories.length === 0) return null;
   if (today === period.start) {
     return (

@@ -27,6 +27,12 @@ describe("ProgressBar", () => {
     expect(parts(container).fill).toHaveClass("bg-danger-fg");
   });
 
+  it("plain is one flat colour, the gradient's start (D8s, DK-D8s)", () => {
+    const { container } = render(<ProgressBar valuePercent={40} size="summary" tone="plain" />);
+    expect(parts(container).fill).toHaveClass("bg-bar-from");
+    expect(parts(container).fill).not.toHaveClass("from-bar-from");
+  });
+
   it("clamps to 0–100", () => {
     const { container } = render(<ProgressBar valuePercent={140} size="row" />);
     expect(parts(container).fill.getAttribute("style")).toContain("width: 100%");

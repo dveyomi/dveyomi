@@ -12,6 +12,7 @@ const TABLE_ORDER = {
   categories: ["id"],
   budget_periods: ["id"],
   allocations: ["id"],
+  category_moves: ["id"],
   funds: ["id"],
   fund_movements: ["id"],
   savings_prompts: ["period_id"],

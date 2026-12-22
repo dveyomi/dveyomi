@@ -32,6 +32,8 @@ export async function ReviewContent({ searchParams }: Props) {
         suggestions={review.suggestions}
         record={recordLeftoverAction.bind(null, review.periodId)}
         initialChoice={choice === "split" ? "split" : undefined}
+        sources={review.breakdown.sources}
+        freed={review.freedByPayment}
       />
     );
   }

@@ -163,3 +163,20 @@ export async function periodResult(
   );
   return row.income_pence - row.savings_pence + row.unassigned_carry_pence - sumPence(spent.map((t) => t.amount_pence));
 }
+
+/**
+ * A budget that starts short (R112): the last budget's overspend, chosen to come off this one
+ * (carry_adjustments reason 'overspend', a negative amount). `firstOpen` until the roll has played
+ * (budget_periods.short_seen_at, R113). Null when it doesn't start short.
+ */
+export async function loadStartsShort(supabase: Db, periodStart: IsoDate): Promise<{ pence: number; firstOpen: boolean } | null> {
+  const { data, error } = await supabase
+    .from("budget_periods")
+    .select("short_seen_at, carry_adjustments!carry_adjustments_period_id_user_id_fkey(amount_pence, reason)")
+    .eq("start_date", periodStart)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const pence = -sumPence(data.carry_adjustments.filter((a) => a.reason === "overspend").map((a) => a.amount_pence));
+  return pence > 0 ? { pence, firstOpen: data.short_seen_at === null } : null;
+}

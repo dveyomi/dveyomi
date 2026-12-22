@@ -90,6 +90,7 @@ export type Database = {
           reviewed_at: string | null;
           closed_unreviewed: boolean;
           savings_pence: number;
+          short_seen_at: string | null;
           start_date: string;
           unassigned_carry_pence: number;
           user_id: string;
@@ -102,6 +103,7 @@ export type Database = {
           reviewed_at?: string | null;
           closed_unreviewed?: boolean;
           savings_pence: number;
+          short_seen_at?: string | null;
           start_date: string;
           unassigned_carry_pence?: number;
           user_id?: string;
@@ -113,8 +115,43 @@ export type Database = {
           reviewed_at?: string | null;
           closed_unreviewed?: boolean;
           savings_pence?: number;
+          short_seen_at?: string | null;
           start_date?: string;
           unassigned_carry_pence?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      category_moves: {
+        Row: {
+          category_id: string;
+          created_at: string;
+          id: string;
+          parts: Json;
+          period_id: string;
+          undo_adjustments: Json;
+          undone_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          created_at?: string;
+          id?: string;
+          parts: Json;
+          period_id: string;
+          undo_adjustments?: Json;
+          undone_at?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          category_id?: string;
+          created_at?: string;
+          id?: string;
+          parts?: Json;
+          period_id?: string;
+          undo_adjustments?: Json;
+          undone_at?: string | null;
           user_id?: string;
         };
         Relationships: [];
@@ -1064,6 +1101,7 @@ export type Database = {
         Args: { p_amount_pence: number; p_parts: Json; p_period_id: string; p_today: string };
         Returns: undefined;
       };
+      move_money_to_category: { Args: { p_category_id: string; p_parts: Json; p_period_id: string; p_today: string }; Returns: string };
       remove_category_from_budget: { Args: { p_category_id: string; p_period_id: string }; Returns: Json };
       remove_from_budget: {
         Args: { p_category_id: string; p_next_end: string; p_period_id: string; p_scope: string };
@@ -1078,6 +1116,7 @@ export type Database = {
           reviewed_at: string | null;
           closed_unreviewed: boolean;
           savings_pence: number;
+          short_seen_at: string | null;
           start_date: string;
           unassigned_carry_pence: number;
           user_id: string;
@@ -1161,6 +1200,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      undo_move_money_to_category: { Args: { p_move_id: string }; Returns: undefined };
       undo_remove_category_from_budget: { Args: { p_allocations: Json; p_category_id: string }; Returns: undefined };
       undo_import: { Args: { p_batch_id: string }; Returns: number };
       undo_make_recurring: { Args: { p_rule_id: string }; Returns: undefined };

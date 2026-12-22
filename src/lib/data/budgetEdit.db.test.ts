@@ -6,7 +6,7 @@ import {
   categoryUse,
   deleteCategory,
   loadBudgetEditor,
-  removeFromBudget,
+  removeCategoryFromBudget,
   renameCategory,
   saveBudget,
   type BudgetEditInput,
@@ -230,6 +230,31 @@ describe("loadBudgetEditor after money moved to savings mid-budget (D8s, to_fund
     expect(spendingMoney).toBe(421006);
     // Budget's own Left to spend agrees: the £50 came off this budget once.
     expect(summary.leftToSpendPence).toBe(spendingMoney);
+  });
+});
+
+describe("loadBudgetEditor: money moved to savings in the last budget (D8s, opened on the new budget's first day)", () => {
+  it("lists the last budget's to_fund by fund, and a fund deleted since has no name", async () => {
+    const u = await signIn();
+    const oct = await insertPeriod(u, "2026-10-01", "2026-10-31", {}, { income: 428623, savings: 40000 });
+    await insertPeriod(u, "2026-11-01", "2026-11-30", {}, { income: 428623, savings: 40000 });
+    const db = u.client as unknown as Db;
+    const emergency = await createFund(db, { name: "Emergency savings", targetPence: null, targetDate: null });
+    const gone = await createFund(db, { name: "Old pot", targetPence: null, targetDate: null });
+    const moves = await u.client.from("carry_adjustments").insert([
+      { period_id: oct, fund_id: emergency, amount_pence: -5000, reason: "to_fund" },
+      { period_id: oct, fund_id: gone, amount_pence: -1000, reason: "to_fund" },
+    ]);
+    if (moves.error) throw moves.error;
+    const del = await admin.from("funds").delete().eq("id", gone);
+    if (del.error) throw del.error;
+
+    const editor = (await loadBudgetEditor(db, TODAY))!;
+    expect(editor.toSavings).toEqual([]);
+    expect(editor.lastToSavings).toEqual([
+      { name: "Emergency savings", amountPence: 5000 },
+      { name: null, amountPence: 1000 },
+    ]);
   });
 });
 
@@ -519,29 +544,6 @@ describe("deleteCategory", () => {
   });
 });
 
-describe("removeFromBudget", () => {
-  it("from this period: drops the allocation from the current and next periods, not past ones", async () => {
-    const { u, rent, food, fun, oct, nov } = await seeded();
-    const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1, [food]: 1 });
-    await removeFromBudget(u.client, TODAY, food, "this");
-
-    expect(await allocationsOf(oct)).toEqual({ [rent]: 150000, [food]: 40000, [fun]: 20000 });
-    expect(await allocationsOf(nov)).toEqual({ [rent]: 150000, [fun]: 20000 });
-    expect(await allocationsOf(dec)).toEqual({ [rent]: 1 });
-    expect((await categoriesOf(u)).map((c) => c.id)).toContain(food);
-  });
-
-  it("from next period: keeps the current allocation and creates the next period without it", async () => {
-    const { u, rent, food, fun, nov } = await seeded();
-    await removeFromBudget(u.client, TODAY, food, "next");
-
-    expect(await allocationsOf(nov)).toEqual({ [rent]: 150000, [food]: 40000, [fun]: 20000 });
-    const dec = (await periods(u))[2];
-    expect(dec).toMatchObject({ start_date: "2026-12-01", end_date: "2026-12-31", income_pence: 300000 });
-    expect(await allocationsOf(dec.id)).toEqual({ [rent]: 150000, [fun]: 20000 });
-  });
-});
-
 describe("isolation", () => {
   it("another user can't edit, rename, delete or remove from this user's budget", async () => {
     const { u, rent, food, fun, nov } = await seeded();
@@ -562,7 +564,7 @@ describe("isolation", () => {
     ).rejects.toThrow();
     await expect(renameCategory(other.client, rent, "Mine")).rejects.toThrow();
     await expect(deleteCategory(other.client, TODAY, rent)).rejects.toThrow();
-    await expect(removeFromBudget(other.client, TODAY, rent, "this")).rejects.toThrow();
+    await expect(removeCategoryFromBudget(other.client, TODAY, rent)).rejects.toThrow();
 
     expect(await allocationsOf(nov)).toEqual({ [rent]: 150000, [food]: 40000, [fun]: 20000 });
     expect((await categoriesOf(u)).map((c) => c.name)).toEqual(["Eating out", "Groceries", "Rent"]);

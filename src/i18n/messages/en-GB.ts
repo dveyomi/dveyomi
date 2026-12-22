@@ -108,6 +108,8 @@ export const enGB = {
     tags: { Default: "Default", Suggested: "Suggested" },
     /** The summary bar's tooltip: "£1,529.25 spent of £3,886.23". */
     spentOf: (spent: string, total: string) => `${spent} spent of ${total}`,
+    /** The Budget card's tooltip (D1t, R10): "£1,529.25 of £3,886.23 spent from your budget". */
+    spentFromBudget: (spent: string, total: string) => `${spent} of ${total} spent from your budget`,
     showSpent: "Show amount spent",
     /** The summary card's bills row: "£122.98 in bills by 23 Dec". */
     billsBy: (amount: string, date: string) => `${amount} in bills by ${date}`,
@@ -303,6 +305,10 @@ export const enGB = {
     coverChanged: "The overspend has changed. Go back and try again.",
     allLeft: (amount: string) => `all ${amount} left`,
     coverLeft: (amount: string) => `${amount} left`,
+    /** D13o: part of a category's money left filled in. */
+    coverOfLeft: (amount: string) => `of ${amount} left`,
+    /** D13o's figure: the one category over its own limit. */
+    overItsLimitBy: "Over its limit by",
     spareAfterBills: (amount: string) => `${amount} spare after bills`,
     categorySpare: (name: string, spare: string, held: string) => `${name} can spare ${spare} (${held} is for bills still due).`,
     addBills: "Add your bills and subscriptions",
@@ -317,6 +323,31 @@ export const enGB = {
     rowPaidOn: (amount: string, date: string) => `${amount} paid on ${date}`,
     rowSpentOf: (spent: string, of: string) => `${spent} of ${of}`,
     moreFor: (name: string) => `More for ${name}`,
+    /** The status pill when categories are over and the budget isn't (D1o, R129). */
+    categoriesOver: (n: number) => (n === 1 ? "1 category over" : `${n} categories over`),
+    /** The status pill on days 1–2 of a budget that starts short (ST1c, R112). */
+    startsShort: (amount: string) => `Starts ${amount} short`,
+    /** The amber "−£84.20" beside Left to spend, read out (R113). */
+    startsShortSr: (amount: string) => `${amount} less, because the last budget went over`,
+    /** ST1e's two rows on top of D1i. */
+    yourPlan: "Your plan",
+    overLastBudget: "Over last budget",
+    choseThisOne: "You chose to take it from this one",
+    /** D10n: the whole budget over, nothing to cover it with (R137). */
+    nothingToMove: (amount: string) => `Nothing left to move. The ${amount} comes off your next budget.`,
+    /** D13p's last row. */
+    stillOver: "Still over",
+    comesOffNext: "Comes off your next budget",
+    /** D1r's toast (R138). */
+    removedToast: (name: string) => `${name} removed from budget`,
+    removedToastLine: (spent: string) => `Its ${spent} spent still counts`,
+    /** D1m's toast (R131). */
+    movedToast: (amount: string, name: string) => `Moved ${amount} to ${name}`,
+    /** D1m's second line: the sources, then the limits that changed (the category's, and each category it came from; a fund has none). */
+    movedToastLine: (from: string[], categorySources: number) =>
+      `From ${from.join(", ")} · ${categorySources === 0 ? "its limit updated" : categorySources === 1 ? "both limits updated" : `all ${categorySources + 1} limits updated`}`,
+    /** D1m's Undo, refused: the budget changed since the move. */
+    moveUndoChanged: "Your budget changed since, so this can't be undone.",
   },
   category: {
     newTitle: "New category",
@@ -541,11 +572,14 @@ export const enGB = {
     toFund: (name: string | null) => (!name ? "to a fund" : /fund$/i.test(name.trim()) ? `to ${name}` : `to ${name} fund`),
     overspendLine: (month: string) => `${month} overspend`,
     adjustmentFor: (month: string) => `Adjustment for ${month}`,
+    /** Where the left-over came from (R130, D9). */
     sources: {
-      previously_unassigned: "Previously unassigned",
+      previously_unassigned: "Kept from an earlier budget",
       freed_by_pause: "Freed by paused payments",
-      unspent_categories: "Unspent in categories",
+      unspent_categories: "Not spent in categories",
     },
+    sourcesLabel: "Where it came from",
+    freedBy: (name: string) => `Freed by paused payments · ${name}`,
     wentOver: (month: string) => `${month} went over budget`,
     fund: "Fund",
     newFundName: "New fund name",
@@ -606,6 +640,23 @@ export const enGB = {
     undone: "Put back. Nothing was carried.",
   },
   editor: {
+    /** D8's top card (R124). */
+    spendingForBudget: "Spending money for this budget",
+    inCategories: (amount: string) => `${amount} in categories`,
+    forAnything: (amount: string) => `${amount} for anything`,
+    whereFrom: "Where it comes from",
+    /** D8b's slim bar. */
+    notInCategory: (amount: string) => `${amount} not in a category yet`,
+    /** D8e and D8z. */
+    allFree: "All of it is free to spend on anything.",
+    addIncomeFirst: "Add your income below and this fills in.",
+    giveAJob: "Give some of it a job, like rent or groceries. Anything you don’t plan stays free to spend.",
+    addACategory: "Add a category",
+    /** A "To savings" row whose fund was deleted since. */
+    deletedFund: "A deleted fund",
+    /** D8m (R122): why the budget doesn't start on the payday. `what` is a weekday or a bank holiday's name. */
+    movedWhy: (start: string, month: string, day: number, what: string) => `Starts ${start}: your ${month} pay day, the ${ordinal(day)}, is ${what}.`,
+    movedOnWeekday: (weekday: number) => `a ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}`,
     monthlyIncome: "Monthly income",
     payYourselfFirst: "Pay yourself first",
     savingsHint: "Set aside for savings each month, before spending.",

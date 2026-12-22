@@ -5,7 +5,18 @@ import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { iconNames } from "@/components/ds/Icon";
-import { CategoryInUseError, NameTakenError, deleteCategory, removeFromBudget, saveCategory } from "@/lib/data/budgetEdit";
+import {
+  BudgetChangedError,
+  CategoryInUseError,
+  NameTakenError,
+  deleteCategory,
+  markShortSeen,
+  removeCategoryFromBudget,
+  saveCategory,
+  spentThisBudget,
+  undoRemoveCategoryFromBudget,
+  type RemovedFromBudget,
+} from "@/lib/data/budgetEdit";
 import { raiseBudget } from "@/lib/data/review";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -37,7 +48,7 @@ export async function saveCategoryAction(categoryId: unknown, input: unknown): P
     const [supabase, today] = await Promise.all([createClient(), getToday()]);
     const id = await saveCategory(supabase, categoryId, { name: checked.value, kind, icon, colour });
     if (typeof budget === "number" && budget > 0) await raiseBudget(supabase, today, id, budget);
-    else if (categoryId) await removeFromBudget(supabase, today, id, "this");
+    else if (categoryId) await removeOrKeep(supabase, today, id);
   } catch (e) {
     if (e instanceof NameTakenError) return { error: localizeError(e, await getServerI18n()) };
     console.error("saveCategory failed", e);
@@ -62,15 +73,75 @@ export async function deleteCategoryAction(categoryId: unknown): Promise<{ error
   redirect("/budget");
 }
 
-/** Drops the category's allocation from the current period onward; its past spending keeps the category. */
-export async function removeFromBudgetAction(categoryId: unknown): Promise<{ error: string } | undefined> {
+/** An edit with the budget cleared: out of this budget on (R138); one already out stays out. */
+async function removeOrKeep(supabase: Awaited<ReturnType<typeof createClient>>, today: string, id: string): Promise<void> {
+  try {
+    await removeCategoryFromBudget(supabase, today, id);
+  } catch (e) {
+    if (!(e instanceof BudgetChangedError)) throw e;
+  }
+}
+
+/**
+ * Remove from budget (D2o → D1r, R138): the category leaves this budget and every later one; what it
+ * spent still counts. Returns what Undo needs and what it spent this budget, for the toast.
+ */
+export async function removeCategoryFromBudgetAction(categoryId: unknown): Promise<{ removed: RemovedFromBudget; spentPence: number } | { error: string }> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(categoryId)) return await NOT_FOUND();
   try {
-    await removeFromBudget(await createClient(), await getToday(), categoryId, "this");
+    const [supabase, today] = await Promise.all([createClient(), getToday()]);
+    const removed = await removeCategoryFromBudget(supabase, today, categoryId);
+    const spentPence = await spentThisBudget(supabase, today, categoryId);
+    revalidatePath("/budget", "layout");
+    return { removed, spentPence };
   } catch (e) {
-    console.error("removeFromBudget failed", e);
+    if (e instanceof BudgetChangedError) return { error: localizeError(e, await getServerI18n()) };
+    console.error("removeCategoryFromBudget failed", e);
+    return await FAILED();
+  }
+}
+
+const MAX_ALLOCATIONS = 100;
+
+/** D1r's Undo: puts back exactly what Remove from budget took. The input is untrusted and checked here. */
+export async function undoRemoveCategoryFromBudgetAction(raw: unknown): Promise<{ error: string } | undefined> {
+  if (!(await getUserId())) redirect("/login");
+  const removed = parseRemoved(raw);
+  if (!removed) return await FAILED();
+  try {
+    await undoRemoveCategoryFromBudget(await createClient(), removed);
+  } catch (e) {
+    if (e instanceof BudgetChangedError) return { error: localizeError(e, await getServerI18n()) };
+    console.error("undoRemoveCategoryFromBudget failed", e);
     return await FAILED();
   }
   revalidatePath("/budget", "layout");
+}
+
+function parseRemoved(raw: unknown): RemovedFromBudget | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { categoryId, allocations } = raw as Record<string, unknown>;
+  if (!isId(categoryId) || !Array.isArray(allocations) || allocations.length > MAX_ALLOCATIONS) return null;
+  const out: RemovedFromBudget["allocations"] = [];
+  for (const a of allocations as unknown[]) {
+    if (typeof a !== "object" || a === null) return null;
+    const { periodId, amountPence } = a as Record<string, unknown>;
+    if (!isId(periodId) || typeof amountPence !== "number" || !Number.isSafeInteger(amountPence) || amountPence < 0 || amountPence > 1_000_000_000) return null;
+    out.push({ periodId, amountPence });
+  }
+  return { categoryId, allocations: out };
+}
+
+/**
+ * The starts-short roll has played (R113): marks the budget containing today, once, so it never
+ * replays on another device or after a reload. A failure only means it may play again.
+ */
+export async function markShortSeenAction(): Promise<void> {
+  if (!(await getUserId())) return;
+  try {
+    await markShortSeen(await createClient(), await getToday());
+  } catch (e) {
+    console.error("markShortSeen failed", e);
+  }
 }

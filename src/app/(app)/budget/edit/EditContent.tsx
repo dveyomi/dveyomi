@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { BudgetPlan } from "@/components/BudgetPlan";
-import { leftOverFromLast } from "@/lib/calc/budget";
+import { leftOverFromLast, withLastToSavings } from "@/lib/calc/budget";
+import { paydayMove } from "@/lib/calc/payday";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadBudgetEditor } from "@/lib/data/budgetEdit";
+import { loadPayContext } from "@/lib/data/payday";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -14,7 +16,8 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 
 /**
  * D8: the current budget's income, savings, the left over carried from the last budget (read-only:
- * the pool less income and savings) and every category with this budget's amount. From the review
+ * the pool less income and savings), money moved to savings in the last budget and this one (D8s),
+ * why the budget doesn't start on payday (D8m), and every category with this budget's amount. From the review
  * (?from=review) it is the "Next budget"; a tip's "Use £180" arrives as ?category=&amount=.
  * A user with no budget yet is sent to onboarding.
  */
@@ -23,8 +26,11 @@ export async function EditContent({ searchParams }: EditContentProps) {
   const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
   const editor = await loadBudgetEditor(supabase, today);
   if (!editor) redirect("/onboarding");
-  const view = await loadBudgetView(supabase, today);
+  const [view, pay] = await Promise.all([loadBudgetView(supabase, today), loadPayContext(supabase)]);
   if (!view.summary) redirect("/onboarding");
+  // The stored budget's own dates always win (R122); the line only explains a start the pay settings give.
+  const moved = paydayMove(view.period.start, pay.pay, pay.holidays);
+  const carried = withLastToSavings(leftOverFromLast(view.summary, editor.fromSavingsPence, editor.toSavingsPence), editor.lastToSavings, editor.toSavings);
 
   const { budget } = editor;
   const amounts = new Map(budget.categories.map((c) => [c.id, c.amountPence]));
@@ -43,9 +49,10 @@ export async function EditContent({ searchParams }: EditContentProps) {
       fromReview={one(params.from) === "review"}
       incomePence={budget.incomePence}
       savingsPence={budget.savingsPence}
-      leftoverPence={leftOverFromLast(view.summary, editor.fromSavingsPence, editor.toSavingsPence)}
+      leftoverPence={carried.leftoverPence}
       fromSavingsPence={editor.fromSavingsPence}
-      toSavings={editor.toSavings}
+      toSavings={carried.toSavings}
+      moved={moved}
       rows={rows}
       prefill={prefill}
     />

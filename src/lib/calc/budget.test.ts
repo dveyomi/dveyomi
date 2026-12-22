@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carriedPence, dailyAllowance, leftOverFromLast, heldBack, pace, summarise, type Bill, type PeriodBudget, type Txn } from "./budget";
+import { carriedPence, dailyAllowance, leftOverFromLast, heldBack, withLastToSavings, pace, summarise, type Bill, type PeriodBudget, type Txn } from "./budget";
 import type { Period } from "./periods";
 
 const period: Period = { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" };
@@ -455,5 +455,25 @@ describe("leftOverFromLast (D8's From your last budget)", () => {
     expect(leftOverFromLast(s, 0, 5000)).toBe(37383);
     const none = summarise(budget({ unassignedCarryPence: -5000 }), [], period, "2026-11-10")!;
     expect(leftOverFromLast(none, 0, 5000)).toBe(0);
+  });
+});
+
+describe("withLastToSavings (D8s: money moved to savings in the last budget)", () => {
+  const emergency = { name: "Emergency savings", amountPence: 5000 };
+  it("when the last budget's result was carried in, its £50 to savings shows on its own and Left over reads as before it", () => {
+    // The last budget left £323.83 after £50 went to savings: D8 reads Left over £373.83, To savings − £50.00.
+    expect(withLastToSavings(32383, [emergency], [])).toEqual({ leftoverPence: 37383, toSavings: [emergency] });
+  });
+
+  it("keeps this budget's own moves after the last budget's, and the total never changes", () => {
+    const holiday = { name: "Holiday", amountPence: 2000 };
+    const out = withLastToSavings(32383, [emergency], [holiday]);
+    expect(out.toSavings).toEqual([emergency, holiday]);
+    expect(out.leftoverPence - out.toSavings.reduce((s, t) => s + t.amountPence, 0)).toBe(32383 - 2000);
+  });
+
+  it("when nothing was carried in (the result went to a fund, or it went over), the last budget's moves aren't this one's", () => {
+    expect(withLastToSavings(0, [emergency], [])).toEqual({ leftoverPence: 0, toSavings: [] });
+    expect(withLastToSavings(-8420, [emergency], [])).toEqual({ leftoverPence: -8420, toSavings: [] });
   });
 });

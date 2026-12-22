@@ -18,6 +18,13 @@ export const accounts = {
   "repeat-payer": "skipped-setup, plus Netflix £10.99 paid by hand three months running: Expenses asks if it repeats",
   "grid-edges": "mid-budget, plus a £1.2k day and an unchecked Gym payment the day before Taiwan (B4)",
   "auto-added": "mid-budget, plus Spotify £11.99 added by the app on its due day, today (B1q, B10q)",
+  "category-over": "mid-budget, plus £33.90 on Eating out & Socialising today: £12.40 over, the budget not (D1o)",
+  "part-cover": "over-budget with no savings: only £13.60 to cover £84.20 with (D13p)",
+  "nothing-to-cover": "the whole budget £84.20 over, every category spent and no savings (D10n)",
+  "starts-short": "reviewed-budget, but the last budget went £84.20 over and it came off this one (ST1c–ST1e)",
+  "saved-last-budget": "reviewed-budget, but £50 went to Emergency savings from the last budget's spending money (D8s)",
+  "nothing-entered": "a budget starting today with no income and no categories (D8z)",
+  "moved-payday": "paid on a Sunday's date, moved to the Friday before: day 1 of that budget, on the test clock (D8m)",
 } as const;
 
 export type AccountName = keyof typeof accounts;
@@ -56,24 +63,16 @@ export const laterBoards: Record<string, string> = {
   B7f: "Task 10b",
   C2n: "Task 10b",
   C10s: "Task 10b",
-  D1o: "Task 8c",
-  D2o: "Task 8c",
-  D13o: "Task 8c",
-  D1m: "Task 8c",
-  D1r: "Task 8c",
-  D10n: "Task 8c",
-  D13p: "Task 8c",
-  D8b: "Task 8c",
-  D8s: "Task 8c",
-  D8m: "Task 8c",
+  // Waiting on David: how a budget starts today or on another day (R123; decisions-for-david.md, Task 8c).
   D8d: "Task 8c",
-  D8e: "Task 8c",
-  D8z: "Task 8c",
-  ST1d: "Task 8c",
-  ST1c: "Task 8c",
-  ST1e: "Task 8c",
   D1w: "Task 12",
 };
+
+/** How far back the Friday on or before today is (0 on a Friday), for D8m's test clock. Plain arithmetic. */
+function daysToLastFriday(): number {
+  const day = new Date().getUTCDay();
+  return -((day + 2) % 7);
+}
 
 const on = (account: AccountName, boards: string[], extra: Omit<Scenario, "account"> = {}): Record<string, Scenario> =>
   Object.fromEntries(boards.map((b) => [b, { account, ...extra }]));
@@ -83,10 +82,18 @@ export const scenarios: Record<string, Scenario> = {
   ...on("new-user", ["A2", "A2p", "A2a", "A3", "A3b", "A7"]),
   // Empty states: a set-up budget with nothing in it yet.
   ...on("skipped-setup", ["A4", "A5", "A6", "B11", "B12", "D12", "E3", "E4", "E5", "F7", "G6", "H1-1"]),
-  ...on("no-categories", ["D11"]),
+  ...on("no-categories", ["D11", "D8e"]),
   ...on("ended-budget", ["D1b", "D9", "D9s", "D9d"]),
-  ...on("reviewed-budget", ["D9c", "D9r", "D8", "D1c", "D8b", "D8s", "D8m", "D8d", "D8e", "D8z"]),
-  ...on("over-budget", ["D10", "D13", "D1o", "D2o", "D13o", "D1m", "D10n", "D13p", "ST1c", "ST1d", "ST1e"]),
+  ...on("reviewed-budget", ["D9c", "D9r", "D8", "D1c", "D8b", "D8d"]),
+  ...on("over-budget", ["D10", "D13"]),
+  ...on("category-over", ["D1o", "D2o", "D13o", "D1m"]),
+  ...on("part-cover", ["D13p"]),
+  ...on("nothing-to-cover", ["D10n"]),
+  ...on("starts-short", ["ST1c", "ST1d", "ST1e"]),
+  ...on("saved-last-budget", ["D8s"]),
+  ...on("nothing-entered", ["D8z"]),
+  // Its first day is the Friday before a Sunday payday, on or before today (e2e/audit/seed.ts lastFriday).
+  ...on("moved-payday", ["D8m"], { clock: daysToLastFriday() }),
   ...on("repeat-payer", ["E6", "E6y", "E6n"]),
   ...on("grid-edges", ["B4"]),
   ...on("auto-added", ["B1q", "B10q"]),

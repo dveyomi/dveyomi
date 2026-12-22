@@ -1,6 +1,7 @@
 import type { CurrencyCode } from "@/lib/locale";
 import {
   ArrowDown,
+  ArrowLeftRight,
   ArrowUp,
   Baby,
   Beer,
@@ -17,6 +18,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleMinus,
   Coffee,
   CreditCard,
   createLucideIcon,
@@ -129,6 +131,10 @@ const icons = {
   alert: TriangleAlert,
   info: Info,
   more: Ellipsis,
+  /** Move money (D2o): two arrows, either way. */
+  move: ArrowLeftRight,
+  /** Remove from budget (D2o): a minus in a circle. */
+  remove: CircleMinus,
   upload: Upload,
   download: Download,
   settings: Settings,

@@ -6,7 +6,7 @@ export type ProgressBarProps = {
   /** 8 in summary cards, 6 in rows, 3 on calendar cells (R86). */
   size: "summary" | "row" | "calendar";
   /** Amber when spending fast, red when over; the default is the periwinkle gradient. */
-  tone?: "default" | "fast" | "over" | "needs" | "wants";
+  tone?: "default" | "fast" | "over" | "needs" | "wants" | "plain";
   /** A category's own colour, for its row (D1). Fast and over still win. */
   colour?: Series;
   /** Two-tone "before → after": the earlier share, in brand soft, behind the fill. */
@@ -24,6 +24,8 @@ function fillClass(tone: ProgressBarProps["tone"], colour: Series | undefined): 
   if (tone === "fast") return "bg-warning-fg";
   if (tone === "needs") return "bg-bar-from";
   if (tone === "wants") return "bg-bar-to";
+  // D8's split (R124): neutral, one brand fill: money not in a category isn't a problem.
+  if (tone === "plain") return "bg-bar-from";
   if (colour !== undefined) return categoryFill(colour);
   return "bg-linear-to-r from-bar-from to-bar-to";
 }

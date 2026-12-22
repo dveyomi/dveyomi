@@ -126,6 +126,20 @@
   --offset-toast: 24px; /* where there is no nav */
   --toast-dy: 0px; /* how far the toast is being dragged down; set while dragging */
 
+  /* Motion: Starts short, first open (R113, ST1d). None of it runs with reduced motion. */
+  --motion-short-roll: 500ms; /* each changed digit of Left to spend rolls down */
+  --ease-short: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --delay-short-roll: 300ms; /* the roll starts after a pause */
+  --stagger-short-roll: 60ms; /* left to right, per digit */
+  --motion-short-ink: 500ms; /* the amber fades back to ink once the roll lands */
+  --motion-short-in: 450ms; /* "−£84.20" slides in */
+  --offset-short-in: -8px; /* from the left */
+  --delay-short-in: 120ms; /* after the roll lands */
+
+  /* Motion: D8b's slim bar slides up and fades in (R124). */
+  --motion-slim-in: 240ms;
+  --offset-slim-in: 12px;
+
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */
 }

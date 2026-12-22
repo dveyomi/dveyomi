@@ -306,7 +306,7 @@ export async function balanceOf(supabase: Db, fundId: string): Promise<number | 
  * Records money added to a fund outside the savings prompt, in one
  * transaction (`add_to_fund`). "spending" means it came from this month's
  * spending money: the current period's unassigned carry goes down by the
- * amount, with a to_fund adjustment the Budget tab lists, and the
+ * amount, with a to_fund adjustment that D8 shows as "To savings" (D8s), and the
  * contribution is noted "From <Month> spending". "elsewhere" changes only the
  * fund. Throws FundNotFoundError when the user has no such fund.
  */

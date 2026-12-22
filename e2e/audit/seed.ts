@@ -213,7 +213,17 @@ export async function seedTripEnded(stack: Stack, admin: SupabaseClient, today: 
  * categories are D9's (Grocery £360, Eating out £182, Transport £96.40, Shopping £112 of their budgets) and
  * bills; and the new one: £4,286.23 income, £400 savings, six monthly payments (£1,072.98) all still to come.
  */
-export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { reviewed: boolean }, today: IsoDate = realToday()): Promise<SeededUser> {
+/**
+ * ended-budget and reviewed-budget, and Task 8c's variants of them: `overspent`, the last budget went
+ * £84.20 over and it was taken from this one (starts-short, ST1c–ST1e); `savedPence`, that much went to
+ * Emergency savings from the last budget's spending money (saved-last-budget, D8s).
+ */
+export async function seedEndedBudget(
+  stack: Stack,
+  admin: SupabaseClient,
+  o: { reviewed: boolean; overspent?: boolean; savedPence?: number },
+  today: IsoDate = realToday(),
+): Promise<SeededUser> {
   return seeded(stack, admin, async (u) => {
     const db = await clientFor(stack, u);
     const startDay = Number(today.slice(8, 10));
@@ -264,9 +274,21 @@ export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { 
         ["Uniqlo", "Shopping", 11200],
         ["Gym", "Health and fitness", 3500],
         ["Clearpay · Zara", "Debts", 4000],
+        // starts-short: £458.03 more, so the last budget went £84.20 over instead of leaving £373.83.
+        ...(o.overspent ? ([["Weekend away", "Eating out & Socialising", 45803]] as [string, string, number][]) : []),
       ],
       last.start,
     );
+    const lastId = (must(await db.from("budget_periods").select("id").eq("start_date", last.start).single()) as { id: string }).id;
+    if (o.savedPence) {
+      // saved-last-budget: Add money to Emergency savings "From this month's spending money" in the last
+      // budget, as add_to_fund does then: its carry goes down, with a to_fund adjustment and the contribution.
+      const emergency = (must(await db.from("funds").select("id").eq("name", "Emergency savings").single()) as { id: string }).id;
+      const row = must(await admin.from("budget_periods").select("unassigned_carry_pence").eq("id", lastId).single()) as { unassigned_carry_pence: number };
+      must(await admin.from("budget_periods").update({ unassigned_carry_pence: row.unassigned_carry_pence - o.savedPence }).eq("id", lastId));
+      must(await admin.from("carry_adjustments").insert({ user_id: u.id, period_id: lastId, fund_id: emergency, amount_pence: -o.savedPence, reason: "to_fund" }));
+      must(await admin.from("fund_movements").insert({ user_id: u.id, fund_id: emergency, date: addDays(last.start, 5), kind: "contribution", amount_pence: o.savedPence }));
+    }
 
     const next = must(await db.rpc("renew_period", { p_start: current.start, p_end: current.end })) as { id: string };
     must(await admin.from("budget_periods").update({ income_pence: 428623, savings_pence: 40000 }).eq("id", next.id));
@@ -285,9 +307,10 @@ export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { 
     }
 
     if (o.reviewed) {
-      // Carry over, as D9's button does: record_leftover checks the amount against its own figures.
-      const lastId = (must(await db.from("budget_periods").select("id").eq("start_date", last.start).single()) as { id: string }).id;
-      must(await db.rpc("record_leftover", { p_period_id: lastId, p_today: today, p_amount_pence: 37383, p_destination: "next_period" }));
+      // Carry over (or, over budget, take it from this one), as D9's button does: record_leftover checks the
+      // amount against its own figures.
+      const result = o.overspent ? -8420 : 37383 - (o.savedPence ?? 0);
+      must(await db.rpc("record_leftover", { p_period_id: lastId, p_today: today, p_amount_pence: result, p_destination: "next_period" }));
     }
   });
 }
@@ -298,7 +321,17 @@ export async function seedEndedBudget(stack: Stack, admin: SupabaseClient, o: { 
  * D13's "£84.20" with D13's three sources (£11.60 + £2.00 + £70.60). The budget's money is £13.60 short of its
  * categories' budgets, so the whole budget is over by the same £84.20 as the category.
  */
-export async function seedOverBudget(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+export async function seedOverBudget(
+  stack: Stack,
+  admin: SupabaseClient,
+  today: IsoDate = realToday(),
+  /**
+   * Task 8c's variants: "part", no savings, so only Grocery's £11.60 and Transport's £2.00 can cover it
+   * (part-cover, D13p); "none", every category spent to its limit or past it and no savings
+   * (nothing-to-cover, D10n: Eating out £220 of £160, Shopping £152 of £120, still £84.20 over).
+   */
+  cover: "all" | "part" | "none" = "all",
+): Promise<SeededUser> {
   return seeded(stack, admin, async (u) => {
     const db = await clientFor(stack, u);
     const start = iso(boardDays.budgetStart, today);
@@ -309,7 +342,7 @@ export async function seedOverBudget(stack: Stack, admin: SupabaseClient, today:
         p_start_day: startDay,
         p_start: p.start,
         p_end: p.end,
-        p_income_pence: 78640, // £786.40 to spend, £800 budgeted
+        p_income_pence: cover === "none" ? 80780 : 78640, // £786.40 to spend, £800 budgeted (nothing-to-cover: £807.80)
         p_savings_pence: 0,
         p_categories: [
           ["Grocery", "need", 40000],
@@ -317,22 +350,114 @@ export async function seedOverBudget(stack: Stack, admin: SupabaseClient, today:
           ["Eating out & Socialising", "want", 16000],
           ["Shopping", "want", 12000],
         ].map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
-        p_funds: [{ name: "Emergency savings", amount_pence: 0, already_saved_pence: 190000 }],
+        p_funds: cover === "all" ? [{ name: "Emergency savings", amount_pence: 0, already_saved_pence: 190000 }] : [],
+      }),
+    );
+    must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
+    const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
+    const cat = (name: string) => cats.find((c) => c.name === name)!.id;
+    const rows: [string, string, number, number][] =
+      cover === "none"
+        ? [
+            ["Dishoom", "Eating out & Socialising", 12000, -12],
+            ["Birthday drinks", "Eating out & Socialising", 10000, -3],
+            ["Sainsbury's", "Grocery", 40000, -10],
+            ["TfL", "Transport", 12000, -8],
+            ["Uniqlo", "Shopping", 15200, -5],
+          ]
+        : [
+            ["Dishoom", "Eating out & Socialising", 14420, -12],
+            ["Birthday drinks", "Eating out & Socialising", 10000, -3],
+            ["Sainsbury's", "Grocery", 38840, -10],
+            ["TfL", "Transport", 11800, -8],
+            ["Uniqlo", "Shopping", 12000, -5],
+          ];
+    for (const [name, c, amount_pence, day] of rows) {
+      must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: iso(day, today) }));
+    }
+  });
+}
+
+/**
+ * category-over: day 20 of the budget, Eating out & Socialising £12.40 over (£172.40 of £160) while the budget
+ * has plenty left (D1o): Shopping £65.70 left and Health and fitness £40.00 untouched (D13o's sources),
+ * Grocery £87.57 left, Emergency savings holding £1,900.
+ */
+export async function seedCategoryOver(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    const db = await clientFor(stack, u);
+    const start = iso(boardDays.budgetStart, today);
+    const startDay = Math.min(Number(start.slice(8, 10)), 28);
+    const p = periodContaining(today, monthlyOn(startDay), []);
+    must(
+      await db.rpc("complete_onboarding", {
+        p_start_day: startDay,
+        p_start: p.start,
+        p_end: p.end,
+        p_income_pence: 418623,
+        p_savings_pence: 30000,
+        p_categories: R15.map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
+        p_funds: [{ name: "Emergency savings", amount_pence: 30000, already_saved_pence: 190000 }],
       }),
     );
     must(await admin.from("profiles").update({ timezone_detected: true }).eq("user_id", u.id));
     const cats = must(await db.from("categories").select("id,name")) as { id: string; name: string }[];
     const cat = (name: string) => cats.find((c) => c.name === name)!.id;
     const rows: [string, string, number, number][] = [
-      ["Dishoom", "Eating out & Socialising", 14420, -12],
-      ["Birthday drinks", "Eating out & Socialising", 10000, -3],
-      ["Sainsbury's", "Grocery", 38840, -10],
-      ["TfL", "Transport", 11800, -8],
-      ["Uniqlo", "Shopping", 12000, -5],
+      ["Rent", "Housing", 95000, -19],
+      ["Dishoom", "Eating out & Socialising", 13850, -6],
+      ["Pret", "Eating out & Socialising", 3390, 0],
+      ["Sainsbury's", "Grocery", 31243, -4],
+      ["TfL", "Transport", 6200, -8],
+      ["Uniqlo", "Shopping", 5430, -5],
+      ["Spotify and Netflix", "Subscription", 1200, -9],
     ];
     for (const [name, c, amount_pence, day] of rows) {
       must(await db.rpc("save_expense", { p_name: name, p_amount_pence: amount_pence, p_category_id: cat(c), p_date: iso(day, today) }));
     }
+  });
+}
+
+/** nothing-entered: a budget starting today with no income, savings or categories (D8z). */
+export async function seedNothingEntered(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    await fillSkippedSetup(stack, admin, u, today);
+    must(await admin.from("allocations").delete().eq("user_id", u.id));
+    must(await admin.from("categories").delete().eq("user_id", u.id));
+    must(await admin.from("budget_periods").update({ income_pence: 0, savings_pence: 0 }).eq("user_id", u.id));
+  });
+}
+
+/** The Friday on or before `today` (0 = Sunday … 5 = Friday): D8m's start, a Sunday payday moved back. */
+export function lastFriday(today: IsoDate = realToday()): IsoDate {
+  const day = new Date(`${today}T00:00:00Z`).getUTCDay();
+  return addDays(today, -((day + 2) % 7));
+}
+
+/**
+ * moved-payday: paid on the day of the month that is the Sunday after lastFriday(), moved to the working day
+ * before, so the budget starts on that Friday (D8m: "your December pay day, the 20th, is a Sunday"). Weekends
+ * only (no bank holiday region). Shown with the test clock on that Friday, its first day.
+ */
+export async function seedMovedPayday(stack: Stack, admin: SupabaseClient, today: IsoDate = realToday()): Promise<SeededUser> {
+  return seeded(stack, admin, async (u) => {
+    const db = await clientFor(stack, u);
+    const friday = lastFriday(today);
+    const startDay = Number(addDays(friday, 2).slice(8, 10));
+    must(await admin.from("profiles").update({ nonworking_rule: "before", holiday_region: null, timezone_detected: true }).eq("user_id", u.id));
+    const settings = { ...monthlyOn(startDay), nonworking: "before" as const };
+    const p = periodContaining(friday, settings, []);
+    must(
+      await db.rpc("complete_onboarding", {
+        p_start_day: startDay,
+        p_start: p.start,
+        p_end: p.end,
+        p_income_pence: 428623,
+        p_savings_pence: 40000,
+        p_categories: R15.map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
+        p_funds: [{ name: "Emergency savings", amount_pence: 40000, already_saved_pence: 190000 }],
+      }),
+    );
   });
 }
 

@@ -4,7 +4,6 @@ import {
   checkCategoryName,
   isId,
   type BudgetEditInput,
-  type BudgetEditScope,
   type BudgetFigures,
   type Kind,
 } from "@/lib/validation/budgetEdit";
@@ -45,9 +44,24 @@ export type BudgetEditor = {
    * period's carry but is not the last budget going over, so D8 shows it as "To savings" (D8s, R124).
    */
   toSavingsPence: number;
-  /** The same money by fund (by name), one D8 "To savings" row each, each a positive number. */
-  toSavings: { name: string; amountPence: number }[];
+  /** The same money by fund, one D8 "To savings" row each, each a positive number; `name` is null for a fund deleted since. */
+  toSavings: SavedTo[];
+  /**
+   * Money moved to savings in the last budget, the same way (D8s): D8 is opened on the new budget's
+   * first day, so the "last budget" of the board is the one before the current period (R124).
+   */
+  lastToSavings: SavedTo[];
 };
+
+export type SavedTo = { name: string | null; amountPence: number };
+
+/** to_fund adjustments by fund, positive, by name; a deleted fund last. */
+function savedTo(rows: { amount_pence: number; fund_id: string | null; funds: { name: string } | null }[]): SavedTo[] {
+  return [...Map.groupBy(rows, (r) => r.fund_id)]
+    .map(([, group]) => ({ name: group[0].funds?.name ?? null, amountPence: -group.reduce((sum, r) => sum + r.amount_pence, 0) }))
+    .filter((r) => r.amountPence !== 0)
+    .toSorted((a, b) => (a.name === null ? 1 : b.name === null ? -1 : a.name.localeCompare(b.name)));
+}
 
 /** A category name is already used by another category (names are unique, ignoring case). */
 export class NameTakenError extends Error {
@@ -122,26 +136,36 @@ function sameFigures(a: BudgetFigures, b: BudgetFigures): boolean {
 export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<BudgetEditor | null> {
   const current = await ensureCurrentPeriod(supabase, today);
   if (!current) return null;
-  const [next, budget, all, fundMoves] = await Promise.all([
+  const [next, budget, all, fundMoves, last, undone] = await Promise.all([
     nextPeriodOf(supabase, current),
     figuresOf(supabase, current),
     supabase.from("categories").select("id, name, kind").order("name"),
     supabase
       .from("carry_adjustments")
-      .select("amount_pence, reason, funds(name)")
+      .select("id, amount_pence, reason, fund_id, funds(name)")
       .eq("period_id", current.id)
       .in("reason", ["from_fund", "to_fund"]),
+    supabase
+      .from("budget_periods")
+      .select("id, carry_adjustments!carry_adjustments_period_id_user_id_fkey(id, amount_pence, reason, fund_id, funds(name))")
+      .eq("end_date", addDays(current.start_date, -1))
+      .maybeSingle(),
+    supabase.from("category_moves").select("parts, undo_adjustments").not("undone_at", "is", null),
   ]);
   if (all.error) throw all.error;
   if (fundMoves.error) throw fundMoves.error;
-  const toFunds = Map.groupBy(
-    fundMoves.data.filter((r) => r.reason === "to_fund"),
-    (r) => r.funds?.name ?? "",
+  if (last.error) throw last.error;
+  if (undone.error) throw undone.error;
+  // An undone Move money (D1m) leaves its 'from_fund' line and Undo's 'to_fund' line, which cancel: D8 shows neither.
+  const cancelled = new Set(
+    undone.data.flatMap((m) => [
+      ...(m.parts as { adjustment_id?: string }[]).flatMap((p) => (p.adjustment_id ? [p.adjustment_id] : [])),
+      ...(m.undo_adjustments as string[]),
+    ]),
   );
-  const toSavings = [...toFunds]
-    .map(([name, rows]) => ({ name, amountPence: -rows.reduce((sum, r) => sum + r.amount_pence, 0) }))
-    .filter((r) => r.amountPence !== 0)
-    .toSorted((a, b) => a.name.localeCompare(b.name));
+  const moves = fundMoves.data.filter((r) => !cancelled.has(r.id));
+  const toSavings = savedTo(moves.filter((r) => r.reason === "to_fund"));
+  const lastToSavings = savedTo((last.data?.carry_adjustments ?? []).filter((r) => r.reason === "to_fund" && !cancelled.has(r.id)));
   const nextBudget = next ? await figuresOf(supabase, next) : null;
   const inBudget = new Set(budget.categories.map((c) => c.id));
   return {
@@ -151,9 +175,10 @@ export async function loadBudgetEditor(supabase: Db, today: IsoDate): Promise<Bu
     nextBudget,
     nextDiffers: nextBudget !== null && !sameFigures(budget, nextBudget),
     outside: all.data.filter((c) => !inBudget.has(c.id)).map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
-    fromSavingsPence: fundMoves.data.filter((r) => r.reason === "from_fund").reduce((sum, r) => sum + r.amount_pence, 0),
+    fromSavingsPence: moves.filter((r) => r.reason === "from_fund").reduce((sum, r) => sum + r.amount_pence, 0),
     toSavingsPence: toSavings.reduce((sum, r) => sum + r.amountPence, 0),
     toSavings,
+    lastToSavings,
   };
 }
 
@@ -327,22 +352,53 @@ export async function undoRemoveCategoryFromBudget(supabase: Db, removed: Remove
 }
 
 /**
- * Drops a category's allocation from the periods the scope covers
- * (`remove_from_budget`); the category and its past spending stay, and new
- * spending in it shows as "no budget yet".
+ * What a category has spent in the budget containing `today`, not paid from a fund: what still counts
+ * once it is removed from the budget (D1r's "Its £312.43 spent still counts").
  */
-export async function removeFromBudget(
-  supabase: Db,
-  today: IsoDate,
-  categoryId: string,
-  scope: BudgetEditScope,
-): Promise<void> {
-  const { periodId, nextEnd } = await editTarget(supabase, today);
-  const { error } = await supabase.rpc("remove_from_budget", {
-    p_period_id: periodId,
-    p_next_end: nextEnd,
-    p_scope: scope,
-    p_category_id: categoryId,
-  });
+export async function spentThisBudget(supabase: Db, today: IsoDate, categoryId: string): Promise<number> {
+  const current = await ensureCurrentPeriod(supabase, today);
+  if (!current) return 0;
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("amount_pence")
+    .eq("category_id", categoryId)
+    .is("fund_id", null)
+    .gte("date", current.start_date)
+    .lte("date", current.end_date);
+  if (error) throw error;
+  return data.reduce((sum, t) => sum + t.amount_pence, 0);
+}
+
+/**
+ * The categories with anything logged, as delete_category counts it: an expense ever, a recurring
+ * payment, or an amount in a budget before the current one. Their ⋯ menu offers Remove from budget;
+ * the others, Delete category (R138, D2o). Never both.
+ */
+export async function categoriesInUse(supabase: Db, currentStart: IsoDate): Promise<Set<string>> {
+  const [all, rules, past] = await Promise.all([
+    supabase.from("categories").select("id"),
+    supabase.from("recurring_rules").select("category_id"),
+    supabase.from("allocations").select("category_id, budget_periods!inner(start_date)").lt("budget_periods.start_date", currentStart),
+  ]);
+  for (const r of [all, rules, past]) if (r.error) throw r.error;
+  const used = new Set([...rules.data!.map((r) => r.category_id), ...past.data!.map((a) => a.category_id)].filter((id): id is string => id !== null));
+  // One small query each for the rest: has it any expense at all?
+  const rest = all.data!.map((c) => c.id).filter((id) => !used.has(id));
+  const spent = await Promise.all(
+    rest.map(async (id) => {
+      const { data, error } = await supabase.from("transactions").select("id").eq("category_id", id).limit(1);
+      if (error) throw error;
+      return data.length > 0 ? id : null;
+    }),
+  );
+  for (const id of spent) if (id) used.add(id);
+  return used;
+}
+
+/** R113: the budget containing `today` was opened with its starts-short roll; only the first time counts. */
+export async function markShortSeen(supabase: Db, today: IsoDate): Promise<void> {
+  const current = await ensureCurrentPeriod(supabase, today);
+  if (!current) return;
+  const { error } = await supabase.from("budget_periods").update({ short_seen_at: new Date().toISOString() }).eq("id", current.id).is("short_seen_at", null);
   if (error) throw error;
 }

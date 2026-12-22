@@ -249,3 +249,15 @@ export function carriedPence(summary: BudgetSummary): number {
 export function leftOverFromLast(summary: BudgetSummary, fromSavingsPence: number, toSavingsPence = 0): number {
   return carriedPence(summary) - fromSavingsPence + toSavingsPence;
 }
+
+/**
+ * D8s (R124): D8 opens on the new budget's first day, so money moved to savings in the last budget
+ * already came off what it carried in. When that result was carried in (`leftoverPence` above zero),
+ * Left over reads as it was before the move and each move shows as "To savings − £50.00", ahead of
+ * this budget's own; the total is the same either way. With nothing carried in, the last budget's
+ * moves aren't this one's to show.
+ */
+export function withLastToSavings<T extends { amountPence: number }>(leftoverPence: number, last: T[], own: T[]): { leftoverPence: number; toSavings: T[] } {
+  if (leftoverPence <= 0 || last.length === 0) return { leftoverPence, toSavings: own };
+  return { leftoverPence: leftoverPence + last.reduce((sum, t) => sum + t.amountPence, 0), toSavings: [...last, ...own] };
+}
