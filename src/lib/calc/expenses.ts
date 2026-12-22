@@ -175,12 +175,16 @@ export function needsWants(
   return { needs: side("need"), wants: side("want") };
 }
 
-/** Where an expense's money came from (R135): this budget, a trip's own money, or a savings fund. */
-export type SpendSource = { kind: "budget" } | { kind: "trip"; name: string } | { kind: "fund"; name: string };
+/**
+ * Where an expense's money came from (R135): this budget, a trip's own money, or a savings fund. A trip or
+ * fund is told apart by its fund's id; the name is only what it reads as (two funds can share one).
+ */
+export type SpendSource = { kind: "budget" } | { kind: "trip"; fundId: string; name: string } | { kind: "fund"; fundId: string; name: string };
+type OtherSource = Exclude<SpendSource, { kind: "budget" }>;
 /** An expense with its source, as Expenses and Analytics count it. */
 export type SourcedTxn = Txn & { source: SpendSource };
 
-const sourceKey = (s: SpendSource) => (s.kind === "budget" ? "budget" : `${s.kind}:${s.name}`);
+const sourceKey = (s: SpendSource) => (s.kind === "budget" ? "budget" : s.fundId);
 const inside = <T extends Txn>(txns: readonly T[], period: Period) => txns.filter((t) => t.date >= period.start && t.date <= period.end);
 
 /**
@@ -190,9 +194,9 @@ const inside = <T extends Txn>(txns: readonly T[], period: Period) => txns.filte
 export function spentBySource(txns: readonly SourcedTxn[], period: Period): {
   totalPence: number;
   budgetPence: number;
-  others: { kind: "trip" | "fund"; name: string; pence: number }[];
+  others: (OtherSource & { pence: number })[];
 } {
-  const sums = new Map<string, { kind: "trip" | "fund"; name: string; pence: number }>();
+  const sums = new Map<string, OtherSource & { pence: number }>();
   let budgetPence = 0;
   let totalPence = 0;
   for (const t of inside(txns, period)) {
@@ -202,7 +206,7 @@ export function spentBySource(txns: readonly SourcedTxn[], period: Period): {
       continue;
     }
     const key = sourceKey(t.source);
-    const row = sums.get(key) ?? { kind: t.source.kind, name: t.source.name, pence: 0 };
+    const row = sums.get(key) ?? { ...t.source, pence: 0 };
     row.pence += t.amountPence;
     sums.set(key, row);
   }
@@ -244,7 +248,7 @@ export function totalChange(txns: readonly Txn[], current: Period, previous: Per
 
 /** Where a category's money came from when not all of it was the budget's (B7e line 2). */
 export type CategorySource =
-  | { kind: "all"; source: Exclude<SpendSource, { kind: "budget" }> }
+  | { kind: "all"; source: OtherSource }
   | { kind: "part"; pence: number; from: "savings" | { trip: string } | "elsewhere" };
 
 /**
@@ -258,7 +262,7 @@ export function categorySource(txns: readonly SourcedTxn[], categoryId: string, 
   if (outside.length === 0) return null;
   const pence = outside.reduce((sum, t) => sum + t.amountPence, 0);
   const keys = new Set(outside.map((t) => sourceKey(t.source)));
-  const first = outside[0].source as Exclude<SpendSource, { kind: "budget" }>;
+  const first = outside[0].source as OtherSource;
   if (outside.length === mine.length && keys.size === 1) return { kind: "all", source: first };
   const kinds = new Set(outside.map((t) => t.source.kind));
   if (kinds.size === 1 && first.kind === "fund") return { kind: "part", pence, from: "savings" };

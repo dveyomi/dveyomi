@@ -283,11 +283,11 @@ describe("needsWants (B7a)", () => {
 describe("where the money came from (FX4s, R135) and Analytics' scope (B7e, B7f, R136)", () => {
   const current = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
   const previous = { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" };
-  const japan: SpendSource = { kind: "trip", name: "Japan" };
-  const emergency: SpendSource = { kind: "fund", name: "Emergency savings" };
+  const japan: SpendSource = { kind: "trip", fundId: "f-Japan", name: "Japan" };
+  const emergency: SpendSource = { kind: "fund", fundId: "f-Emergency savings", name: "Emergency savings" };
   const budget: SpendSource = { kind: "budget" };
   const s = (date: string, pence: number, categoryId: string, source: SpendSource = budget): SourcedTxn => ({
-    ...txn(date, pence, categoryId, source.kind === "budget" ? null : `f-${source.name}`),
+    ...txn(date, pence, categoryId, source.kind === "budget" ? null : source.fundId),
     source,
   });
   const txns = [
@@ -308,11 +308,22 @@ describe("where the money came from (FX4s, R135) and Analytics' scope (B7e, B7f,
       totalPence: 163683,
       budgetPence: 132443,
       others: [
-        { kind: "trip", name: "Japan", pence: 21240 },
-        { kind: "fund", name: "Emergency savings", pence: 10000 },
+        { kind: "trip", fundId: "f-Japan", name: "Japan", pence: 21240 },
+        { kind: "fund", fundId: "f-Emergency savings", name: "Emergency savings", pence: 10000 },
       ],
     });
     expect(spentBySource(txns.filter((t) => t.source.kind === "budget"), current).others).toEqual([]);
+  });
+
+  it("two funds with the same name stay two sources: they are told apart by their fund, not their name", () => {
+    const a: SpendSource = { kind: "fund", fundId: "f-a", name: "Rainy day" };
+    const b: SpendSource = { kind: "fund", fundId: "f-b", name: "Rainy day" };
+    const both = [s("2026-12-03", 500, "eat", a), s("2026-12-04", 700, "eat", b)];
+    expect(spentBySource(both, current).others).toEqual([
+      { kind: "fund", fundId: "f-b", name: "Rainy day", pence: 700 },
+      { kind: "fund", fundId: "f-a", name: "Rainy day", pence: 500 },
+    ]);
+    expect(categorySource(both, "eat", current)).toEqual({ kind: "part", pence: 1200, from: "savings" });
   });
 
   it("Budget only keeps what Left to spend counts: nothing paid from a trip's money or a fund", () => {

@@ -3,6 +3,7 @@ import { expenseWindow, type ExpenseRange, type ExpenseWindow, type IsoDate, typ
 import { loadPayContext, type PayContext } from "./payday";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { allRows } from "./paging";
+import { spendSourceReader } from "./spendSource";
 import type { Db } from "./types";
 
 /** An expense as the Expenses tab lists it: the calc fields plus what the rows show. */
@@ -58,7 +59,7 @@ export async function loadExpensesView(
     range === "period"
       ? supabase.from("budget_periods").select("income_pence").eq("start_date", window.current.start).maybeSingle()
       : null;
-  const [data, incomeRes, tripsRes] = await Promise.all([
+  const [data, incomeRes, sourceOf] = await Promise.all([
     allRows((count) =>
     supabase
       .from("transactions")
@@ -70,18 +71,10 @@ export async function loadExpensesView(
     ),
     income,
     // A trip's own money is a fund of kind "trip": it reads as the trip (FX4s, B7e).
-    supabase.from("trips").select("name, fund_id").not("fund_id", "is", null),
+    spendSourceReader(supabase),
   ]);
 
   if (incomeRes?.error) throw incomeRes.error;
-  if (tripsRes.error) throw tripsRes.error;
-  const tripByFund = new Map(tripsRes.data.map((t) => [t.fund_id as string, t.name]));
-  const sourceOf = (fundId: string | null, fund: { name: string; kind: string } | null): SpendSource =>
-    fundId === null
-      ? { kind: "budget" }
-      : tripByFund.has(fundId)
-        ? { kind: "trip", name: tripByFund.get(fundId)! }
-        : { kind: fund?.kind === "trip" ? "trip" : "fund", name: fund?.name ?? "" };
 
   return {
     range,

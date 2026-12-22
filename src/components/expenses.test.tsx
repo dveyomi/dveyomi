@@ -42,7 +42,7 @@ function txn(
     automatic: false,
     paidWith: "card",
     cash: null,
-    source: extra.fundId ? { kind: "fund", name: extra.fundName ?? "" } : { kind: "budget" },
+    source: extra.fundId ? { kind: "fund", fundId: extra.fundId, name: extra.fundName ?? "" } : { kind: "budget" },
     ...extra,
   };
 }
@@ -388,8 +388,8 @@ describe("Paid with", () => {
 
 describe("Analytics: Everything or Budget only (B7e, B7f, B7g, B8, R136)", () => {
   // B7e's budget: 24 Nov – 23 Dec, compared with 24 Oct – 23 Nov.
-  const japan = { kind: "trip" as const, name: "Japan" };
-  const emergency = { kind: "fund" as const, name: "Emergency savings" };
+  const japan = { kind: "trip" as const, fundId: "f-japan", name: "Japan" };
+  const emergency = { kind: "fund" as const, fundId: "f-em", name: "Emergency savings" };
   const B7E = {
     range: "period" as const,
     window: {
@@ -484,9 +484,9 @@ describe("Spent ⓘ: where the money came from (FX4, FX4s, R135)", () => {
   };
   const txns = [
     txn("b1", "Rent", 152925, "2026-12-01", "food"),
-    txn("j1", "Hotel", 21240, "2026-12-05", "travel", { fundId: "f-japan", fundName: "Japan", source: { kind: "trip", name: "Japan" } }),
-    txn("e1", "Vet", 10000, "2026-12-07", "music", { fundId: "f-em", fundName: "Emergency savings", source: { kind: "fund", name: "Emergency savings" } }),
-    txn("old", "Old trip", 999, "2026-11-01", "travel", { fundId: "f-old", fundName: "Old", source: { kind: "fund", name: "Old" } }),
+    txn("j1", "Hotel", 21240, "2026-12-05", "travel", { fundId: "f-japan", fundName: "Japan", source: { kind: "trip", fundId: "f-japan", name: "Japan" } }),
+    txn("e1", "Vet", 10000, "2026-12-07", "music", { fundId: "f-em", fundName: "Emergency savings", source: { kind: "fund", fundId: "f-em", name: "Emergency savings" } }),
+    txn("old", "Old trip", 999, "2026-11-01", "travel", { fundId: "f-old", fundName: "Old", source: { kind: "fund", fundId: "f-old", name: "Old" } }),
   ];
 
   it("Spent ⓘ opens a sheet that splits the total by source and adds up to Spent", () => {
@@ -503,6 +503,24 @@ describe("Spent ⓘ: where the money came from (FX4, FX4s, R135)", () => {
     ]);
     fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog", { name: "Spent £1,841.65" })).toBeNull();
+  });
+
+  it("two funds with the same name are two rows", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const twins = [
+      txn("r1", "Boiler", 30000, "2026-12-03", "food", { fundId: "f-a", fundName: "Rainy day", source: { kind: "fund", fundId: "f-a", name: "Rainy day" } }),
+      txn("r2", "Roof", 20000, "2026-12-04", "food", { fundId: "f-b", fundName: "Rainy day", source: { kind: "fund", fundId: "f-b", name: "Rainy day" } }),
+    ];
+    render(<ExpensesOverview data={view(twins, PERIOD)} today="2026-12-10" initialView="calendar" />);
+    fireEvent.click(screen.getByRole("button", { name: "Spent: where it came from" }));
+    expect(within(screen.getByRole("dialog")).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "From Rainy dayTaken out of the fund£300.00",
+      "From Rainy dayTaken out of the fund£200.00",
+      "Total£500.00",
+    ]);
+    // React warns when two rows share a key.
+    expect(error.mock.calls.map((c) => c.map(String).join(" ")).filter((c) => c.includes("same key"))).toEqual([]);
+    error.mockRestore();
   });
 
   it("a row shows only when money came from there", () => {

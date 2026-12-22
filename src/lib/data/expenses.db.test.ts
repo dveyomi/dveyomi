@@ -69,7 +69,7 @@ describe("loadExpensesView", () => {
       categoryKind: "want",
       fundId,
       fundName: "Holiday",
-      source: { kind: "fund", name: "Holiday" },
+      source: { kind: "fund", fundId, name: "Holiday" },
       automatic: false,
       paidWith: "card",
       cash: null,
@@ -106,7 +106,7 @@ describe("loadExpensesView", () => {
     const ins = await u.client.from("transactions").insert({ name: "Ramen", amount_pence: 1200, date: "2026-11-15", category_id: travel, fund_id: pot.data.id });
     if (ins.error) throw ins.error;
     const view = await loadExpensesView(u.client, "2026-11-21", { range: "month", month: null });
-    expect(view.transactions.find((t) => t.name === "Ramen")!.source).toEqual({ kind: "trip", name: "Japan" });
+    expect(view.transactions.find((t) => t.name === "Ramen")!.source).toEqual({ kind: "trip", fundId: pot.data.id, name: "Japan" });
   });
 
   it("sees only the signed-in user's expenses", async () => {

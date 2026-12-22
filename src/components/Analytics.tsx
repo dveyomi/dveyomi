@@ -41,7 +41,8 @@ type CategoryBreakdownProps = {
 type SliceView = { key: string; categoryId: string | null; label: string; pence: number; percent: number; series: Series };
 
 /**
- * The chart card and the category list (B7a, B8, B11): the ring with the total and how many categories;
+ * The chart card and the category list (B7a, B8, B11): the ring with the total and, under it, the change
+ * since last budget (B7e) or, with nothing to compare, how many categories;
  * then each category's icon, name, expense count, amount and share, largest first, each in its own
  * colour. Tapping a row or a slice focuses it (B8): its slice grows, the rest fade, and the ring's
  * centre shows its icon, name, amount and share. Tapping it again goes back to the total.
