@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, daysBetween } from "./dates";
 import { monthlyOn, type PaySettings } from "./payday";
 import { BANK_HOLIDAYS } from "@/test/bankHolidays";
-import { budgetPeriodContaining, budgetPeriodInMonth, daysLeft, periodContaining, periodStartingOn, previousPeriod, startDayLabel, type Paydays } from "./periods";
+import { budgetPeriodContaining, budgetPeriodInMonth, daysLeft, periodContaining, periodStartingOn, previousPeriod, startDayLabel, type Paydays, type StoredPeriod } from "./periods";
 
 describe("periodContaining", () => {
   it("start day 25", () => {
@@ -176,8 +176,10 @@ describe("budgetPeriodContaining: a stored budget wins", () => {
     // And one before a stored budget ends the day before it starts.
     expect(budgetPeriodContaining("2026-12-22", p)).toEqual({ start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" });
     const q = paydays(20, [{ start: "2026-12-20", end: "2027-01-19" }]);
-    // With nothing stored before it, the new rule's Fri 18 Dec start stands: two days, to the stored start.
-    expect(budgetPeriodContaining("2026-12-19", q)).toEqual({ start: "2026-12-18", end: "2026-12-19", nextStart: "2026-12-20" });
+    // With nothing stored before it, the stored budget takes the place of the rule's nearest payday
+    // (Fri 18 Dec), so 18 and 19 Dec end the budget before: 20 Nov to 19 Dec, not a two-day sliver.
+    expect(budgetPeriodContaining("2026-12-19", q)).toEqual({ start: "2026-11-20", end: "2026-12-19", nextStart: "2026-12-20" });
+    expect(budgetPeriodContaining("2026-11-25", q)).toEqual({ start: "2026-11-20", end: "2026-12-19", nextStart: "2026-12-20" });
   });
 
   it("with nothing stored it is periodContaining", () => {
@@ -213,5 +215,80 @@ describe("budgetPeriodInMonth: a stored budget wins", () => {
     const q: Paydays = { pay: { ...monthlyOn(1), nonworking: "before", region: "england-and-wales" }, holidays: p.holidays, stored: [{ start: "2027-04-30", end: "2027-05-31" }] };
     expect(budgetPeriodInMonth("2027-05", q).start).toBe("2027-04-30");
     expect(budgetPeriodInMonth("2027-04", q).end).toBe("2027-04-29");
+  });
+});
+
+// Review, fix round 1: a computed budget never overlaps a stored one, even when the stored one starts
+// on the computed start (an override or 'after' pushes the next payday later than the stored end).
+describe("budgetPeriodContaining never overlaps a stored budget", () => {
+  const ew = BANK_HOLIDAYS.filter((h) => h.region === "england-and-wales");
+
+  it("paid on the 1st, January on the 5th, December stored: 2 Jan is in 1–4 Jan, not 1 Dec – 4 Jan", () => {
+    const p: Paydays = { pay: { ...monthlyOn(1), overrides: { 1: 5 } }, holidays: [], stored: [{ start: "2026-12-01", end: "2026-12-31" }] };
+    expect(budgetPeriodContaining("2027-01-02", p)).toEqual({ start: "2027-01-01", end: "2027-01-04", nextStart: "2027-01-05" });
+  });
+
+  it("paid on the 24th with 'after', stored 24 Dec – 23 Jan: 24 Jan is its own day before Mon 25 Jan", () => {
+    const p: Paydays = {
+      pay: { ...monthlyOn(24), nonworking: "after", region: "england-and-wales" },
+      holidays: ew,
+      stored: [{ start: "2026-12-24", end: "2027-01-23" }],
+    };
+    expect(budgetPeriodContaining("2027-01-24", p)).toEqual({ start: "2027-01-24", end: "2027-01-24", nextStart: "2027-01-25" });
+  });
+
+  it("the month before the first stored budget runs to the day before it (Expenses' ‹ and last budget)", () => {
+    const p: Paydays = { pay: { ...monthlyOn(20), nonworking: "before", region: "england-and-wales" }, holidays: ew, stored: [{ start: "2026-12-20", end: "2027-01-19" }] };
+    expect(budgetPeriodInMonth("2026-11", p)).toEqual({ start: "2026-11-20", end: "2026-12-19", nextStart: "2026-12-20" });
+  });
+
+  // A small seeded generator, so a failure names its case and repeats.
+  function random(seed: number) {
+    let x = seed;
+    return (n: number) => {
+      x = (x * 1103515245 + 12345) % 2147483648;
+      return x % n;
+    };
+  }
+  const RULES = ["before", "after", "none"] as const;
+  const REGIONS = ["england-and-wales", "scotland", "northern-ireland", null] as const;
+  function settings(r: (n: number) => number): PaySettings {
+    const schedule = (["monthly_date", "last_working_day", "every_4_weeks"] as const)[r(3)];
+    const overrides: Record<number, number> = {};
+    if (r(2)) overrides[1 + r(12)] = 1 + r(31);
+    return {
+      ...monthlyOn(1 + r(31)),
+      schedule,
+      anchor: schedule === "every_4_weeks" ? addDays("2026-01-01", r(60)) : null,
+      nonworking: RULES[r(3)],
+      region: REGIONS[r(4)],
+      overrides,
+    };
+  }
+
+  it.each(Array.from({ length: 60 }, (_, i) => i + 1))("case %i: tiles the calendar around the stored budgets", (seed) => {
+    const r = random(seed);
+    const pay = settings(r);
+    // Stored budgets made under other settings (the old rule, an older start day), with gaps.
+    const old = settings(r);
+    const stored: StoredPeriod[] = [];
+    let d = addDays("2026-02-01", r(40));
+    while (d < "2027-10-01") {
+      const p = periodStartingOn(d, old, BANK_HOLIDAYS);
+      if (r(3)) stored.push({ start: p.start, end: p.end });
+      d = r(4) ? p.nextStart : addDays(p.nextStart, 20 + r(60));
+    }
+    const paydays: Paydays = { pay, holidays: BANK_HOLIDAYS.filter((h) => h.region === pay.region), stored };
+    for (let day = "2026-01-01"; day <= "2027-12-31"; day = addDays(day, 1)) {
+      const p = budgetPeriodContaining(day, paydays);
+      expect(p.start <= day && day <= p.end, `${day} in ${p.start}–${p.end}`).toBe(true);
+      const own = stored.find((s) => s.start === p.start && s.end === p.end);
+      if (!own) {
+        for (const s of stored) expect(s.end < p.start || s.start > p.end, `${p.start}–${p.end} overlaps ${s.start}–${s.end}`).toBe(true);
+      }
+      // Every day of a budget gives that budget: they tile.
+      expect(budgetPeriodContaining(p.end, paydays)).toEqual(p);
+      expect(budgetPeriodContaining(p.start, paydays)).toEqual(p);
+    }
   });
 });
