@@ -13,7 +13,9 @@ const { loadBudgetView, loadSavingView, loadReviewStatus, loadUpcoming, loadDebt
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}), getUserId }));
 vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21" }));
-vi.mock("@/lib/data/budget", () => ({ loadBudgetView }));
+vi.mock("@/lib/data/budget", () => ({ loadBudgetView, loadStartsShort: async () => null }));
+vi.mock("@/lib/data/budgetEdit", () => ({ categoriesInUse: async () => new Set(["c1"]) }));
+vi.mock("@/lib/data/cover", () => ({ loadCoverablePence: async () => 0 }));
 vi.mock("@/lib/data/funds", () => ({ loadSavingView }));
 vi.mock("@/lib/data/review", () => ({ loadReviewStatus }));
 vi.mock("@/lib/data/recurring", () => ({ loadUpcoming }));

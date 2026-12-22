@@ -26,6 +26,13 @@ type MoneyProps = {
   /** "auto" shows negatives in danger; "neutral" inherits the surrounding colour. */
   tone?: "auto" | "neutral";
   size?: keyof typeof sizes;
+  /**
+   * The starts-short roll (R113, ST1d): the amount it rolls from. Only the digits that change roll down,
+   * lined up from the right by place value, left to right 60 ms apart after a 0.3 s pause, while the
+   * number is amber, then it fades back to ink. One per-digit layout before, during and after, so
+   * nothing shifts. Screen readers get the amount as text. Reduced motion: the amount at once.
+   */
+  rollFrom?: number;
 };
 
 /**
@@ -37,10 +44,11 @@ const fitTo = (text: string, cap = "--text-display"): CSSProperties => ({
   fontSize: `min(var(${cap}), calc(100cqi / ${(text.length * 0.6).toFixed(2)}))`,
 });
 
-export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {
+export function Money({ pence, tone = "auto", size = "inherit", rollFrom }: MoneyProps) {
   const { fmt } = useI18n();
   const danger = tone === "auto" && pence < 0;
   const text = fmt.money(pence);
+  if (rollFrom !== undefined) return <Roll from={fmt.money(rollFrom)} to={text} className={sizes[size]} />;
   if (size === "hero") {
     const dot = text.search(/[.,]\d{2}$/);
     return (
@@ -62,6 +70,51 @@ export function Money({ pence, tone = "auto", size = "inherit" }: MoneyProps) {
       style={size === "fit" ? fitTo(text) : size === "fitTitle" ? fitTo(text, "--text-title") : size === "fitRing" ? fitTo(text, "--text-ring") : undefined}
     >
       {text}
+    </span>
+  );
+}
+
+/** The roll's delay for the nth changed digit, from the tokens (R113). */
+export const rollDelay = (n: number) => `calc(var(--delay-short-roll) + ${n} * var(--stagger-short-roll))`;
+/** When the roll has landed: for what comes after it ("−£84.20", R113). */
+export const rollEnd = (changed: number) => `calc(var(--delay-short-roll) + var(--motion-short-roll) + ${Math.max(0, changed - 1)} * var(--stagger-short-roll))`;
+
+/** How many characters change between two amounts, lined up from the right. */
+export function rolledDigits(from: string, to: string): number {
+  let n = 0;
+  for (let i = 1; i <= Math.max(from.length, to.length); i++) if (from.at(-i) !== to.at(-i)) n++;
+  return n;
+}
+
+function Roll({ from, to, className }: { from: string; to: string; className: string }) {
+  // Lined up from the right by place value: index i counts from the end.
+  const chars = [...to].map((c, k) => ({ c, was: from[from.length - to.length + k] as string | undefined }));
+  let changed = 0;
+  return (
+    <span className={`tabular-nums whitespace-nowrap ${className}`}>
+      <span className="sr-only">{to}</span>
+      <span aria-hidden="true" data-roll className="inline-flex animate-short-ink motion-reduce:animate-none">
+        {chars.map(({ c, was }, k) => {
+          if (was === c) return <span key={k}>{c}</span>;
+          const delay = rollDelay(changed++);
+          // A digit the old amount didn't have fades in; a changed one rolls down from the old digit.
+          if (was === undefined || !/\d/.test(was) || !/\d/.test(c)) {
+            return (
+              <span key={k} className="animate-short-fade motion-reduce:animate-none" style={{ animationDelay: delay }}>
+                {c}
+              </span>
+            );
+          }
+          return (
+            <span key={k} className="inline-block h-lh overflow-hidden">
+              <span data-rolling className="flex flex-col animate-short-roll motion-reduce:animate-none" style={{ animationDelay: delay }}>
+                <span>{c}</span>
+                <span>{was}</span>
+              </span>
+            </span>
+          );
+        })}
+      </span>
     </span>
   );
 }

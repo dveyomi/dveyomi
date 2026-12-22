@@ -13,9 +13,11 @@ type Props = {
   names: ReadonlyMap<string, string>;
   /** Every bill still due (the card's bills row), to tell the want-only figure apart when they differ. */
   allBillsPence: number;
+  /** A budget that starts short: ST1e puts "Your plan" and "Over last budget" on top (R112). */
+  startsShortPence?: number;
 };
 
-type Row = { label: string; detail?: string; value: string; strong?: boolean };
+type Row = { label: string; detail?: string; value: string; strong?: boolean; tone?: "warning" };
 
 /**
  * D1i, "how it's worked out" (R4, R6): left to spend, less essentials still to buy (each need category
@@ -23,7 +25,7 @@ type Row = { label: string; detail?: string; value: string; strong?: boolean };
  * A bill in a need category is inside essentials, so when the card's bills row counts more than this
  * sheet's bills, the row reads "Other bills still due".
  */
-export function DailyAmountSheet({ open, onClose, summary, period, names, allBillsPence }: Props) {
+export function DailyAmountSheet({ open, onClose, summary, period, names, allBillsPence, startsShortPence = 0 }: Props) {
   const { m, fmt } = useI18n();
   const b = m.budget;
   const { perDayPence, belowZero } = displaySafeToSpend(summary);
@@ -31,7 +33,16 @@ export function DailyAmountSheet({ open, onClose, summary, period, names, allBil
     .filter((e) => names.has(e.categoryId))
     .map((e) => `${names.get(e.categoryId)} ${fmt.money(e.pence)}`)
     .join(" · ");
+  // ST1e: your plan − over last budget = Left to spend, then D1i's sum as it is.
+  const short: Row[] =
+    startsShortPence > 0
+      ? [
+          { label: b.yourPlan, value: fmt.money(summary.leftToSpendPence + startsShortPence) },
+          { label: b.overLastBudget, detail: b.choseThisOne, value: `− ${fmt.money(startsShortPence)}`, tone: "warning" },
+        ]
+      : [];
   const rows: Row[] = [
+    ...short,
     { label: b.leftToSpend, value: fmt.money(summary.leftToSpendPence), strong: true },
     { label: b.essentialsLeft, detail: essentials || undefined, value: `− ${fmt.money(summary.essentialsPence)}` },
     {
@@ -50,13 +61,13 @@ export function DailyAmountSheet({ open, onClose, summary, period, names, allBil
     <BottomSheet open={open} onClose={onClose} title={b.perDay(fmt.money(perDayPence))} dismiss="none">
       <p className="-mt-2 text-label text-muted">{b.safeNote}</p>
       <ul aria-label={b.safeHow} className="tabular-nums">
-        {rows.map(({ label, detail, value, strong }) => (
+        {rows.map(({ label, detail, value, strong, tone }) => (
           <li key={label} className="flex min-h-13 items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
             <span className="flex min-w-0 flex-col">
               <span className={`text-row ${strong ? "font-semibold" : "font-medium"}`}>{label}</span>
               {detail ? <span className="text-caption text-muted">{detail}</span> : null}
             </span>
-            <span className="shrink-0 text-right text-row font-semibold whitespace-nowrap">{value}</span>
+            <span className={`shrink-0 text-right text-row font-semibold whitespace-nowrap ${tone === "warning" ? "text-warning-fg" : ""}`}>{value}</span>
           </li>
         ))}
       </ul>

@@ -4,7 +4,6 @@ import {
   checkCategoryName,
   isId,
   type BudgetEditInput,
-  type BudgetEditScope,
   type BudgetFigures,
   type Kind,
 } from "@/lib/validation/budgetEdit";
@@ -327,22 +326,53 @@ export async function undoRemoveCategoryFromBudget(supabase: Db, removed: Remove
 }
 
 /**
- * Drops a category's allocation from the periods the scope covers
- * (`remove_from_budget`); the category and its past spending stay, and new
- * spending in it shows as "no budget yet".
+ * What a category has spent in the budget containing `today`, not paid from a fund: what still counts
+ * once it is removed from the budget (D1r's "Its £312.43 spent still counts").
  */
-export async function removeFromBudget(
-  supabase: Db,
-  today: IsoDate,
-  categoryId: string,
-  scope: BudgetEditScope,
-): Promise<void> {
-  const { periodId, nextEnd } = await editTarget(supabase, today);
-  const { error } = await supabase.rpc("remove_from_budget", {
-    p_period_id: periodId,
-    p_next_end: nextEnd,
-    p_scope: scope,
-    p_category_id: categoryId,
-  });
+export async function spentThisBudget(supabase: Db, today: IsoDate, categoryId: string): Promise<number> {
+  const current = await ensureCurrentPeriod(supabase, today);
+  if (!current) return 0;
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("amount_pence")
+    .eq("category_id", categoryId)
+    .is("fund_id", null)
+    .gte("date", current.start_date)
+    .lte("date", current.end_date);
+  if (error) throw error;
+  return data.reduce((sum, t) => sum + t.amount_pence, 0);
+}
+
+/**
+ * The categories with anything logged, as delete_category counts it: an expense ever, a recurring
+ * payment, or an amount in a budget before the current one. Their ⋯ menu offers Remove from budget;
+ * the others, Delete category (R138, D2o). Never both.
+ */
+export async function categoriesInUse(supabase: Db, currentStart: IsoDate): Promise<Set<string>> {
+  const [all, rules, past] = await Promise.all([
+    supabase.from("categories").select("id"),
+    supabase.from("recurring_rules").select("category_id"),
+    supabase.from("allocations").select("category_id, budget_periods!inner(start_date)").lt("budget_periods.start_date", currentStart),
+  ]);
+  for (const r of [all, rules, past]) if (r.error) throw r.error;
+  const used = new Set([...rules.data!.map((r) => r.category_id), ...past.data!.map((a) => a.category_id)].filter((id): id is string => id !== null));
+  // One small query each for the rest: has it any expense at all?
+  const rest = all.data!.map((c) => c.id).filter((id) => !used.has(id));
+  const spent = await Promise.all(
+    rest.map(async (id) => {
+      const { data, error } = await supabase.from("transactions").select("id").eq("category_id", id).limit(1);
+      if (error) throw error;
+      return data.length > 0 ? id : null;
+    }),
+  );
+  for (const id of spent) if (id) used.add(id);
+  return used;
+}
+
+/** R113: the budget containing `today` was opened with its starts-short roll; only the first time counts. */
+export async function markShortSeen(supabase: Db, today: IsoDate): Promise<void> {
+  const current = await ensureCurrentPeriod(supabase, today);
+  if (!current) return;
+  const { error } = await supabase.from("budget_periods").update({ short_seen_at: new Date().toISOString() }).eq("id", current.id).is("short_seen_at", null);
   if (error) throw error;
 }

@@ -4,7 +4,7 @@ import type { CategoryFigure, Period } from "@/lib/calc";
 import type { CategoryTxn } from "@/lib/data/category";
 import type { CategoryRow } from "@/lib/data/types";
 
-const actions = vi.hoisted(() => ({ deleteCategoryAction: vi.fn(), removeFromBudgetAction: vi.fn() }));
+const actions = vi.hoisted(() => ({ deleteCategoryAction: vi.fn(), removeCategoryFromBudgetAction: vi.fn() }));
 vi.mock("@/app/(app)/budget/actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), back: vi.fn() }) }));
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
-import { deleteCategoryAction, removeFromBudgetAction } from "@/app/(app)/budget/actions";
+import { deleteCategoryAction, removeCategoryFromBudgetAction } from "@/app/(app)/budget/actions";
 import { BottomSheet, Button, EmptyState, ExpenseRow, Icon, IconCircle, PopoverMenu, ScreenHeader, SummaryCard, focusRing } from "@/components/ds";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import { editHref } from "./TransactionList";
@@ -170,7 +170,10 @@ function DeleteSheet({ open, onClose, category, inUse, inBudget }: { open: boole
             {pending ? c.deleting : m.common.delete}
           </Button>
         ) : inBudget ? (
-          <Button size="bottom" variant="primary" disabled={pending} onClick={() => run(() => removeFromBudgetAction(category.id))}>
+          <Button size="bottom" variant="primary" disabled={pending} onClick={() => run(async () => {
+              const result = await removeCategoryFromBudgetAction(category.id);
+              return "error" in result ? result : undefined;
+            })}>
             {pending ? c.removing : c.removeFromBudget}
           </Button>
         ) : null}

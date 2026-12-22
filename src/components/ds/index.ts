@@ -33,7 +33,7 @@ export { LeftoverRow } from "./LeftoverRow";
 export { ListPickerSheet } from "./ListPickerSheet";
 export { ListCard } from "./ListCard";
 export { ListRow } from "./ListRow";
-export { Money } from "./Money";
+export { Money, rollEnd, rolledDigits } from "./Money";
 export { PeriodPicker } from "./PeriodPicker";
 export { PickerRow } from "./PickerRow";
 export { PopoverMenu, type PopoverMenuItem } from "./PopoverMenu";

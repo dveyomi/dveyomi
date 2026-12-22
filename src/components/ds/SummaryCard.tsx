@@ -18,7 +18,11 @@ type Props = {
   /** Two figures side by side in place of the amount, 24 each, a line between (E1: Left to pay · Paid). */
   figures?: [{ label: string; pence: number }, { label: string; pence: number }];
   /** The bar: what's spent of the total, and how much of the budget's time has gone (a mark). */
-  bar?: { spentPence: number; totalPence: number; elapsedShare: number; tone?: "default" | "fast" | "over" };
+  bar?: { spentPence: number; totalPence: number; elapsedShare: number; tone?: "default" | "fast" | "over"; /** The Budget card's tooltip, "spent from your budget" (D1t). */ ofBudget?: boolean };
+  /** Beside the amount: the amber "−£84.20" of a budget that starts short (ST1c). */
+  amountAside?: ReactNode;
+  /** The starts-short roll on the budget's first open: the planned amount it rolls down from (ST1d). */
+  amountRollFrom?: number;
   /** ONE line under the bar (14): "£189.86 a day · 11 days left", usually a link to the D1i sheet. */
   line?: ReactNode;
   /**
@@ -46,7 +50,7 @@ const pct = (n: number) => Math.min(100, Math.max(0, n * 100));
  * DS3 Summary card: white, radius 20. Label (13, Ink 2), the amount (34), the bar, then one line (14).
  * Tapping the bar shows "£1,529.25 spent of £3,886.23" (R78). Bills row at the bottom.
  */
-export function SummaryCard({ label, amountPence = 0, figures, amountSize = "card", amountTone = "default", icon, bar, line, bills, invite, status, children }: Props) {
+export function SummaryCard({ label, amountPence = 0, figures, amountSize = "card", amountTone = "default", icon, bar, line, bills, invite, status, amountAside, amountRollFrom, children }: Props) {
   const { m, fmt } = useI18n();
   const [tip, setTip] = useState(false);
   const spentShare = bar ? (bar.totalPence > 0 ? (bar.spentPence / bar.totalPence) * 100 : 0) : 0;
@@ -96,9 +100,18 @@ export function SummaryCard({ label, amountPence = 0, figures, amountSize = "car
             <span className="text-caption text-muted">{label}</span>
             {status}
           </div>
-          <span className={`-mt-1.5 ${amountTone === "over" ? "text-danger-fg" : ""}`}>
-            <Money pence={amountPence} size="card" />
-          </span>
+          {amountAside ? (
+            <span className="-mt-1.5 flex items-center gap-2.5">
+              <span className={amountTone === "over" ? "text-danger-fg" : ""}>
+                <Money pence={amountPence} size="card" rollFrom={amountRollFrom} />
+              </span>
+              {amountAside}
+            </span>
+          ) : (
+            <span className={`-mt-1.5 ${amountTone === "over" ? "text-danger-fg" : ""}`}>
+              <Money pence={amountPence} size="card" />
+            </span>
+          )}
         </>
       )}
       {bar ? (
@@ -118,7 +131,7 @@ export function SummaryCard({ label, amountPence = 0, figures, amountSize = "car
               style={{ left: `${pct(bar.elapsedShare)}%` }}
             />
           </button>
-          <Tooltip open={tip} onClose={() => setTip(false)} anchorPercent={spentShare} text={<SpentOf spent={fmt.money(bar.spentPence)} total={fmt.money(bar.totalPence)} />} />
+          <Tooltip open={tip} onClose={() => setTip(false)} anchorPercent={spentShare} text={<SpentOf spent={fmt.money(bar.spentPence)} total={fmt.money(bar.totalPence)} ofBudget={bar.ofBudget} />} />
         </div>
       ) : null}
       {line !== undefined ? <div className="text-label">{line}</div> : null}
@@ -162,7 +175,7 @@ function BoldAmount({ text, amount }: { text: string; amount: string }) {
   );
 }
 
-function SpentOf({ spent, total }: { spent: string; total: string }) {
+function SpentOf({ spent, total, ofBudget }: { spent: string; total: string; ofBudget?: boolean }) {
   const { m } = useI18n();
-  return <BoldAmount text={m.ds.spentOf(spent, total)} amount={spent} />;
+  return <BoldAmount text={ofBudget ? m.ds.spentFromBudget(spent, total) : m.ds.spentOf(spent, total)} amount={spent} />;
 }

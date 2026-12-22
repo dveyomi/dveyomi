@@ -198,6 +198,29 @@
       opacity: 0;
     }
   }
+  /* Starts short (R113, ST1d): each changed digit rolls down; "−£84.20" slides in once it lands. */
+  --animate-short-roll: short-roll var(--motion-short-roll) var(--ease-short) both;
+  --animate-short-in: short-in var(--motion-short-in) var(--ease-short) both;
+  --animate-short-fade: fade var(--motion-short-roll) var(--ease-short) both;
+  /* Amber while it rolls (about 1.4 s for a few digits), then back to ink over the last 0.5 s. */
+  --animate-short-ink: short-ink calc(var(--delay-short-roll) + var(--motion-short-roll) * 2 + var(--motion-short-ink)) linear both;
+  @keyframes short-roll {
+    from {
+      transform: translateY(-50%);
+    }
+  }
+  @keyframes short-ink {
+    0%,
+    65% {
+      color: var(--warning-fg);
+    }
+  }
+  @keyframes short-in {
+    from {
+      transform: translateX(var(--offset-short-in));
+      opacity: 0;
+    }
+  }
   --animate-grow: grow 1100ms cubic-bezier(0.34, 1.45, 0.64, 1) 200ms both;
   @keyframes grow {
     from {

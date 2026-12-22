@@ -54,8 +54,8 @@ export async function coverOverspend(supabase: Db, today: IsoDate, parts: CoverP
  * a debt. A payment that has ended (its end date before today) no longer holds its category back.
  * Null until the user has a budget.
  */
-export async function loadCoverPlan(supabase: Db, today: IsoDate): Promise<{ view: BudgetView; plan: CoverPlan } | null> {
-  const view = await loadBudgetView(supabase, today);
+export async function loadCoverPlan(supabase: Db, today: IsoDate, loaded?: BudgetView): Promise<{ view: BudgetView; plan: CoverPlan } | null> {
+  const view = loaded ?? (await loadBudgetView(supabase, today));
   if (!view.summary) return null;
   const [bills, debtRules] = await Promise.all([
     loadBillsDue(supabase, today, view.period.end),
@@ -107,4 +107,14 @@ export async function undoMoveMoneyToCategory(supabase: Db, moved: MovedToCatego
   const { error } = await supabase.rpc("undo_move_money_to_category", { p_move_id: moved.moveId });
   if (error?.code === "PT409" || error?.code === "P0002" || error?.code === "22P02") throw new MoveChangedError();
   if (error) throw error;
+}
+
+/**
+ * What Move money could take from now: other categories' spare money (as D13 offers it) and what
+ * saving funds hold (`savedPence`, from the Saving view already loaded). Nothing means D10n:
+ * "Nothing left to move", no button (R137).
+ */
+export async function loadCoverablePence(supabase: Db, today: IsoDate, view: BudgetView, savedPence: number): Promise<number> {
+  const loaded = await loadCoverPlan(supabase, today, view);
+  return (loaded?.plan.sources.reduce((sum, f) => sum + f.freePence, 0) ?? 0) + Math.max(0, savedPence);
 }

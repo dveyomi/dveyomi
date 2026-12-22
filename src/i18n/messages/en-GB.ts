@@ -108,6 +108,8 @@ export const enGB = {
     tags: { Default: "Default", Suggested: "Suggested" },
     /** The summary bar's tooltip: "£1,529.25 spent of £3,886.23". */
     spentOf: (spent: string, total: string) => `${spent} spent of ${total}`,
+    /** The Budget card's tooltip (D1t, R10): "£1,529.25 of £3,886.23 spent from your budget". */
+    spentFromBudget: (spent: string, total: string) => `${spent} of ${total} spent from your budget`,
     showSpent: "Show amount spent",
     /** The summary card's bills row: "£122.98 in bills by 23 Dec". */
     billsBy: (amount: string, date: string) => `${amount} in bills by ${date}`,
@@ -317,6 +319,29 @@ export const enGB = {
     rowPaidOn: (amount: string, date: string) => `${amount} paid on ${date}`,
     rowSpentOf: (spent: string, of: string) => `${spent} of ${of}`,
     moreFor: (name: string) => `More for ${name}`,
+    /** The status pill when categories are over and the budget isn't (D1o, R129). */
+    categoriesOver: (n: number) => (n === 1 ? "1 category over" : `${n} categories over`),
+    /** The status pill on days 1–2 of a budget that starts short (ST1c, R112). */
+    startsShort: (amount: string) => `Starts ${amount} short`,
+    /** The amber "−£84.20" beside Left to spend, read out (R113). */
+    startsShortSr: (amount: string) => `${amount} less, because the last budget went over`,
+    /** ST1e's two rows on top of D1i. */
+    yourPlan: "Your plan",
+    overLastBudget: "Over last budget",
+    choseThisOne: "You chose to take it from this one",
+    /** D10n: the whole budget over, nothing to cover it with (R137). */
+    nothingToMove: (amount: string) => `Nothing left to move. The ${amount} comes off your next budget.`,
+    /** D13p's last row. */
+    stillOver: "Still over",
+    comesOffNext: "Comes off your next budget",
+    /** D1r's toast (R138). */
+    removedToast: (name: string) => `${name} removed from budget`,
+    removedToastLine: (spent: string) => `Its ${spent} spent still counts`,
+    /** D1m's toast (R131). */
+    movedToast: (amount: string, name: string) => `Moved ${amount} to ${name}`,
+    movedToastLine: (from: string) => `From ${from} · both limits updated`,
+    /** D1m's Undo, refused: the budget changed since the move. */
+    moveUndoChanged: "Your budget changed since, so this can't be undone.",
   },
   category: {
     newTitle: "New category",

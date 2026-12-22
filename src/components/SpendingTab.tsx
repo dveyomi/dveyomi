@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
-import { BannerCard, Button, Chip, EmptyState, Icon, IconCircle, ListRow, PopoverMenu, SummaryCard, Tip, focusRing } from "@/components/ds";
+import { markShortSeenAction, removeCategoryFromBudgetAction, undoRemoveCategoryFromBudgetAction } from "@/app/(app)/budget/actions";
+import { undoMoveMoneyAction } from "@/app/(app)/budget/cover/actions";
+import { BannerCard, Button, Chip, EmptyState, FormError, Icon, IconCircle, ListRow, PopoverMenu, SummaryCard, Tip, Toast, focusRing, rollEnd, rolledDigits } from "@/components/ds";
+import type { StartsShort } from "./BudgetOverview";
+import { takeBudgetToast, type MovedToast } from "./budgetToast";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import { DailyAmountSheet } from "./DailyAmountSheet";
 import { TripBanner, type TripBannerData } from "./TripBanner";
 import { displaySafeToSpend, leftToPay, overBudgetPence, pace, type BudgetSummary, type CategoryFigure, type IsoDate, type Period } from "@/lib/calc";
 import type { DueItem } from "@/lib/calc";
 import type { PaidItem } from "@/lib/data/recurring";
+import type { RemovedFromBudget } from "@/lib/data/budgetEdit";
 import type { ReviewStatus } from "@/lib/data/review";
 import type { CategoryRow } from "@/lib/data/types";
 
@@ -23,7 +29,20 @@ type Props = {
   review?: ReviewStatus;
   upcoming: SpendingUpcoming;
   tripBanner?: TripBannerData | null;
+  inUse: string[];
+  coverablePence?: number;
+  startsShort: StartsShort | null;
+  /** The a-day sheet, opened from here or the pill (BudgetOverview holds it). */
+  explain: boolean;
+  onExplain: (open: boolean) => void;
 };
+
+/** D1r and D1m: one toast at a time, each a new one (its `id` is its key). */
+type ToastState =
+  | { id: number; kind: "removed"; name: string; spentPence: number; removed: RemovedFromBudget }
+  | ({ id: number } & MovedToast);
+
+let toastIds = 0;
 
 const RECURRING = "/expenses/recurring";
 
@@ -31,13 +50,49 @@ const RECURRING = "/expenses/recurring";
  * Budget › Spending (D1, D1b, D1c, D10, D11, E4): the review banner while an ended budget waits, the
  * Left to spend card (or Over budget by), and the categories. Every figure is read from `summary`.
  */
-export function SpendingTab({ period, summary, categories, today, review, upcoming, tripBanner }: Props) {
+export function SpendingTab({ period, summary, categories: all, today, review, upcoming, tripBanner, inUse, coverablePence, startsShort, explain, onExplain }: Props) {
   const { m, fmt } = useI18n();
   const b = m.budget;
-  const [sheet, setSheet] = useState(false);
+  const router = useRouter();
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [, start] = useTransition();
+  // A category removed from this budget leaves its list, though what it spent still counts (R138).
+  const categories = all.filter((c) => c.removed_from === null || c.removed_from > period.start);
   const over = overBudgetPence(summary);
-  // D13 fills budgeted categories only (cover_overspend), so Move money needs one of them over.
-  const canCover = summary.categories.some((f) => !f.noBudget && f.overPence > 0);
+  // D13 fills budgeted categories only (cover_overspend), so Move money needs one of them over, and
+  // something to take it from: with nothing, the box says it comes off the next budget (D10n, R137).
+  const canCover = summary.categories.some((f) => !f.noBudget && f.overPence > 0) && (coverablePence === undefined || coverablePence > 0);
+
+  const short = useStartsShort(period, startsShort);
+
+  // D13o's Move lands here with its toast (D1m), kept for this one visit.
+  useEffect(() => {
+    const kept = takeBudgetToast();
+    // Reading the kept toast once: it belongs to this visit.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (kept) setToast({ ...kept, id: ++toastIds });
+  }, []);
+
+  function remove(c: CategoryRow) {
+    setProblem(null);
+    start(async () => {
+      const result = await removeCategoryFromBudgetAction(c.id);
+      if ("error" in result) return setProblem(result.error);
+      setToast({ id: ++toastIds, kind: "removed", name: c.name, spentPence: result.spentPence, removed: result.removed });
+      router.refresh();
+    });
+  }
+
+  // Undo closes the toast at once, so a failed Undo is said on the screen (R131).
+  function undo(t: ToastState) {
+    setProblem(null);
+    start(async () => {
+      const result = t.kind === "removed" ? await undoRemoveCategoryFromBudgetAction(t.removed) : await undoMoveMoneyAction({ moveId: t.moveId, categoryId: t.categoryId, amountPence: t.amountPence });
+      if (result?.error) setProblem(result.error);
+      router.refresh();
+    });
+  }
   const { perDayPence } = displaySafeToSpend(summary);
   const { elapsedShare } = pace(summary, period);
   const days = fmt.daysLeft(summary.daysLeft);
@@ -55,12 +110,13 @@ export function SpendingTab({ period, summary, categories, today, review, upcomi
         type="button"
         aria-haspopup="dialog"
         aria-label={b.perDayHow(fmt.money(perDayPence))}
-        onClick={() => setSheet(true)}
-        className={`-my-2.5 inline-flex min-h-icon-button items-center gap-1 rounded-sm ${focusRing}`}
+        onClick={() => onExplain(true)}
+        className={`-my-2.5 inline-flex min-h-icon-button items-center gap-1.5 rounded-sm ${focusRing}`}
       >
         <Bold text={b.perDayLine(fmt.money(perDayPence), days)} part={fmt.money(perDayPence)} />
+        {/* ⓘ, not ›: it opens an explanation sheet, not a page (R126). */}
         <span className="text-muted" aria-hidden="true">
-          <Icon name="chevron-right" size="sm" />
+          <Icon name="info" size="sm" />
         </span>
       </button>
     );
@@ -86,9 +142,12 @@ export function SpendingTab({ period, summary, categories, today, review, upcomi
         label={over > 0 ? b.overByTitle : b.leftToSpend}
         amountPence={over > 0 ? over : summary.leftToSpendPence}
         amountTone={over > 0 ? "over" : "default"}
-        bar={{ spentPence: summary.spentPence, totalPence: summary.poolPence, elapsedShare, tone: over > 0 ? "over" : "default" }}
+        bar={{ spentPence: summary.spentPence, totalPence: summary.poolPence, elapsedShare, tone: over > 0 ? "over" : "default", ofBudget: true }}
         line={line}
-        bills={over === 0 && bills.count > 0 ? { duePence: bills.totalPence, byDate: period.end, count: bills.count, href: RECURRING } : undefined}
+        amountAside={over === 0 && short.shown ? <ShortBy pence={startsShort!.pence} after={short.roll ? rollEnd(rolledDigits(fmt.money(summary.leftToSpendPence + startsShort!.pence), fmt.money(summary.leftToSpendPence))) : undefined} onOpen={() => onExplain(true)} /> : undefined}
+        amountRollFrom={over === 0 && short.roll ? summary.leftToSpendPence + startsShort!.pence : undefined}
+        // Every Budget card has the bills row, the whole budget over too (D10, R137).
+        bills={bills.count > 0 ? { duePence: bills.totalPence, byDate: period.end, count: bills.count, href: RECURRING } : undefined}
         invite={over === 0 && categories.length > 0 && !upcoming.hasRules ? { label: b.addBills, href: RECURRING } : undefined}
       >
         {over > 0 && canCover ? (
@@ -98,8 +157,12 @@ export function SpendingTab({ period, summary, categories, today, review, upcomi
               {b.moveMoney}
             </Button>
           </>
+        ) : over > 0 && coverablePence === 0 ? (
+          <Tip tone="danger">{b.nothingToMove(fmt.money(over))}</Tip>
         ) : null}
       </SummaryCard>
+
+      {problem ? <FormError>{problem}</FormError> : null}
 
       <section aria-labelledby="categories-heading" className="rounded-lg bg-card px-4 py-1 shadow-card">
         <div className="flex min-h-12 items-center justify-between">
@@ -115,12 +178,82 @@ export function SpendingTab({ period, summary, categories, today, review, upcomi
         {categories.length === 0 ? (
           <EmptyState icon="cart" title={b.noCategoriesTitle} body={b.noCategoriesBody} action={{ label: b.addCategory, href: "/budget/categories/new" }} />
         ) : (
-          <CategoryList summary={summary} categories={categories} over={over > 0} upcoming={upcoming} period={period} today={today} />
+          <CategoryList summary={summary} categories={categories} over={over > 0} upcoming={upcoming} period={period} today={today} inUse={inUse} onRemove={remove} />
         )}
       </section>
 
-      <DailyAmountSheet open={sheet} onClose={() => setSheet(false)} summary={summary} period={period} names={names} allBillsPence={bills.totalPence} />
+      <DailyAmountSheet
+        open={explain}
+        onClose={() => onExplain(false)}
+        summary={summary}
+        period={period}
+        names={names}
+        allBillsPence={bills.totalPence}
+        startsShortPence={startsShort?.pence ?? 0}
+      />
+
+      {toast?.kind === "removed" ? (
+        <Toast
+          key={toast.id}
+          message={b.removedToast(toast.name)}
+          subline={b.removedToastLine(fmt.money(toast.spentPence))}
+          onUndo={() => undo(toast)}
+          onClose={() => setToast((t) => (t?.id === toast.id ? null : t))}
+        />
+      ) : toast?.kind === "moved" ? (
+        <Toast
+          key={toast.id}
+          message={b.movedToast(fmt.money(toast.amountPence), toast.to)}
+          subline={b.movedToastLine(toast.from.join(", "))}
+          onUndo={() => undo(toast)}
+          onClose={() => setToast((t) => (t?.id === toast.id ? null : t))}
+        />
+      ) : null}
     </>
+  );
+}
+
+const SHORT_SEEN = "pocket:short-seen";
+
+/**
+ * R113: the roll plays on the first open of a budget that starts short, once per budget per account
+ * (budget_periods.short_seen_at, marked here), and "−£84.20" stays for the rest of that visit to the
+ * app (this tab's sessionStorage), gone the next time it's opened.
+ */
+function useStartsShort(period: Period, startsShort: StartsShort | null): { shown: boolean; roll: boolean } {
+  const [seenHere, setSeenHere] = useState(false);
+  const first = startsShort?.firstOpen === true;
+  useEffect(() => {
+    if (!startsShort) return;
+    const key = `${SHORT_SEEN}:${period.start}`;
+    try {
+      // Reading this tab's note once: was it first opened in this visit to the app?
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (window.sessionStorage.getItem(key)) setSeenHere(true);
+      else if (first) window.sessionStorage.setItem(key, "1");
+    } catch {
+      // Without storage the line shows only on the first open.
+    }
+    if (first) void markShortSeenAction();
+  }, [first, period.start, startsShort]);
+  if (!startsShort) return { shown: false, roll: false };
+  return { shown: first || seenHere, roll: first };
+}
+
+/** ST1c: the amber "−£84.20" beside Left to spend while it shows; it opens ST1e (44 target). After the roll it slides in (ST1d). */
+function ShortBy({ pence, after, onOpen }: { pence: number; after?: string; onOpen: () => void }) {
+  const { m, fmt } = useI18n();
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={m.budget.startsShortSr(fmt.money(pence))}
+      onClick={onOpen}
+      style={after ? { animationDelay: `calc(${after} + var(--delay-short-in))` } : undefined}
+      className={`${after ? "animate-short-in motion-reduce:animate-none" : ""} relative min-h-icon-button rounded-sm text-row font-semibold text-warning-fg tabular-nums ${focusRing}`}
+    >
+      −{fmt.money(pence)}
+    </button>
   );
 }
 
@@ -131,6 +264,8 @@ function CategoryList({
   upcoming,
   period,
   today,
+  inUse,
+  onRemove,
 }: {
   summary: BudgetSummary;
   categories: CategoryRow[];
@@ -138,10 +273,13 @@ function CategoryList({
   upcoming: SpendingUpcoming;
   period: Period;
   today: IsoDate;
+  inUse: string[];
+  onRemove: (c: CategoryRow) => void;
 }) {
   const { m, fmt } = useI18n();
   const b = m.budget;
   const colours = categorySeries(categories);
+  const used = new Set(inUse);
   const figures = new Map(summary.categories.map((f) => [f.categoryId, f]));
   // Categories arrive sorted by name; over budget, the ones over come first, most over first (D10).
   const rows = categories.map((c) => ({ c, f: figures.get(c.id) ?? null }));
@@ -158,7 +296,12 @@ function CategoryList({
             title={c.name}
             items={[
               { label: m.category.edit, icon: "edit", href: `/budget/${c.id}/edit` },
-              { label: m.category.deleteCategory, icon: "trash", href: `/budget/${c.id}?delete=1`, tone: "danger" },
+              // D13o: the same menu for every category, over or not (D2, D2o).
+              { label: b.moveMoney, icon: "move", href: `/budget/cover?category=${c.id}` },
+              // Never both (R138): a category with anything logged leaves the budget; one with nothing is deleted.
+              used.has(c.id)
+                ? { label: m.category.removeFromBudget, icon: "remove", onSelect: () => onRemove(c), tone: "danger" }
+                : { label: m.category.deleteCategory, icon: "trash", href: `/budget/${c.id}?delete=1`, tone: "danger" },
             ]}
           />
         );
@@ -189,15 +332,31 @@ function CategoryList({
           );
         }
         const spentShare = f.allocatedPence > 0 ? Math.min(100, (f.spentPence / f.allocatedPence) * 100) : f.spentPence > 0 ? 100 : 0;
+        // Over its limit, the budget not (D1o): "⚠ £12.40 over" in red, an icon and a word (R12), and "£172.40 of £160".
         return (
           <ListRow
             key={c.id}
             icon={icon}
             title={c.name}
-            amount={f.overPence > 0 ? b.over(fmt.money(f.overPence)) : b.left(fmt.money(f.leftPence))}
+            amount={
+              f.overPence > 0 ? (
+                <span className="inline-flex items-center gap-1">
+                  <Icon name="alert" size="sm" />
+                  {b.over(fmt.money(f.overPence))}
+                </span>
+              ) : (
+                b.left(fmt.money(f.leftPence))
+              )
+            }
             amountTone={f.overPence > 0 ? "over" : "default"}
             bar={{ valuePercent: spentShare, size: "row", colour, tone: f.overPence > 0 ? "over" : "default" }}
-            detail={<RowLine figure={f} upcoming={upcoming} period={period} today={today} />}
+            detail={
+              f.overPence > 0 ? (
+                <span className="tabular-nums">{b.rowSpentOf(fmt.money(f.spentPence), fmt.moneyTrim(f.allocatedPence))}</span>
+              ) : (
+                <RowLine figure={f} upcoming={upcoming} period={period} today={today} />
+              )
+            }
             href={`/budget/${c.id}`}
             trailing={menu}
           />
