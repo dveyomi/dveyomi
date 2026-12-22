@@ -361,7 +361,13 @@ describe("ExpenseForm editing (B10)", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(remove).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/expenses");
-    expect(takeExpenseToast()).toEqual({
+    // Kept for the screen it goes back to, and only that one (B1d).
+    expect(takeExpenseToast("/budget")).toBeNull();
+    remove.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    });
+    expect(takeExpenseToast("/expenses")).toEqual({
       kind: "deleted",
       name: "Waitrose",
       amountPence: 1250,

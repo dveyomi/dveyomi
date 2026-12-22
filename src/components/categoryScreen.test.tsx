@@ -6,11 +6,13 @@ import type { CategoryRow } from "@/lib/data/types";
 
 const actions = vi.hoisted(() => ({ deleteCategoryAction: vi.fn(), removeCategoryFromBudgetAction: vi.fn() }));
 vi.mock("@/app/(app)/budget/actions", () => actions);
+vi.mock("@/app/(app)/expenses/actions", () => ({ undoDeleteExpenseAction: vi.fn() }));
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), back: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { CategoryScreen } from "./CategoryScreen";
 import { BUDGET_TOAST } from "./budgetToast";
+import { keepExpenseToast } from "./expenseToast";
 
 const period: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
 const eating: CategoryRow = { id: "eating", name: "Eating out & Socialising", kind: "want", icon: "utensils", colour: null, removed_from: null, user_id: "u" };
@@ -32,6 +34,15 @@ const nine = [
 const base = { period, category: eating, categories: [eating], figure, daysLeft: 11, transactions: nine, inUse: "expenses" as const, today: "2026-12-13" };
 
 describe("Category screen (D3)", () => {
+  it("shows the Deleted toast with Undo for an expense deleted from it (B1d)", () => {
+    window.history.replaceState(null, "", "/budget/eating");
+    keepExpenseToast({ kind: "deleted", name: "Dishoom", amountPence: 6420, date: "2026-12-06", categoryName: "Eating out & Socialising", deleted: { transaction: { id: "t" } } }, "/budget/eating");
+    render(<CategoryScreen {...base} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Deleted · Dishoom £64.20");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("has Back to Budget, the name, a ⋯, and Left to spend £21.50", () => {
     render(<CategoryScreen {...base} />);
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/budget");

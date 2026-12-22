@@ -369,7 +369,7 @@ function Form({
           date: initial.date,
           categoryName: categories.find((c) => c.id === initial.categoryId)?.name ?? "",
           deleted: result.deleted,
-        });
+        }, returnTo);
       }
       router.push(returnTo);
     });

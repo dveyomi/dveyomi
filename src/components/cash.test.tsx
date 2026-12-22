@@ -8,9 +8,11 @@ const actions = vi.hoisted(() => ({
   closeCashAction: vi.fn<(raw: unknown) => Promise<{ error: string; field?: string } | undefined>>(async () => undefined),
 }));
 vi.mock("@/app/(app)/expenses/cash/actions", () => actions);
+vi.mock("@/app/(app)/expenses/actions", () => ({ undoDeleteExpenseAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 import { CashPots } from "./CashPots";
+import { keepExpenseToast } from "./expenseToast";
 import { LeftoverCashSheet } from "./LeftoverCashSheet";
 import { WithdrawalForm } from "./WithdrawalForm";
 
@@ -31,6 +33,15 @@ const THB: CashPot = {
 beforeEach(() => Object.values(actions).forEach((f) => f.mockClear()));
 
 describe("CashPots", () => {
+  it("shows the Deleted toast with Undo for a cash spend deleted from its screen (B1d)", () => {
+    window.history.replaceState(null, "", "/expenses/cash");
+    keepExpenseToast({ kind: "deleted", name: "Lunch", amountPence: 440, date: "2026-12-10", categoryName: "Eating out", deleted: { transaction: { id: "t" } } }, "/expenses/cash");
+    render(<CashPots pots={[THB]} categories={categories} today="2026-12-13" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Deleted · Lunch £4.40");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("shows each pot with what's left and what it cost, its withdrawals with their rate, and what was spent", () => {
     render(<CashPots pots={[THB]} categories={categories} />);
     const pot = screen.getByRole("region", { name: "Cash · THB" });
