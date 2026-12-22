@@ -2,8 +2,8 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Card, Donut, EmptyState, IconCircle, ListCard, ListRow, Money, ProgressBar, Tip, type Series } from "@/components/ds";
-import { foldCategories, needsWants, type ExpensesSummary, type NeedsWantsSide } from "@/lib/calc";
+import { Card, Donut, EmptyState, Icon, IconCircle, ListCard, ListRow, Money, ProgressBar, Tip, focusRing, type Series } from "@/components/ds";
+import { foldCategories, needsWants, type CategoryChange, type CategorySource, type ExpensesSummary, type NeedsWantsSide } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { useCategoryLook } from "./CategoryLooks";
 
@@ -26,18 +26,29 @@ type CategoryBreakdownProps = {
   addHref?: string;
   /** Kept for callers; Needs and wants is its own card now (NeedsWantsCard). */
   kinds?: Map<string, Kind>;
+  /**
+   * Expenses' Analytics (B7e, B7f): under the total, its change since last ("£361.10 more than last") and
+   * "Compared with …" under the ring; each row's share on its second line and its change under the amount.
+   * Null parts are left out (a first budget has no comparison).
+   */
+  comparison?: { total: string | null; against: string | null; changes: Map<string, CategoryChange> | null };
+  /** Where each category's money came from when not all of it was the budget's (B7e line 2). */
+  sources?: Map<string, CategorySource>;
+  /** The Categories card's header button, "Everything ⌄" (B7e): it opens Count spending from (B7g). */
+  scope?: { label: string; onOpen: () => void };
 };
 
 type SliceView = { key: string; categoryId: string | null; label: string; pence: number; percent: number; series: Series };
 
 /**
- * The chart card and the category list (B7a, B8, B11): the ring with the total and how many categories;
+ * The chart card and the category list (B7a, B8, B11): the ring with the total and, under it, the change
+ * since last budget (B7e) or, with nothing to compare, how many categories;
  * then each category's icon, name, expense count, amount and share, largest first, each in its own
  * colour. Tapping a row or a slice focuses it (B8): its slice grows, the rest fade, and the ring's
  * centre shows its icon, name, amount and share. Tapping it again goes back to the total.
  */
-export function CategoryBreakdown({ summary, names, caption, colours, counts, header, addHref }: CategoryBreakdownProps) {
-  const { m } = useI18n();
+export function CategoryBreakdown({ summary, names, caption, colours, counts, header, addHref, comparison, sources, scope }: CategoryBreakdownProps) {
+  const { m, fmt } = useI18n();
   const o = m.overview;
   const listId = useId();
   const nameOf = (id: string) => names.get(id) ?? o.unknown;
@@ -65,10 +76,15 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
             <>
               <span className="text-caption text-muted">{caption}</span>
               <Money pence={summary.totalPence} size="fitRing" />
-              {summary.categories.length > 0 ? <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span> : null}
+              {comparison ? (
+                comparison.total ? <span className="text-caption text-muted">{comparison.total}</span> : null
+              ) : summary.categories.length > 0 ? (
+                <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span>
+              ) : null}
             </>
           )}
         </Donut>
+        {comparison?.against ? <span className="text-caption text-muted">{comparison.against}</span> : null}
       </Card>
       {slices.length === 0 ? (
         <ListCard startsWith="row">
@@ -76,29 +92,80 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
         </ListCard>
       ) : (
         <Card labelledBy={listId} padding="list">
-          <h2 id={listId} className="sr-only">
-            {o.categories}
-          </h2>
+          {comparison ? (
+            <div className="flex min-h-icon-button items-center justify-between gap-3 pt-2">
+              <h2 id={listId} className="text-row font-semibold">
+                {o.categories}
+              </h2>
+              {scope ? (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={scope.onOpen}
+                  className={`inline-flex min-h-icon-button items-center gap-1 text-row font-semibold text-accent-tint-ink ${focusRing}`}
+                >
+                  {scope.label}
+                  <Icon name="chevron-down" size="sm" />
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <h2 id={listId} className="sr-only">
+              {o.categories}
+            </h2>
+          )}
           <ul aria-label={o.categories}>
-            {slices.map((s, i) => (
-              <li key={s.key} className={i > 0 ? "border-t border-border" : undefined}>
-                <CategoryRow
-                  slice={s}
-                  detail={s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : undefined}
-                  pressed={picked === s.key}
-                  faded={picked !== null && picked !== s.key}
-                  onPick={() => pick(s.key)}
-                />
-              </li>
-            ))}
+            {slices.map((s, i) => {
+              const line = s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : undefined;
+              const source = s.categoryId === null ? undefined : sources?.get(s.categoryId);
+              const sourceLine = !source
+                ? line
+                : source.kind === "all"
+                  ? source.source.kind === "trip"
+                    ? o.source.fromTrip(source.source.name)
+                    : o.source.fromFund(source.source.name)
+                  : source.from === "savings"
+                    ? o.source.partSavings(fmt.money(source.pence))
+                    : source.from === "elsewhere"
+                      ? o.source.partMixed(fmt.money(source.pence))
+                      : o.source.partTrip(fmt.money(source.pence), source.from.trip);
+              const change = s.categoryId === null ? undefined : comparison?.changes?.get(s.categoryId);
+              return (
+                <li key={s.key} className={i > 0 ? "border-t border-border" : undefined}>
+                  <CategoryRow
+                    slice={s}
+                    detail={comparison ? o.withShare(sourceLine ?? "", s.percent) : line}
+                    amountDetail={comparison ? (change ? changeText(change) : undefined) : `${s.percent}%`}
+                    amountDetailTone={change?.kind === "more" ? "more" : change?.kind === "less" ? "less" : "muted"}
+                    pressed={picked === s.key}
+                    faded={picked !== null && picked !== s.key}
+                    onPick={() => pick(s.key)}
+                  />
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}
     </>
   );
+
+  function changeText(c: CategoryChange): string {
+    return c.kind === "more" ? o.change.more(fmt.money(c.pence)) : c.kind === "less" ? o.change.less(fmt.money(c.pence)) : c.kind === "same" ? o.change.same : o.change.new;
+  }
 }
 
-function CategoryRow({ slice, detail, pressed, faded, onPick }: { slice: SliceView; detail?: string; pressed: boolean; faded: boolean; onPick: () => void }) {
+type CategoryRowProps = {
+  slice: SliceView;
+  detail?: string;
+  amountDetail?: string;
+  amountDetailTone: "muted" | "more" | "less";
+  pressed: boolean;
+  faded: boolean;
+  onPick: () => void;
+};
+
+function CategoryRow({ slice, detail, amountDetail, amountDetailTone, pressed, faded, onPick }: CategoryRowProps) {
   const { fmt } = useI18n();
   const look = useCategoryLook(slice.categoryId ?? "");
   return (
@@ -107,7 +174,8 @@ function CategoryRow({ slice, detail, pressed, faded, onPick }: { slice: SliceVi
       title={slice.label}
       detail={detail}
       amount={fmt.money(slice.pence)}
-      amountDetail={`${slice.percent}%`}
+      amountDetail={amountDetail}
+      amountDetailTone={amountDetailTone}
       onClick={onPick}
       pressed={pressed}
       faded={faded}

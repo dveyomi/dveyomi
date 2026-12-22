@@ -35,6 +35,22 @@ describe("Tip", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("an inline action follows the sentence, underlined in the tip's own ink, with a 44 target (C2n)", () => {
+    const onClick = vi.fn();
+    render(
+      <Tip tone="info" action={{ label: "It’s a different payment", onClick, inline: true }}>
+        This is your Netflix payment due Sun 20 Dec, so it won’t be added again.
+      </Tip>,
+    );
+    const b = screen.getByRole("button", { name: "It’s a different payment" });
+    expect(b.closest("p")).toHaveTextContent("This is your Netflix payment due Sun 20 Dec, so it won’t be added again. It’s a different payment");
+    expect(b).toHaveClass("underline", "font-semibold");
+    expect(b).not.toHaveClass("text-accent-fg", "whitespace-nowrap");
+    expect(has44Target(b)).toBe(true);
+    fireEvent.click(b);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it("info: brand tint with a brand-soft edge; danger: red tint", () => {
     const { container } = render(
       <>

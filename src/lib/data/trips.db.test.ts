@@ -102,6 +102,21 @@ describe("createTrip and tripTransactions", () => {
     });
   });
 
+  it("names a trip's own money by the trip, and a savings fund by the fund, each with its fund (R135)", async () => {
+    const { u, cat, fundId } = await seed();
+    const id = await createTrip(db(u), TAIWAN);
+    const pot = await u.client.from("funds").insert({ name: "Taiwan pot", kind: "trip" }).select("id").single();
+    if (pot.error) throw pot.error;
+    const linked = await u.client.from("trips").update({ fund_id: pot.data.id }).eq("id", id);
+    if (linked.error) throw linked.error;
+    const ins = await u.client.from("transactions").insert({ name: "Ramen", amount_pence: 1200, date: "2026-12-05", category_id: cat("Food"), fund_id: pot.data.id });
+    if (ins.error) throw ins.error;
+    const txns = await tripTransactions(db(u), id);
+    expect(txns.find((t) => t.name === "Ramen")!.source).toEqual({ kind: "trip", fundId: pot.data.id, name: "Taiwan" });
+    expect(txns.find((t) => t.name === "Hotel")!.source).toEqual({ kind: "fund", fundId, name: "Holiday" });
+    expect(txns.find((t) => t.name === "Night market")!.source).toEqual({ kind: "budget" });
+  });
+
   it("stores the place as typed text", async () => {
     const { u } = await seed();
     const id = await createTrip(db(u), { ...TAIWAN, place: null });

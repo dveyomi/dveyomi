@@ -5,6 +5,7 @@ import { newExpenseValues } from "@/lib/validation/expense";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/app/(app)/expenses/trips/actions", () => ({ createTripAction: vi.fn(), updateTripAction: vi.fn(), deleteTripAction: vi.fn() }));
+vi.mock("@/app/(app)/expenses/actions", () => ({ undoDeleteExpenseAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const AWAY_KEY = "trip-prompt:away:" + "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
@@ -22,7 +23,7 @@ const KYOTO = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Kyoto", place
 function txn(id: string, name: string, amountPence: number, date: string, extra: Partial<TripTxn> = {}): TripTxn {
   return {
     id, name, amountPence, date, categoryId: "food", categoryName: "Food", categoryKind: "need",
-    fundId: null, fundName: null, automatic: false, paidWith: "card", cash: null, tripOverride: false, ...extra,
+    fundId: null, fundName: null, automatic: false, paidWith: "card", cash: null, tripOverride: false, source: { kind: "budget" }, ...extra,
   };
 }
 

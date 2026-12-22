@@ -174,3 +174,98 @@ export function needsWants(
   };
   return { needs: side("need"), wants: side("want") };
 }
+
+/**
+ * Where an expense's money came from (R135): this budget, a trip's own money, or a savings fund. A trip or
+ * fund is told apart by its fund's id; the name is only what it reads as (two funds can share one).
+ */
+export type SpendSource = { kind: "budget" } | { kind: "trip"; fundId: string; name: string } | { kind: "fund"; fundId: string; name: string };
+type OtherSource = Exclude<SpendSource, { kind: "budget" }>;
+/** An expense with its source, as Expenses and Analytics count it. */
+export type SourcedTxn = Txn & { source: SpendSource };
+
+const sourceKey = (s: SpendSource) => (s.kind === "budget" ? "budget" : s.fundId);
+const inside = <T extends Txn>(txns: readonly T[], period: Period) => txns.filter((t) => t.date >= period.start && t.date <= period.end);
+
+/**
+ * "Spent" split by where the money came from (FX4s): from your budget, then each trip, then each fund, each
+ * largest first. Sources with nothing spent are left out; together they add up to the total.
+ */
+export function spentBySource(txns: readonly SourcedTxn[], period: Period): {
+  totalPence: number;
+  budgetPence: number;
+  others: (OtherSource & { pence: number })[];
+} {
+  const sums = new Map<string, OtherSource & { pence: number }>();
+  let budgetPence = 0;
+  let totalPence = 0;
+  for (const t of inside(txns, period)) {
+    totalPence += t.amountPence;
+    if (t.source.kind === "budget") {
+      budgetPence += t.amountPence;
+      continue;
+    }
+    const key = sourceKey(t.source);
+    const row = sums.get(key) ?? { ...t.source, pence: 0 };
+    row.pence += t.amountPence;
+    sums.set(key, row);
+  }
+  const others = [...sums.values()]
+    .filter((r) => r.pence !== 0)
+    .sort((a, b) => (a.kind === b.kind ? b.pence - a.pence || a.name.localeCompare(b.name) : a.kind === "trip" ? -1 : 1));
+  return { totalPence, budgetPence, others };
+}
+
+/** Analytics' "Budget only" (B7f): the expenses Left to spend counts, none paid from a trip's money or a fund. */
+export function budgetOnly<T extends Txn>(txns: readonly T[]): T[] {
+  return txns.filter((t) => t.fundId === null);
+}
+
+/** A category's change since last budget (B7e): amber more, green less, grey Same or Not last time. */
+export type CategoryChange = { kind: "more" | "less"; pence: number } | { kind: "same" } | { kind: "new" };
+
+const change = (now: number, then: number): CategoryChange =>
+  then === 0 && now !== 0 ? { kind: "new" } : now === then ? { kind: "same" } : now > then ? { kind: "more", pence: now - then } : { kind: "less", pence: then - now };
+
+/**
+ * Each category's change against the whole previous budget (or month), for the categories spent in now.
+ * Null on a first budget (nothing spent in the previous one): no comparison is shown at all (R136).
+ */
+export function categoryChanges(txns: readonly Txn[], current: Period, previous: Period): Map<string, CategoryChange> | null {
+  const before = totalsByCategory(inside(txns, previous), previous);
+  if (before.size === 0) return null;
+  const now = totalsByCategory(inside(txns, current), current);
+  return new Map([...now].map(([id, pence]) => [id, change(pence, before.get(id) ?? 0)]));
+}
+
+/** The total's change against the whole previous budget: the categories' changes added up. Null on a first budget. */
+export function totalChange(txns: readonly Txn[], current: Period, previous: Period): CategoryChange | null {
+  const then = totalSpent(inside(txns, previous), previous);
+  if (inside(txns, previous).length === 0) return null;
+  const c = change(totalSpent(inside(txns, current), current), then);
+  return c.kind === "new" ? { kind: "more", pence: totalSpent(inside(txns, current), current) } : c;
+}
+
+/** Where a category's money came from when not all of it was the budget's (B7e line 2). */
+export type CategorySource =
+  | { kind: "all"; source: OtherSource }
+  | { kind: "part"; pence: number; from: "savings" | { trip: string } | "elsewhere" };
+
+/**
+ * B7e's second line: "From Japan trip" when one trip or fund paid for all of it, "£100 from savings" when
+ * savings funds paid part, "£X from Japan trip" when one trip did, and "£X from trips and savings" for a
+ * mix. Null when the budget paid for all of it (the line says how many expenses).
+ */
+export function categorySource(txns: readonly SourcedTxn[], categoryId: string, period: Period): CategorySource | null {
+  const mine = inside(txns, period).filter((t) => t.categoryId === categoryId);
+  const outside = mine.filter((t) => t.source.kind !== "budget");
+  if (outside.length === 0) return null;
+  const pence = outside.reduce((sum, t) => sum + t.amountPence, 0);
+  const keys = new Set(outside.map((t) => sourceKey(t.source)));
+  const first = outside[0].source as OtherSource;
+  if (outside.length === mine.length && keys.size === 1) return { kind: "all", source: first };
+  const kinds = new Set(outside.map((t) => t.source.kind));
+  if (kinds.size === 1 && first.kind === "fund") return { kind: "part", pence, from: "savings" };
+  if (keys.size === 1 && first.kind === "trip") return { kind: "part", pence, from: { trip: first.name } };
+  return { kind: "part", pence, from: "elsewhere" };
+}

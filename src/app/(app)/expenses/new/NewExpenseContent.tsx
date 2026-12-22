@@ -6,6 +6,8 @@ import { debtOptions, loadDebts } from "@/lib/data/debts";
 import { loadCashSources } from "@/lib/data/cash";
 import { loadCategoryHints, loadExpenseOptions } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
+import { loadUpcoming } from "@/lib/data/recurring";
+import { loadBudgetView } from "@/lib/data/budget";
 import { safeNext } from "@/lib/safeNext";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -20,12 +22,16 @@ const FREQUENCIES: readonly Frequency[] = ["weekly", "fortnightly", "monthly", "
 export async function NewExpenseContent({ searchParams }: { searchParams: Promise<Params> }) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
-  const [{ categories, funds }, trips, cashSources, hints, debts] = await Promise.all([
+  const [{ categories, funds }, trips, cashSources, hints, debts, upcoming, budget] = await Promise.all([
     loadExpenseOptions(supabase),
     listTrips(supabase),
     loadCashSources(supabase, null),
     loadCategoryHints(supabase, today),
     loadDebts(supabase),
+    // Payments still to be added: one a manual expense matches is saved as it (C2n, R133).
+    loadUpcoming(supabase, today),
+    // This budget's Left to spend, for the Saving tab's "Left to spend goes down: £A → £B" (C10s).
+    loadBudgetView(supabase, today),
   ]);
   const returnTo = safeNext(typeof params.returnTo === "string" ? params.returnTo : null, "/expenses");
 
@@ -47,10 +53,11 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
           save={saveExpenseAction.bind(null, { returnTo })}
           addAnother={addAnotherExpenseAction}
           undo={removeExpenseAction}
+          due={[...upcoming.due, ...upcoming.next]}
           inTabs
         />
       }
-      saving={<SavingEntry funds={funds} trips={trips} today={today} returnTo={returnTo} />}
+      saving={<SavingEntry funds={funds} trips={trips} today={today} returnTo={returnTo} leftToSpendPence={budget.summary?.leftToSpendPence ?? null} />}
     />
   );
 }

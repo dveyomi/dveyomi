@@ -1,5 +1,5 @@
-import type { IsoDate } from "./dates";
-import { amountOn, dueOccurrences, type Frequency, type Price, type Rule } from "./recurring";
+import { daysBetween, type IsoDate } from "./dates";
+import { amountOn, dueOccurrences, nameKey, type Frequency, type Price, type Rule } from "./recurring";
 
 /** A recurring payment, as much of it as "what is due" needs. */
 export type DueRule = { id: string; name: string; categoryId: string; frequency: Frequency; rule: Rule; prices: Price[] };
@@ -37,4 +37,25 @@ export function dueByDay(items: DueItem[]): Map<IsoDate, number> {
   const days = new Map<IsoDate, number>();
   for (const i of items) days.set(i.date, (days.get(i.date) ?? 0) + i.pence);
   return days;
+}
+
+/** How far a manual expense's date may be from a payment's due date and still be that payment (R133). */
+export const MATCH_DAYS = 2;
+
+/**
+ * The recurring payment a manual expense is (C2n, R133): the same name (case and spacing aside), an amount
+ * within 10% of the payment's, due within 2 days either side of the expense's date. Of several, the nearest
+ * date. Null when none is, or the amount isn't known yet.
+ */
+export function matchingPayment(entry: { name: string; amountPence: number | null; date: IsoDate }, due: readonly DueItem[]): DueItem | null {
+  const key = nameKey(entry.name);
+  const amount = entry.amountPence;
+  if (!key || amount === null || !Number.isFinite(amount)) return null;
+  let best: DueItem | null = null;
+  for (const d of due) {
+    const gap = Math.abs(daysBetween(entry.date, d.date));
+    if (nameKey(d.name) !== key || gap > MATCH_DAYS || Math.abs(amount - d.pence) * 10 > d.pence) continue;
+    if (!best || gap < Math.abs(daysBetween(entry.date, best.date))) best = d;
+  }
+  return best;
 }

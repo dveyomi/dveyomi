@@ -42,6 +42,19 @@ describe("one toast (R131)", () => {
     expect([...keyless.matchAll(/<Toast\b[\s\S]*?\/>/g)].filter((m) => !/\bkey=/.test(m[0]))).toHaveLength(1);
   });
 
+  // A failed Undo is said on the screen, never in a toast (R131; the voice Undo's error toast went, 22 Dec).
+  it("no toast is an error: Toast has no error prop and no screen passes one", () => {
+    const found = files.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/<Toast\b[\s\S]*?\/>/g)].filter((m) => /\s(error)(=|\s|\/>)/.test(m[0].replace(/\{[^{}]*\}/g, "{}"))).map(() => rel(f)));
+    expect(found).toEqual([]);
+    expect(readFileSync(path.join(SRC, "components", "ds", "Toast.tsx"), "utf8")).not.toMatch(/\berror\?:/);
+  });
+
+  it("the error guard sees an error toast but not an onUndo that sets an error (guards the regex)", () => {
+    const strip = (t: string) => t.replace(/\{[^{}]*\}/g, "{}");
+    expect(/\s(error)(=|\s|\/>)/.test(strip('<Toast key="a" error message="x" />'))).toBe(true);
+    expect(/\s(error)(=|\s|\/>)/.test(strip('<Toast key="a" onUndo={() => setError(e.error)} />'))).toBe(false);
+  });
+
   it("Toast is never imported under another name", () => {
     const found = files.filter((f) => /import\s*{[^}]*\bToast\s+as\b/.test(readFileSync(f, "utf8")));
     expect(found.map(rel)).toEqual([]);

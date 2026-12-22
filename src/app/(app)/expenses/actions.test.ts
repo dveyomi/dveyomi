@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { saveExpense, deleteTransaction, redirect, getUserId } = vi.hoisted(() => ({
+const { saveExpense, setExpenseRepeat, countAsPayment, deleteTransaction, deleteExpense, undoDeleteExpense, redirect, getUserId } = vi.hoisted(() => ({
   saveExpense: vi.fn(),
+  countAsPayment: vi.fn(),
+  deleteExpense: vi.fn(),
+  undoDeleteExpense: vi.fn(),
+  setExpenseRepeat: vi.fn(),
   deleteTransaction: vi.fn(),
   getUserId: vi.fn(),
   redirect: vi.fn((url: string) => {
@@ -18,7 +22,11 @@ vi.mock("@/lib/data/budget", () => ({ loadBudgetView }));
 vi.mock("@/lib/data/transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/transactions")>()),
   saveExpense,
+  setExpenseRepeat,
+  countAsPayment,
   deleteTransaction,
+  deleteExpense,
+  undoDeleteExpense,
   loadExpenseOptions: async () => ({ categories: [{ id: "11111111-1111-4111-8111-111111111111", name: "Eating out", kind: "want" }], funds: [] }),
 }));
 const debts = vi.hoisted(() => ({ linkExpenseToDebt: vi.fn(), linkRuleToDebt: vi.fn(), ruleOf: vi.fn() }));
@@ -27,9 +35,11 @@ vi.mock("@/lib/data/debts", async (importOriginal) => ({
   linkExpenseToDebt: debts.linkExpenseToDebt,
   linkRuleToDebt: debts.linkRuleToDebt,
 }));
+const upcoming = vi.hoisted(() => ({ loadUpcoming: vi.fn() }));
 vi.mock("@/lib/data/recurring", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/recurring")>()),
   ruleOfTransaction: debts.ruleOf,
+  loadUpcoming: upcoming.loadUpcoming,
 }));
 const trips = vi.hoisted(() => ({ tripCovering: vi.fn() }));
 vi.mock("@/lib/data/trips", async (importOriginal) => ({
@@ -44,7 +54,8 @@ vi.mock("@/lib/data/cash", async (importOriginal) => ({
 }));
 
 import { NameTakenError } from "@/lib/data/budgetEdit";
-import { DuplicateOccurrenceError, MissingReferenceError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { DuplicateOccurrenceError, ExpenseUndoRefusedError, MissingReferenceError, NotRepeatableError, PaymentNotMatchedError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { undoDeleteExpenseAction } from "./actions";
 import { addAnotherExpenseAction, deleteExpenseAction, readVoiceAction, removeExpenseAction, saveExpenseAction, saveVoiceEntriesAction } from "./actions";
 
 const GROCERIES = "11111111-1111-4111-8111-111111111111";
@@ -55,7 +66,65 @@ const checked = { name: "Tesco", amountPence: 1250, date: "2026-11-21", category
 describe("saveExpenseAction", () => {
   beforeEach(() => {
     saveExpense.mockReset().mockResolvedValue(TXN);
+    setExpenseRepeat.mockReset().mockResolvedValue(undefined);
+    countAsPayment.mockReset().mockResolvedValue(undefined);
+    deleteTransaction.mockReset().mockResolvedValue(undefined);
     getUserId.mockReset().mockResolvedValue("user-1");
+    debts.linkExpenseToDebt.mockReset().mockResolvedValue(undefined);
+    debts.linkRuleToDebt.mockReset().mockResolvedValue(undefined);
+    debts.ruleOf.mockReset().mockResolvedValue(null);
+    upcoming.loadUpcoming.mockReset().mockResolvedValue({ due: [{ ruleId: RULE, name: "Tesco", date: "2026-11-22", pence: 1250 }], next: [] });
+  });
+
+  const RULE = "44444444-4444-4444-8444-444444444444";
+
+  it("trusts no due date the server doesn't have still to add: nothing is saved (C2n)", async () => {
+    upcoming.loadUpcoming.mockResolvedValue({ due: [{ ruleId: RULE, name: "Tesco", date: "2026-11-23", pence: 1250 }], next: [] });
+    expect(await saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).toEqual({ error: expect.stringMatching(/isn't that payment/) });
+    expect(saveExpense).not.toHaveBeenCalled();
+    expect(countAsPayment).not.toHaveBeenCalled();
+    expect(upcoming.loadUpcoming).toHaveBeenCalledWith({}, "2026-11-21");
+  });
+
+  it("if taking the expense back out fails too, says it was saved on its own, so nobody misses a double", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    countAsPayment.mockRejectedValue(new PaymentNotMatchedError());
+    deleteTransaction.mockRejectedValue(new Error("network"));
+    expect(await saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).toEqual({
+      error: expect.stringMatching(/^Saved on its own/),
+    });
+    expect(log).toHaveBeenCalled();
+  });
+
+  it("editing, a new debt is linked before Repeat is set, and the recurring payment pays that debt too", async () => {
+    const DEBT = "33333333-3333-4333-8333-333333333333";
+    debts.ruleOf.mockResolvedValue("rule-1");
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, debtId: DEBT, repeat: "monthly" })).rejects.toThrow("NEXT_REDIRECT");
+    expect(debts.linkExpenseToDebt).toHaveBeenCalledWith({}, TXN, DEBT);
+    expect(debts.linkExpenseToDebt.mock.invocationCallOrder[0]).toBeLessThan(setExpenseRepeat.mock.invocationCallOrder[0]);
+    expect(debts.linkRuleToDebt).toHaveBeenCalledWith({}, "rule-1", DEBT);
+  });
+  it("a new expense that matches a recurring payment is saved as that payment (C2n, R133)", async () => {
+    await expect(saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).rejects.toThrow("NEXT_REDIRECT");
+    expect(saveExpense).toHaveBeenCalledWith({}, null, checked);
+    expect(countAsPayment).toHaveBeenCalledWith({}, TXN, RULE, "2026-11-22");
+  });
+
+  it("without the match (It's a different payment), nothing links it", async () => {
+    await expect(saveExpenseAction({}, valid)).rejects.toThrow("NEXT_REDIRECT");
+    expect(countAsPayment).not.toHaveBeenCalled();
+  });
+
+  it("ignores a malformed match, and never links when editing", async () => {
+    await expect(saveExpenseAction({}, { ...valid, countsAs: { ruleId: "x", date: "2026-11-22" } })).rejects.toThrow("NEXT_REDIRECT");
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).rejects.toThrow("NEXT_REDIRECT");
+    expect(countAsPayment).not.toHaveBeenCalled();
+  });
+
+  it("a match that no longer holds takes the new expense back out and says so, so nothing counts twice", async () => {
+    countAsPayment.mockRejectedValue(new PaymentNotMatchedError());
+    expect(await saveExpenseAction({}, { ...valid, countsAs: { ruleId: RULE, date: "2026-11-22" } })).toEqual({ error: expect.stringMatching(/isn't that payment/) });
+    expect(deleteTransaction).toHaveBeenCalledWith({}, TXN);
   });
 
   it("saves the checked expense, then returns to returnTo", async () => {
@@ -150,9 +219,32 @@ describe("saveExpenseAction", () => {
     expect(saveExpense).toHaveBeenCalledWith({}, TXN, { ...checked, amountScope: "this_and_future" });
   });
 
-  it("drops Repeat when editing", async () => {
+  it("editing, a changed Repeat is set on the saved expense after it is saved (B10, B10q)", async () => {
     await expect(saveExpenseAction({ id: TXN }, { ...valid, repeat: "monthly" })).rejects.toThrow("NEXT_REDIRECT");
     expect(saveExpense).toHaveBeenCalledWith({}, TXN, checked);
+    expect(setExpenseRepeat).toHaveBeenCalledWith({}, TXN, "monthly", "2026-11-21");
+    expect(saveExpense.mock.invocationCallOrder[0]).toBeLessThan(setExpenseRepeat.mock.invocationCallOrder[0]);
+  });
+
+  it("editing, Repeat null is Never: it stops the recurring payment", async () => {
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, repeat: null })).rejects.toThrow("NEXT_REDIRECT");
+    expect(setExpenseRepeat).toHaveBeenCalledWith({}, TXN, null, "2026-11-21");
+  });
+
+  it("editing without Repeat in the form leaves it alone; adding never calls it", async () => {
+    await expect(saveExpenseAction({ id: TXN }, valid)).rejects.toThrow("NEXT_REDIRECT");
+    await expect(saveExpenseAction({}, { ...valid, repeat: "monthly" })).rejects.toThrow("NEXT_REDIRECT");
+    expect(setExpenseRepeat).not.toHaveBeenCalled();
+  });
+
+  it("refuses a Repeat that isn't a frequency, and saves nothing", async () => {
+    expect(await saveExpenseAction({ id: TXN }, { ...valid, repeat: "daily" })).toEqual({ error: expect.any(String), field: "repeat" });
+    expect(saveExpense).not.toHaveBeenCalled();
+  });
+
+  it("a cash expense that can't repeat says so on Repeat", async () => {
+    setExpenseRepeat.mockRejectedValue(new NotRepeatableError());
+    expect(await saveExpenseAction({ id: TXN }, { ...valid, repeat: "monthly" })).toEqual({ error: expect.any(String), field: "repeat" });
   });
 
   it("puts a clash with another payment of the same recurring payment on the date", async () => {
@@ -167,25 +259,46 @@ describe("saveExpenseAction", () => {
   });
 });
 
-describe("deleteExpenseAction", () => {
+describe("deleteExpenseAction (B1d: no confirm, a toast with Undo)", () => {
+  const SNAPSHOT = { transaction: { id: TXN } };
   beforeEach(() => {
-    deleteTransaction.mockReset().mockResolvedValue(undefined);
+    deleteExpense.mockReset().mockResolvedValue(SNAPSHOT);
+    undoDeleteExpense.mockReset().mockResolvedValue(TXN);
     getUserId.mockReset().mockResolvedValue("user-1");
+    revalidatePath.mockReset();
   });
 
-  it("deletes the expense, then returns to returnTo", async () => {
-    await expect(deleteExpenseAction({ id: TXN, returnTo: "/budget" })).rejects.toThrow("NEXT_REDIRECT:/budget");
-    expect(deleteTransaction).toHaveBeenCalledWith({}, TXN);
+  it("deletes the expense and hands back what Undo needs, without redirecting (the form goes back itself)", async () => {
+    expect(await deleteExpenseAction({ id: TXN, returnTo: "/budget" })).toEqual({ deleted: SNAPSHOT });
+    expect(deleteExpense).toHaveBeenCalledWith({}, TXN);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
   it("refuses a malformed id", async () => {
     expect(await deleteExpenseAction({ id: "x" })).toEqual({ error: expect.any(String) });
-    expect(deleteTransaction).not.toHaveBeenCalled();
+    expect(deleteExpense).not.toHaveBeenCalled();
   });
 
   it("an expense already gone asks for a reload", async () => {
-    deleteTransaction.mockRejectedValue(new TransactionNotFoundError());
+    deleteExpense.mockRejectedValue(new TransactionNotFoundError());
     expect(await deleteExpenseAction({ id: TXN })).toEqual({ error: new TransactionNotFoundError().message });
+  });
+
+  it("Undo puts it back and refreshes the pages", async () => {
+    expect(await undoDeleteExpenseAction(SNAPSHOT)).toEqual({});
+    expect(undoDeleteExpense).toHaveBeenCalledWith({}, SNAPSHOT);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("an Undo that can't put it back says why, for the screen (R131)", async () => {
+    undoDeleteExpense.mockRejectedValue(new ExpenseUndoRefusedError());
+    expect(await undoDeleteExpenseAction(SNAPSHOT)).toEqual({ error: expect.stringMatching(/can't be put back/) });
+  });
+
+  it("sends signed-out callers to /login", async () => {
+    getUserId.mockResolvedValue(null);
+    await expect(undoDeleteExpenseAction(SNAPSHOT)).rejects.toThrow("NEXT_REDIRECT:/login");
+    expect(undoDeleteExpense).not.toHaveBeenCalled();
   });
 });
 

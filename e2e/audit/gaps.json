@@ -6,12 +6,6 @@
     "needs": "a budget that starts today with nothing spent"
   },
   {
-    "flow": "H2",
-    "board": "C10b",
-    "title": "Set aside from a trip: the trip is picked",
-    "needs": "the Saving tab with a trip picked (new in this redesign)"
-  },
-  {
     "flow": "F",
     "board": "F6b",
     "title": "Move money into funds: Amount selected",
@@ -202,54 +196,6 @@
     "board": "SL3",
     "title": "Skeleton: a trip loading",
     "needs": "a trip caught while its data loads (the H flow builds its skeleton)"
-  },
-  {
-    "flow": "B",
-    "board": "FX4",
-    "title": "Expenses: “Spent” is all outgoings, with ⓘ",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "B",
-    "board": "FX4s",
-    "title": "Expenses: the Spent ⓘ breakdown sheet",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "B",
-    "board": "B1d",
-    "title": "Expense deleted: back on Expenses, toast with Undo (from B10)",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "B",
-    "board": "B7e",
-    "title": "Analytics: Everything, compared with last budget",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "B",
-    "board": "B7g",
-    "title": "Analytics: Count spending from (sheet)",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "B",
-    "board": "B7f",
-    "title": "Analytics: Budget only, compared with last budget",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "C",
-    "board": "C2n",
-    "title": "Netflix added by hand counts as the recurring payment, not added twice",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "C",
-    "board": "C10s",
-    "title": "Saving mid-budget asks where it’s from (PR #28 wording)",
-    "needs": "Task 10b builds it (new on the 21 Dec snapshot)"
   },
   {
     "flow": "D",

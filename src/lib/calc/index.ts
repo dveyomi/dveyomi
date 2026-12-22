@@ -63,14 +63,32 @@ export {
   needsWants,
   shiftYearMonth,
   summariseExpenses,
+  spentBySource,
+  budgetOnly,
+  categoryChanges,
+  totalChange,
+  categorySource,
 } from "./expenses";
-export type { CategoryShare, CategorySlice, DayBar, ExpenseRange, ExpensesSummary, ExpenseWindow, NeedsWantsSide, YearMonth } from "./expenses";
+export type {
+  CategoryChange,
+  CategoryShare,
+  CategorySlice,
+  CategorySource,
+  DayBar,
+  ExpenseRange,
+  ExpensesSummary,
+  ExpenseWindow,
+  NeedsWantsSide,
+  SourcedTxn,
+  SpendSource,
+  YearMonth,
+} from "./expenses";
 export { formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
 export type { TripRange, TripSummary } from "./trips";
 export { averagePerDay, comparePerDay, paidSplit, shortTripRange, tripDaysSoFar } from "./tripFacts";
 export { allocateCash, rateText } from "./cash";
 export type { CashSource, CashPart } from "./cash";
-export { dueBetween, dueByDay, leftToPay } from "./upcoming";
+export { dueBetween, dueByDay, leftToPay, matchingPayment } from "./upcoming";
 export type { DueItem, DueRule } from "./upcoming";
 export { suggestCategory, suggestionFor } from "./suggestCategory";
 export type { Suggestion } from "./suggestCategory";

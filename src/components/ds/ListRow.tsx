@@ -30,6 +30,8 @@ type Props = {
   action?: boolean;
   /** Under the amount, 13 Ink 2: a category's share on Analytics (B7a). */
   amountDetail?: ReactNode;
+  /** The change since last under the amount (B7e): amber "more", green "less"; Ink 2 for Same and the rest. */
+  amountDetailTone?: "muted" | "more" | "less";
   /** A row that focuses something (B8): pressed while it is in focus, faded to 45% while another is. */
   pressed?: boolean;
   faded?: boolean;
@@ -38,6 +40,7 @@ type Props = {
 };
 
 // "due": still to pay, in brand dark (Coming up, B1, E3).
+const detailTones = { muted: "text-muted", more: "text-warning-fg", less: "text-positive-fg" };
 const amountTones = { default: "text-text", left: "text-positive-fg", over: "text-danger-fg", due: "text-accent-tint-ink" };
 
 /**
@@ -45,7 +48,7 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
-export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, pressed, faded = false, actionLabel }: Props) {
+export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
   const ink = paused ? "text-muted" : "";
   const amountEl =
@@ -54,7 +57,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
         {amount !== undefined && amountDetail !== undefined ? (
           <span className="flex shrink-0 flex-col items-end">
             <span className={`text-row font-semibold whitespace-nowrap tabular-nums ${amountTones[amountTone]}`}>{amount}</span>
-            <span className="text-caption whitespace-nowrap text-muted tabular-nums">{amountDetail}</span>
+            <span className={`text-caption whitespace-nowrap tabular-nums ${detailTones[amountDetailTone]}`}>{amountDetail}</span>
           </span>
         ) : amount !== undefined ? (
           <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>

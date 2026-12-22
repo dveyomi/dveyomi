@@ -1,7 +1,7 @@
 "use server";
 
 import { DebtNotFoundError, linkExpenseToDebt, linkRuleToDebt } from "@/lib/data/debts";
-import { ruleOfTransaction } from "@/lib/data/recurring";
+import { loadUpcoming, ruleOfTransaction } from "@/lib/data/recurring";
 
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
@@ -20,10 +20,18 @@ import { voiceFailure } from "@/lib/voice/errors";
 import type { IsoDate } from "@/lib/calc";
 import { NotRecurringError, RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
 import {
+  deleteExpense,
   deleteTransaction,
   DuplicateOccurrenceError,
+  ExpenseUndoRefusedError,
+  undoDeleteExpense,
+  type DeletedExpense,
   MissingReferenceError,
+  NotRepeatableError,
+  PaymentNotMatchedError,
+  countAsPayment,
   saveExpense,
+  setExpenseRepeat,
   TransactionNotFoundError,
 } from "@/lib/data/transactions";
 import { safeNext } from "@/lib/safeNext";
@@ -60,7 +68,8 @@ const knownError = async (e: unknown): Promise<string | null> =>
  * `amountScope: "this_and_future"` (the form's "This and future payments")
  * also moves the rule's price from this payment's date and the later
  * payments still unchecked, in the same save; "this" changes only this
- * expense. Repeat applies to new expenses only and is dropped when editing.
+ * expense. Repeat on a new expense is saved with it; editing, a `repeat` in the form (a frequency, or
+ * null for Never) is set on the saved expense after it saves (set_expense_repeat), and none leaves it.
  */
 export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promise<ExpenseActionResult> {
   if (!(await getUserId())) redirect("/login");
@@ -74,27 +83,66 @@ export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promis
   redirect(safeNext(target.returnTo, DEFAULT_RETURN));
 }
 
-/** Validates and saves an expense (Repeat only when adding). Returns its id, or an error for the form. */
+/** The recurring payment a new expense is (C2n): `countsAs: { ruleId, date }` from the form, or null. */
+function countsAsOf(raw: unknown): { ruleId: string; date: IsoDate } | null {
+  const c = isRecord(raw) && isRecord(raw.countsAs) ? raw.countsAs : null;
+  return c && isId(c.ruleId) && typeof c.date === "string" && isIsoDate(c.date) ? { ruleId: c.ruleId, date: c.date as IsoDate } : null;
+}
+
+/** Validates and saves an expense, with its Repeat (see saveExpenseAction). Returns its id, or an error for the form. */
 async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActionResult | { id: string }> {
-  const checked = validateExpense(raw, await getToday(), await getServerI18n());
+  const today = await getToday();
+  const checked = validateExpense(raw, today, await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
 
   const { repeat, debtId, ...edit } = checked.input;
+  // Editing: Repeat is set apart from the save, and only when the form sends it (null is Never).
+  const repeatChange = id && isRecord(raw) && "repeat" in raw ? (repeat ?? null) : undefined;
   let savedId: string;
   try {
     const supabase = await createClient();
+    // A new expense the form matched to a recurring payment is saved as that payment (C2n, R133). The date
+    // comes from the form, so it must be one the server still has to add, by the job's own schedule.
+    const countsAs = !id && !repeat ? countsAsOf(raw) : null;
+    if (countsAs) {
+      const { due, next } = await loadUpcoming(supabase, today);
+      if (![...due, ...next].some((d) => d.ruleId === countsAs.ruleId && d.date === countsAs.date)) throw new PaymentNotMatchedError();
+    }
     savedId = await saveExpense(supabase, id, id ? edit : { ...edit, ...(repeat ? { repeat } : {}) });
+    // If the link is refused, the expense comes back out, so it can never count twice.
+    if (countsAs) {
+      try {
+        await countAsPayment(supabase, savedId, countsAs.ruleId, countsAs.date);
+      } catch (e) {
+        try {
+          await deleteTransaction(supabase, savedId);
+        } catch (undo) {
+          // It stays as its own expense: say so, or the job's payment would double it unseen.
+          console.error("countAsPayment refused and the expense couldn't be taken back out", e, undo);
+          return { error: (await getServerI18n()).m.errors.paymentLeftOnItsOwn };
+        }
+        throw e;
+      }
+    }
     // Which debt?: link (or unlink) after saving; with Repeat, its recurring payment too, so each instalment counts.
     if (debtId !== undefined) {
       await linkExpenseToDebt(supabase, savedId, debtId);
       const ruleId = !id && repeat && debtId ? await ruleOfTransaction(supabase, savedId) : null;
       if (ruleId) await linkRuleToDebt(supabase, ruleId, debtId);
     }
+    // Editing: Repeat after the debt, so a recurring payment it makes or changes pays the debt the expense now pays.
+    if (id && repeatChange !== undefined) {
+      await setExpenseRepeat(supabase, savedId, repeatChange, today);
+      const ruleId = repeatChange && debtId ? await ruleOfTransaction(supabase, savedId) : null;
+      if (ruleId) await linkRuleToDebt(supabase, ruleId, debtId!);
+    }
   } catch (e) {
     if (e instanceof NameTakenError) return { error: localizeError(e, await getServerI18n()), field: "newCategory" };
     if (e instanceof DuplicateOccurrenceError) return { error: localizeError(e, await getServerI18n()), field: "date" };
     if (e instanceof NotEnoughCashError) return { error: localizeError(e, await getServerI18n()), field: "amount" };
     if (e instanceof DebtNotFoundError) return { error: localizeError(e, await getServerI18n()), field: "debt" };
+    if (e instanceof PaymentNotMatchedError) return { error: localizeError(e, await getServerI18n()) };
+    if (e instanceof NotRepeatableError) return { error: (await getServerI18n()).m.cash.checks.cashRepeat, field: "repeat" };
     const known = await knownError(e);
     if (known) return { error: known };
     console.error("saveExpense failed", e);
@@ -121,22 +169,40 @@ export async function addAnotherExpenseAction(raw: unknown): Promise<AddAnotherR
   };
 }
 
-/** Deletes the expense being edited, then returns to `returnTo` (as for saving). */
-export async function deleteExpenseAction(rawTarget: Target): Promise<ExpenseActionResult> {
+/**
+ * Delete on the expense's own screen (B1d, R131): no "Are you sure?". Deletes it and hands back what Undo
+ * needs; the form then goes back to where it came from, which shows the toast with Undo.
+ */
+export async function deleteExpenseAction(rawTarget: Target): Promise<ExpenseActionResult | { deleted: DeletedExpense }> {
   if (!(await getUserId())) redirect("/login");
   const target = targetOf(rawTarget);
   if (!isId(target.id)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
 
+  let deleted: DeletedExpense;
   try {
-    await deleteTransaction(await createClient(), target.id);
+    deleted = await deleteExpense(await createClient(), target.id);
   } catch (e) {
     const known = await knownError(e);
     if (known) return { error: known };
-    console.error("deleteTransaction failed", e);
+    console.error("deleteExpense failed", e);
     return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.deleteExpense) };
   }
   revalidatePath("/", "layout");
-  redirect(safeNext(target.returnTo, DEFAULT_RETURN));
+  return { deleted };
+}
+
+/** The deleted toast's Undo (B1d): puts the expense back as it was. A refusal is said on the screen (R131). */
+export async function undoDeleteExpenseAction(deleted: unknown): Promise<{ error?: string }> {
+  if (!(await getUserId())) redirect("/login");
+  try {
+    await undoDeleteExpense(await createClient(), deleted as DeletedExpense);
+  } catch (e) {
+    if (e instanceof ExpenseUndoRefusedError) return { error: localizeError(e, await getServerI18n()) };
+    console.error("undoDeleteExpense failed", e);
+    return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.undoDelete) };
+  }
+  revalidatePath("/", "layout");
+  return {};
 }
 
 /**

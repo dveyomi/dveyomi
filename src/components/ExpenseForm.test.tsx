@@ -8,6 +8,7 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh, back: vi.fn() }) }));
 
 import { ExpenseForm } from "./ExpenseForm";
+import { takeExpenseToast } from "./expenseToast";
 
 const RENT = "11111111-1111-4111-8111-111111111111";
 const GROCERIES = "22222222-2222-4222-8222-222222222222";
@@ -269,17 +270,17 @@ describe("ExpenseForm (C2)", () => {
     expect(within(sheet).getByRole("radio", { name: "Never" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(within(sheet).getByRole("radio", { name: "Monthly" }));
     fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
-    expect(screen.getByRole("button", { name: "Monthly" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
     fill({ amount: "11.99", name: "Spotify" });
     await submit();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ notes: "family plan", repeat: "monthly" }));
   });
 
-  it("?repeat=monthly opens with Repeat set to Monthly", () => {
+  it("?repeat=monthly opens with Repeat set to Every month", () => {
     render(
       <ExpenseForm categories={categories} funds={[]} today={TODAY} initial={newExpenseValues({}, categories, TODAY)} returnTo="/expenses" save={save} initialRepeat="monthly" />,
     );
-    expect(screen.getByRole("button", { name: "Monthly" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -319,26 +320,71 @@ describe("ExpenseForm editing (B10)", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: "Waitrose", amountPence: 3000, date: "2026-11-04", accountLabel: "Monzo" }));
   });
 
-  it("has no Repeat or Add another when editing", () => {
+  it("has Repeat beside Note but no Add another; an unchanged Repeat isn't sent (B10)", async () => {
     renderEdit();
-    expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Repeat" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("button", { name: "Add another" })).toBeNull();
+    await submit();
+    expect(save.mock.calls[0][0]).not.toHaveProperty("repeat");
   });
 
-  it("deletes only from the confirming button, never when the sheet is closed", async () => {
+  it("Repeat opens the same sheet as adding (C8) and sends the choice with the save (B10, B10q)", async () => {
     renderEdit();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Delete this expense?" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
-    expect(remove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(remove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    const sheet = screen.getByRole("dialog", { name: "Repeat" });
+    expect(sheet).toHaveTextContent("The app adds it for you on these dates. You can change or stop it in Recurring.");
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Monthly" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ repeat: "monthly" }));
+  });
+
+  it("a recurring payment shows how often it repeats (B10q), and Never sends null", async () => {
+    renderEdit({ recurring: true, initialRepeat: "monthly" });
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    const sheet = screen.getByRole("dialog", { name: "Repeat" });
+    expect(within(sheet).getByRole("radio", { name: "Monthly" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Never" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ repeat: null }));
+  });
+
+  it("Delete asks nothing (R131): it deletes, keeps the toast for the screen it goes back to, and goes back (B1d)", async () => {
+    window.sessionStorage.clear();
+    remove.mockResolvedValue({ deleted: { transaction: { id: "t1" } } });
+    renderEdit();
     await act(async () => {
-      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(remove).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/expenses");
+    // Kept for the screen it goes back to, and only that one (B1d).
+    expect(takeExpenseToast("/budget")).toBeNull();
+    remove.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    });
+    expect(takeExpenseToast("/expenses")).toEqual({
+      kind: "deleted",
+      name: "Waitrose",
+      amountPence: 1250,
+      date: "2026-11-04",
+      categoryName: "Groceries",
+      deleted: { transaction: { id: "t1" } },
+    });
+  });
+
+  it("a delete that fails stays on the form and says why", async () => {
+    remove.mockResolvedValue({ error: "This expense no longer exists." });
+    renderEdit();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("This expense no longer exists.");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('shows "Deleting…" while deleting, leaving Save alone', async () => {
@@ -346,9 +392,8 @@ describe("ExpenseForm editing (B10)", () => {
     let finish: (v: undefined) => void = () => {};
     remove.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     renderEdit();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await act(async () => {
-      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     });
     expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
@@ -613,5 +658,68 @@ describe("Which debt? (step 4)", () => {
     fill({ amount: "5", name: "Tesco" });
     await submit();
     expect(save.mock.calls[0][0]).not.toHaveProperty("debtId");
+  });
+});
+
+describe("ExpenseForm: a manual expense that is a recurring payment (C2n, R133)", () => {
+  const netflix = { ruleId: "r-netflix", name: "Netflix", categoryId: RENT, frequency: "monthly" as const, date: "2026-11-23", pence: 1099 };
+  function renderWithDue(extra: Partial<Parameters<typeof ExpenseForm>[0]> = {}) {
+    render(
+      <ExpenseForm
+        categories={categories}
+        funds={[]}
+        today={TODAY}
+        initial={newExpenseValues({}, categories, TODAY)}
+        returnTo="/expenses"
+        save={save}
+        due={[netflix]}
+        {...extra}
+      />,
+    );
+  }
+  const tip = () => screen.queryByText(/This is your Netflix payment due/);
+
+  it("says so under Name once the name and amount match, and saves it as that payment", async () => {
+    renderWithDue();
+    fill({ name: "Netflix" });
+    expect(tip()).toBeNull();
+    fill({ amount: "10.99", category: RENT });
+    expect(tip()).toHaveTextContent("This is your Netflix payment due Mon 23 Nov, so it won’t be added again.");
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ countsAs: { ruleId: "r-netflix", date: "2026-11-23" } }));
+  });
+
+  it("It's a different payment keeps both: the tip goes and the save is a plain expense", async () => {
+    renderWithDue();
+    fill({ name: "Netflix", amount: "10.99", category: RENT });
+    fireEvent.click(screen.getByRole("button", { name: "It’s a different payment" }));
+    expect(tip()).toBeNull();
+    await submit();
+    expect(save.mock.calls[0][0]).not.toHaveProperty("countsAs");
+  });
+
+  it("no tip past 10% of the amount, or more than 2 days from the due date", () => {
+    renderWithDue();
+    fill({ name: "Netflix", amount: "12.50" });
+    expect(tip()).toBeNull();
+    fill({ amount: "10.99" });
+    expect(tip()).not.toBeNull();
+    cleanupAndRender({ ...netflix, date: "2026-11-24" });
+    fill({ name: "Netflix", amount: "10.99" });
+    expect(tip()).toBeNull();
+  });
+
+  function cleanupAndRender(due: typeof netflix) {
+    document.body.innerHTML = "";
+    renderWithDue({ due: [due] });
+  }
+
+  it("never with Repeat on (that makes a new recurring payment)", () => {
+    renderWithDue();
+    fill({ name: "Netflix", amount: "10.99" });
+    fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Repeat" })).getByRole("radio", { name: "Monthly" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Repeat" })).getByRole("button", { name: "Done" }));
+    expect(tip()).toBeNull();
   });
 });

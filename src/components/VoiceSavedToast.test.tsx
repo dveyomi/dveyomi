@@ -33,14 +33,15 @@ describe("VoiceSavedToast (B1s, H3-11s)", () => {
     expect(window.location.search).toBe("?view=expenses");
   });
 
-  it("Undo removes the ones just saved and goes back to the check screen", async () => {
+  it("Undo goes back to the check screen, which removes the ones just saved (C13, R131)", async () => {
     window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["a", "b"], rows: [], text: "" }));
     window.history.replaceState(null, "", "/expenses?saved=2&total=500");
     render(<VoiceSavedToast />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     });
-    expect(actions.removeExpenseAction.mock.calls).toEqual([["a"], ["b"]]);
+    expect(actions.removeExpenseAction).not.toHaveBeenCalled();
+    expect(JSON.parse(window.sessionStorage.getItem("voice-last")!)).toMatchObject({ ids: ["a", "b"], undo: true });
     expect(router.push).toHaveBeenCalledWith("/expenses/voice?again=1");
   });
 
@@ -52,55 +53,6 @@ describe("VoiceSavedToast (B1s, H3-11s)", () => {
     window.history.replaceState(null, "", "/expenses?saved=1&total=500");
     render(<VoiceSavedToast />);
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-  });
-
-  it("Undo stops at the first delete that fails, says so, and stays on Expenses", async () => {
-    actions.removeExpenseAction.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "Couldn't delete the expense. Try again." });
-    window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["a", "b", "c"], rows: [], text: "" }));
-    window.history.replaceState(null, "", "/expenses?saved=3&total=900");
-    render(<VoiceSavedToast />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    });
-    expect(actions.removeExpenseAction.mock.calls).toEqual([["a"], ["b"]]);
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByRole("status")).toHaveTextContent("Couldn't delete the expense. Try again.");
-    expect(screen.getByRole("status")).toHaveTextContent("1 of 3 removed. Tap Undo to try again");
-  });
-
-  it("the failed Undo stays on screen until tried again, with no tick (R131: errors don't time out)", async () => {
-    actions.removeExpenseAction.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "Couldn't delete the expense. Try again." });
-    window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["a", "b", "c"], rows: [], text: "" }));
-    window.history.replaceState(null, "", "/expenses?saved=3&total=900");
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      render(<VoiceSavedToast />);
-      await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-      });
-      act(() => vi.advanceTimersByTime(60_000));
-      const toast = screen.getByRole("status");
-      expect(toast).toHaveTextContent("Couldn't delete the expense. Try again.");
-      expect(toast.querySelector("[data-check]")).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("a second failure shows again, as a new toast", async () => {
-    const failed = { error: "Couldn't delete the expense. Try again." };
-    actions.removeExpenseAction.mockResolvedValueOnce(failed).mockResolvedValueOnce(failed);
-    window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["a", "b"], rows: [], text: "" }));
-    window.history.replaceState(null, "", "/expenses?saved=2&total=500");
-    render(<VoiceSavedToast />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    });
-    expect(actions.removeExpenseAction.mock.calls).toEqual([["a"], ["a"]]);
-    expect(screen.getByRole("status")).toHaveTextContent("Nothing was removed. Tap Undo to try again");
   });
 
   it("the saved toast goes after 8 s", () => {
@@ -115,33 +67,5 @@ describe("VoiceSavedToast (B1s, H3-11s)", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("trying Undo again removes only what is left, then goes back to the check screen", async () => {
-    actions.removeExpenseAction.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "Couldn't delete the expense. Try again." });
-    window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["a", "b", "c"], rows: [], text: "" }));
-    window.history.replaceState(null, "", "/expenses?saved=3&total=900");
-    render(<VoiceSavedToast />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    });
-    actions.removeExpenseAction.mockClear();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    });
-    expect(actions.removeExpenseAction.mock.calls).toEqual([["b"], ["c"]]);
-    expect(router.push).toHaveBeenCalledWith("/expenses/voice?again=1");
-  });
-
-  it("counts one already deleted elsewhere as removed, so Undo never gets stuck on it", async () => {
-    actions.removeExpenseAction.mockResolvedValueOnce({ error: "That expense isn't there any more.", gone: true }).mockResolvedValueOnce({});
-    window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["a", "b"], rows: [], text: "" }));
-    window.history.replaceState(null, "", "/expenses?saved=2&total=500");
-    render(<VoiceSavedToast />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    });
-    expect(actions.removeExpenseAction.mock.calls).toEqual([["a"], ["b"]]);
-    expect(router.push).toHaveBeenCalledWith("/expenses/voice?again=1");
   });
 });

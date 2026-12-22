@@ -1,6 +1,8 @@
 import { VoiceSavedToast } from "@/components/VoiceSavedToast";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ExpensesOverview } from "@/components/ExpensesOverview";
+import { ANALYTICS_SCOPE_COOKIE } from "@/components/analyticsScope";
 import { RecurringSuggestions } from "@/components/RecurringSuggestions";
 import { isYearMonth } from "@/lib/calc";
 import { loadExpensesView } from "@/lib/data/expenses";
@@ -21,7 +23,7 @@ type ExpensesContentProps = { searchParams: Promise<{ view?: Param; month?: Para
  */
 export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
   if (!(await getUserId())) redirect("/login");
-  const [supabase, today, params] = await Promise.all([createClient(), getToday(), searchParams]);
+  const [supabase, today, params, jar] = await Promise.all([createClient(), getToday(), searchParams, cookies()]);
   const range = params.range === "month" ? "month" : "period";
   const month = isYearMonth(params.month) ? params.month : null;
   const [data, suggestions, trips, upcoming, banner] = await Promise.all([
@@ -42,6 +44,8 @@ export async function ExpensesContent({ searchParams }: ExpensesContentProps) {
         trips={trips}
         upcoming={upcoming}
         ask={<RecurringSuggestions suggestions={suggestions} />}
+        // Analytics opens on Everything unless Budget only was the last choice (B7f).
+        initialScope={jar.get(ANALYTICS_SCOPE_COOKIE)?.value === "budget" ? "budget" : "everything"}
       />
       <VoiceSavedToast />
     </>

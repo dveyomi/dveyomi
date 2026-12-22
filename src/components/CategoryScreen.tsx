@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { KeptExpenseToast } from "./KeptExpenseToast";
 import { useI18n } from "@/i18n/client";
 import { deleteCategoryAction, removeCategoryFromBudgetAction } from "@/app/(app)/budget/actions";
 import { BottomSheet, Button, EmptyState, ExpenseRow, Icon, IconCircle, PopoverMenu, ScreenHeader, SummaryCard, focusRing } from "@/components/ds";
@@ -55,6 +56,7 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
 
   return (
     <div className="flex flex-col gap-4">
+      <KeptExpenseToast today={today} />
       <ScreenHeader
         kind="back"
         backHref="/budget"

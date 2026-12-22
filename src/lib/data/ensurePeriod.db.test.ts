@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { summarise, type BudgetSummary } from "@/lib/calc";
@@ -176,6 +178,53 @@ describe("ensureCurrentPeriod", () => {
     expect(await allocationsOf(a!.id)).toEqual({ [food]: 45000, [fun]: 12000 });
     expect(await promptsOf(u)).toHaveLength(1);
   });
+
+  it("renewals for one user take turns: renew_period waits for the user's lock before it inserts (0039)", async () => {
+    // Two renewals racing inside their inserts can each wait on the other through budget_periods_no_overlap
+    // (a deadlock, seen once in CI). That window is inside one INSERT, so no test can place two calls in it
+    // on purpose. What can be shown for sure is the cure: renew_period takes the profile's lock first, as
+    // every other budget write does, so a second renewal waits before it inserts anything. The database
+    // itself says whether it waited, so nothing here depends on timing.
+    const u = await signIn();
+    await insertPeriod(u, { start: "2026-10-01", end: "2026-10-31" });
+    // A postgres session takes the profile's lock, as a first renewal would, and keeps it until it sees a
+    // renewal blocked by it (pg_blocking_pids), then lets go. If none ever waits on it, it fails. So this
+    // passes only if renew_period waited for the lock, and the wait is as short as the database can make it:
+    // nothing here hangs on a sleep or a statement timeout. One statement (supabase db query takes one).
+    const MARK = "renewals take turns";
+    const holder = promisify(execFile)("npx", [
+      "supabase", "db", "query",
+      `do $$
+      declare seen boolean := false;
+      begin
+        perform 1 from public.profiles where user_id = '${u.id}' for update;
+        while not seen and clock_timestamp() - now() < interval '20 seconds' loop
+          perform pg_sleep(0.05); -- ${MARK}
+          perform pg_stat_clear_snapshot(); -- pg_stat_activity is otherwise read once per transaction
+          seen := exists (select 1 from pg_stat_activity
+                          where pid <> pg_backend_pid() and query like '%renew_period%'
+                            and pg_backend_pid() = any (pg_blocking_pids(pid)));
+        end loop;
+        if not seen then
+          raise exception 'no renewal waited for the lock';
+        end if;
+      end $$`,
+    ]);
+    const held = holder.then(() => null, (e: Error & { stderr?: string }) => e.stderr ?? e.message);
+    // The renewal starts once the holder has the lock: it is in its loop.
+    const holding = () =>
+      queryAsPostgres<{ n: number }>(
+        `select count(*)::int as n from pg_stat_activity where wait_event = 'PgSleep' and query like '%${MARK}%' and pid <> pg_backend_pid()`,
+      )[0].n > 0;
+    for (const until = Date.now() + 15_000; !holding() && Date.now() < until; ) await new Promise((r) => setTimeout(r, 100));
+    expect(holding(), "the holder has the lock").toBe(true);
+
+    const renewed = await u.client.rpc("renew_period", { p_start: "2026-11-01", p_end: "2026-11-30" });
+    expect(renewed.error).toBeNull();
+    expect(renewed.data).toMatchObject({ start_date: "2026-11-01", end_date: "2026-11-30" });
+    // Without the lock the renewal never waits, and the holder says so after 20 s.
+    expect(await held).toBeNull();
+  }, 60_000);
 
   it("skips a missed month: only the period containing today is created", async () => {
     const u = await signIn();

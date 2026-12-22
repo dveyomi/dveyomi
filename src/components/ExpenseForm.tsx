@@ -21,7 +21,20 @@ import {
   Tip,
   Toast,
 } from "@/components/ds";
-import { allocateCash, debtLeft, looksLikeDebt, rateText, suggestionFor, tripOn, type CashSource, type Frequency, type IsoDate, type Suggestion } from "@/lib/calc";
+import {
+  allocateCash,
+  debtLeft,
+  looksLikeDebt,
+  matchingPayment,
+  rateText,
+  suggestionFor,
+  tripOn,
+  type CashSource,
+  type DueItem,
+  type Frequency,
+  type IsoDate,
+  type Suggestion,
+} from "@/lib/calc";
 import type { CategoryHints } from "@/lib/data/transactions";
 import { formatLocal, parseLocal, symbolOf } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
@@ -39,10 +52,14 @@ import {
   type ExpenseFormValues,
 } from "@/lib/validation/expense";
 import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
+import type { DeletedExpense } from "@/lib/data/transactions";
 import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
+import { keepExpenseToast } from "./expenseToast";
 
 /** What saving or deleting returns when it fails; on success it navigates away instead. */
 type ActionResult = { error: string; field?: ExpenseField } | void;
+/** What Delete returns: what its Undo puts back (B1d), or why it failed. */
+type DeleteResult = { error: string } | { deleted: DeletedExpense } | void;
 
 /** A debt still being paid, for "Which debt?". */
 export type DebtOption = { id: string; name: string; leftPence: number };
@@ -53,7 +70,10 @@ type TripOption = { id: string; name: string; startDate: IsoDate; endDate: IsoDa
 type ExpenseFormProps = {
   /** Each name's last category and this budget's usage, for suggesting a category as you type (new expenses only). */
   hints?: CategoryHints;
-  /** A new expense that starts as a recurring payment (?repeat= from "Add a recurring payment"). */
+  /**
+   * How often it repeats to begin with: a new expense from "Add a recurring payment" (?repeat=), or a saved
+   * payment's own recurring payment (B10q). Editing, only a changed Repeat is sent (null for Never).
+   */
   initialRepeat?: Frequency | null;
   categories: Category[];
   /** The user's funds; with none, the "Paid from" row is left out. */
@@ -68,8 +88,8 @@ type ExpenseFormProps = {
   returnTo: string;
   /** Saves the entered values (the server checks them again). */
   save: (input: unknown) => Promise<ActionResult>;
-  /** Given when editing: deletes the expense, after confirming. */
-  remove?: () => Promise<ActionResult>;
+  /** Given when editing: deletes the expense at once (no "Are you sure?", R131); the screen it goes back to offers Undo (B1d). */
+  remove?: () => Promise<DeleteResult>;
   /** Editing a payment of a recurring rule: a changed amount asks which payments it applies to. */
   recurring?: boolean;
   /** Added by its recurring rule on its due day (R38a): one grey line under the amount says so; it asks nothing. */
@@ -82,11 +102,13 @@ type ExpenseFormProps = {
   undo?: (id: string) => Promise<{ error?: string }>;
   /** Under the Add screen's Expense / Saving tabs, which carry Close: no header of its own. */
   inTabs?: boolean;
+  /** Recurring payments still to be added (new expenses only): one this expense matches is saved as it (C2n, R133). */
+  due?: DueItem[];
 };
 
 /** How many category pills show before More (R43). */
 const PILLS = 4;
-type Sheet = "more" | "date" | "trip" | "paidWith" | "currency" | "from" | "debt" | "repeat" | "delete" | "scope";
+type Sheet = "more" | "date" | "trip" | "paidWith" | "currency" | "from" | "debt" | "repeat" | "scope";
 
 /** "Automatic (Taiwan)" when the date falls in a trip, else "Automatic (no trip)". */
 function autoTripLabel(m: Messages, trips: TripOption[], date: string): string {
@@ -134,6 +156,7 @@ function Form({
   addAnother,
   undo,
   inTabs = false,
+  due = [],
 }: ExpenseFormProps) {
   const router = useRouter();
   const editing = remove !== undefined;
@@ -244,6 +267,15 @@ function Form({
       ? m.debts.hintPaysOff(categoryName, pickedDebt.name)
       : m.debts.hintDown(categoryName, pickedDebt.name, fmt.money(debtAfter ?? pickedDebt.leftPence));
 
+  // A manual payment that matches one still to be added counts as it (C2n, R133), unless you say it is a
+  // different payment (kept per payment) or it repeats (then it is a recurring payment of its own).
+  const [different, setDifferent] = useState<string | null>(null);
+  const matched =
+    editing || paidCash || repeat !== null || !isIsoDate(values.date)
+      ? null
+      : matchingPayment({ name: values.name, amountPence: fmt.parse(values.amountText), date: values.date }, due);
+  const countsAs = matched && different !== `${matched.ruleId}|${matched.date}` ? matched : null;
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -258,7 +290,8 @@ function Form({
       // Account isn't on the form any more (B10); an expense keeps the one it had.
       accountLabel: values.accountLabel,
       notes: values.notes,
-      ...(repeat && !editing && !paidCash ? { repeat } : {}),
+      ...(paidCash ? {} : editing ? (repeat !== initialRepeat ? { repeat } : {}) : repeat ? { repeat } : {}),
+      ...(countsAs ? { countsAs: { ruleId: countsAs.ruleId, date: countsAs.date } } : {}),
       ...(trips.length > 0 ? { trip: values.trip ?? "auto" } : {}),
       // Which debt?: the pick (or None) while the row shows; an edit that leaves the debt category unlinks it.
       ...(askDebt ? { debtId: values.debtId ?? null } : initial.debtId ? { debtId: null } : {}),
@@ -322,12 +355,23 @@ function Form({
     if (raw) send({ ...raw, amountScope });
   }
 
-  function confirmDelete() {
-    close();
-    if (!remove) return;
+  // No "Are you sure?" (R131): it goes, and the screen it goes back to shows the toast with Undo (B1d).
+  function deleteNow() {
+    if (!remove || busy) return;
     startDeleting(async () => {
       const result = await remove();
-      if (result) setError({ message: result.error });
+      if (result && "error" in result) return setError({ message: result.error });
+      if (result && "deleted" in result) {
+        keepExpenseToast({
+          kind: "deleted",
+          name: initial.name,
+          amountPence: fmt.parse(initial.amountText) ?? 0,
+          date: initial.date,
+          categoryName: categories.find((c) => c.id === initial.categoryId)?.name ?? "",
+          deleted: result.deleted,
+        }, returnTo);
+      }
+      router.push(returnTo);
     });
   }
 
@@ -391,6 +435,11 @@ function Form({
           autoComplete="off"
           placeholder={f.whatWasIt}
         />
+        {countsAs ? (
+          <Tip tone="info" action={{ label: f.differentPayment, onClick: () => setDifferent(`${countsAs.ruleId}|${countsAs.date}`), inline: true }}>
+            {f.countsAs(countsAs.name, fmt.shortDate(countsAs.date))}
+          </Tip>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -491,10 +540,11 @@ function Form({
             autoComplete="off"
           />
         </div>
-        {editing || paidCash ? null : (
-          <CategoryPill name={repeat ? m.repeat.frequency[repeat] : m.repeat.label} icon="repeat" colour="brand" selected={repeat !== null} onClick={() => setSheet("repeat")} />
+        {paidCash ? null : (
+          <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" colour="brand" selected={repeat !== null} onClick={() => setSheet("repeat")} />
         )}
       </div>
+      <FieldError announce>{fieldError("repeat")}</FieldError>
 
       <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-bg pt-4 pb-4">
         {toast ? (
@@ -502,7 +552,7 @@ function Form({
         ) : null}
         <div className="flex gap-2.5">
           {editing ? (
-            <Button size="bottom" variant="danger" disabled={busy} onClick={() => setSheet("delete")}>
+            <Button size="bottom" variant="danger" disabled={busy} onClick={deleteNow}>
               {deleting ? f.deleting : f.delete}
             </Button>
           ) : addAnother ? (
@@ -634,16 +684,6 @@ function Form({
         </Button>
       </BottomSheet>
 
-      {editing ? (
-        <BottomSheet title={f.deleteTitle} description={f.deleteBody} open={sheet === "delete"} onClose={close} dismiss="none" role="alertdialog">
-          <Button size="bottom" variant="danger" className="w-full" onClick={confirmDelete}>
-            {f.delete}
-          </Button>
-          <Button size="bottom" variant="tonal" onClick={close}>
-            {f.keepIt}
-          </Button>
-        </BottomSheet>
-      ) : null}
     </form>
   );
 }

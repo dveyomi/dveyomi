@@ -2,6 +2,8 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState } from "react";
+import { KeptExpenseToast } from "./KeptExpenseToast";
+import type { IsoDate } from "@/lib/calc";
 import { Button, ButtonLink, Card, EmptyState, ListRow } from "@/components/ui";
 import { rateText } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
@@ -16,15 +18,20 @@ type CashPotsProps = {
   pots: CashPot[];
   /** For the leftover sheet's category choice. */
   categories: { id: string; name: string; kind: Kind }[];
+  /** Today, for the Deleted toast's date line (B1d); without it no toast is shown here. */
+  today?: IsoDate;
 };
 
 /** The Cash screen's body: one card per currency, its withdrawals with their rates, and what was spent from it. */
-export function CashPots({ pots, categories }: CashPotsProps) {
+export function CashPots({ pots, categories, today }: CashPotsProps) {
   const { m } = useI18n();
+  // A cash spend deleted from its screen comes back here with its Undo (B1d).
+  const kept = today ? <KeptExpenseToast today={today} /> : null;
   const c = m.cash;
   if (pots.length === 0)
     return (
       <Card>
+        {kept}
         <EmptyState
           icon="wallet"
           title={c.emptyTitle}
@@ -39,6 +46,7 @@ export function CashPots({ pots, categories }: CashPotsProps) {
     );
   return (
     <div className="flex flex-col gap-4">
+      {kept}
       {pots.map((pot) => (
         <PotCard key={pot.currency} pot={pot} categories={categories} />
       ))}

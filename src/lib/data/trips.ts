@@ -6,6 +6,7 @@ import { isAutomatic } from "./automatic";
 import type { ExpenseTxn } from "./expenses";
 import { MissingReferenceError, TransactionNotFoundError } from "./transactions";
 import { allRows } from "./paging";
+import { spendSourceReader } from "./spendSource";
 import type { Db } from "./types";
 
 /**
@@ -371,17 +372,21 @@ export async function deleteTrip(supabase: Db, id: string): Promise<void> {
 }
 
 const TXN_COLUMNS =
-  "id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)";
+  "id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name, kind)";
 
 async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
-  const data = await allRows((count) =>
-    supabase
-      .from("transactions")
-      .select(TXN_COLUMNS, count)
-      .or(filter)
-      .order("date", { ascending: false })
-      .order("id", { ascending: false }),
-  );
+  const [data, sourceOf] = await Promise.all([
+    allRows((count) =>
+      supabase
+        .from("transactions")
+        .select(TXN_COLUMNS, count)
+        .or(filter)
+        .order("date", { ascending: false })
+        .order("id", { ascending: false }),
+    ),
+    // A trip's own money reads as the trip, as on Expenses.
+    spendSourceReader(supabase),
+  ]);
   return data.map((t) => ({
     id: t.id,
     name: t.name,
@@ -392,6 +397,7 @@ async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
     categoryKind: (t.categories?.kind ?? "want") as Kind,
     fundId: t.fund_id,
     fundName: t.funds?.name ?? null,
+    source: sourceOf(t.fund_id, t.funds),
     automatic: isAutomatic(t),
     paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
     cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,

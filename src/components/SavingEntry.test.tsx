@@ -25,52 +25,69 @@ describe("SavingEntry (C10)", () => {
   const withTrips = [...funds, { id: "f3", name: "Japan trip" }];
   const fund = (name: string) => within(screen.getByRole("group", { name: "Into which fund?" })).getByRole("button", { name });
 
-  it("sets money aside into the first fund by default, then goes back", async () => {
-    render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" />);
+  const where = () => screen.queryByRole("radiogroup", { name: "Where is it from?" });
+
+  it("sets money aside into the first fund by default, from this month's spending money, then goes back", async () => {
+    render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" leftToSpendPence={235698} />);
     expect(fund("Taiwan")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(fund("Emergency savings"));
-    expect(screen.getByText("Moves money into your Emergency savings fund. It comes off Left to spend.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "Bonus" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
+      fireEvent.click(screen.getByRole("button", { name: "Set aside £50.00" }));
     });
     expect(actions.addToFundAction).toHaveBeenCalledWith("f2", { amountPence: 5000, date: "2026-12-12", note: "Bonus", source: "spending" });
     expect(push).toHaveBeenCalledWith("/expenses");
   });
 
-  it("lists a trip's pot under Or towards a trip, not as a fund, only before the trip starts", async () => {
-    render(<SavingEntry funds={withTrips} trips={[JAPAN, TAIWAN]} today="2026-12-12" returnTo="/expenses" />);
-    const fundsGroup = screen.getByRole("group", { name: "Into which fund?" });
-    expect(within(fundsGroup).queryByRole("button", { name: "Japan trip" })).toBeNull();
-    expect(within(fundsGroup).queryByRole("button", { name: "Taiwan" })).toBeNull();
-    expect(fund("Emergency savings")).toHaveAttribute("aria-pressed", "true");
-    const tripGroup = screen.getByRole("group", { name: "Or towards a trip" });
-    expect(within(tripGroup).getAllByRole("button").map((b) => b.textContent)).toEqual(["🇯🇵Japan"]);
-    fireEvent.click(within(tripGroup).getByRole("button", { name: "Japan" }));
-    expect(fund("Emergency savings")).toHaveAttribute("aria-pressed", "false");
-    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "20" } });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
-    });
-    expect(actions.addToFundAction).toHaveBeenCalledWith("f3", expect.objectContaining({ amountPence: 2000 }));
+  it("C10, C10b: with no amount yet, the tip says what it does and that the next step is where it's from", () => {
+    render(<SavingEntry funds={withTrips} trips={[JAPAN]} today="2026-12-12" returnTo="/expenses" leftToSpendPence={235698} />);
+    expect(screen.getByText("Moves money into your Taiwan fund. Next, choose where it’s from.")).toBeInTheDocument();
+    expect(where()).toBeNull();
+    fireEvent.click(within(screen.getByRole("group", { name: "Or towards a trip" })).getByRole("button", { name: "Japan" }));
+    expect(screen.getByText("Puts money aside for your Japan trip. Next, choose where it’s from.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Money from/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
   });
 
-  it("takes the money from this month's spending money by default, and can record money you already had", async () => {
-    render(<SavingEntry funds={funds} today="2026-12-12" returnTo="/expenses" />);
-    expect(screen.getByText("Moves money into your Taiwan fund. It comes off Left to spend.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Money from Spending money" }));
-    const sheet = screen.getByRole("dialog", { name: "Money from" });
-    expect(within(sheet).getByRole("radio", { name: /From this month's spending money/ })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(within(sheet).getByRole("radio", { name: /Money I already had/ }));
-    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
-    expect(screen.getByRole("button", { name: "Money from Money I already had" })).toBeInTheDocument();
-    expect(screen.getByText("Moves money into your Taiwan fund. Your budget stays as it is.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "20" } });
+  it("C10s: with an amount, Where is it from? shows Left to spend going down; Money I already had leaves it", async () => {
+    render(<SavingEntry funds={[funds[1]]} today="2026-12-12" returnTo="/expenses" leftToSpendPence={235698} />);
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "50" } });
+    expect(screen.getByText("into Emergency savings")).toBeInTheDocument();
+    expect(screen.queryByText(/Next, choose where it’s from/)).toBeNull();
+    const group = where()!;
+    const spending = within(group).getByRole("radio", { name: /From this month’s spending money/ });
+    expect(spending).toHaveAttribute("aria-checked", "true");
+    expect(spending).toHaveTextContent("Left to spend goes down: £2,356.98 → £2,306.98");
+    const had = within(group).getByRole("radio", { name: /Money I already had/ });
+    expect(had).toHaveTextContent("A gift, a bonus, savings in the bank. Your budget stays as it is");
+    fireEvent.click(had);
+    expect(had).toHaveAttribute("aria-checked", "true");
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
+      fireEvent.click(screen.getByRole("button", { name: "Set aside £50.00" }));
     });
-    expect(actions.addToFundAction).toHaveBeenCalledWith("f1", { amountPence: 2000, date: "2026-12-12", note: "", source: "elsewhere" });
+    expect(actions.addToFundAction).toHaveBeenCalledWith("f2", { amountPence: 5000, date: "2026-12-12", note: "", source: "elsewhere" });
+  });
+
+  it("C10s: past Left to spend, it says so and picks Money I already had", async () => {
+    render(<SavingEntry funds={[funds[1]]} today="2026-12-12" returnTo="/expenses" leftToSpendPence={4000} />);
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "50" } });
+    const group = where()!;
+    const spending = within(group).getByRole("radio", { name: /From this month’s spending money/ });
+    expect(spending).toBeDisabled();
+    expect(spending).toHaveTextContent("That’s more than the £40.00 left to spend");
+    expect(within(group).getByRole("radio", { name: /Money I already had/ })).toHaveAttribute("aria-checked", "true");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Set aside £50.00" }));
+    });
+    expect(actions.addToFundAction).toHaveBeenCalledWith("f2", expect.objectContaining({ source: "elsewhere" }));
+  });
+
+  it("C10s: back within Left to spend, the default comes back unless you picked", () => {
+    render(<SavingEntry funds={[funds[1]]} today="2026-12-12" returnTo="/expenses" leftToSpendPence={4000} />);
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "50" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "30" } });
+    expect(within(where()!).getByRole("radio", { name: /From this month’s spending money/ })).toHaveAttribute("aria-checked", "true");
   });
 
   it("the Date row opens the date picker, up to today", () => {
@@ -86,7 +103,7 @@ describe("SavingEntry (C10)", () => {
     expect(screen.getByRole("button", { name: "Set aside" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "5" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Set aside" }));
+      fireEvent.click(screen.getByRole("button", { name: "Set aside £5.00" }));
     });
     expect(screen.getByLabelText("Amount")).toHaveAttribute("aria-invalid", "true");
   });

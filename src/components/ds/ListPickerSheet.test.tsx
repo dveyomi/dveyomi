@@ -28,6 +28,18 @@ describe("ListPickerSheet", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("pickCloses (B7g): no Done; picking chooses and closes, and the picked name is 600, the rest 500", () => {
+    const onChange = vi.fn();
+    const onClose = vi.fn();
+    render(<ListPickerSheet title="Count spending from" open onClose={onClose} options={options} value="spending" onChange={onChange} pickCloses />);
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.getByText("Spending money")).toHaveClass("font-semibold");
+    expect(screen.getByText("Taiwan trip")).toHaveClass("font-medium");
+    fireEvent.click(screen.getByRole("radio", { name: /Taiwan trip/ }));
+    expect(onChange).toHaveBeenCalledWith("taiwan");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("check look (C8 Repeat): a tick on the picked row, Done in the header, no radios", () => {
     const onClose = vi.fn();
     render(

@@ -2,9 +2,14 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Button, Card, Chip, EmptyState, ListCard, Money, SegmentedControl } from "@/components/ds";
+import { Button, Card, Chip, EmptyState, Icon, ListCard, ListPickerSheet, Money, SegmentedControl, focusRing } from "@/components/ds";
+import { prefCookie } from "@/i18n/cookies";
 import {
   addDays,
+  budgetOnly,
+  categoryChanges,
+  categorySource,
+  totalChange,
   daysBetween,
   dueByDay,
   leftToPay,
@@ -25,8 +30,12 @@ import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { TransactionList } from "./TransactionList";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { TripList } from "./TripList";
+import { KeptExpenseToast } from "./KeptExpenseToast";
+import { SpentSourcesSheet } from "./SpentSourcesSheet";
+import { ANALYTICS_SCOPE_COOKIE, type AnalyticsScope } from "./analyticsScope";
 
 export type ExpensesTab = "calendar" | "analytics";
+
 
 /** How many expenses Recent shows under the calendar (B1). */
 const LATEST = 6;
@@ -66,6 +75,8 @@ type ExpensesOverviewProps = {
   upcoming?: UpcomingView;
   /** Under the tabs: the "is this a recurring payment?" cards (E6). */
   ask?: ReactNode;
+  /** Analytics' remembered choice (B7g); Everything unless Budget only was picked. */
+  initialScope?: AnalyticsScope;
 };
 
 /**
@@ -74,7 +85,7 @@ type ExpensesOverviewProps = {
  * newest six by day, See all), or the tapped day (B2, B13), or what is due on a day ahead (B3); then
  * Coming up. Wider screens show both tabs side by side. Totals include fund-paid expenses.
  */
-export function ExpensesOverview({ data, today, initialView, trips = [], upcoming, ask }: ExpensesOverviewProps) {
+export function ExpensesOverview({ data, today, initialView, trips = [], upcoming, ask, initialScope = "everything" }: ExpensesOverviewProps) {
   const tripsHeadingId = useId();
   const recentHeadingId = useId();
   const { m, fmt } = useI18n();
@@ -84,6 +95,9 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
     { value: "analytics" as const, label: o.views.analytics },
   ];
   const [view, setView] = useState(initialView);
+  const [scope, setScope] = useState<AnalyticsScope>(initialScope);
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [openDay, setOpenDay] = useState<IsoDate | null>(null);
   const { range, window: win, categories } = data;
   const { current, previous } = win;
@@ -106,6 +120,8 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
   const unit = isPeriod ? "period" : "month";
   const thisBudget = isPeriod && win.month === data.currentPeriodMonth;
   const spentCaption = thisBudget ? o.spentThisBudget : isPeriod ? o.spentThisPeriod : o.spentIn(fmt.month(win.month));
+  // FX4: this budget's total reads "Spent ⓘ" (the period row names it); ⓘ opens where it came from (FX4s).
+  const calendarCaption = thisBudget ? o.sources.caption : spentCaption;
   const returnTo = expensesHref({ range, month: win.month, view });
   const inProgress = today >= current.start && today <= current.end;
   // What is due shows only while the window shown holds today.
@@ -132,8 +148,42 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
   const picker = <ExpensesPeriodPicker data={data} today={today} hrefFor={(r, mo) => expensesHref({ range: r, month: mo, view })} />;
 
   const kinds = new Map(categories.map((c) => [c.id, c.kind]));
+  // Analytics counts Everything (the Spent above, FX4) or Budget only (what Left to spend counts, B7f);
+  // Needs and wants always count budget spending only (B7e).
+  const budgetTxns = budgetOnly(data.transactions);
+  const scoped = scope === "budget" ? budgetTxns : data.transactions;
+  const scopedSummary = scope === "budget" ? summariseExpenses(budgetTxns, current, previous, today) : summary;
+  const budgetSummary = scope === "budget" ? scopedSummary : summariseExpenses(budgetTxns, current, previous, today);
+  const scopedInWindow = scoped.filter((t) => t.date >= current.start && t.date <= current.end);
   const counts = new Map<string, number>();
-  for (const t of inWindow) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
+  for (const t of scopedInWindow) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
+  const sources = new Map(
+    scope === "budget"
+      ? []
+      : [...counts.keys()].flatMap((id) => {
+          const src = categorySource(data.transactions, id, current);
+          return src ? [[id, src] as const] : [];
+        }),
+  );
+  const ringChange = totalChange(scoped, current, previous);
+  const comparison = {
+    total: !ringChange
+      ? null
+      : ringChange.kind === "more"
+        ? o.ringChange.more(fmt.money(ringChange.pence))
+        : ringChange.kind === "less"
+          ? o.ringChange.less(fmt.money(ringChange.pence))
+          : o.ringChange.same,
+    against: ringChange ? o.comparedWith(isPeriod ? fmt.periodRange(previous.start, previous.end) : fmt.monthYear(previous.start.slice(0, 7))) : null,
+    changes: categoryChanges(scoped, current, previous),
+  };
+  const everythingTotal = summary.totalPence;
+  const budgetTotal = budgetSummary.totalPence;
+
+  function chooseScope(next: AnalyticsScope) {
+    setScope(next);
+    document.cookie = prefCookie(ANALYTICS_SCOPE_COOKIE, next);
+  }
   const seeAllHref = expensesHref({ range, month: win.month, path: "/expenses/all" });
   const addHref = `/expenses/new?returnTo=${encodeURIComponent(returnTo)}`;
 
@@ -176,6 +226,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
         <SegmentedControl size="screen" label={o.view} options={viewOptions} value={view} onChange={changeView} />
       </div>
       {ask}
+      <KeptExpenseToast today={today} />
 
       <div role="tabpanel" aria-label={o.views[view]} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className={`${view === "calendar" ? "flex" : "hidden lg:flex"} flex-col gap-4 lg:col-span-2`}>
@@ -183,7 +234,16 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
             <Card label={o.views.calendar} layout="flex flex-col gap-2.5">
               {view === "calendar" ? picker : null}
               <div className="flex flex-col items-center text-center">
-                <span className="text-caption text-muted">{spentCaption}</span>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={o.sources.open}
+                  onClick={() => setSourcesOpen(true)}
+                  className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-pill text-caption text-muted ${focusRing}`}
+                >
+                  {calendarCaption}
+                  <Icon name="info" size="sm" />
+                </button>
                 {/* Its own line, so the bills chip sits under it for any amount and either language (R38a, B1). */}
                 <span data-spent-total className="block">
                   <Money pence={summary.totalPence} size="card" />
@@ -198,6 +258,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
                   <span className="text-caption text-muted">{o.dayOf(1, daysBetween(upcoming.period.start, upcoming.period.end) + 1)}</span>
                 ) : null}
               </div>
+              <SpentSourcesSheet open={sourcesOpen} onClose={() => setSourcesOpen(false)} txns={data.transactions} period={current} />
               <Calendar
                 period={current}
                 today={today}
@@ -218,15 +279,30 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
         <div className={`${view === "analytics" ? "flex" : "hidden lg:flex"} flex-col gap-4`}>
           <CategoryLooksProvider categories={categories}>
             <CategoryBreakdown
-              summary={summary}
+              summary={scopedSummary}
               names={names}
-              caption={thisBudget ? o.ringThisBudget : spentCaption}
+              caption={scope === "budget" ? o.ringFromBudget : thisBudget ? o.ringThisBudget : spentCaption}
               colours={colours}
               counts={counts}
               header={view === "analytics" ? picker : undefined}
               addHref={addHref}
+              comparison={comparison}
+              sources={sources}
+              scope={{ label: o.scope[scope], onOpen: () => setScopeOpen(true) }}
             />
-            {summary.totalPence > 0 ? <NeedsWantsCard summary={summary} kinds={kinds} names={names} incomePence={data.incomePence} /> : null}
+            {budgetSummary.totalPence > 0 ? <NeedsWantsCard summary={budgetSummary} kinds={kinds} names={names} incomePence={data.incomePence} /> : null}
+            <ListPickerSheet
+              title={o.scope.title}
+              open={scopeOpen}
+              onClose={() => setScopeOpen(false)}
+              value={scope}
+              onChange={chooseScope}
+              pickCloses
+              options={[
+                { value: "everything", name: o.scope.everything, detail: o.scope.everythingDetail(fmt.money(everythingTotal)) },
+                { value: "budget", name: o.scope.budget, detail: o.scope.budgetDetail(fmt.money(budgetTotal)) },
+              ]}
+            />
           </CategoryLooksProvider>
           {trips.length > 0 ? (
             <div className="hidden lg:block">

@@ -82,6 +82,10 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return x.undoRefused;
     case "MissingReferenceError":
       return x.missingReference;
+    case "PaymentNotMatchedError":
+      return x.paymentNotMatched;
+    case "ExpenseUndoRefusedError":
+      return x.expenseUndoRefused;
     case "TransactionNotFoundError":
       return x.transactionNotFound;
     case "DuplicateOccurrenceError":

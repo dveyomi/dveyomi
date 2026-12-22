@@ -78,6 +78,21 @@ const CT11_WORDS =
 /** B1s's date line: yesterday, as the toast's "dated Sat 12 Dec". */
 const yesterday = () => new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 /** C9: what Add another saved, removed again for the next variant. */
+/** B1d: puts back the Uniqlo £39.99 its steps deleted (mid-budget's, 14 days ago), so the next variant deletes it again. */
+const restoreUniqlo = async ({ admin, userId }: { admin: SupabaseClient; userId: string }) => {
+  const left = await admin.from("transactions").select("id").eq("user_id", userId).eq("name", "Uniqlo").eq("amount_pence", 3999);
+  if (left.error) throw new Error(`Reading B1d's Uniqlo: ${left.error.message}`);
+  if (left.data.length > 0) return;
+  const cat = await admin.from("categories").select("id").eq("user_id", userId).eq("name", "Shopping").single();
+  if (cat.error) throw new Error(`Reading B1d's Shopping: ${cat.error.message}`);
+  const day = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
+  const { error } = await admin.from("transactions").insert({ user_id: userId, name: "Uniqlo", amount_pence: 3999, category_id: cat.data.id, date: day });
+  if (error) throw new Error(`Putting back B1d's Uniqlo: ${error.message}`);
+};
+/** B7f: Analytics remembers Budget only in a cookie; this puts it back to Everything for the next shot. */
+const scopeEverything = async (page: Page) => {
+  await page.context().clearCookies({ name: "analytics-scope" });
+};
 const removePret = async ({ admin, userId }: { admin: SupabaseClient; userId: string }) => {
   const { error } = await admin.from("transactions").delete().eq("user_id", userId).eq("name", "Pret");
   if (error) throw new Error(`Removing C9's Pret: ${error.message}`);
@@ -213,7 +228,16 @@ export const shots: Shot[] = [
     after: removePret,
   },
   { flow: "C", board: "C10", title: "Saving tab: into a fund", path: "/expenses/new", steps: async (p) => p.getByRole("radio", { name: /^Saving$|^儲蓄/ }).click() },
-  { flow: "H2", board: "C10b", title: "Set aside from a trip: the trip is picked", needs: "the Saving tab with a trip picked (new in this redesign)" },
+  {
+    flow: "H2",
+    board: "C10b",
+    title: "Set aside from a trip: the trip is picked",
+    path: "/expenses/new",
+    steps: async (p) => {
+      await p.getByRole("radio", { name: /^Saving$|^儲蓄/ }).click();
+      await p.getByRole("group", { name: /^Or towards a trip$|^或/ }).getByRole("button", { name: /Japan/ }).click();
+    },
+  },
   { flow: "C", board: "C11", title: "Add by voice: talk", path: "/expenses/voice" },
   { flow: "C", board: "C12", title: "Claude reads it", path: "/expenses/voice", steps: whileReading(C11_WORDS) },
   { flow: "C", board: "C13", title: "Check the entries", path: "/expenses/voice", steps: say(C11_WORDS) },
@@ -384,19 +408,78 @@ export const shots: Shot[] = [
   { flow: "I", board: "I6", title: "Settings: budget dates", path: "/settings", steps: clickText(/budget dates|payday/i) },
   { flow: "I", board: "I8", title: "Appearance", path: "/settings", steps: clickText(/appearance/i) },
   // Skeletons while a screen loads (filed under DS on the canvas; each belongs to its screen's flow)
-  // The 21 Dec snapshot's new boards. B1q and B10q (R38a) and MX7 (the nav) are built; the rest wait for
-  // the task the catch-up plan gives them (scenarios.ts laterBoards, or their flow's task).
+  // The 21 Dec snapshot's new boards. B1q and B10q (R38a), MX7 (the nav) and Task 10b's FX4, FX4s, B1d,
+  // B7e, B7g, B7f, C2n and C10s are built; the rest wait for the task the catch-up plan gives them
+  // (scenarios.ts laterBoards, or their flow's task).
   { flow: "B", board: "B1q", title: "Payment added automatically: quiet “Automatic” label", path: "/expenses" },
   { flow: "B", board: "B10q", title: "Its expense screen: “Added automatically on its due day”", path: (i) => `/expenses/${i.txnAuto}` },
   { flow: "B", board: "MX7", title: "Selected tab motion (the bottom nav)", path: "/expenses" },
-  { flow: "B", board: "FX4", title: "Expenses: “Spent” is all outgoings, with ⓘ", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "B", board: "FX4s", title: "Expenses: the Spent ⓘ breakdown sheet", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "B", board: "B1d", title: "Expense deleted: back on Expenses, toast with Undo (from B10)", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "B", board: "B7e", title: "Analytics: Everything, compared with last budget", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "B", board: "B7g", title: "Analytics: Count spending from (sheet)", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "B", board: "B7f", title: "Analytics: Budget only, compared with last budget", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "C", board: "C2n", title: "Netflix added by hand counts as the recurring payment, not added twice", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "C", board: "C10s", title: "Saving mid-budget asks where it’s from (PR #28 wording)", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
+  { flow: "B", board: "FX4", title: "Expenses: “Spent” is all outgoings, with ⓘ", path: "/expenses" },
+  { flow: "B", board: "FX4s", title: "Expenses: the Spent ⓘ breakdown sheet", path: "/expenses", steps: click(/^Spent: where it came from$|^已花：錢從哪裡來$/) },
+  {
+    flow: "B",
+    board: "B1d",
+    title: "Expense deleted: back on Expenses, toast with Undo (from B10)",
+    path: "/expenses/all",
+    steps: async (p) => {
+      // Open Uniqlo's screen as from Expenses, so Delete lands back there (B1d). A cold dev server compiles
+      // the screen first: longer than an action's 4 s.
+      const href = await p.getByRole("link", { name: /^Uniqlo/ }).first().getAttribute("href");
+      const url = new URL(href ?? "", p.url());
+      url.searchParams.set("returnTo", "/expenses");
+      await p.goto(url.toString(), { timeout: 30_000 });
+      await p.waitForLoadState("networkidle");
+      await p.getByRole("button", { name: /^Delete$|^刪除$/ }).click();
+      await p.waitForURL(/\/expenses(\?|$)/, { timeout: 15_000 });
+      await p.waitForTimeout(800);
+    },
+    after: restoreUniqlo,
+  },
+  { flow: "B", board: "B7e", title: "Analytics: Everything, compared with last budget", path: "/expenses?view=analytics", steps: scopeEverything },
+  {
+    flow: "B",
+    board: "B7g",
+    title: "Analytics: Count spending from (sheet)",
+    path: "/expenses?view=analytics",
+    steps: async (p) => {
+      await scopeEverything(p);
+      await p.getByRole("button", { name: /^Everything$|^全部$/ }).click();
+    },
+  },
+  {
+    flow: "B",
+    board: "B7f",
+    title: "Analytics: Budget only, compared with last budget",
+    path: "/expenses?view=analytics",
+    steps: async (p) => {
+      await p.getByRole("button", { name: /^Everything$|^全部$/ }).click();
+      await p.getByRole("radio", { name: /^Budget only|^只看預算/ }).click();
+      await p.waitForTimeout(400);
+      await scopeEverything(p);
+    },
+  },
+  {
+    flow: "C",
+    board: "C2n",
+    title: "Netflix added by hand counts as the recurring payment, not added twice",
+    path: "/expenses/new",
+    steps: async (p) => {
+      await p.getByRole("textbox").first().fill("10.99");
+      await typeName("Netflix")(p);
+    },
+  },
+  {
+    flow: "C",
+    board: "C10s",
+    title: "Saving mid-budget asks where it’s from (PR #28 wording)",
+    path: "/expenses/new",
+    steps: async (p) => {
+      await p.getByRole("radio", { name: /^Saving$|^儲蓄/ }).click();
+      await p.getByRole("button", { name: /^Emergency savings$/ }).click();
+      await p.getByRole("textbox").first().fill("50");
+      await p.waitForTimeout(300);
+    },
+  },
   { flow: "D", board: "D1o", title: "One category over, budget not: amber “1 category over” pill, red row, no action asked", path: "/budget" },
   { flow: "D", board: "D2o", title: "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget", path: "/budget", steps: click(/^More for Eating out/) },
   { flow: "D", board: "D13o", title: "Move money into one category (from D2o): Move £12.40 → D1", path: (i) => `/budget/cover?category=${i.catEating}` },

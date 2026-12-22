@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { addToFundAction } from "@/app/(app)/budget/fundActions";
-import { AmountHero, Button, CategoryPill, DatePickerSheet, FieldError, FormError, ListPickerSheet, PickerRow, TextInput, Tip } from "@/components/ds";
+import { AmountHero, Button, CategoryPill, ChoiceCards, DatePickerSheet, FieldError, FormError, PickerRow, TextInput, Tip } from "@/components/ds";
 import type { IsoDate } from "@/lib/calc";
 import { CURRENCIES } from "@/lib/locale";
 import { amountRequiredError } from "@/lib/validation/common";
@@ -12,17 +12,25 @@ import { MAX_NOTES_LENGTH } from "@/lib/validation/expense";
 import type { ContributionSource } from "@/lib/validation/funds";
 
 type TripPot = { id: string; name: string; flag: string | null; startDate: IsoDate; fundId: string | null };
-type SavingEntryProps = { funds: { id: string; name: string }[]; trips?: TripPot[]; today: IsoDate; returnTo: string };
+type SavingEntryProps = {
+  funds: { id: string; name: string }[];
+  trips?: TripPot[];
+  today: IsoDate;
+  returnTo: string;
+  /** This budget's Left to spend, for "Left to spend goes down: £A → £B" (C10s); null with no budget. */
+  leftToSpendPence?: number | null;
+};
 
 /**
- * The Add screen's Saving tab (C10): the amount, "Into which fund?" pills (the first picked) with New fund,
- * "Or towards a trip" for a trip's pot before it starts, the Date, Money from, a Note, what it does, then
- * Set aside. The money comes from this month's spending money (the default, which lowers Left to spend)
- * or from money you already had (fund-only), as the live app's add_to_fund (0021) records it. Money from
- * is a picker row until C10s's "Where is it from?" cards land (Task 10b). A trip's own pot is never
- * listed as a fund.
+ * The Add screen's Saving tab (C10, C10b, C10s): the amount ("into <fund>" under it), "Into which fund?"
+ * pills (the first picked) with New fund, "Or towards a trip" for a trip's pot before it starts, the Date
+ * and a Note. With no amount yet, a tip says what it does and that the next step is where it's from; with
+ * one, "Where is it from?" asks: this month's spending money (the default, Left to spend goes down) or
+ * money you already had (only the fund changes), as add_to_fund (0021) records it. It can't take more than
+ * is left: past that, the spending card says so and Money I already had is picked. Then "Set aside £X".
+ * No Repeat: there are no recurring contributions. A trip's own pot is never listed as a fund.
  */
-export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryProps) {
+export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPence = null }: SavingEntryProps) {
   const i18n = useI18n();
   const { m, fmt, currency } = i18n;
   const f = m.expenseForm;
@@ -36,17 +44,21 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
   const [fundId, setFundId] = useState<string | null>(plain[0]?.id ?? null);
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
-  const [picking, setPicking] = useState<"date" | "source" | null>(null);
-  const [source, setSource] = useState<ContributionSource>("spending");
+  const [picking, setPicking] = useState<"date" | null>(null);
+  const [picked, setPicked] = useState<ContributionSource | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ message: string; field?: string } | null>(null);
   const error = (field: string) => (problem?.field === field ? problem.message : undefined);
+
+  const amountPence = amount.trim() ? fmt.parse(amount) : null;
+  const pastLeft = amountPence !== null && leftToSpendPence !== null && amountPence > leftToSpendPence;
+  // Spending money is the default; past Left to spend, only money you already had can pay for it.
+  const source: ContributionSource = pastLeft ? "elsewhere" : (picked ?? "spending");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     if (!fundId) return setProblem({ message: f.chooseFund, field: "fund" });
-    const amountPence = fmt.parse(amount);
     if (amountPence === null) return setProblem({ message: amountRequiredError(i18n, "25.00"), field: "amount" });
     setBusy(true);
     try {
@@ -66,6 +78,9 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
   }
 
   const chosen = funds.find((x) => x.id === fundId);
+  const chosenTrip = ahead.find((t) => t.fundId === fundId);
+  const into = chosenTrip ? f.intoTrip(chosenTrip.name) : chosen ? f.into(chosen.name) : null;
+  const hint = chosenTrip ? f.savingNextTrip(chosenTrip.name) : chosen ? f.savingNextFor(chosen.name) : f.savingNext;
 
   return (
     <form onSubmit={(e) => void submit(e)} noValidate aria-busy={busy || undefined} className="flex flex-1 flex-col gap-4">
@@ -78,7 +93,7 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
           setAmount(text);
           if (problem?.field === "amount") setProblem(null);
         }}
-        caption={amount.trim() ? f.tapToChange : f.tapToType}
+        caption={amountPence !== null && into ? into : amount.trim() ? f.tapToChange : f.tapToType}
         error={error("amount")}
       />
       <div className="flex flex-col gap-2">
@@ -112,7 +127,6 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
         <PickerRow icon="calendar" label={f.date} value={fmt.dateLabel(date, today)} onOpen={() => setPicking("date")} />
         <FieldError announce>{error("date")}</FieldError>
       </div>
-      <PickerRow icon="wallet" label={f.moneyFrom} value={source === "spending" ? f.fromSpending : f.alreadyHad} onOpen={() => setPicking("source")} />
       <TextInput
         label={f.notePlaceholder}
         placeholder={f.notePlaceholder}
@@ -122,25 +136,35 @@ export function SavingEntry({ funds, trips = [], today, returnTo }: SavingEntryP
         maxLength={MAX_NOTES_LENGTH}
         autoComplete="off"
       />
-      <Tip tone="info">{chosen ? f.savingHintFor(chosen.name, source === "spending") : f.savingHint(source === "spending")}</Tip>
+      {amountPence === null ? (
+        <Tip tone="info">{hint}</Tip>
+      ) : (
+        <ChoiceCards<ContributionSource>
+          label={f.whereFrom}
+          value={source}
+          onChange={setPicked}
+          options={[
+            {
+              value: "spending",
+              title: f.fromSpendingCard,
+              body: pastLeft
+                ? f.moreThanLeft(fmt.money(leftToSpendPence ?? 0))
+                : leftToSpendPence === null
+                  ? m.saving.fromSpendingBody
+                  : f.leftGoesDown(fmt.money(leftToSpendPence), fmt.money(leftToSpendPence - amountPence)),
+              disabled: pastLeft,
+            },
+            { value: "elsewhere", title: f.alreadyHad, body: f.alreadyHadCard },
+          ]}
+        />
+      )}
       <FormError>{problem && !problem.field ? problem.message : null}</FormError>
       <div className="sticky bottom-0 mt-auto bg-bg pt-4 pb-4">
         <Button size="bottom" variant="primary" type="submit" disabled={busy || funds.length === 0 || !amount.trim()}>
-          {busy ? m.common.saving : f.setAside}
+          {busy ? m.common.saving : amountPence !== null ? f.setAsideAmount(fmt.money(amountPence)) : f.setAside}
         </Button>
       </div>
       <DatePickerSheet title={f.date} open={picking === "date"} onClose={() => setPicking(null)} today={today} value={date} max={today} onChange={setDate} />
-      <ListPickerSheet<ContributionSource>
-        title={f.moneyFrom}
-        open={picking === "source"}
-        onClose={() => setPicking(null)}
-        options={[
-          { value: "spending", name: m.saving.fromSpendingTitle, detail: m.saving.fromSpendingBody },
-          { value: "elsewhere", name: m.saving.alreadyHadTitle, detail: m.saving.alreadyHadBody },
-        ]}
-        value={source}
-        onChange={setSource}
-      />
     </form>
   );
 }

@@ -114,3 +114,15 @@ describe("Recurring payments' Paid from (Task 9 fix round 1)", () => {
     expect(zhTW.recurring.form.spendingMoney).not.toBe("零用錢");
   });
 });
+
+describe("fund names and Set aside (Task 10b fix round 1)", () => {
+  it("a fund's name is in 「」 wherever it is said, as savingNextFor has it", () => {
+    expect(zhTW.expenseForm.savingNextFor("緊急預備金")).toContain("「緊急預備金」");
+    expect(zhTW.expenseForm.into("緊急預備金")).toBe("存入「緊急預備金」");
+    expect(zhTW.overview.source.fromFund("緊急預備金")).toBe("來自「緊急預備金」");
+  });
+
+  it("Set aside £50.00 is 存 £50.00", () => {
+    expect(zhTW.expenseForm.setAsideAmount("£50.00")).toBe("存 £50.00");
+  });
+});
