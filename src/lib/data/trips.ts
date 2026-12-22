@@ -272,8 +272,10 @@ export async function addTripCost(supabase: Db, tripId: string, cost: TripCostIn
   return data.id;
 }
 
+/** Saves a cost. Un-booking it unlinks its expense, which then counts as the trip's spending again (R134). */
 export async function updateTripCost(supabase: Db, costId: string, cost: TripCostInput): Promise<void> {
-  const { data, error } = await supabase.from("trip_costs").update(costRow(cost)).eq("id", costId).select("id");
+  const row = cost.booked ? costRow(cost) : { ...costRow(cost), transaction_id: null };
+  const { data, error } = await supabase.from("trip_costs").update(row).eq("id", costId).select("id");
   if (error) throw error;
   if (data.length === 0) throw new TripNotFoundError();
 }

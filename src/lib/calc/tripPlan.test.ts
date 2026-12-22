@@ -139,6 +139,10 @@ describe("a booked cost paid with a linked expense counts once (R134, FX3)", () 
     expect(tripSpentPence(txns, [{ ...flights, transactionId: null }])).toBe(51200);
   });
 
+  it("a cost no longer booked doesn't hide its expense: the expense counts as spending again", () => {
+    expect(tripSpentPence(txns, [{ ...flights, booked: false }])).toBe(51200);
+  });
+
   it("a £500 cost with its linked expense takes £500 off the trip's Left, not £1,000", () => {
     const trip = { budgetPence: 200000, costs: [flights], start: "2027-04-04", end: "2027-04-18" };
     const plan = tripPlan(trip, tripSpentPence(txns, trip.costs), "2027-04-05")!;

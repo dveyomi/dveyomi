@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
-import { addTripCost, createTrip, loadTripBanner, loadTripPlan, markTripCostPaid, TripCostLinkedError, TripNotFoundError } from "./trips";
+import { addTripCost, createTrip, loadTripBanner, loadTripPlan, markTripCostPaid, TripCostLinkedError, TripNotFoundError, updateTripCost } from "./trips";
 import type { Db } from "./types";
 
 // R134 · A booked trip cost and its expense are one thing (FX3, Review Focus 4): marking a cost paid
@@ -82,6 +82,19 @@ describe("markTripCostPaid", () => {
     const txnId = await markTripCostPaid(db(u), costId, { add: { amountPence: 50000, date: "2027-01-10", categoryId } });
     await u.client.from("transactions").delete().eq("id", txnId);
     expect((await loadTripPlan(db(u), tripId)).costs[0]).toMatchObject({ booked: true, paidPence: 50000, transactionId: null });
+  });
+
+  it("un-booking a paid cost unlinks its expense, which counts as spending again", async () => {
+    const { u, tripId, costId, categoryId } = await setUp();
+    const txnId = await markTripCostPaid(db(u), costId, { add: { amountPence: 50000, date: "2027-01-10", categoryId } });
+    await updateTripCost(db(u), costId, { name: "Flights", plannedPence: 52000, paidPence: null, booked: false });
+    expect((await loadTripPlan(db(u), tripId)).costs[0]).toMatchObject({ booked: false, transactionId: null });
+    const { data: txn } = await admin.from("transactions").select("id").eq("id", txnId).single();
+    expect(txn).not.toBeNull();
+    // The £520 estimate is still to pay, and the £500 expense is spent: neither is lost.
+    const banner = (await loadTripBanner(db(u), ON_THE_TRIP))!;
+    expect(banner.spentPence).toBe(51200);
+    expect(banner.leftPence).toBe(200000 - 52000 - 51200);
   });
 
   it("another user's cost or expense is refused", async () => {

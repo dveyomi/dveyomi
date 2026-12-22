@@ -39,7 +39,7 @@ export function knownCostsPence(costs: TripCost[]): number {
  * already in the known costs, so a £500 flight with its expense counts £500, not £1,000 (R134, FX3).
  */
 export function tripSpentPence(txns: readonly { id: string; amountPence: number }[], costs: readonly TripCost[]): number {
-  const linked = new Set(costs.map((c) => c.transactionId).filter((id): id is string => !!id));
+  const linked = new Set(costs.filter((c) => c.booked).map((c) => c.transactionId).filter((id): id is string => !!id));
   return txns.reduce((sum, t) => (linked.has(t.id) ? sum : sum + t.amountPence), 0);
 }
 
