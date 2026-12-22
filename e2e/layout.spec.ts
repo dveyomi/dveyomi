@@ -382,7 +382,7 @@ test("nothing spills out of a trip's screen while away", async ({ page, baseURL 
   await page.getByRole("link", { name: /Japan and the Kansai region/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("region", { name: "Trip budget" })).toBeVisible();
+  await expect(page.getByText("Spending money left").filter({ visible: true }).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-screen.png`, fullPage: true });
@@ -393,8 +393,10 @@ test("nothing spills out of a trip's Expenses tab or its ⋯ options", async ({ 
   await page.goto("/expenses/trips");
   await page.getByRole("link", { name: /Japan and the Kansai region/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
-  await page.getByRole("tab", { name: "Expenses" }).click();
-  await expect(page.getByRole("region", { name: "Where it went" })).toBeVisible();
+  // Once the screen is ready (a tap before hydration does nothing).
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("radio", { name: "Expenses" }).click();
+  await expect(page.getByRole("heading", { name: "Where it went" })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-expenses.png`, fullPage: true });
@@ -409,7 +411,7 @@ test("nothing spills out of a finished trip without a budget", async ({ page, ba
   await page.goto("/expenses/trips");
   await page.getByRole("link", { name: /Paris/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("region", { name: "You spent" })).toBeVisible();
+  await expect(page.getByText("You spent").filter({ visible: true }).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-past.png`, fullPage: true });
@@ -417,15 +419,16 @@ test("nothing spills out of a finished trip without a budget", async ({ page, ba
 
 test("nothing spills out of New trip with a budget and a known cost", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto("/expenses/trips/new");
-  await page.getByLabel("Name").fill("Portugal");
+  // With dates, so the spending money and a day show (H1-10).
+  await page.goto("/expenses/trips/new?start=2027-04-04&end=2027-04-18");
+  await page.getByRole("textbox", { name: "Name" }).fill("Portugal");
   await page.getByRole("switch", { name: "Set a budget" }).click();
-  await page.getByLabel("Trip budget, all in").fill("2000");
+  await page.getByRole("textbox", { name: "Trip budget, all in" }).fill("2000");
   await page.getByRole("button", { name: "Add a cost" }).click();
   const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("What is it?").fill("Flights");
-  await sheet.getByLabel("Amount").fill("600");
-  await sheet.getByRole("button", { name: /Add cost|Save/ }).click();
+  await sheet.getByRole("textbox", { name: "Name" }).fill("Flights");
+  await sheet.getByRole("textbox", { name: "Amount" }).fill("600");
+  await sheet.getByRole("button", { name: "Add cost" }).click();
   await expect(page.getByText("Spending money").first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);

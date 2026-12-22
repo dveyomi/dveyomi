@@ -49,8 +49,15 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
   const cap = Math.max(1, average * 3);
   const tallest = Math.min(cap, Math.max(0, ...shown.map(perDay)));
   const fixed = buckets.length <= 3;
+  // A capped bar's amount sits above it: room for it inside the chart, so it never leaves the card.
+  const capped = shown.some((b) => perDay(b) > cap);
   return (
-    <div role="img" aria-label={label} data-fixed={fixed ? "" : undefined} className={`flex h-24 items-end ${fixed ? "justify-center gap-3" : "gap-0.5"}`}>
+    <div
+      role="img"
+      aria-label={label}
+      data-fixed={fixed ? "" : undefined}
+      className={`flex h-24 items-end ${capped ? "pt-4" : ""} ${fixed ? "justify-center gap-3" : "gap-0.5"}`}
+    >
       {buckets.map((b) => {
         const over = !b.future && perDay(b) > cap;
         const ratio = tallest > 0 ? Math.min(perDay(b), cap) / tallest : 0;
@@ -65,21 +72,20 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
             // Nothing spent keeps a stub, so it reads as £0 rather than missing; days to come are full-height outlines.
             style={{ height: b.future ? "100%" : `${Math.max(4, ratio * 100)}%` }}
           >
-            {over ? (
-              <>
-                <span aria-hidden="true" className="absolute inset-x-0 top-2 h-0.5 bg-card" />
-                <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-micro font-semibold whitespace-nowrap tabular-nums">{fmt.moneyWhole(b.total)}</span>
-              </>
-            ) : null}
+            {over ? <span aria-hidden="true" className="absolute inset-x-0 top-2 h-0.5 bg-card" /> : null}
           </span>
         );
+        // The capped bar's amount sits over it, outside the bar itself (the chart keeps room for it).
+        const amount = over ? <span className="-mb-0.5 text-micro font-semibold whitespace-nowrap tabular-nums">{fmt.moneyWhole(b.total)}</span> : null;
         const width = fixed ? "w-10" : "min-w-0 flex-1";
         return onPick && !b.future ? (
-          <button key={b.key} type="button" onClick={() => onPick(b)} aria-label={pickLabel?.(b)} className={`flex h-full items-end ${width} ${focusRing}`}>
+          <button key={b.key} type="button" onClick={() => onPick(b)} aria-label={pickLabel?.(b)} className={`flex h-full flex-col items-center justify-end ${width} ${focusRing}`}>
+            {amount}
             {bar}
           </button>
         ) : (
-          <span key={b.key} className={`flex h-full items-end ${width}`}>
+          <span key={b.key} className={`flex h-full flex-col items-center justify-end ${width}`}>
+            {amount}
             {bar}
           </span>
         );
