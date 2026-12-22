@@ -404,7 +404,28 @@ export const shots: Shot[] = [
   { flow: "H3", board: "H3-12", title: "Add an expense while away", path: "/expenses/new" },
   { flow: "H3", board: "H3-13", title: "Edit an expense on a trip", path: (i) => `/expenses/${i.txnTrip}` },
   { flow: "H3", board: "H3-14", title: "Take out cash", path: "/expenses/cash/new" },
-  { flow: "H3", board: "H3-15", title: "New trip: add stops as you go", path: "/expenses/trips/new" },
+  {
+    flow: "H3",
+    board: "H3-15",
+    title: "New trip: add stops as you go",
+    path: "/expenses/trips/new?start=2027-03-01&end=2027-03-28",
+    steps: async (p) => {
+      await p.getByRole("textbox", { name: /^Name$|^名稱$/ }).fill("Thailand");
+      await click(/Add stops, for a trip to several places/)(p);
+      for (const [place, from, to] of [["Bangkok", "Monday 1 March", "Saturday 6 March"], ["Chiang Mai", "Sunday 7 March", "Sunday 28 March"]]) {
+        await click(/^\+? ?Add a stop$/)(p);
+        const sheet = p.getByRole("dialog").last();
+        await sheet.getByRole("textbox").first().fill(place);
+        await sheet.getByRole("button", { name: /Dates|Choose/ }).first().click();
+        const range = p.getByRole("dialog").last();
+        await range.getByRole("button", { name: from, exact: true }).click();
+        await range.getByRole("button", { name: to, exact: true }).click();
+        await range.getByRole("button", { name: /^Done$/ }).click();
+        await p.getByRole("dialog").last().getByRole("button", { name: /^Add stop$/ }).click();
+        await p.getByText(place).filter({ visible: true }).first().waitFor();
+      }
+    },
+  },
   { flow: "H3", board: "H3-16", title: "One trip, with stops inside it", path: trip("tripThailand") },
   { flow: "H3", board: "H3-17", title: "Add a stop", path: trip("tripThailand"), steps: async (p) => { await click(/^Add a stop$|^新增停留地點$/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("Pai"); } },
   { flow: "H3", board: "H3-18", title: "Tap a stop: that place's spending", path: (i) => `/expenses/trips/${i.tripThailand}/stops/${i.stopChiangMai}` },
