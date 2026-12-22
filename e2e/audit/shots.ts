@@ -82,6 +82,47 @@ const removePret = async ({ admin, userId }: { admin: SupabaseClient; userId: st
   const { error } = await admin.from("transactions").delete().eq("user_id", userId).eq("name", "Pret");
   if (error) throw new Error(`Removing C9's Pret: ${error.message}`);
 };
+/** D1m: puts back what D13o's Move took (as undo_move_money_to_category does), so the next variant moves it again. */
+const undoMoves = async ({ admin, userId }: { admin: SupabaseClient; userId: string }) => {
+  const moves = await admin.from("category_moves").select("id, period_id, category_id, parts").eq("user_id", userId).is("undone_at", null);
+  if (moves.error) throw new Error(`Reading D1m's moves: ${moves.error.message}`);
+  const shift = async (periodId: string, categoryId: string, by: number) => {
+    const row = await admin.from("allocations").select("amount_pence").eq("period_id", periodId).eq("category_id", categoryId).single();
+    if (row.error) throw new Error(`Reading an allocation: ${row.error.message}`);
+    const set = await admin.from("allocations").update({ amount_pence: row.data.amount_pence + by }).eq("period_id", periodId).eq("category_id", categoryId);
+    if (set.error) throw new Error(`Putting an allocation back: ${set.error.message}`);
+  };
+  for (const move of moves.data) {
+    const parts = move.parts as { category_id?: string; amount_pence: number }[];
+    let total = 0;
+    for (const part of parts) {
+      total += part.amount_pence;
+      if (part.category_id) await shift(move.period_id, part.category_id, part.amount_pence);
+    }
+    await shift(move.period_id, move.category_id, -total);
+    const del = await admin.from("category_moves").delete().eq("id", move.id);
+    if (del.error) throw new Error(`Removing D1m's move: ${del.error.message}`);
+  }
+};
+/** D1r: Grocery back in this budget at its £400 (as undo_remove_category_from_budget does). */
+const putGroceryBack = async ({ admin, userId }: { admin: SupabaseClient; userId: string }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const grocery = await admin.from("categories").update({ removed_from: null }).eq("user_id", userId).eq("name", "Grocery").select("id").single();
+  if (grocery.error) throw new Error(`Putting Grocery back: ${grocery.error.message}`);
+  const period = await admin.from("budget_periods").select("id").eq("user_id", userId).lte("start_date", today).gte("end_date", today).single();
+  if (period.error) throw new Error(`Reading the budget: ${period.error.message}`);
+  const a = await admin.from("allocations").upsert({ user_id: userId, period_id: period.data.id, category_id: grocery.data.id, amount_pence: 40000 }, { onConflict: "period_id,category_id" });
+  if (a.error) throw new Error(`Putting Grocery's £400 back: ${a.error.message}`);
+};
+/** ST1c–ST1e: the starts-short roll plays on the first open only (R113); each variant is a first open. */
+const unseeShort = async ({ admin, userId }: { admin: SupabaseClient; userId: string }) => {
+  const { error } = await admin.from("budget_periods").update({ short_seen_at: null }).eq("user_id", userId);
+  if (error) throw new Error(`Resetting the roll: ${error.message}`);
+};
+const scrollToEnd = async (page: Page) => {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(600);
+};
 /** C16: a bank export chosen, its first four rows the board's and three already in Pocket (mid-budget's). */
 const chooseBankFile = async (page: Page) => {
   const day = (offset: number) => {
@@ -354,22 +395,56 @@ export const shots: Shot[] = [
   { flow: "B", board: "B7f", title: "Analytics: Budget only, compared with last budget", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
   { flow: "C", board: "C2n", title: "Netflix added by hand counts as the recurring payment, not added twice", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
   { flow: "C", board: "C10s", title: "Saving mid-budget asks where it’s from (PR #28 wording)", needs: "Task 10b builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D1o", title: "One category over, budget not: amber “1 category over” pill, red row, no action asked", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D2o", title: "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D13o", title: "Move money into one category (from D2o): Move £12.40 → D1", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D1m", title: "£12.40 moved to Eating out: toast with Undo (from D13o)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D1r", title: "Grocery removed from this budget: toast with Undo (from D2)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D10n", title: "Over budget, nothing to cover it with: no Move money, comes off the next budget", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D13p", title: "Cover the overspend: only part can be covered (Still over £70.60)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D8b", title: "Next budget scrolled: slim bar above Start", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D8s", title: "Next budget after moving money to savings: “To savings − £50.00” (PR #28)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D8m", title: "Next budget on a moved payday: why, plus “Change”", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D8d", title: "When does this budget start? (from the dates or “Change”)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D8e", title: "Next budget, no categories yet", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "D8z", title: "Next budget, nothing entered", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "ST1d", title: "First open: changed digits roll down, then pill and “−£84.20” (Replay)", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "ST1c", title: "Starts short: amber pill + “−£84.20”, one ⓘ on “a day”, normal status from day 3", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
-  { flow: "D", board: "ST1e", title: "One sheet: your plan − over last budget = Left to spend, then the a-day sum", needs: "Task 8c builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D1o", title: "One category over, budget not: amber “1 category over” pill, red row, no action asked", path: "/budget" },
+  { flow: "D", board: "D2o", title: "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget", path: "/budget", steps: click(/^More for Eating out/) },
+  { flow: "D", board: "D13o", title: "Move money into one category (from D2o): Move £12.40 → D1", path: (i) => `/budget/cover?category=${i.catEating}` },
+  {
+    flow: "D",
+    board: "D1m",
+    title: "£12.40 moved to Eating out: toast with Undo (from D13o)",
+    path: (i) => `/budget/cover?category=${i.catEating}`,
+    steps: async (p) => {
+      await p.getByRole("button", { name: /^Move £12.40$|^轉移 £12.40$/ }).click();
+      await p.waitForURL(/\/budget$/);
+      await p.waitForTimeout(800);
+    },
+    after: undoMoves,
+  },
+  {
+    flow: "D",
+    board: "D1r",
+    title: "Grocery removed from this budget: toast with Undo (from D2)",
+    path: "/budget",
+    steps: async (p) => {
+      await click(/^More for Grocery/)(p);
+      await p.getByRole("menuitem", { name: /^Remove from budget$|^從預算移除$/ }).click();
+      await p.getByRole("status").filter({ visible: true }).first().waitFor();
+      await p.waitForTimeout(600);
+    },
+    after: putGroceryBack,
+  },
+  { flow: "D", board: "D10n", title: "Over budget, nothing to cover it with: no Move money, comes off the next budget", path: "/budget" },
+  { flow: "D", board: "D13p", title: "Cover the overspend: only part can be covered (Still over £70.60)", path: "/budget/cover" },
+  { flow: "D", board: "D8b", title: "Next budget scrolled: slim bar above Start", path: "/budget/edit?from=review", steps: scrollToEnd },
+  { flow: "D", board: "D8s", title: "Next budget after moving money to savings: “To savings − £50.00” (PR #28)", path: "/budget/edit?from=review" },
+  { flow: "D", board: "D8m", title: "Next budget on a moved payday: why, plus “Change”", path: "/budget/edit?from=review" },
+  { flow: "D", board: "D8d", title: "When does this budget start? (from the dates or “Change”)", needs: "Task 8c: waiting on David, how a budget starts today or on another day (R123; decisions-for-david.md, Task 8c)" },
+  { flow: "D", board: "D8e", title: "Next budget, no categories yet", path: "/budget/edit" },
+  { flow: "D", board: "D8z", title: "Next budget, nothing entered", path: "/budget/edit" },
+  { flow: "D", board: "ST1d", title: "First open: changed digits roll down, then pill and “−£84.20” (Replay)", path: "/budget", steps: async (p) => p.waitForTimeout(2_500), after: unseeShort },
+  { flow: "D", board: "ST1c", title: "Starts short: amber pill + “−£84.20”, one ⓘ on “a day”, normal status from day 3", path: "/budget", steps: async (p) => p.waitForTimeout(2_500), after: unseeShort },
+  {
+    flow: "D",
+    board: "ST1e",
+    title: "One sheet: your plan − over last budget = Left to spend, then the a-day sum",
+    path: "/budget",
+    steps: async (p) => {
+      await p.waitForTimeout(2_500);
+      await p.getByRole("button", { name: /^Starts £84.20 short$/ }).click();
+      await p.waitForTimeout(600);
+    },
+    after: unseeShort,
+  },
   { flow: "D", board: "D1w", title: "Savings waiting to be moved: a dot on the Saving tab (opens F1)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
   { flow: "A", board: "A1a", title: "Language sheet (list picker): English, 繁體中文", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "A", board: "A1b", title: "Before setup: 3 steps, Start or Set up later", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },

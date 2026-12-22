@@ -166,3 +166,41 @@ test("trip-ended: Taiwan ended yesterday", async () => {
   const taiwan = await q(admin.from("trips").select("end_date").eq("user_id", user("trip-ended").id).eq("name", "Taiwan").single());
   expect(taiwan.end_date).toBe(iso(-1));
 });
+
+// Task 8c's accounts.
+test("category-over: Eating out & Socialising is £12.40 over (£172.40 of £160), the budget not (D1o)", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!, "category-over");
+  await page.goto("/budget");
+  await expect(page.getByText("£12.40 over").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("1 category over").filter({ visible: true }).first()).toBeVisible();
+});
+
+test("part-cover and nothing-to-cover have no savings; nothing-to-cover has nothing left in any category (D13p, D10n)", async () => {
+  for (const name of ["part-cover", "nothing-to-cover"] as const) {
+    expect(await q(admin.from("funds").select("id").eq("user_id", user(name).id))).toEqual([]);
+  }
+});
+
+test("nothing-to-cover: D10n says it comes off the next budget, with no Move money", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!, "nothing-to-cover");
+  await page.goto("/budget");
+  await expect(page.getByText("Nothing left to move. The £84.20 comes off your next budget.").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Move money" })).toHaveCount(0);
+});
+
+test("starts-short: the last budget's £84.20 overspend comes off this one (ST1c)", async () => {
+  const rows = await q(admin.from("carry_adjustments").select("amount_pence, reason").eq("user_id", user("starts-short").id).eq("reason", "overspend"));
+  expect(rows).toEqual([{ amount_pence: -8420, reason: "overspend" }]);
+});
+
+test("saved-last-budget: £50 went to savings in the last budget, £323.83 carried (D8s)", async () => {
+  const id = user("saved-last-budget").id;
+  expect(await q(admin.from("carry_adjustments").select("amount_pence").eq("user_id", id).eq("reason", "to_fund"))).toEqual([{ amount_pence: -5000 }]);
+  const carried = await q(admin.from("leftover_movements").select("amount_pence").eq("user_id", id).eq("kind", "leftover"));
+  expect(carried).toEqual([{ amount_pence: 32383 }]);
+});
+
+test("moved-payday: the budget starts on a Friday, two days before its Sunday payday (D8m)", async () => {
+  const p = await q(admin.from("budget_periods").select("start_date").eq("user_id", user("moved-payday").id).single());
+  expect(new Date(`${p.start_date}T00:00:00Z`).getUTCDay()).toBe(5);
+});
