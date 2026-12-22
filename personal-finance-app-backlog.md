@@ -30,6 +30,12 @@ Collected 2026-12-13. Each item has boards on the design canvas ("Voice entries 
   - and a decision on the layout: one page, or two tabs such as **Summary** (totals, per day, card vs cash) and **Expenses** (the full breakdown).
 
 ## After the redesign is live
+- **Code clean-up** (David, 2026-12-22; after the redesign's last task, which already deletes the old components, and before the speed check). One pull request per step, behaviour unchanged, all tests passing. Figures are from a trial on the redesign branch on 22 Dec; re-run the tools first.
+  1. Remove unused code with Knip (`npx knip`): 2 files, 75 exports and 75 types listed. Check each one, as some are false alarms (e.g. `write-excel-file` is used by the script that makes the sample import file).
+  2. Fix the 2 circular imports Madge found: `transactions.ts` with `cash.ts`, and `trips.ts` with `transactions.ts` (all in `src/lib/data`).
+  3. Split the most tangled functions, one at a time (ESLint complexity, trial limit 20; 32 functions over it): `Form` in `ExpenseForm.tsx` (123), `validateExpense` (61), `ExpensesOverview` (52), `localizeError` (50), then the rest.
+  4. Add Knip and the ESLint complexity and file-length rules to the GitHub checks, so new mess is blocked. Agree the limits then; leave out generated types and the translation files.
+  - Run jscpd (copy-pasted code; under 1% in the trial) and Madge now and then, not on every pull request.
 - **Speed check** (David, 2026-12-22; deferred until the redesign, PR #27, is finished, then see how the app works). Replaces "Task 10: Speed and clean-up" in the 14 Dec design alignment plan, which the redesign superseded without a speed task of its own. Start by asking David what still feels slow or awkward, then measure before changing anything. To check first:
   - Calendar month change: lagged with no feedback on tap (noted 14 Dec; not re-measured since).
   - Budget screen: waits for Spending, Saving, Debts, the review and upcoming payments before showing any of them (`BudgetContent.tsx`, on both the live and redesign branches). Consider showing the open tab first.
