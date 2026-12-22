@@ -14,7 +14,7 @@ export const accounts = {
   "ended-budget": "payday: the last budget ended yesterday with £373.83 left over, not reviewed",
   "reviewed-budget": "ended-budget with its £373.83 carried into the new budget",
   "over-budget": "Eating out & Socialising £84.20 over, Grocery and Transport with a little left, £1,900 in savings",
-  "trip-ended": "mid-budget, but Taiwan ended yesterday with trip money and NT$415 cash left",
+  "trip-ended": "mid-budget, but Taiwan ended yesterday with £158.20 of its money and NT$415 cash left",
   "repeat-payer": "skipped-setup, plus Netflix £10.99 paid by hand three months running: Expenses asks if it repeats",
   "grid-edges": "mid-budget, plus a £1.2k day and an unchecked Gym payment the day before Taiwan (B4)",
   "auto-added": "mid-budget, plus Spotify £11.99 added by the app on its due day, today (B1q, B10q)",
@@ -30,8 +30,8 @@ export const accounts = {
   "trip-long": "skipped-setup, plus Southeast Asia on day 56 of 91 with no budget (H5-3)",
   "trip-tracking": "skipped-setup, plus Taiwan on day 10 of 43 with no budget and the boards' £312.40 spent (H3-5n)",
   "trip-coming": "skipped-setup, plus Lisbon (no budget) and Japan (behind, flights paid and linked) coming up, and Taiwan on its first day (H2, FX3, H3-19)",
-  "trip-low": "trip-ended with £1,477.60 more spent on day 20: £140 left on day 30, on the test clock (H3-9)",
-  "trip-over": "trip-ended with £1,704 more spent on day 28: £86.40 over (H4-4; H3-10 on day 38, on the test clock)",
+  "trip-low": "trip-ended with £525.86 more spent on day 20: £140 left on day 30, on the test clock (H3-9)",
+  "trip-over": "trip-ended with £244.60 more spent on day 35: £86.40 over (H4-4; H3-10 on its last day, on the test clock)",
   "trip-answered": "trip-ended with its money moved to Emergency savings and its cash kept (H4-3c, H4-5b)",
 } as const;
 
@@ -106,8 +106,8 @@ export const scenarios: Record<string, Scenario> = {
   ...on("trip-ended", ["H4-2", "H4-3", "H4-8"]),
   ...on("trip-answered", ["H4-3c", "H4-5b"]),
   ...on("trip-over", ["H4-4"]),
-  // Taiwan ended yesterday (day 43): six days back is day 38, fourteen is day 30. Nothing is saved.
-  ...on("trip-over", ["H3-10"], { clock: -6 }),
+  // Taiwan ended yesterday (day 43): a day back is its last day, fourteen is day 30. Nothing is saved.
+  ...on("trip-over", ["H3-10"], { clock: -1 }),
   ...on("trip-low", ["H3-9"], { clock: -14 }),
   ...on("trip-shapes", ["H5-1", "H5-2", "H5-4", "H5-5", "H5-6", "H3-4"]),
   ...on("trip-stops", ["H3-16", "H3-17", "H3-18", "H4-9"]),

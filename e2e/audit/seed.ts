@@ -631,6 +631,25 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
     const debt = debts.find((d) => d.name === name)!.id;
     must(await db.from("transactions").insert({ name: `${name} payment`, category_id: cat("Debts"), amount_pence, date: at(day), debt_id: debt }));
   }
+
+  if (tw !== 0) {
+    // trip-ended: the rest of the trip, to the boards' £1,781.80 spending (H4-2), the biggest day its 28th
+    // (Thu 31 Dec, £194.95); flights came to £690.
+    const first = boardDays.taiwanStart;
+    for (let day = 11; day <= 43; day++) {
+      const pence = day === 28 ? 19495 : day === 11 ? 4003 : 3982;
+      must(await db.rpc("save_expense", { p_name: `Taiwan day ${day}`, p_amount_pence: pence, p_category_id: cat(day % 3 === 0 ? "Transport" : "Eating out & Socialising"), p_date: atTw(first + day - 1) }));
+    }
+    must(await db.from("trip_costs").update({ paid_pence: 69000 }).eq("trip_id", taiwan).eq("name", "Flights"));
+    // Moving Taiwan back puts the home spending and the bills on its dates: they stay out of it, as if taken out.
+    const ours = new Set([...TAIWAN_CARD, ...TAIWAN_CASH].map((r) => r[0]));
+    const onTrip = must(await db.from("transactions").select("id,name").gte("date", atTw(first)).lte("date", atTw(boardDays.taiwanEnd))) as { id: string; name: string }[];
+    const home = onTrip.filter((t) => !ours.has(t.name) && !t.name.startsWith("Taiwan day")).map((t) => t.id);
+    if (home.length > 0) must(await db.from("transactions").update({ trip_override: true }).in("id", home));
+    // The board's pot held the whole plan and paid for everything, so £158.20 is left in it (H4-2). The seed
+    // pays only the cash from it (£122.40 of £1,600), so the pot starts £1,329.56 lower to leave the same.
+    must(await db.from("funds").update({ opening_pence: 160000 - 132956 }).eq("id", fund("Taiwan")));
+  }
 }
 
 // ---- Trips (Task 11): the H boards' other trips, each on a skipped-setup budget unless it says otherwise.
@@ -757,8 +776,8 @@ export async function seedTripComing(stack: Stack, admin: SupabaseClient, today:
 }
 
 /**
- * trip-ended with more spending on Taiwan's 20th or 28th day: `low` leaves £140 of the £1,930 spending money
- * by day 30 (H3-9, on the test clock); `over` takes it £86.40 over (H4-4, and H3-10 on day 38).
+ * trip-ended with more spending on Taiwan's 20th or 35th day: `low` leaves £140 of the £1,930 spending money
+ * by day 30 (H3-9, on the test clock); `over` takes it £86.40 over (H4-4, and H3-10 on its last day).
  */
 export async function seedTripSpentMore(stack: Stack, admin: SupabaseClient, how: "low" | "over", today: IsoDate = realToday()): Promise<SeededUser> {
   const tw = -(boardDays.taiwanEnd + 1);
@@ -766,7 +785,8 @@ export async function seedTripSpentMore(stack: Stack, admin: SupabaseClient, how
     await fillExistingUser(stack, admin, u, today, tw);
     const db = await clientFor(stack, u);
     const start = boardDays.taiwanStart + tw;
-    await spend(db, today, how === "low" ? [["Hualien tour", "Eating out & Socialising", 147760, start + 19]] : [["Hualien tour", "Eating out & Socialising", 170400, start + 27]]);
+    // low: £1,790 of the £1,930 spent by day 30. over: £2,026.40 in all, £86.40 over the £3,230.
+    await spend(db, today, how === "low" ? [["Hualien tour", "Eating out & Socialising", 52586, start + 19]] : [["Hualien tour", "Eating out & Socialising", 24460, start + 34]]);
   });
 }
 

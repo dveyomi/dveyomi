@@ -63,6 +63,15 @@ describe("after moving it (H4-3, H4-3c) and coming back later (H4-5b)", () => {
     expect(props.undo).toHaveBeenCalledWith(TRIP);
   });
 
+  it("once answered, You spent says what it went on: Flights £690 · Stay £600 · Spending £1,781.80 (H4-3, H4-5b)", () => {
+    const costs = [
+      { id: "c1", name: "Flights", plannedPence: 70000, paidPence: 69000, booked: true, transactionId: null },
+      { id: "c2", name: "Stay", plannedPence: 60000, paidPence: 60000, booked: true, transactionId: null },
+    ];
+    render(<TripEnding {...props} asking={false} ending={moved} costs={costs} />);
+    expect(screen.getByText("Flights £690 · Stay £600 · Spending £1,781.80")).toBeInTheDocument();
+  });
+
   it("with the cash answered too: two green lines, the second £30.35 cash kept for your next trip (H4-3c)", () => {
     render(<TripEnding {...props} asking={false} ending={{ ...moved, cash: { answer: "kept", currency: "TWD", localAmount: 124000, homePence: 3035 } }} justAnsweredCash undoCash={vi.fn(async () => ({}))} />);
     expect(screen.getByText("£158.20 left over, moved to Emergency savings")).toBeInTheDocument();

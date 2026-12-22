@@ -7,6 +7,7 @@ import { BannerCard, FormError, IconCircle, LeftoverLine, LeftoverRow, ListPicke
 import type { TripEnding as Ending } from "@/lib/data/trips";
 import { formatLocal } from "@/lib/cashCurrency";
 import { TripSpentCard, type TripCash } from "./TripSummaryTab";
+import type { TripCostView } from "@/lib/data/trips";
 
 type Change = { error?: string };
 
@@ -32,6 +33,8 @@ type Props = {
   /** Just answered on H4-8: show its green line and the toast once. */
   justAnsweredCash?: boolean;
   undoCash?: (tripId: string) => Promise<Change>;
+  /** The trip's costs, so You spent says what it went on once answered (H4-3, H4-5b). */
+  costs?: TripCostView[];
 };
 
 const SUGGESTED = "suggested";
@@ -44,7 +47,7 @@ const BUDGET = "budget";
  * H4-8). Moving it shows the green line and a toast with Undo (H4-3; H4-3c with the cash's line). Coming
  * back later, quiet rows say where each went (H4-5b).
  */
-export function TripEnding({ tripId, spentPence, days, planPence, potPence, asking, ending, cash, funds, move, undo, cashHref, justAnsweredCash = false, undoCash }: Props) {
+export function TripEnding({ tripId, spentPence, days, planPence, potPence, asking, ending, cash, funds, move, undo, cashHref, justAnsweredCash = false, undoCash, costs = [] }: Props) {
   const { m, fmt, locale } = useI18n();
   const e = m.tripEnd;
   const router = useRouter();
@@ -147,7 +150,7 @@ export function TripEnding({ tripId, spentPence, days, planPence, potPence, aski
   const cashAnswer = ending.cash;
   return (
     <>
-      <TripSpentCard spentPence={spentPence} spendingPence={spentPence} days={days} costs={[]} othersAveragePence={null}>
+      <TripSpentCard spentPence={spentPence} spendingPence={spentPence} days={days} costs={costs} othersAveragePence={null}>
         {fresh ? (
           <>
             {leftText ? <LeftoverLine>{leftText}</LeftoverLine> : null}
