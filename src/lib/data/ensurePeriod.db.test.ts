@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { summarise, type BudgetSummary } from "@/lib/calc";
@@ -176,6 +178,33 @@ describe("ensureCurrentPeriod", () => {
     expect(await allocationsOf(a!.id)).toEqual({ [food]: 45000, [fun]: 12000 });
     expect(await promptsOf(u)).toHaveLength(1);
   });
+
+  it("renewals for one user take turns: renew_period waits for the user's lock before it inserts (0039)", async () => {
+    // Two renewals racing inside their inserts can each wait on the other through budget_periods_no_overlap
+    // (a deadlock, seen once in CI). That window is inside one INSERT, so no test can place two calls in it
+    // on purpose. What can be shown for sure is the cure: renew_period takes the profile's lock first, as
+    // every other budget write does, so a second renewal waits before it inserts anything.
+    const u = await signIn();
+    await insertPeriod(u, { start: "2026-10-01", end: "2026-10-31" });
+    const HOLD = 6;
+    // A postgres session holds the profile's lock for HOLD seconds, as a first renewal would.
+    const holder = promisify(execFile)("npx", [
+      "supabase", "db", "query",
+      `begin; select 1 from public.profiles where user_id = '${u.id}' for update; select pg_sleep(${HOLD}); commit;`,
+    ]);
+    const sleeping = () =>
+      queryAsPostgres<{ n: number }>(`select count(*)::int as n from pg_stat_activity where wait_event = 'PgSleep' and query like '%pg_sleep(${HOLD})%' and pid <> pg_backend_pid()`)[0].n > 0;
+    for (let i = 0; i < 40 && !sleeping(); i++) await new Promise((r) => setTimeout(r, 250));
+    expect(sleeping()).toBe(true);
+
+    const started = Date.now();
+    const renewed = await u.client.rpc("renew_period", { p_start: "2026-11-01", p_end: "2026-11-30" });
+    const waited = Date.now() - started;
+    await holder;
+    expect(renewed.error).toBeNull();
+    // Without the lock it returns at once; with it, only once the holder lets go (at least 2 of its 6 s are left).
+    expect(waited).toBeGreaterThan(2000);
+  }, 30_000);
 
   it("skips a missed month: only the period containing today is created", async () => {
     const u = await signIn();
