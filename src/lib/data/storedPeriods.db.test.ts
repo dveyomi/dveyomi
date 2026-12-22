@@ -40,6 +40,10 @@ describe("a budget stored under the old rule keeps its dates", () => {
     expect(expenses.window.current).toEqual(upcoming.period);
     expect(expenses.currentPeriodMonth).toBe("2026-12");
     expect((await loadExpensesView(u.client, "2026-12-21", { range: "period", month: "2026-12" })).window.current.start).toBe("2026-12-20");
+    // The budget before it (Expenses' last budget and ‹) runs to the day before it, from Fri 20 Nov:
+    // no two-day budget for 18–19 Dec.
+    expect(expenses.window.previous).toEqual({ start: "2026-11-20", end: "2026-12-19", nextStart: "2026-12-20" });
+    expect((await loadExpensesView(u.client, "2026-12-21", { range: "period", month: "2026-11" })).window.current).toEqual(expenses.window.previous);
     // Next budget (D8): edits to it go to 20 Jan – 18 Feb.
     expect((await editTarget(u.client, "2026-12-21")).nextEnd).toBe("2027-02-18");
     // And ensureCurrentPeriod keeps the stored one.
