@@ -1,11 +1,25 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { datesFrom } from "@/db/testDates";
+import { addDays } from "@/lib/calc";
 import { createCategory } from "./category";
-import { createTransaction, deleteExpense, ExpenseUndoRefusedError, saveExpense, TransactionNotFoundError, undoDeleteExpense } from "./transactions";
+import { createDebt, linkExpenseToDebt } from "./debts";
+import { generateDue } from "./recurring";
+import {
+  countAsPayment,
+  createTransaction,
+  deleteExpense,
+  ExpenseUndoRefusedError,
+  saveExpense,
+  setExpenseRepeat,
+  TransactionNotFoundError,
+  undoDeleteExpense,
+} from "./transactions";
 
 // Delete an expense, then Undo (B1d, R131): no "Are you sure?", and Undo puts it back exactly as it was.
 const at = datesFrom("2026-12-22");
+const TODAY = at("2026-12-22");
+const noon = (d: string) => new Date(`${d}T12:00:00Z`);
 
 const users: TestUser[] = [];
 afterEach(async () => {
@@ -24,6 +38,9 @@ async function everything(u: TestUser) {
   const c = await u.client.from("trip_costs").select("id, transaction_id").order("id");
   return { txns: t.data, spends: s.data, costs: c.data };
 }
+
+/** The first payment of the recurring payment in `all`: the one it was made from. */
+const before0 = (all: Awaited<ReturnType<typeof everything>>) => all.txns!.find((t) => t.recurring_rule_id !== null)!;
 
 describe("deleting an expense and Undo (B1d)", () => {
   it("Undo restores the expense with the same id and every field", async () => {
@@ -106,6 +123,52 @@ describe("deleting an expense and Undo (B1d)", () => {
     const deleted = await deleteExpense(u.client, id);
     expect((await everything(u)).costs![0].transaction_id).toBeNull();
     await undoDeleteExpense(u.client, deleted);
+    expect(await everything(u)).toEqual(before);
+  });
+
+  it("Undo puts back a payment the app added, still that recurring payment's, and the app doesn't add it again", async () => {
+    const u = await signIn();
+    const cat = await createCategory(u.client, { name: "Subscription", kind: "want" });
+    const first = await createTransaction(u.client, { name: "Spotify", amountPence: 1199, date: addDays(TODAY, -14), categoryId: cat });
+    await setExpenseRepeat(u.client, first, "weekly", TODAY);
+    expect(await generateDue(u.client, u.id, "Europe/London", noon(addDays(TODAY, -7)))).toBe(1);
+    const before = await everything(u);
+    const added = before.txns!.find((t) => t.source === "recurring")!;
+
+    const deleted = await deleteExpense(u.client, added.id as string);
+    expect(await undoDeleteExpense(u.client, deleted)).toBe(added.id);
+    expect(await everything(u)).toEqual(before);
+    expect(await generateDue(u.client, u.id, "Europe/London", noon(addDays(TODAY, -7)))).toBe(0);
+  });
+
+  it("Undo puts back an expense counted as a recurring payment (C2n), and that payment still isn't added", async () => {
+    const u = await signIn();
+    const cat = await createCategory(u.client, { name: "Subscription", kind: "want" });
+    const first = await createTransaction(u.client, { name: "Netflix", amountPence: 1099, date: addDays(TODAY, -12), categoryId: cat });
+    await setExpenseRepeat(u.client, first, "fortnightly", TODAY);
+    const manual = await createTransaction(u.client, { name: "Netflix", amountPence: 1099, date: TODAY, categoryId: cat });
+    await countAsPayment(u.client, manual, (before0(await everything(u)).recurring_rule_id as string), addDays(TODAY, 2));
+    const before = await everything(u);
+
+    const deleted = await deleteExpense(u.client, manual);
+    expect(await undoDeleteExpense(u.client, deleted)).toBe(manual);
+    expect(await everything(u)).toEqual(before);
+    expect(before.txns!.find((t) => t.id === manual)!.recurring_rule_id).toBe(before0(before).recurring_rule_id);
+    // Its due date stays skipped: the app doesn't add the payment as well.
+    expect(await generateDue(u.client, u.id, "Europe/London", noon(addDays(TODAY, 3)))).toBe(0);
+  });
+
+  it("Undo links the expense to its debt again", async () => {
+    const u = await signIn();
+    const cat = await createCategory(u.client, { name: "Debt", kind: "need" });
+    const debt = await createDebt(u.client, { name: "Clearpay · Zara", owedPence: 24000, payBy: addDays(TODAY, 30), monthlyPence: null, icon: null, colour: "4" });
+    const id = await createTransaction(u.client, { name: "Clearpay", amountPence: 6000, date: TODAY, categoryId: cat });
+    await linkExpenseToDebt(u.client, id, debt);
+    const before = await everything(u);
+    expect(before.txns![0].debt_id).toBe(debt);
+
+    const deleted = await deleteExpense(u.client, id);
+    expect(await undoDeleteExpense(u.client, deleted)).toBe(id);
     expect(await everything(u)).toEqual(before);
   });
 
