@@ -29,6 +29,12 @@ Collected 2026-12-13. Each item has boards on the design canvas ("Voice entries 
   - spending per day, shown visually (e.g. a small bar per day)
   - and a decision on the layout: one page, or two tabs such as **Summary** (totals, per day, card vs cash) and **Expenses** (the full breakdown).
 
+## After the redesign is live
+- **Speed check** (David, 2026-12-22; deferred until the redesign, PR #27, is finished, then see how the app works). Replaces "Task 10: Speed and clean-up" in the 14 Dec design alignment plan, which the redesign superseded without a speed task of its own. Start by asking David what still feels slow or awkward, then measure before changing anything. To check first:
+  - Calendar month change: lagged with no feedback on tap (noted 14 Dec; not re-measured since).
+  - Budget screen: waits for Spending, Saving, Debts, the review and upcoming payments before showing any of them (`BudgetContent.tsx`, on both the live and redesign branches). Consider showing the open tab first.
+  - Proposed, not yet approved: time the main screens with realistic sample data, give every tap that loads instant feedback, fix the slowest things found, and report before and after numbers.
+
 ## Design polish to consider
 From the pre-release design critique and copy review (2026-11-22); none blocks release.
 - Expenses phone header: Trips, Recurring and Import are icon-only on the phone (they have screen-reader labels). Consider a "More" menu or visible labels.
