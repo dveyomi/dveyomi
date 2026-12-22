@@ -8,6 +8,62 @@
 -- profile's settings give, worked out as src/lib/calc/payday.ts does (schedule, months paid on
 -- another day, the rule, the region's bank holidays; weekends only for a budget not in £). The
 -- unmoved date is refused when the rule moves it. Same signature, grants and errors (22023).
+-- The rule is private.is_payday, which 0034's edit_targets uses too.
+
+-- private.is_payday: whether p_date is a payday for these settings, worked out as
+-- src/lib/calc/payday.ts does (src/lib/data/paydayParity.db.test.ts compares the two on every day
+-- of 2026-27 for every schedule, rule and region). The nominal payday is the start day's date (the
+-- month's last day, for 29-31 in a shorter month; a month in p_overrides, {"12": 20}, uses its own
+-- day), the last day of the month, or every 4 weeks from p_anchor. It moves to the working day
+-- before or after when it falls on a weekend or one of p_region's bank holidays (weekends only when
+-- p_region is null); the last working day always steps back. A moved payday can cross into the month
+-- before or after, so the nominal dates of three months, or three 4-weekly dates, are tried.
+create function private.is_payday(
+  p_date date,
+  p_schedule text,
+  p_start_day int,
+  p_anchor date,
+  p_rule text,
+  p_region text,
+  p_overrides jsonb
+)
+returns boolean
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+  v_nominal date;
+  v_day date;
+begin
+  for k in -1..1 loop
+    if p_schedule = 'every_4_weeks' then
+      v_nominal := p_anchor + 28 * (floor((p_date - p_anchor) / 28.0)::int + k);
+    else
+      v_nominal := (date_trunc('month', p_date) + make_interval(months => k))::date;
+      v_nominal := v_nominal + (least(
+        case when p_schedule = 'last_working_day' then 31
+             else coalesce((p_overrides ->> extract(month from v_nominal)::int::text)::int, p_start_day) end,
+        extract(day from (v_nominal + interval '1 month - 1 day'))::int) - 1);
+    end if;
+    v_day := v_nominal;
+    if p_schedule = 'last_working_day' or p_rule <> 'none' then
+      while extract(isodow from v_day) in (6, 7)
+         or exists (select 1 from public.bank_holidays h where h.region = p_region and h.date = v_day) loop
+        v_day := v_day + case when p_schedule = 'last_working_day' or p_rule = 'before' then -1 else 1 end;
+      end loop;
+    end if;
+    if v_day = p_date then
+      return true;
+    end if;
+  end loop;
+  return false;
+end;
+$$;
+
+revoke execute on function private.is_payday(date, text, int, date, text, text, jsonb) from public, anon;
+grant execute on function private.is_payday(date, text, int, date, text, text, jsonb) to authenticated;
 
 create or replace function public.complete_onboarding(
   p_start_day int,
@@ -31,9 +87,7 @@ declare
   v_anchor date;
   v_rule text;
   v_region text;
-  v_nominal date;
-  v_day date;
-  v_is_payday boolean := false;
+  v_is_payday boolean;
 begin
   if uid is null then
     raise exception 'complete_onboarding: not signed in' using errcode = '42501';
@@ -71,32 +125,9 @@ begin
       using errcode = '22023';
   end if;
 
-  -- The period must start on a payday the pay settings give (src/lib/calc/payday.ts, R122): the
-  -- start day's date (the month's last day, for 29-31 in a shorter month; a month paid on another
-  -- day uses that day), the last day of the month, or every 4 weeks from the anchor; then moved to
-  -- the working day before or after when it falls on a weekend or one of the region's bank
-  -- holidays (none for a budget not in £). A moved payday can cross into the month before or
-  -- after, so the nominal dates of three months, or three 4-weekly dates, are tried.
-  for k in -1..1 loop
-    if v_schedule = 'every_4_weeks' then
-      v_nominal := v_anchor + 28 * (floor((p_start - v_anchor) / 28.0)::int + k);
-    else
-      v_nominal := (date_trunc('month', p_start) + make_interval(months => k))::date;
-      v_nominal := v_nominal + (least(
-        case when v_schedule = 'last_working_day' then 31
-             else coalesce((select o.day from public.payday_overrides o
-                            where o.user_id = uid and o.month = extract(month from v_nominal)), p_start_day) end,
-        extract(day from (v_nominal + interval '1 month - 1 day'))::int) - 1);
-    end if;
-    v_day := v_nominal;
-    if v_schedule = 'last_working_day' or v_rule <> 'none' then
-      while extract(isodow from v_day) in (6, 7)
-         or exists (select 1 from public.bank_holidays h where h.region = v_region and h.date = v_day) loop
-        v_day := v_day + case when v_schedule = 'last_working_day' or v_rule = 'before' then -1 else 1 end;
-      end loop;
-    end if;
-    v_is_payday := v_is_payday or v_day = p_start;
-  end loop;
+  -- The period must start on a payday the pay settings give (private.is_payday, R122).
+  v_is_payday := private.is_payday(p_start, v_schedule, p_start_day, v_anchor, v_rule, v_region,
+    (select coalesce(jsonb_object_agg(o.month::text, o.day), '{}'::jsonb) from public.payday_overrides o where o.user_id = uid));
 
   if not v_is_payday then
     raise exception 'complete_onboarding: % to % is not a period for start day %', p_start, p_end, p_start_day

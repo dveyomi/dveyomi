@@ -15,7 +15,7 @@ export {
 export type { IsoDate } from "./dates";
 export { budgetPeriodContaining, budgetPeriodInMonth, payMonthOf, periodContaining, periodStartingInMonth, periodStartingOn, daysLeft, previousPeriod, startDayLabel } from "./periods";
 export type { Paydays, Period, StoredPeriod } from "./periods";
-export { HOLIDAY_REGIONS, NONWORKING_RULES, PAY_SCHEDULES, monthlyOn, parseBankHolidays, paydayFor, paySettingsFrom } from "./payday";
+export { HOLIDAY_REGIONS, budgetContaining, NONWORKING_RULES, PAY_SCHEDULES, monthlyOn, parseBankHolidays, paydayFor, paySettingsFrom } from "./payday";
 export type { BankHoliday, HolidayRegion, NonworkingRule, PayProfile, PaySchedule, PaySettings } from "./payday";
 export { dailyAllowance, heldBack, pace, summarise } from "./budget";
 export { percentLeft, leftToSpendPercent, overBudgetPence, displaySafeToSpend, sharePercent } from "./figures";
