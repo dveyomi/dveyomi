@@ -9,6 +9,7 @@ import type { CategoryRow } from "@/lib/data/types";
 const actions = vi.hoisted(() => ({
   deleteCategoryAction: vi.fn(),
   removeCategoryFromBudgetAction: vi.fn(),
+  markShortSeenAction: vi.fn(),
   undoRemoveCategoryFromBudgetAction: vi.fn(),
   saveCategoryAction: vi.fn(),
 }));
@@ -94,6 +95,54 @@ describe("row 1 · one ⓘ per Budget card (R10, R126)", () => {
     expect(line.querySelector("svg.lucide-chevron-right")).toBeNull();
     fireEvent.click(line);
     expect(screen.getByRole("dialog", { name: "£189.86 a day" })).toBeInTheDocument();
+  });
+});
+
+describe("row 2 · starts short opens one sheet (ST1c, ST1d, ST1e, R112)", () => {
+  const start: Period = { start: "2026-12-24", end: "2027-01-23", nextStart: "2027-01-24" };
+  const fresh = { ...d1, spentPence: 0, categories: d1.categories.map((f) => ({ ...f, spentPence: 0, leftPence: f.allocatedPence, overPence: 0 })) };
+  const short = { ...base, summary: fresh, period: start, today: "2026-12-24" };
+
+  it("the pill, '−£84.20' and 'a day ⓘ' each open ST1e: your plan, then over last budget", () => {
+    render(<BudgetOverview {...short} startsShort={{ pence: 8420, firstOpen: true }} />);
+    const ways = [
+      () => screen.getByRole("button", { name: /Starts £84.20 short/ }),
+      () => screen.getByRole("button", { name: "£84.20 less, because the last budget went over" }),
+      () => screen.getByRole("button", { name: /a day is worked out$/ }),
+    ];
+    for (const way of ways) {
+      fireEvent.click(way());
+      const sheet = screen.getByRole("dialog");
+      expect(sheet).toHaveTextContent("Your plan");
+      expect(sheet).toHaveTextContent("Over last budget");
+      expect(sheet).toHaveTextContent("You chose to take it from this one");
+      expect(sheet).toHaveTextContent("− £84.20");
+      fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    }
+  });
+
+  it("'−£84.20' has no icon of its own", () => {
+    render(<BudgetOverview {...short} startsShort={{ pence: 8420, firstOpen: true }} />);
+    expect(screen.getByRole("button", { name: "£84.20 less, because the last budget went over" }).querySelector("svg")).toBeNull();
+  });
+
+  it("ST1d: the first open rolls Left to spend down and marks it seen, once; a later visit shows no roll and no '−£84.20'", () => {
+    const { container, unmount } = render(<BudgetOverview {...short} startsShort={{ pence: 8420, firstOpen: true }} />);
+    expect(container.querySelector("[data-roll]")).not.toBeNull();
+    expect(actions.markShortSeenAction).toHaveBeenCalledTimes(1);
+    unmount();
+    window.sessionStorage.clear();
+    const later = render(<BudgetOverview {...short} startsShort={{ pence: 8420, firstOpen: false }} />);
+    expect(later.container.querySelector("[data-roll]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "£84.20 less, because the last budget went over" })).toBeNull();
+    expect(screen.getByText("Starts £84.20 short")).toBeInTheDocument();
+  });
+
+  it("'−£84.20' stays for the rest of the visit once it has shown", () => {
+    const { unmount } = render(<BudgetOverview {...short} startsShort={{ pence: 8420, firstOpen: true }} />);
+    unmount();
+    render(<BudgetOverview {...short} startsShort={{ pence: 8420, firstOpen: false }} />);
+    expect(screen.getByRole("button", { name: "£84.20 less, because the last budget went over" })).toBeInTheDocument();
   });
 });
 
