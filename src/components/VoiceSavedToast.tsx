@@ -1,8 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { removeExpenseAction } from "@/app/(app)/expenses/actions";
+import { useEffect, useState } from "react";
 import { Toast } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import { isIsoDate } from "@/lib/validation/expense";
@@ -14,9 +13,8 @@ const KEYS = ["saved", "total", "on", "toTrip", "toBudget"];
 /**
  * The saved toast after Add by voice (R50): on Expenses "6 expenses saved · £94.84 / They're in Recent, dated
  * Sat 12 Dec" (B1s); on the trip's Expenses tab "8 to your Taiwan trip · 1 to your budget" (H3-11s). Read
- * once from the address, which then loses it, so a reload doesn't show it again. Undo removes what was saved
- * and goes back to the check screen (C13), when this browser kept the rows; a delete that fails stops it
- * and says so.
+ * once from the address, which then loses it, so a reload doesn't show it again. Undo, when this browser
+ * kept the rows, goes back to the check screen (C13), which removes what was saved.
  */
 export function VoiceSavedToast({ tripName }: { tripName?: string }) {
   const { m, fmt } = useI18n();
@@ -24,10 +22,6 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ids, setIds] = useState<string[]>([]);
-  // How many the first Undo had to remove, and why it stopped, once a delete fails.
-  // `tries` keys the toast, so each failure shows as a new one (Undo closes the toast it is on).
-  const [stopped, setStopped] = useState<{ error: string; total: number; tries: number } | null>(null);
-  const [, startUndo] = useTransition();
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -51,27 +45,16 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
 
   if (!saved) return null;
 
-  // Stops at the first delete that fails, keeping the ones left for another try; the check screen opens
-  // only once every one is gone, so saving again there can't make a second copy.
+  // The check screen removes what was saved and shows the rows again (C13); a delete that fails is said
+  // there, in red with Try again, not in a toast (R131; David, 22 Dec).
   function undo() {
-    startUndo(async () => {
-      const total = stopped?.total ?? ids.length;
-      for (const [i, id] of ids.entries()) {
-        const { error, gone } = await removeExpenseAction(id);
-        // One already deleted elsewhere is as good as removed.
-        if (error && !gone) {
-          setIds(ids.slice(i));
-          setStopped((was) => ({ error, total, tries: (was?.tries ?? 0) + 1 }));
-          return;
-        }
-      }
-      router.push("/expenses/voice?again=1");
-    });
-  }
-
-  if (stopped) {
-    // An error you can act on stays until you try again (R131 keeps errors from timing out).
-    return <Toast key={`stopped-${stopped.tries}`} error message={stopped.error} subline={v.undoStopped(stopped.total - ids.length, stopped.total)} onUndo={undo} />;
+    try {
+      const last = JSON.parse(window.sessionStorage.getItem(VOICE_LAST) ?? "null") as Record<string, unknown> | null;
+      window.sessionStorage.setItem(VOICE_LAST, JSON.stringify({ ...last, ids, undo: true }));
+    } catch {
+      return;
+    }
+    router.push("/expenses/voice?again=1");
   }
 
   const subline =

@@ -9,6 +9,7 @@ import { CategoryLooksProvider } from "./CategoryLooks";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { expensesHref } from "./ExpensesOverview";
 import { TransactionList } from "./TransactionList";
+import { KeptExpenseToast } from "./KeptExpenseToast";
 
 type PaidWith = "card" | "cash";
 
@@ -28,6 +29,7 @@ export function AllExpenses({ data, today }: { data: ExpensesView; today: IsoDat
     <CategoryLooksProvider categories={data.categories}>
       <div className="flex flex-col gap-4">
         <ScreenHeader kind="back" title={o.allExpenses} backHref={expensesHref({ range, month: win.month })} />
+        <KeptExpenseToast today={today} />
         <Card padding="sides" layout="py-1.5">
           {picker}
           {inWindow.length === 0 ? (

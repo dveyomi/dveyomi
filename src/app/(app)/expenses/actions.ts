@@ -20,8 +20,12 @@ import { voiceFailure } from "@/lib/voice/errors";
 import type { IsoDate } from "@/lib/calc";
 import { NotRecurringError, RecurringChangedError, RuleNotFoundError } from "@/lib/data/recurring";
 import {
+  deleteExpense,
   deleteTransaction,
   DuplicateOccurrenceError,
+  ExpenseUndoRefusedError,
+  undoDeleteExpense,
+  type DeletedExpense,
   MissingReferenceError,
   NotRepeatableError,
   saveExpense,
@@ -129,22 +133,40 @@ export async function addAnotherExpenseAction(raw: unknown): Promise<AddAnotherR
   };
 }
 
-/** Deletes the expense being edited, then returns to `returnTo` (as for saving). */
-export async function deleteExpenseAction(rawTarget: Target): Promise<ExpenseActionResult> {
+/**
+ * Delete on the expense's own screen (B1d, R131): no "Are you sure?". Deletes it and hands back what Undo
+ * needs; the form then goes back to where it came from, which shows the toast with Undo.
+ */
+export async function deleteExpenseAction(rawTarget: Target): Promise<ExpenseActionResult | { deleted: DeletedExpense }> {
   if (!(await getUserId())) redirect("/login");
   const target = targetOf(rawTarget);
   if (!isId(target.id)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
 
+  let deleted: DeletedExpense;
   try {
-    await deleteTransaction(await createClient(), target.id);
+    deleted = await deleteExpense(await createClient(), target.id);
   } catch (e) {
     const known = await knownError(e);
     if (known) return { error: known };
-    console.error("deleteTransaction failed", e);
+    console.error("deleteExpense failed", e);
     return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.deleteExpense) };
   }
   revalidatePath("/", "layout");
-  redirect(safeNext(target.returnTo, DEFAULT_RETURN));
+  return { deleted };
+}
+
+/** The deleted toast's Undo (B1d): puts the expense back as it was. A refusal is said on the screen (R131). */
+export async function undoDeleteExpenseAction(deleted: unknown): Promise<{ error?: string }> {
+  if (!(await getUserId())) redirect("/login");
+  try {
+    await undoDeleteExpense(await createClient(), deleted as DeletedExpense);
+  } catch (e) {
+    if (e instanceof ExpenseUndoRefusedError) return { error: localizeError(e, await getServerI18n()) };
+    console.error("undoDeleteExpense failed", e);
+    return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.undoDelete) };
+  }
+  revalidatePath("/", "layout");
+  return {};
 }
 
 /**

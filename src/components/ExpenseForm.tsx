@@ -39,10 +39,14 @@ import {
   type ExpenseFormValues,
 } from "@/lib/validation/expense";
 import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
+import type { DeletedExpense } from "@/lib/data/transactions";
 import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
+import { keepExpenseToast } from "./expenseToast";
 
 /** What saving or deleting returns when it fails; on success it navigates away instead. */
 type ActionResult = { error: string; field?: ExpenseField } | void;
+/** What Delete returns: what its Undo puts back (B1d), or why it failed. */
+type DeleteResult = { error: string } | { deleted: DeletedExpense } | void;
 
 /** A debt still being paid, for "Which debt?". */
 export type DebtOption = { id: string; name: string; leftPence: number };
@@ -71,8 +75,8 @@ type ExpenseFormProps = {
   returnTo: string;
   /** Saves the entered values (the server checks them again). */
   save: (input: unknown) => Promise<ActionResult>;
-  /** Given when editing: deletes the expense, after confirming. */
-  remove?: () => Promise<ActionResult>;
+  /** Given when editing: deletes the expense at once (no "Are you sure?", R131); the screen it goes back to offers Undo (B1d). */
+  remove?: () => Promise<DeleteResult>;
   /** Editing a payment of a recurring rule: a changed amount asks which payments it applies to. */
   recurring?: boolean;
   /** Added by its recurring rule on its due day (R38a): one grey line under the amount says so; it asks nothing. */
@@ -89,7 +93,7 @@ type ExpenseFormProps = {
 
 /** How many category pills show before More (R43). */
 const PILLS = 4;
-type Sheet = "more" | "date" | "trip" | "paidWith" | "currency" | "from" | "debt" | "repeat" | "delete" | "scope";
+type Sheet = "more" | "date" | "trip" | "paidWith" | "currency" | "from" | "debt" | "repeat" | "scope";
 
 /** "Automatic (Taiwan)" when the date falls in a trip, else "Automatic (no trip)". */
 function autoTripLabel(m: Messages, trips: TripOption[], date: string): string {
@@ -325,12 +329,23 @@ function Form({
     if (raw) send({ ...raw, amountScope });
   }
 
-  function confirmDelete() {
-    close();
-    if (!remove) return;
+  // No "Are you sure?" (R131): it goes, and the screen it goes back to shows the toast with Undo (B1d).
+  function deleteNow() {
+    if (!remove || busy) return;
     startDeleting(async () => {
       const result = await remove();
-      if (result) setError({ message: result.error });
+      if (result && "error" in result) return setError({ message: result.error });
+      if (result && "deleted" in result) {
+        keepExpenseToast({
+          kind: "deleted",
+          name: initial.name,
+          amountPence: fmt.parse(initial.amountText) ?? 0,
+          date: initial.date,
+          categoryName: categories.find((c) => c.id === initial.categoryId)?.name ?? "",
+          deleted: result.deleted,
+        });
+      }
+      router.push(returnTo);
     });
   }
 
@@ -498,6 +513,7 @@ function Form({
           <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" colour="brand" selected={repeat !== null} onClick={() => setSheet("repeat")} />
         )}
       </div>
+      <FieldError announce>{fieldError("repeat")}</FieldError>
 
       <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-bg pt-4 pb-4">
         {toast ? (
@@ -505,7 +521,7 @@ function Form({
         ) : null}
         <div className="flex gap-2.5">
           {editing ? (
-            <Button size="bottom" variant="danger" disabled={busy} onClick={() => setSheet("delete")}>
+            <Button size="bottom" variant="danger" disabled={busy} onClick={deleteNow}>
               {deleting ? f.deleting : f.delete}
             </Button>
           ) : addAnother ? (
@@ -637,16 +653,6 @@ function Form({
         </Button>
       </BottomSheet>
 
-      {editing ? (
-        <BottomSheet title={f.deleteTitle} description={f.deleteBody} open={sheet === "delete"} onClose={close} dismiss="none" role="alertdialog">
-          <Button size="bottom" variant="danger" className="w-full" onClick={confirmDelete}>
-            {f.delete}
-          </Button>
-          <Button size="bottom" variant="tonal" onClick={close}>
-            {f.keepIt}
-          </Button>
-        </BottomSheet>
-      ) : null}
     </form>
   );
 }

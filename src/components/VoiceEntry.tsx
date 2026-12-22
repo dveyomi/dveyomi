@@ -2,8 +2,8 @@
 
 import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, useTransition } from "react";
-import { readVoiceAction, saveVoiceEntriesAction } from "@/app/(app)/expenses/actions";
+import { useCallback, useEffect, useId, useState, useTransition } from "react";
+import { readVoiceAction, removeExpenseAction, saveVoiceEntriesAction } from "@/app/(app)/expenses/actions";
 import {
   BottomSheet,
   Button,
@@ -88,22 +88,50 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
   const [editing, setEditing] = useState<number | null>(null);
   const [datingAll, setDatingAll] = useState(false);
 
-  // Back from the saved toast's Undo: the rows it saved, ready to check again.
+  /**
+   * The saved toast's Undo, removing what it saved here (C13): what is still to remove, out of how many, and
+   * why the last try stopped. Save waits until every one is gone, so saving again can't make a second copy.
+   */
+  const [undoing, setUndoing] = useState<{ ids: string[]; total: number; error: string | null } | null>(null);
+  const [, startUndo] = useTransition();
+
+  // Stops at the first delete that fails and keeps the rest for Try again; one already deleted elsewhere
+  // is as good as removed. A failure is said here, in red (R131: never in a toast; David, 22 Dec).
+  const removeSaved = useCallback((ids: string[], total: number) => {
+    setUndoing({ ids, total, error: null });
+    startUndo(async () => {
+      for (const [i, id] of ids.entries()) {
+        const { error, gone } = await removeExpenseAction(id);
+        if (error && !gone) return setUndoing({ ids: ids.slice(i), total, error });
+      }
+      try {
+        const last = JSON.parse(window.sessionStorage.getItem(VOICE_LAST) ?? "null") as Record<string, unknown> | null;
+        window.sessionStorage.setItem(VOICE_LAST, JSON.stringify({ ...last, ids: [], undo: false }));
+      } catch {
+        // Nothing left to remove either way.
+      }
+      setUndoing(null);
+    });
+  }, []);
+
+  // Back from the saved toast's Undo: the rows it saved, ready to check again, once they are removed.
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has("again")) return;
     try {
-      const last = JSON.parse(window.sessionStorage.getItem(VOICE_LAST) ?? "null") as { text?: string; rows?: VoiceRow[] } | null;
+      const last = JSON.parse(window.sessionStorage.getItem(VOICE_LAST) ?? "null") as { text?: string; rows?: VoiceRow[]; ids?: unknown; undo?: boolean } | null;
       if (last?.rows?.length) {
         // Read once from this browser's storage, which the server can't see.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setRows(last.rows);
         setText(last.text ?? "");
         setStage("check");
+        const ids = Array.isArray(last.ids) ? last.ids.filter((id): id is string => typeof id === "string") : [];
+        if (last.undo && ids.length > 0) removeSaved(ids, ids.length);
       }
     } catch {
       // Nothing kept: start from the first screen.
     }
-  }, []);
+  }, [removeSaved]);
 
   /** Where a row counts on a date: cash is always the trip's; a £ row is the trip's on its days, unless it's a bill at home. */
   const placeOn = (e: Pick<VoiceRow, "paidWith" | "atHome">, date: string): VoiceRow["place"] =>
@@ -287,6 +315,16 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
     <div className="flex flex-1 flex-col gap-3">
       <ScreenHeader kind="back" title={v.checkTitle(rows.length)} subtitle={subtitle} backHref="/expenses/voice" />
       <FormError>{error}</FormError>
+      {undoing?.error ? (
+        <div className="flex flex-col items-start gap-2">
+          <FormError>
+            {undoing.error} {v.undoLeft(undoing.total - undoing.ids.length, undoing.total)}
+          </FormError>
+          <Button size="card" variant="tonal" onClick={() => removeSaved(undoing.ids, undoing.total)}>
+            {v.tryAgain}
+          </Button>
+        </div>
+      ) : null}
       <SummaryCard
         label={v.totalLabel}
         amountPence={totalPence}
@@ -356,7 +394,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
       </ListCard>
       <p className="text-center text-caption text-muted">{anyTagged ? v.tapRowsTrip(flag) : v.tapRows}</p>
       <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-1.5 border-t border-border bg-bg px-4 pt-3 pb-4">
-        <Button size="bottom" variant="primary" disabled={saving || included.length === 0} onClick={save}>
+        <Button size="bottom" variant="primary" disabled={saving || included.length === 0 || undoing !== null} onClick={save}>
           {saving ? v.saving : v.save(included.length)}
         </Button>
         {foreign.length > 0 && rowTrip ? (

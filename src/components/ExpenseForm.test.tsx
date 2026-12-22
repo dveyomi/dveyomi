@@ -8,6 +8,7 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh, back: vi.fn() }) }));
 
 import { ExpenseForm } from "./ExpenseForm";
+import { takeExpenseToast } from "./expenseToast";
 
 const RENT = "11111111-1111-4111-8111-111111111111";
 const GROCERIES = "22222222-2222-4222-8222-222222222222";
@@ -350,20 +351,34 @@ describe("ExpenseForm editing (B10)", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ repeat: null }));
   });
 
-  it("deletes only from the confirming button, never when the sheet is closed", async () => {
+  it("Delete asks nothing (R131): it deletes, keeps the toast for the screen it goes back to, and goes back (B1d)", async () => {
+    window.sessionStorage.clear();
+    remove.mockResolvedValue({ deleted: { transaction: { id: "t1" } } });
     renderEdit();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Delete this expense?" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
-    expect(remove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(remove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await act(async () => {
-      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(remove).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/expenses");
+    expect(takeExpenseToast()).toEqual({
+      kind: "deleted",
+      name: "Waitrose",
+      amountPence: 1250,
+      date: "2026-11-04",
+      categoryName: "Groceries",
+      deleted: { transaction: { id: "t1" } },
+    });
+  });
+
+  it("a delete that fails stays on the form and says why", async () => {
+    remove.mockResolvedValue({ error: "This expense no longer exists." });
+    renderEdit();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("This expense no longer exists.");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('shows "Deleting…" while deleting, leaving Save alone', async () => {
@@ -371,9 +386,8 @@ describe("ExpenseForm editing (B10)", () => {
     let finish: (v: undefined) => void = () => {};
     remove.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     renderEdit();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await act(async () => {
-      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     });
     expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();

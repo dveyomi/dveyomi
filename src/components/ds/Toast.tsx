@@ -34,11 +34,6 @@ type Props = {
   /** Called once it has gone: timed out, dragged down, Undo, Escape, or replaced by a newer toast. */
   onClose?: () => void;
   position?: keyof typeof positions;
-  /**
-   * An error you can act on (a failed Undo): no check, no timer, it stays until you act. R131 keeps errors
-   * out of toasts; this one is the voice Undo's retry (decisions-for-david.md, Task 5b).
-   */
-  error?: boolean;
 };
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -51,7 +46,7 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
  * reader on, a toast with Undo stays until closed. One at a time: a new one replaces it.
  * Give it a new `key` to show a new toast with the same words.
  */
-export function Toast({ message, subline, onUndo, onClose, position = "above-nav", error = false }: Props) {
+export function Toast({ message, subline, onUndo, onClose, position = "above-nav" }: Props) {
   const { m } = useI18n();
   const screenReader = useScreenReader();
   const [token] = useState(() => ({}));
@@ -71,7 +66,7 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
     onCloseRef.current = onClose;
   });
 
-  const stays = error || (screenReader && onUndo !== undefined);
+  const stays = screenReader && onUndo !== undefined;
   const paused = pressed || focused;
   const close = useCallback(() => setPhase((p) => (p === "shown" ? "leaving" : p)), []);
 
@@ -194,11 +189,9 @@ export function Toast({ message, subline, onUndo, onClose, position = "above-nav
       style={style}
       className={`flex min-h-14 touch-none items-center gap-2.5 rounded-md bg-inverse py-2.5 pr-2.5 pl-3.5 text-accent-ink shadow-toast select-none ${positions[position]} ${motion} ${dragging && !drag.still ? "translate-y-(--toast-dy)" : pressed ? "" : "motion-safe:transition-transform"}`}
     >
-      {error ? null : (
-        <span data-check aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-pill bg-accent text-accent-ink">
-          <Icon name="check-drawn" size="xs" />
-        </span>
-      )}
+      <span data-check aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-pill bg-accent text-accent-ink">
+        <Icon name="check-drawn" size="xs" />
+      </span>
       <p className="min-w-0 flex-1">
         {/* Two lines at most (R131): the title wraps to two on its own, one with a second line (TS2, C9). */}
         <span className={`block text-row font-medium ${subline ? "truncate" : "line-clamp-2"}`}>{message}</span>

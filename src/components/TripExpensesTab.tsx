@@ -11,6 +11,7 @@ import type { Kind } from "@/lib/validation/budgetEdit";
 import { CategoryBreakdown } from "./Analytics";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { editHref, expenseSubtitle, TransactionList } from "./TransactionList";
+import { KeptExpenseToast } from "./KeptExpenseToast";
 
 type Change = (txnId: string) => Promise<{ error?: string }>;
 type Paid = "all" | "card" | "cash";
@@ -88,6 +89,7 @@ export function TripExpensesTab({ trip, txns, removed, categories, today, resetT
     return (
       <div className="flex flex-col gap-4">
         {errorNote}
+        <KeptExpenseToast today={today} />
         <Card>
           <EmptyState
             icon="plane"
@@ -123,6 +125,7 @@ export function TripExpensesTab({ trip, txns, removed, categories, today, resetT
     <CategoryLooksProvider categories={categories}>
       <div className="flex flex-col gap-4">
         {errorNote}
+        <KeptExpenseToast today={today} />
         <section aria-labelledby={ids.where} className="flex flex-col gap-2">
           <h2 id={ids.where} className="px-1 text-heading font-semibold text-text">
             {t_.whereItWent}

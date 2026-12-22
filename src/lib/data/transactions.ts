@@ -7,6 +7,7 @@ import { NameTakenError } from "./budgetEdit";
 import { NotEnoughCashError } from "./cash";
 import { laterPaymentAmounts, RecurringChangedError } from "./recurring";
 import type { TripChoice } from "./trips";
+import type { Json } from "@/db/database.types";
 import type { Db } from "./types";
 
 /** An expense's stored values, as the edit form starts from them. */
@@ -69,6 +70,14 @@ export class TransactionNotFoundError extends Error {
   constructor() {
     super("This expense no longer exists. It may have been deleted in another tab.");
     this.name = "TransactionNotFoundError";
+  }
+}
+
+/** Undo of a delete that can't put the expense back: it is back already, its cash went, or what it pointed at has gone. */
+export class ExpenseUndoRefusedError extends Error {
+  constructor() {
+    super("This expense can't be put back any more.");
+    this.name = "ExpenseUndoRefusedError";
   }
 }
 
@@ -298,4 +307,26 @@ export async function setExpenseRepeat(supabase: Db, id: string, repeat: Frequen
   if (error?.code === "P0002") throw new TransactionNotFoundError();
   if (error?.code === "22023" && (error.message ?? "").includes("paid by card")) throw new NotRepeatableError();
   if (error) throw error;
+}
+
+/** What deleting an expense returns, for its Undo: the row, its cash parts and its trip cost links (0037). */
+export type DeletedExpense = Json;
+
+/**
+ * Deletes an expense with no "Are you sure?" (B1d, R131) and returns what Undo needs to put it back.
+ * Throws TransactionNotFoundError for an unknown id or another user's expense.
+ */
+export async function deleteExpense(supabase: Db, id: string): Promise<DeletedExpense> {
+  const { data, error } = await supabase.rpc("delete_expense", { p_id: id });
+  if (error?.code === "P0002") throw new TransactionNotFoundError();
+  if (error) throw error;
+  return data;
+}
+
+/** Undo of deleteExpense: puts the expense back as it was and returns its id. ExpenseUndoRefusedError when it can't. */
+export async function undoDeleteExpense(supabase: Db, deleted: DeletedExpense): Promise<string> {
+  const { data, error } = await supabase.rpc("undo_delete_expense", { p_snapshot: deleted });
+  if (error?.code === "PT409" || error?.code === "22023") throw new ExpenseUndoRefusedError();
+  if (error) throw error;
+  return data;
 }

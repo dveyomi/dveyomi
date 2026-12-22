@@ -190,14 +190,6 @@ describe("Toast (R131): how long it stays", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "Undo" }), { key: "Escape" });
     expect(status()).toBeNull();
   });
-
-  it("an error you can act on stays, with no check and no line (a failed Undo)", () => {
-    render(<Toast error message="Couldn't delete the expense. Try again." onUndo={() => {}} />);
-    act(() => vi.advanceTimersByTime(60_000));
-    const toast = screen.getByRole("status");
-    expect(toast.querySelector("[data-check]")).toBeNull();
-    expect(toast.querySelector("[data-time-left]")).toBeNull();
-  });
 });
 
 describe("Toast: where focus goes after Undo (keyboard or screen reader)", () => {

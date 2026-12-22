@@ -290,11 +290,64 @@ describe("VoiceEntry: check the entries on a trip (CT13, CT14)", () => {
 });
 
 describe("VoiceEntry: back from Undo", () => {
+  const kept = (ids: string[]) =>
+    window.sessionStorage.setItem(
+      "voice-last",
+      JSON.stringify({ ids, text: "Tesco 34.20", rows: [{ ...tesco, key: 0, included: true, place: "home" }], undo: true }),
+    );
+
   it("opens on the check screen with the rows it saved", () => {
     window.sessionStorage.setItem("voice-last", JSON.stringify({ ids: ["t1"], text: "Tesco 34.20", rows: [{ ...tesco, key: 0, included: true, place: "home" }] }));
     window.history.replaceState(null, "", "/expenses/voice?again=1");
     render(<VoiceEntry {...home} />);
     expect(screen.getByRole("heading", { name: "Check 1 expense" })).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("removes the saved expenses here, then the rows are ready to check again", async () => {
+    kept(["t1", "t2"]);
+    window.history.replaceState(null, "", "/expenses/voice?again=1");
+    await act(async () => {
+      render(<VoiceEntry {...home} />);
+    });
+    expect(actions.removeExpenseAction.mock.calls).toEqual([["t1"], ["t2"]]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Save/ })).toBeEnabled();
+    expect(JSON.parse(window.sessionStorage.getItem("voice-last")!)).toMatchObject({ ids: [] });
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("a delete that fails shows a red error on the check screen with Try again, not a toast (R131), and Save waits", async () => {
+    actions.removeExpenseAction.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "Couldn't delete the expense. Check your connection." });
+    kept(["t1", "t2", "t3"]);
+    window.history.replaceState(null, "", "/expenses/voice?again=1");
+    await act(async () => {
+      render(<VoiceEntry {...home} />);
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't delete the expense. Check your connection.");
+    expect(alert).toHaveTextContent("1 of 3 removed.");
+    expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
+
+    actions.removeExpenseAction.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    });
+    expect(actions.removeExpenseAction.mock.calls).toEqual([["t2"], ["t3"]]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Save/ })).toBeEnabled();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("counts one already deleted elsewhere as removed", async () => {
+    actions.removeExpenseAction.mockResolvedValueOnce({ error: "gone", gone: true }).mockResolvedValueOnce({});
+    kept(["t1", "t2"]);
+    window.history.replaceState(null, "", "/expenses/voice?again=1");
+    await act(async () => {
+      render(<VoiceEntry {...home} />);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
     window.history.replaceState(null, "", "/");
   });
 });

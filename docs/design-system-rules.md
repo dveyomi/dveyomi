@@ -178,8 +178,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   It times itself (4 s, 8 s with Undo), closes on Undo, and replaces any toast already showing, so a
   screen never keeps its own timer for it: clear your state in `onClose`, and give each new toast a new
   `key` (the same words twice are still two toasts). Every `<Toast` outside ds has a `key`: a gone toast with an unchanged key never shows again (the review's and the old Budget notice didn't). Undo or Escape under focus gives focus back (where it came from, else `main`). Undo closes the toast at once, so a failed Undo is
-  said on the screen (a `FormError`), not in the toast; the one exception, the voice Undo's retry, is
-  `error` (no tick, no timer). With a nav it sits 100 above the bottom (`above-nav`), without one 24
+  said on the screen (a `FormError`), never in a toast: the Toast has no error look. The voice Undo
+  goes back to the check screen, which removes what was saved and says a failure there in red with
+  Try again (R131; David, 22 Dec). A toast that leads back to another screen (B1d's Delete) is kept in
+  `sessionStorage` and taken once by the screen it lands on (`expenseToast.ts`, like `budgetToast.ts`). With a nav it sits 100 above the bottom (`above-nav`), without one 24
   (`bottom`), in a form just above the buttons (`inline`). **(tested: ds Toast, design/toast)**
 
 - A recurring payment added on its due day is an ordinary expense (R38a): its row says "Automatic"

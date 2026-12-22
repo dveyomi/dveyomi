@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { saveExpense, setExpenseRepeat, deleteTransaction, redirect, getUserId } = vi.hoisted(() => ({
+const { saveExpense, setExpenseRepeat, deleteTransaction, deleteExpense, undoDeleteExpense, redirect, getUserId } = vi.hoisted(() => ({
   saveExpense: vi.fn(),
+  deleteExpense: vi.fn(),
+  undoDeleteExpense: vi.fn(),
   setExpenseRepeat: vi.fn(),
   deleteTransaction: vi.fn(),
   getUserId: vi.fn(),
@@ -21,6 +23,8 @@ vi.mock("@/lib/data/transactions", async (importOriginal) => ({
   saveExpense,
   setExpenseRepeat,
   deleteTransaction,
+  deleteExpense,
+  undoDeleteExpense,
   loadExpenseOptions: async () => ({ categories: [{ id: "11111111-1111-4111-8111-111111111111", name: "Eating out", kind: "want" }], funds: [] }),
 }));
 const debts = vi.hoisted(() => ({ linkExpenseToDebt: vi.fn(), linkRuleToDebt: vi.fn(), ruleOf: vi.fn() }));
@@ -46,7 +50,8 @@ vi.mock("@/lib/data/cash", async (importOriginal) => ({
 }));
 
 import { NameTakenError } from "@/lib/data/budgetEdit";
-import { DuplicateOccurrenceError, MissingReferenceError, NotRepeatableError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { DuplicateOccurrenceError, ExpenseUndoRefusedError, MissingReferenceError, NotRepeatableError, TransactionNotFoundError } from "@/lib/data/transactions";
+import { undoDeleteExpenseAction } from "./actions";
 import { addAnotherExpenseAction, deleteExpenseAction, readVoiceAction, removeExpenseAction, saveExpenseAction, saveVoiceEntriesAction } from "./actions";
 
 const GROCERIES = "11111111-1111-4111-8111-111111111111";
@@ -193,25 +198,46 @@ describe("saveExpenseAction", () => {
   });
 });
 
-describe("deleteExpenseAction", () => {
+describe("deleteExpenseAction (B1d: no confirm, a toast with Undo)", () => {
+  const SNAPSHOT = { transaction: { id: TXN } };
   beforeEach(() => {
-    deleteTransaction.mockReset().mockResolvedValue(undefined);
+    deleteExpense.mockReset().mockResolvedValue(SNAPSHOT);
+    undoDeleteExpense.mockReset().mockResolvedValue(TXN);
     getUserId.mockReset().mockResolvedValue("user-1");
+    revalidatePath.mockReset();
   });
 
-  it("deletes the expense, then returns to returnTo", async () => {
-    await expect(deleteExpenseAction({ id: TXN, returnTo: "/budget" })).rejects.toThrow("NEXT_REDIRECT:/budget");
-    expect(deleteTransaction).toHaveBeenCalledWith({}, TXN);
+  it("deletes the expense and hands back what Undo needs, without redirecting (the form goes back itself)", async () => {
+    expect(await deleteExpenseAction({ id: TXN, returnTo: "/budget" })).toEqual({ deleted: SNAPSHOT });
+    expect(deleteExpense).toHaveBeenCalledWith({}, TXN);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
   it("refuses a malformed id", async () => {
     expect(await deleteExpenseAction({ id: "x" })).toEqual({ error: expect.any(String) });
-    expect(deleteTransaction).not.toHaveBeenCalled();
+    expect(deleteExpense).not.toHaveBeenCalled();
   });
 
   it("an expense already gone asks for a reload", async () => {
-    deleteTransaction.mockRejectedValue(new TransactionNotFoundError());
+    deleteExpense.mockRejectedValue(new TransactionNotFoundError());
     expect(await deleteExpenseAction({ id: TXN })).toEqual({ error: new TransactionNotFoundError().message });
+  });
+
+  it("Undo puts it back and refreshes the pages", async () => {
+    expect(await undoDeleteExpenseAction(SNAPSHOT)).toEqual({});
+    expect(undoDeleteExpense).toHaveBeenCalledWith({}, SNAPSHOT);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("an Undo that can't put it back says why, for the screen (R131)", async () => {
+    undoDeleteExpense.mockRejectedValue(new ExpenseUndoRefusedError());
+    expect(await undoDeleteExpenseAction(SNAPSHOT)).toEqual({ error: expect.stringMatching(/can't be put back/) });
+  });
+
+  it("sends signed-out callers to /login", async () => {
+    getUserId.mockResolvedValue(null);
+    await expect(undoDeleteExpenseAction(SNAPSHOT)).rejects.toThrow("NEXT_REDIRECT:/login");
+    expect(undoDeleteExpense).not.toHaveBeenCalled();
   });
 });
 

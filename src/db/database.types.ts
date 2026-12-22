@@ -1102,6 +1102,8 @@ export type Database = {
         Returns: undefined;
       };
       move_money_to_category: { Args: { p_category_id: string; p_parts: Json; p_period_id: string; p_today: string }; Returns: string };
+      delete_expense: { Args: { p_id: string }; Returns: Json };
+      undo_delete_expense: { Args: { p_snapshot: Json }; Returns: string };
       set_expense_repeat: { Args: { p_id: string; p_repeat: string | null; p_today: string }; Returns: undefined };
       remove_category_from_budget: { Args: { p_category_id: string; p_period_id: string }; Returns: Json };
       remove_from_budget: {

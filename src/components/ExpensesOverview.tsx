@@ -25,6 +25,7 @@ import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { TransactionList } from "./TransactionList";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { TripList } from "./TripList";
+import { KeptExpenseToast } from "./KeptExpenseToast";
 
 export type ExpensesTab = "calendar" | "analytics";
 
@@ -176,6 +177,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
         <SegmentedControl size="screen" label={o.view} options={viewOptions} value={view} onChange={changeView} />
       </div>
       {ask}
+      <KeptExpenseToast today={today} />
 
       <div role="tabpanel" aria-label={o.views[view]} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className={`${view === "calendar" ? "flex" : "hidden lg:flex"} flex-col gap-4 lg:col-span-2`}>
