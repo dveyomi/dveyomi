@@ -55,11 +55,12 @@ describe("complete_onboarding", () => {
   });
 });
 
-// Valid arguments for calling the function directly, bypassing the TS layer.
+// Valid arguments for calling the function directly, bypassing the TS layer. Wed 25 Nov 2026 is a
+// working day, so it is the start day's date whatever the payday rule.
 const rpcArgs = {
   p_start_day: 25,
-  p_start: "2026-10-25",
-  p_end: "2026-11-24",
+  p_start: "2026-11-25",
+  p_end: "2026-12-24",
   p_income_pence: 600000,
   p_savings_pence: 0,
   p_categories: [{ name: "Rent", kind: "need", amount_pence: 150000 }],
@@ -84,8 +85,8 @@ describe("complete_onboarding called directly", () => {
       { p_savings_pence: 0, p_funds: [{ name: "A", amount_pence: -5, already_saved_pence: 0 }, { name: "B", amount_pence: 5, already_saved_pence: 0 }] },
     ],
     ["a null already-saved amount", { p_funds: [{ name: "A", amount_pence: 0, already_saved_pence: null }] }],
-    ["an end before the start", { p_end: "2026-10-24" }],
-    ["a start that is not the start day", { p_start: "2026-10-24" }],
+    ["an end before the start", { p_end: "2026-11-24" }],
+    ["a start that is not the start day", { p_start: "2026-11-24" }],
     ["a category name over 50 characters", { p_categories: [{ name: "x".repeat(51), kind: "need", amount_pence: 1 }] }],
     ["a fund name over 50 characters", { p_funds: [{ name: "x".repeat(51), amount_pence: 0, already_saved_pence: 0 }] }],
     ["income over £10m", { p_income_pence: 1_000_000_001 }],
@@ -114,9 +115,20 @@ describe("complete_onboarding called directly", () => {
   });
 });
 
+/**
+ * A user whose payday never moves: these tests are about what onboarding writes, on a start day
+ * (Sun 25 Oct 2026) that 'before', the default, would move. The move is tested below.
+ */
+async function unmovedUser(label = "onboard"): Promise<TestUser> {
+  const u = await createSignedInUser(label);
+  const { error } = await u.client.from("profiles").update({ nonworking_rule: "none" }).eq("user_id", u.id);
+  if (error) throw error;
+  return u;
+}
+
 describe("completeOnboarding", () => {
   it("creates the start day, period, categories, allocations, funds and a waiting savings split", async () => {
-    user = await createSignedInUser("onboard");
+    user = await unmovedUser();
     expect(await hasBudget(user.client)).toBe(false);
 
     await completeOnboarding(user.client, setup, "2026-11-21");
@@ -162,7 +174,7 @@ describe("completeOnboarding", () => {
   });
 
   it("creates no savings prompt when nothing is saved each period, but keeps funds' already-saved balances", async () => {
-    user = await createSignedInUser("onboard");
+    user = await unmovedUser();
     await completeOnboarding(
       user.client,
       { ...setup, savingsPence: 0, funds: [{ name: "Rainy day", amountPence: 0, alreadySavedPence: 90000 }] },
@@ -175,7 +187,7 @@ describe("completeOnboarding", () => {
   });
 
   it("refuses a second submit and creates nothing more", async () => {
-    user = await createSignedInUser("onboard");
+    user = await unmovedUser();
     await completeOnboarding(user.client, setup, "2026-11-21");
     await expect(completeOnboarding(user.client, setup, "2026-11-22")).rejects.toThrow(/already/i);
     const r = await rows(user);
@@ -187,7 +199,7 @@ describe("completeOnboarding", () => {
   });
 
   it("two concurrent submits create one budget", async () => {
-    user = await createSignedInUser("onboard");
+    user = await unmovedUser();
     const results = await Promise.allSettled([
       completeOnboarding(user.client, setup, "2026-11-21"),
       completeOnboarding(user.client, setup, "2026-11-21"),
@@ -200,7 +212,7 @@ describe("completeOnboarding", () => {
   });
 
   it("is all or nothing: a failure after the start day and period are written leaves nothing", async () => {
-    user = await createSignedInUser("onboard");
+    user = await unmovedUser();
     // A duplicate category name passes the function's pre-checks and fails on
     // the categories insert, after the profile update and the period insert.
     const { error } = await user.client.rpc("complete_onboarding", {
@@ -221,8 +233,8 @@ describe("completeOnboarding", () => {
   });
 
   it("does not touch another user's data", async () => {
-    user = await createSignedInUser("onboard");
-    const other = await createSignedInUser("onboard-other");
+    user = await unmovedUser();
+    const other = await unmovedUser("onboard-other");
     try {
       await completeOnboarding(other.client, setup, "2026-11-21");
       await completeOnboarding(user.client, setup, "2026-11-21");
@@ -231,5 +243,57 @@ describe("completeOnboarding", () => {
     } finally {
       await deleteUser(other);
     }
+  });
+});
+
+// R122 for everyone (David, 21 Dec): the first budget starts on the payday the rule gives, and the
+// database refuses one that doesn't. Fixed dates: the weekdays are the point; nothing checks today.
+describe("onboarding on a payday that moves", () => {
+  async function signIn(patch: Record<string, unknown> = {}): Promise<TestUser> {
+    user = await createSignedInUser("onboard-moved");
+    const { error } = await user.client.from("profiles").update(patch).eq("user_id", user.id);
+    if (error) throw error;
+    return user;
+  }
+  const attempt = (u: TestUser, args: Partial<typeof rpcArgs>) => u.client.rpc("complete_onboarding", { ...rpcArgs, ...args });
+
+  it("paid on the 25th: Sun 25 Oct 2026 moves back to Fri 23 Oct", async () => {
+    const u = await signIn();
+    await completeOnboarding(u.client, setup, "2026-11-21");
+    expect((await rows(u)).periods[0]).toMatchObject({ start_date: "2026-10-23", end_date: "2026-11-24" });
+  });
+
+  it("refuses the unmoved weekend date with 'before', and takes it with 'none'", async () => {
+    const before = await signIn();
+    const refused = await attempt(before, { p_start: "2026-10-25", p_end: "2026-11-24" });
+    expect(refused.error?.code).toBe("22023");
+    await deleteUser(before);
+    const none = await signIn({ nonworking_rule: "none" });
+    expect((await attempt(none, { p_start: "2026-10-25", p_end: "2026-11-24" })).error).toBeNull();
+  });
+
+  it("'after' moves Sun 25 Oct forward to Mon 26 Oct", async () => {
+    const u = await signIn({ nonworking_rule: "after" });
+    expect((await attempt(u, { p_start: "2026-10-23", p_end: "2026-11-24" })).error?.code).toBe("22023");
+    expect((await attempt(u, { p_start: "2026-10-26", p_end: "2026-11-24" })).error).toBeNull();
+  });
+
+  it("paid on the 1st: Sat 1 May 2027 moves into April, Fri 30 Apr", async () => {
+    const u = await signIn();
+    expect((await attempt(u, { p_start_day: 1, p_start: "2027-04-30", p_end: "2027-05-31" })).error).toBeNull();
+  });
+
+  it("St Andrew's Day moves a Scottish payday on the 30th to Fri 27 Nov 2026, not an English one", async () => {
+    const scot = await signIn({ holiday_region: "scotland" });
+    expect((await attempt(scot, { p_start_day: 30, p_start: "2026-11-30", p_end: "2026-12-29" })).error?.code).toBe("22023");
+    expect((await attempt(scot, { p_start_day: 30, p_start: "2026-11-27", p_end: "2026-12-29" })).error).toBeNull();
+    await deleteUser(scot);
+    const eng = await signIn();
+    expect((await attempt(eng, { p_start_day: 30, p_start: "2026-11-27", p_end: "2026-12-29" })).error?.code).toBe("22023");
+  });
+
+  it("a budget not in £ moves for weekends only: St Andrew's Day doesn't count", async () => {
+    const u = await signIn({ holiday_region: "scotland", currency: "TWD" });
+    expect((await attempt(u, { p_start_day: 30, p_start: "2026-11-30", p_end: "2026-12-29" })).error).toBeNull();
   });
 });
