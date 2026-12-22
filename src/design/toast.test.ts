@@ -27,4 +27,28 @@ describe("one toast (R131)", () => {
     const found = files.filter((f) => !f.endsWith(path.join("ds", "Toast.tsx")) && /<Toast\b/.test(readFileSync(f, "utf8")) && /setTimeout\(/.test(readFileSync(f, "utf8")));
     expect(found.map(rel)).toEqual([]);
   });
+
+  // A toast that has gone stays gone until its key changes, so a screen that shows a second one with
+  // the same component instance would show nothing (BudgetOverview and the review did, fix round 1).
+  it("every <Toast outside ds and the gallery has a key", () => {
+    const found = files
+      .filter((f) => !f.includes(path.join("components", "ds") + path.sep) && !f.includes(path.join("app", "design") + path.sep))
+      .flatMap((f) => [...readFileSync(f, "utf8").matchAll(/<Toast\b[\s\S]*?\/>/g)].filter((m) => !/\bkey=/.test(m[0])).map(() => rel(f)));
+    expect(found).toEqual([]);
+  });
+
+  it("the guard sees a keyless toast (guards the regex)", () => {
+    const keyless = '<Toast message="Saved" />';
+    expect([...keyless.matchAll(/<Toast\b[\s\S]*?\/>/g)].filter((m) => !/\bkey=/.test(m[0]))).toHaveLength(1);
+  });
+
+  it("Toast is never imported under another name", () => {
+    const found = files.filter((f) => /import\s*{[^}]*\bToast\s+as\b/.test(readFileSync(f, "utf8")));
+    expect(found.map(rel)).toEqual([]);
+  });
+
+  it("nothing else is a toast by look: role=status on the inverse surface is only ds Toast", () => {
+    const found = files.filter((f) => !f.endsWith(path.join("ds", "Toast.tsx")) && /role="status"/.test(readFileSync(f, "utf8")) && /\bbg-inverse\b/.test(readFileSync(f, "utf8")));
+    expect(found.map(rel)).toEqual([]);
+  });
 });
