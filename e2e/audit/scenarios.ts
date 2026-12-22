@@ -55,14 +55,6 @@ export const builtBoards: Record<string, string> = {};
  * (docs/superpowers/plans/2026-12-21-catch-up.md). One comes off this list when its screen can be reached.
  */
 export const laterBoards: Record<string, string> = {
-  FX4: "Task 10b",
-  FX4s: "Task 10b",
-  B1d: "Task 10b",
-  B7e: "Task 10b",
-  B7g: "Task 10b",
-  B7f: "Task 10b",
-  C2n: "Task 10b",
-  C10s: "Task 10b",
   // Waiting on David: how a budget starts today or on another day (R123; decisions-for-david.md, Task 8c).
   D8d: "Task 8c",
   D1w: "Task 12",
@@ -97,6 +89,9 @@ export const scenarios: Record<string, Scenario> = {
   ...on("repeat-payer", ["E6", "E6y", "E6n"]),
   ...on("grid-edges", ["B4"]),
   ...on("auto-added", ["B1q", "B10q"]),
+  // C2n: two days before Netflix's due day (mid-budget's, 7 days on), so a Netflix typed today matches it.
+  // Nothing is saved, so the clock never meets a function that checks today.
+  ...on("mid-budget", ["C2n"], { clock: 5 }),
   // Add at home (C1–C10) and by voice at home (C11–C17): two days before Taiwan, so today and yesterday are
   // days at home. C9's save goes through save_expense, which doesn't check today.
   ...on("mid-budget", ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C17"], { clock: -11 }),
@@ -105,7 +100,7 @@ export const scenarios: Record<string, Scenario> = {
     // B · Expenses
     "B1", "B2", "B3", "B5", "B6", "B8", "B9", "B10", "B13", "B1s", "FX4", "FX4s", "B1d", "B7e", "B7f", "B7g", "MX7",
     // C · Add, and CT · Add on a trip
-    "C10b", "C16", "C2n", "C10s",
+    "C10b", "C16", "C10s",
     "CT1", "CT2", "CT2j", "CT4", "CT5", "CT6", "CT11", "CT12", "CT13", "CT14",
     // D · Budget
     "D1", "D1t", "D1i", "D2", "D3", "D3e", "D4", "D5", "D6", "D7", "D1w", "D1r",
