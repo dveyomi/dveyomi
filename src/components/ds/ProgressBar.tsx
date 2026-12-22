@@ -25,7 +25,7 @@ function fillClass(tone: ProgressBarProps["tone"], colour: Series | undefined): 
   if (tone === "needs") return "bg-bar-from";
   if (tone === "wants") return "bg-bar-to";
   // D8's split (R124): neutral, one brand fill: money not in a category isn't a problem.
-  if (tone === "plain") return "bg-accent";
+  if (tone === "plain") return "bg-bar-from";
   if (colour !== undefined) return categoryFill(colour);
   return "bg-linear-to-r from-bar-from to-bar-to";
 }

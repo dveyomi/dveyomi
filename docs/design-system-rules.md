@@ -208,7 +208,7 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - Buttons have five looks: primary, tonal, text, danger and **outline** (an empty state's invitation inside a card,
   full width and 44 tall, a `border-control` outline and brand text: D8e's "Add a category"). Build no other
   outlined link by hand. A bar that splits a total with no good or bad in it (D8's "in categories" and "for
-  anything") is `ProgressBar tone="plain"`, one brand fill, never the pace gradient (R124).
+  anything") is `ProgressBar tone="plain"`, one flat fill in `--bar-from` (#4A5BD9 light, #6E7CF0 dark, as DK-D8s), never the pace gradient (R124).
 - A toast that follows a move to another screen (D13o → the budget's D1m) is kept in `sessionStorage` by
   `budgetToast.ts` and shown once by the screen it lands on, with a `key`, like any other toast. **(tested:
   coverOverspend, budgetRedo)**
