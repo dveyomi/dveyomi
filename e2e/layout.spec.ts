@@ -190,6 +190,27 @@ async function wrappedButtons(page: Page): Promise<string[]> {
 }
 
 /**
+ * Form row labels cut short with … (`data-row-label`, or the truncating text inside it): a picker
+ * label that needs more takes PickerRow's wideLabel, never a cut label (docs/design-system-rules.md §3b).
+ * Truncation isn't overflow, so `overflowing` can't see it.
+ */
+async function cutLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const label of document.querySelectorAll<HTMLElement>("[data-row-label]")) {
+      if (label.getClientRects().length === 0 || label.closest("[aria-hidden='true'], .sr-only")) continue;
+      for (const el of [label, ...label.querySelectorAll<HTMLElement>("*")]) {
+        if (getComputedStyle(el).textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) {
+          found.push(`"${(label.textContent ?? "").trim().slice(0, 40)}" is cut`);
+          break;
+        }
+      }
+    }
+    return found;
+  });
+}
+
+/**
  * A form screen (it has its own Close at the top) whose floating nav is still showing: the nav would sit
  * over Save, which these forms pin to the bottom. Returns the Close label when that happens.
  */
@@ -811,6 +832,7 @@ test("nothing spills out of Settings: long values, English and Chinese (I1, I2, 
         await expect(await ready(page)).toBeVisible();
         expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        expect(await cutLabels(page), `${name}, ${locale}`).toEqual([]);
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/settings-${name}-${locale}.png`, fullPage: true });
       }
     }
@@ -902,6 +924,7 @@ test("nothing spills out of sign-in and setup: a long category and big amounts, 
         await expect(await ready(page)).toBeVisible();
         expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        expect(await cutLabels(page), `${name}, ${locale}`).toEqual([]);
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-${name}-${locale}.png`, fullPage: true });
       }
     }

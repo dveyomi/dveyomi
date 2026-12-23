@@ -79,9 +79,9 @@ export function BudgetDates({ today, pay: saved, holidays: allHolidays, stored, 
       {pay.schedule === "last_working_day" ? null : (
         <div className="flex flex-col gap-2">
           <span className="px-1 text-label font-semibold text-muted">{p.notWorkingDay}</span>
-          <PickerRow label={p.weekendOrHoliday} value={p.ruleValue[pay.nonworking]} onOpen={() => setSheet("rule")} />
+          <PickerRow wideLabel label={p.weekendOrHoliday} value={p.ruleValue[pay.nonworking]} onOpen={() => setSheet("rule")} />
           {currency === "GBP" ? (
-            <PickerRow label={p.bankHolidays} value={pay.region ? p.regions[pay.region] : p.regions["england-and-wales"]} onOpen={() => setSheet("region")} />
+            <PickerRow wideLabel label={p.bankHolidays} value={pay.region ? p.regions[pay.region] : p.regions["england-and-wales"]} onOpen={() => setSheet("region")} />
           ) : null}
         </div>
       )}

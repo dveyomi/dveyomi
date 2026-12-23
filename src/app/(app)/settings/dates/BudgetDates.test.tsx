@@ -40,6 +40,15 @@ describe("Budget dates (I6)", () => {
     );
   });
 
+  it("I6: the rule and region labels are never cut (wideLabel), as the board shows them in full", () => {
+    render(<BudgetDates {...props} />);
+    for (const name of [/^Weekend or bank holiday/, /^Bank holidays/]) {
+      const label = screen.getByRole("button", { name }).querySelector("[data-row-label]");
+      expect(label, String(name)).toHaveClass("min-w-label");
+      expect(label).not.toHaveClass("w-label");
+    }
+  });
+
   it("I6s: the rule sheet shows what each choice does to the next payday", () => {
     render(<BudgetDates {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /^Weekend or bank holiday/ }));
