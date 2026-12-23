@@ -671,6 +671,7 @@ export const zhTW: Messages = {
     newCategoryShort: "新增類別",
     paidFrom: "付款來源",
     spendingMoney: "可花用的錢",
+    fundShort: (fund: string, held: string) => `「${fund}」只剩 ${held}。請改選「可花用的錢」，或先把錢存進「${fund}」。`,
     paidWithCash: (code: string) => `現金 · ${code}`,
     tapToChange: "點一下就能修改",
     expenseTitle: "支出",

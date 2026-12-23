@@ -147,8 +147,20 @@ describe("loadExpenseOptions", () => {
         { id: a, name: "Gifts", kind: "want", icon: null, colour: null },
         { id: b, name: "Rent", kind: "need", icon: null, colour: null },
       ],
-      funds: [{ id: fund!.id, name: "Holiday" }],
+      funds: [{ id: fund!.id, name: "Holiday", balancePence: 0 }],
     });
+  });
+
+  it("gives each fund what it holds now: opening, plus money in, less money out and expenses paid from it", async () => {
+    const u = await signIn();
+    const cat = await createCategory(u.client, { name: "Shopping", kind: "want" });
+    const { data: fund } = await u.client.from("funds").insert({ name: "Taiwan", opening_pence: 10000 }).select("id").single();
+    await u.client.from("fund_movements").insert([
+      { fund_id: fund!.id, date: "2026-11-01", kind: "contribution", amount_pence: 5000 },
+      { fund_id: fund!.id, date: "2026-11-02", kind: "withdrawal", amount_pence: 2000 },
+    ]);
+    await u.client.from("transactions").insert({ name: "Camping gear", amount_pence: 3100, date: "2026-11-03", category_id: cat, fund_id: fund!.id });
+    expect((await loadExpenseOptions(u.client)).funds).toEqual([{ id: fund!.id, name: "Taiwan", balancePence: 9900 }]);
   });
 });
 

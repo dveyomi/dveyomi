@@ -724,3 +724,66 @@ describe("ExpenseForm: a manual expense that is a recurring payment (C2n, R133)"
     expect(tip()).toBeNull();
   });
 });
+
+describe("ExpenseForm: a trip's pot that can't pay", () => {
+  const POT = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const TAIWAN = { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", name: "Taiwan", startDate: "2026-11-18", endDate: "2026-11-28", fundId: POT };
+
+  function renderTrip(potPence: number, initial = newExpenseValues({ category: RENT }, categories, TODAY), extra = {}) {
+    return render(
+      <ExpenseForm
+        categories={categories}
+        funds={[{ id: POT, name: "Taiwan", balancePence: potPence }]}
+        trips={[TAIWAN]}
+        today={TODAY}
+        initial={initial}
+        returnTo="/budget"
+        save={save}
+        {...extra}
+      />,
+    );
+  }
+
+  it("pays from Spending money, not an empty trip pot", async () => {
+    renderTrip(0);
+    fill({ amount: "131", name: "Camping gear" });
+    expect(screen.getByRole("button", { name: "Paid from Spending money" })).toBeInTheDocument();
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ fundId: null }));
+  });
+
+  it("still pays from the trip's pot when it holds enough", async () => {
+    renderTrip(20000);
+    fill({ amount: "131", name: "Camping gear" });
+    expect(screen.getByRole("button", { name: "Paid from Taiwan" })).toBeInTheDocument();
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ fundId: POT }));
+  });
+
+  it("falls back to Spending money once the amount is more than the pot holds", () => {
+    renderTrip(5000);
+    fill({ amount: "20", name: "Lunch" });
+    expect(screen.getByRole("button", { name: "Paid from Taiwan" })).toBeInTheDocument();
+    fill({ amount: "131" });
+    expect(screen.getByRole("button", { name: "Paid from Spending money" })).toBeInTheDocument();
+  });
+
+  it("won't save a pot picked by hand that holds too little, and says how much it holds", async () => {
+    renderTrip(0);
+    fill({ amount: "131", name: "Camping gear" });
+    openRow("Paid from");
+    const sheet = screen.getByRole("dialog", { name: "Paid from" });
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Taiwan/ }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await submit();
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.getByText("Taiwan holds £0.00. Choose Spending money, or add money to Taiwan first.")).toBeInTheDocument();
+  });
+
+  it("lets an expense already paid from the pot keep its amount (its own money counts)", async () => {
+    const initial = { ...newExpenseValues({ category: RENT }, categories, TODAY), name: "Camping gear", amountText: "131.00", fundId: POT };
+    renderTrip(0, initial, { remove });
+    await submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ fundId: POT }));
+  });
+});

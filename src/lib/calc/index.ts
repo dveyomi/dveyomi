@@ -31,7 +31,7 @@ export type {
 export { totalsByDay, totalsByCategory, totalSpent } from "./totals";
 export { compareToPrevious } from "./comparison";
 export type { Comparison } from "./comparison";
-export { fundBalance, fundHistory, fundProgressPercent, splitDifference } from "./funds";
+export { fundBalance, fundCovers, fundHistory, fundProgressPercent, splitDifference } from "./funds";
 export type { FundMovement, FundEntry, SplitDifference } from "./funds";
 export {
   scheduleBetween,

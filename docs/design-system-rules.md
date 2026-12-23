@@ -506,3 +506,8 @@ The Add expense form is the standard for every form (audit:
   function from a "use client" file: on the server it is only a reference and the page throws "Attempted
   to call … from the server" (Task 12: F6's page imported its trip filter from MoveToFunds). Put shared
   helpers in a file without "use client". **(test: `src/design/clientImports.test.ts`)**
+- Paid from never defaults to a pot that can't pay the expense, and Save refuses one picked by hand:
+  "Taiwan holds £0.00. Choose Spending money, or add money to Taiwan first." A trip with no money set
+  aside left its £131 Decathlon expense "From Taiwan", so it came out of neither the pot nor the budget
+  and the left-over figure was £131 too high. The server checks it too (voice entries fall back to
+  Spending money). **(tests: `src/components/ExpenseForm.test.tsx`, `src/lib/data/funds.db.test.ts`)**

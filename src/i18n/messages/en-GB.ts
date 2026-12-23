@@ -717,6 +717,7 @@ export const enGB = {
     newCategoryShort: "New category",
     paidFrom: "Paid from",
     spendingMoney: "Spending money",
+    fundShort: (fund: string, held: string) => `${fund} holds ${held}. Choose Spending money, or add money to ${fund} first.`,
     paidWithCash: (code: string) => `Cash · ${code}`,
     tapToChange: "Tap to change",
     expenseTitle: "Expense",

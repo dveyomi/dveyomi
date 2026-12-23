@@ -1,4 +1,5 @@
-import { budgetPeriodContaining, nameKey, type Frequency, type IsoDate } from "@/lib/calc";
+import { budgetPeriodContaining, fundBalance, nameKey, type Frequency, type FundMovement, type IsoDate } from "@/lib/calc";
+import { allRows } from "./paging";
 import { loadPayContext } from "./payday";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
@@ -41,7 +42,8 @@ export type ExpenseRecord = {
 export type ExpenseOptions = {
   /** Each category's picked icon and colour (null: chosen from its name), for the Add form's pills. */
   categories: { id: string; name: string; kind: Kind; icon: string | null; colour: string | null }[];
-  funds: { id: string; name: string }[];
+  /** Each fund with what it holds now, so Paid from never offers an empty pot as the default. */
+  funds: { id: string; name: string; balancePence: number }[];
 };
 
 /** A checked expense with an existing category. Text must already be trimmed and within the limits. */
@@ -129,15 +131,29 @@ const tripColumns = (trip: TripChoice) =>
 
 /** The user's categories and funds, by name, for the expense form. */
 export async function loadExpenseOptions(supabase: Db): Promise<ExpenseOptions> {
-  const [categories, funds] = await Promise.all([
+  const [categories, funds, movements, paid] = await Promise.all([
     supabase.from("categories").select("id, name, kind, icon, colour").order("name"),
-    supabase.from("funds").select("id, name").order("name"),
+    supabase.from("funds").select("id, name, opening_pence").order("name"),
+    allRows((count) => supabase.from("fund_movements").select("id, fund_id, date, kind, amount_pence", count).order("id")),
+    allRows((count) =>
+      supabase.from("transactions").select("id, amount_pence, date, category_id, fund_id", count).not("fund_id", "is", null).order("id"),
+    ),
   ]);
   if (categories.error) throw categories.error;
   if (funds.error) throw funds.error;
+  const movesOf = Map.groupBy(movements, (mv) => mv.fund_id);
+  const paidOf = Map.groupBy(paid, (t) => t.fund_id!);
   return {
     categories: categories.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind, icon: c.icon, colour: c.colour })),
-    funds: funds.data,
+    funds: funds.data.map((f) => ({
+      id: f.id,
+      name: f.name,
+      balancePence: fundBalance(
+        f.opening_pence,
+        (movesOf.get(f.id) ?? []).map((mv) => ({ id: mv.id, date: mv.date, kind: mv.kind as FundMovement["kind"], amountPence: mv.amount_pence })),
+        (paidOf.get(f.id) ?? []).map((t) => ({ id: t.id, amountPence: t.amount_pence, date: t.date, categoryId: t.category_id, fundId: t.fund_id })),
+      ),
+    })),
   };
 }
 

@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { NameTakenError } from "@/lib/data/budgetEdit";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadCashSources } from "@/lib/data/cash";
+import { fundCanPay } from "@/lib/data/funds";
 import { loadExpenseOptions } from "@/lib/data/transactions";
 import { tripCovering } from "@/lib/data/trips";
 import { isIsoDate } from "@/lib/validation/expense";
@@ -101,6 +102,14 @@ async function saveChecked(id: string | null, raw: unknown): Promise<ExpenseActi
   let savedId: string;
   try {
     const supabase = await createClient();
+    // Paid from a pot only if the pot holds enough, or the money would vanish from both the pot and the budget.
+    if (edit.fundId && edit.paidWith !== "cash") {
+      const pot = await fundCanPay(supabase, edit.fundId, edit.amountPence, id);
+      if (!pot.ok) {
+        const { m, fmt } = await getServerI18n();
+        return { error: m.expenseForm.fundShort(pot.name, fmt.money(Math.max(pot.balancePence, 0))), field: "fund" };
+      }
+    }
     // A new expense the form matched to a recurring payment is saved as that payment (C2n, R133). The date
     // comes from the form, so it must be one the server still has to add, by the job's own schedule.
     const countsAs = !id && !repeat ? countsAsOf(raw) : null;
@@ -283,11 +292,14 @@ export async function saveVoiceEntriesAction(entries: unknown): Promise<VoiceSav
     const place = cash ? "trip" : r.place === "home" || r.place === "trip" ? r.place : null;
     const trip = place === "trip" && typeof r.date === "string" && isIsoDate(r.date) ? await tripCovering(supabase, r.date) : null;
     if (trip) tripId ??= trip.id;
+    // From the trip's pot only when it can cover it; otherwise from spending money, so it still counts.
+    const pot =
+      trip?.fundId && !cash && typeof r.amount === "number" && (await fundCanPay(supabase, trip.fundId, r.amount, null)).ok ? trip.fundId : null;
     const raw = {
       name: r.name,
       date: r.date,
       category: typeof r.categoryId === "string" ? { id: r.categoryId } : null,
-      fundId: trip && !cash ? trip.fundId : null,
+      fundId: pot,
       accountLabel: "",
       notes: "",
       ...(place === "home" ? { trip: "none" } : trip ? { trip: trip.id } : {}),

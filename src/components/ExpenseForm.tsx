@@ -24,6 +24,7 @@ import {
 import {
   allocateCash,
   debtLeft,
+  fundCovers,
   looksLikeDebt,
   matchingPayment,
   rateText,
@@ -76,8 +77,8 @@ type ExpenseFormProps = {
    */
   initialRepeat?: Frequency | null;
   categories: Category[];
-  /** The user's funds; with none, the "Paid from" row is left out. */
-  funds: { id: string; name: string }[];
+  /** The user's funds, with what each holds now; with none, the "Paid from" row is left out. */
+  funds: { id: string; name: string; balancePence?: number }[];
   /** Debts still being paid, for "Which debt?" (asked in a category that reads as debts, or when one is preset). */
   debts?: DebtOption[];
   /** The user's trips, latest first; with none, no trip choice is sent. */
@@ -254,9 +255,16 @@ function Form({
 
   // A new expense in a trip with its own money is paid from it, until Paid from is changed (step 5).
   const [fundTouched, setFundTouched] = useState(editing || initial.fundId !== null);
-  const tripFundId = inTrip?.fundId && funds.some((fd) => fd.id === inTrip.fundId) ? inTrip.fundId : null;
+  // Only a pot that can pay it: one holding less (an empty pot, a trip with no money set aside) leaves it on
+  // Spending money, so the expense counts in the budget instead of vanishing into an empty pot.
+  const amountPence = fmt.parse(values.amountText) ?? 0;
+  const canPay = (fd: { id: string; balancePence?: number }) =>
+    fd.balancePence === undefined || fundCovers(fd.balancePence, amountPence, initial.fundId === fd.id ? (fmt.parse(initial.amountText) ?? 0) : 0);
+  const tripFund = inTrip?.fundId ? funds.find((fd) => fd.id === inTrip.fundId) : undefined;
+  const tripFundId = tripFund && canPay(tripFund) && (tripFund.balancePence === undefined || tripFund.balancePence > 0) ? tripFund.id : null;
   const fundId = fundTouched || !tripFundId ? values.fundId : tripFundId;
-  const fundName = funds.find((x) => x.id === fundId)?.name ?? f.spendingMoney;
+  const pickedFund = funds.find((x) => x.id === fundId);
+  const fundName = pickedFund?.name ?? f.spendingMoney;
 
   const categoryName = newCategory?.name.trim() || categories.find((c) => c.id === values.categoryId)?.name || "";
   const askDebt = !paidCash && debts.length > 0 && (looksLikeDebt(categoryName) || Boolean(initial.debtId));
@@ -299,6 +307,9 @@ function Form({
     };
     const checked = validateExpense(raw, today, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
+    if (!paidCash && pickedFund?.balancePence !== undefined && !canPay(pickedFund)) {
+      return setError({ message: f.fundShort(pickedFund.name, fmt.money(Math.max(pickedFund.balancePence, 0))), field: "fund" });
+    }
     setError(null);
     if (recurring && checked.input.amountPence !== fmt.parse(initial.amountText)) {
       setAskingScope(raw);
