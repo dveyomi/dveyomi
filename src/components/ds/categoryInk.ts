@@ -18,18 +18,18 @@ export function categoryInk(colour: Series): string {
 }
 
 const tints: Record<Series, string> = {
-  1: "bg-chart-1/15",
-  2: "bg-chart-2/15",
-  3: "bg-chart-3/15",
-  4: "bg-chart-4/15",
-  5: "bg-chart-5/15",
-  6: "bg-chart-6/15",
-  7: "bg-chart-7/15",
-  8: "bg-chart-8/15",
+  1: "bg-cat-tint-1",
+  2: "bg-cat-tint-2",
+  3: "bg-cat-tint-3",
+  4: "bg-cat-tint-4",
+  5: "bg-cat-tint-5",
+  6: "bg-cat-tint-6",
+  7: "bg-cat-tint-7",
+  8: "bg-cat-tint-8",
   other: "bg-card-raised",
 };
 
-/** A category's icon-circle tint: a wash of its colour, deep in dark mode because the dark series are lighter (R88). */
+/** A category's icon-circle tint: its DS7 pair's tint, a deep one in dark mode (R88, DS7 "Category pairs"). */
 export function categoryTint(colour: Series): string {
   return tints[colour];
 }

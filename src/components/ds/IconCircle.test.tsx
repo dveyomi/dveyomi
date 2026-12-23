@@ -14,7 +14,7 @@ describe("IconCircle", () => {
 
   it("takes the category's tint and ink, or brand or sky", () => {
     const { container, rerender } = render(<IconCircle icon="cart" tone={6} />);
-    expect(container.firstElementChild).toHaveClass("bg-chart-6/15", "text-chart-6");
+    expect(container.firstElementChild).toHaveClass("bg-cat-tint-6", "text-chart-6");
     rerender(<IconCircle icon="wallet" tone="brand" />);
     expect(container.firstElementChild).toHaveClass("bg-accent-tint", "text-accent-tint-ink");
     rerender(<IconCircle icon="plane" tone="sky" />);

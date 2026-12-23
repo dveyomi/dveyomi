@@ -229,6 +229,18 @@
   --chart-8: #5A6B85;
   --chart-other: #C9CBD6; /* everything folded into "Other": a deliberate neutral */
 
+  /* Category icon circles (DS7 "Category pairs"): the tint behind each slot's icon, which is in --chart-N.
+     Slots 1-6 are DS7's pairs (Transport, Investment, Health and fitness, Shopping, Eating out, Grocery);
+     7 and 8 have none on the canvas (Task 13, decisions-for-david.md). */
+  --cat-tint-1: #E3EEF9;
+  --cat-tint-2: #EEEBFC;
+  --cat-tint-3: #E1F2F4;
+  --cat-tint-4: #F7E6EF;
+  --cat-tint-5: #FBF1DD;
+  --cat-tint-6: #E6F2E8;
+  --cat-tint-7: #F9E8E3;
+  --cat-tint-8: #E8ECF2;
+
   /* Elevation */
   --shadow-sheet: 0 -8px 32px rgb(30 31 43 / 0.12);
   --shadow-float: 0 8px 24px rgb(30 31 43 / 0.12); /* floating phone nav */
@@ -286,16 +298,26 @@
   --fab-via: #5B6BE6;
   --fab-to: #7A63E0;
 
-  /* Chart series: the same hues stepped for the dark surface. */
-  --chart-1: #6BA8E8;
-  --chart-2: #A98CF5;
-  --chart-3: #5CC4C9;
-  --chart-4: #E07AA8;
-  --chart-5: #E0A63A;
-  --chart-6: #6CC487;
+  /* Chart series: the same hues stepped for the dark surface; 1-6 are DS7's category inks (Task 13). */
+  --chart-1: #6FB2EE;
+  --chart-2: #AFA2FF;
+  --chart-3: #5CC3D3;
+  --chart-4: #E487B5;
+  --chart-5: #F0B24A;
+  --chart-6: #6CC47E;
   --chart-7: #F08A6C;
   --chart-8: #9AA8C2;
   --chart-other: #45475A;
+
+  /* Category icon circles: DS7's deep tints (7 and 8: Task 13). */
+  --cat-tint-1: #18304A;
+  --cat-tint-2: #2E2850;
+  --cat-tint-3: #14363A;
+  --cat-tint-4: #43202F;
+  --cat-tint-5: #3A2E15;
+  --cat-tint-6: #16352A;
+  --cat-tint-7: #40221A;
+  --cat-tint-8: #252C38;
 
   /* Elevation */
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);
@@ -358,16 +380,26 @@
     --fab-via: #5B6BE6;
     --fab-to: #7A63E0;
 
-    /* Chart series: the same hues stepped for the dark surface. */
-    --chart-1: #6BA8E8;
-    --chart-2: #A98CF5;
-    --chart-3: #5CC4C9;
-    --chart-4: #E07AA8;
-    --chart-5: #E0A63A;
-    --chart-6: #6CC487;
+    /* Chart series: the same hues stepped for the dark surface; 1-6 are DS7's category inks (Task 13). */
+    --chart-1: #6FB2EE;
+    --chart-2: #AFA2FF;
+    --chart-3: #5CC3D3;
+    --chart-4: #E487B5;
+    --chart-5: #F0B24A;
+    --chart-6: #6CC47E;
     --chart-7: #F08A6C;
     --chart-8: #9AA8C2;
     --chart-other: #45475A;
+
+    /* Category icon circles: DS7's deep tints (7 and 8: Task 13). */
+    --cat-tint-1: #18304A;
+    --cat-tint-2: #2E2850;
+    --cat-tint-3: #14363A;
+    --cat-tint-4: #43202F;
+    --cat-tint-5: #3A2E15;
+    --cat-tint-6: #16352A;
+    --cat-tint-7: #40221A;
+    --cat-tint-8: #252C38;
 
     /* Elevation */
     --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);

@@ -317,6 +317,41 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
   });
 });
 
+/**
+ * DS7 "Category pairs": each category keeps its hue, a deep tint for the circle and a light ink for the icon in
+ * dark (Task 13). The app keys colours by series slot, so each slot takes the DS7 pair whose light ink is its
+ * hue: 1 Transport, 2 Investment, 3 Health and fitness, 4 Shopping, 5 Eating out, 6 Grocery. Slots 7 and 8 have
+ * no DS7 pair (new values, decisions-for-david.md, Task 13).
+ */
+describe("category pairs (DS7)", () => {
+  const pairs: Record<number, { light: [ink: string | null, tint: string]; dark: [ink: string, tint: string] }> = {
+    1: { light: [null, "#E3EEF9"], dark: ["#6FB2EE", "#18304A"] },
+    2: { light: [null, "#EEEBFC"], dark: ["#AFA2FF", "#2E2850"] },
+    3: { light: [null, "#E1F2F4"], dark: ["#5CC3D3", "#14363A"] },
+    4: { light: ["#B0477A", "#F7E6EF"], dark: ["#E487B5", "#43202F"] },
+    5: { light: ["#C98A12", "#FBF1DD"], dark: ["#F0B24A", "#3A2E15"] },
+    6: { light: ["#3F8F4F", "#E6F2E8"], dark: ["#6CC47E", "#16352A"] },
+  };
+  it.each(Object.entries(pairs))("slot %s holds its DS7 pair in both themes", (slot, pair) => {
+    expect(themes.light.get(`--cat-tint-${slot}`)).toBe(pair.light[1]);
+    if (pair.light[0]) expect(themes.light.get(`--chart-${slot}`)).toBe(pair.light[0]);
+    expect(themes.dark.get(`--cat-tint-${slot}`)).toBe(pair.dark[1]);
+    expect(themes.dark.get(`--chart-${slot}`)).toBe(pair.dark[0]);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("dark: slot %s's icon is at least 3:1 on its tint, and its tint is set apart from the card", (slot) => {
+    const d = (n: string) => hex(themes.dark, n);
+    expect(contrast(d(`--chart-${slot}`), d(`--cat-tint-${slot}`))).toBeGreaterThanOrEqual(3);
+    expect(contrast(d(`--cat-tint-${slot}`), d("--card"))).toBeGreaterThan(1.1);
+  });
+
+  // Light keeps the boards' inks; Eating out's amber (#C98A12) on its tint is 2.6:1 on the board too (logged, Task 13).
+  it.each([1, 2, 3, 4, 6, 7, 8])("light: slot %s's icon is at least 3:1 on its tint", (slot) => {
+    const l = (n: string) => hex(themes.light, n);
+    expect(contrast(l(`--chart-${slot}`), l(`--cat-tint-${slot}`))).toBeGreaterThanOrEqual(3);
+  });
+});
+
 /** Foreground utilities given a fill token; foregrounds use the -fg (or -ink) tokens instead. */
 const FILL_AS_FOREGROUND =
   /(?<![\w-])(?:text|stroke|fill|outline|ring|decoration|caret|border)-(?:accent|danger|warning|positive)(?![\w-])/;

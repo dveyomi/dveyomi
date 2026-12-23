@@ -17,7 +17,7 @@ describe("IconPicker", () => {
     const { rerender, container } = render(<IconPicker {...props} icon={null} onPick={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Change icon" })).toHaveTextContent("?");
     rerender(<IconPicker {...props} icon="paw" onPick={vi.fn()} />);
-    expect(container.querySelector("[data-icon=paw]")).toHaveClass("bg-chart-6/15", "text-chart-6");
+    expect(container.querySelector("[data-icon=paw]")).toHaveClass("bg-cat-tint-6", "text-chart-6");
     expect(screen.getByText("Picked from the name. Tap to change.")).toBeInTheDocument();
   });
 

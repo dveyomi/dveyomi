@@ -60,6 +60,14 @@
   --color-chart-7: var(--chart-7);
   --color-chart-8: var(--chart-8);
   --color-chart-other: var(--chart-other);
+  --color-cat-tint-1: var(--cat-tint-1);
+  --color-cat-tint-2: var(--cat-tint-2);
+  --color-cat-tint-3: var(--cat-tint-3);
+  --color-cat-tint-4: var(--cat-tint-4);
+  --color-cat-tint-5: var(--cat-tint-5);
+  --color-cat-tint-6: var(--cat-tint-6);
+  --color-cat-tint-7: var(--cat-tint-7);
+  --color-cat-tint-8: var(--cat-tint-8);
   --color-google-blue: var(--google-blue);
   --color-google-red: var(--google-red);
   --color-google-yellow: var(--google-yellow);
