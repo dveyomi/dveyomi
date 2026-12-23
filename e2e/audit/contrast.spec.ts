@@ -3,15 +3,23 @@ import { expect, test, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, localStack, STACK_MISSING } from "../session";
 import { accountsFor, afterShot, dropAudit, openShot, resetLanguage, seedAudit, settle, type Audit, type Variant } from "./harness";
+import { drawnBelow } from "../../src/design/drawnBelow";
 import { shots } from "./shots";
 
-// WCAG AA on the real screens, in dark (and light, and Chinese): every piece of text on each reachable board's
-// screen is measured against the surface it sits on (4.5:1, or 3:1 for large text), and every icon against
-// its surface (3:1, R89). It also lists the colours on screen that aren't a token's value, so a colour set by
-// hand that breaks dark shows up (Task 13).
-//   E2E_AUDIT=contrast npx playwright test e2e/audit/contrast.spec.ts --trace off
-//   E2E_AUDIT=contrast E2E_BOARDS=D1,B1 E2E_THEMES=dark ...    just those boards, just dark
-// Writes contrast/<ID><suffix>.json with what it found. Disabled controls are exempt (WCAG 1.4.3).
+// WCAG AA on the real screens, in dark (and light, and Chinese), on each reachable board's screen in the state its
+// steps reach (a step that stops short fails, unless it is in stepSkips):
+//   - every piece of text against the surface it sits on: 4.5:1, or 3:1 for large text;
+//   - every icon (its largest shape) and every chart mark, in SVG or HTML ([data-bar], [data-fill], [data-guide],
+//     [data-before]), against its track or surface: 3:1 (R89, WCAG 1.4.11);
+//   - the edge of a text field, an empty checkbox, radio ring or switch against the surface around it: 3:1.
+// A pair a board draws below the bar (src/design/drawnBelow.ts) is listed as "drawn"; a fade marked [data-faded]
+// (B8) as "faded". Neither fails. Disabled controls are exempt (WCAG 1.4.3). It also lists the colours on screen
+// that aren't a token's value, so a colour set by hand that breaks dark shows up (Task 13).
+// It needs the local stack and a running server, and takes about 15 minutes: run it before a pull request that
+// touches colours, components or screens (it is not in CI).
+//   E2E_BASE_URL=http://127.0.0.1:3000 npm run audit:contrast
+//   E2E_BOARDS=D1,B1 E2E_THEMES=dark npm run audit:contrast    just those boards, just dark
+// Writes contrast/<ID><suffix>.json with what it found.
 
 const on = process.env.E2E_AUDIT === "contrast";
 const stack = localStack();
@@ -31,7 +39,13 @@ const allVariants: Variant[] = [
 ];
 const variants = allVariants.filter((v) => themes.includes(v.suffix.slice(1) || "light"));
 
-export type Finding = { kind: "text" | "icon"; text: string; ratio: number; need: number; fg: string; bg: string; path: string };
+/**
+ * Shots whose steps may stop short in a variant, with why (key: board + suffix, e.g. "PK1-dark-zh"). Any other
+ * step error fails the run: a shot that didn't reach its state was measured on the wrong screen (review 1).
+ */
+export const stepSkips: Record<string, string> = {};
+
+export type Finding = { kind: "text" | "icon" | "mark" | "border"; text: string; ratio: number; need: number; fg: string; bg: string; path: string };
 type Measured = { findings: Finding[]; faded: Finding[]; colours: string[]; tokens: string[] };
 
 /** Runs in the page: measures every visible text and icon against its effective background. */
@@ -110,6 +124,20 @@ async function measure(page: Page): Promise<Measured> {
       return (el as HTMLElement).checkVisibility?.({ opacityProperty: false } as never) ?? true;
     };
     const disabled = (el: Element) => !!el.closest("[disabled], [aria-disabled='true']");
+    /** A background's colours: its colour, or each stop of a gradient (a mark must clear 3:1 all along). */
+    const fills = (cs: CSSStyleDeclaration): RGBA[] => {
+      if (cs.backgroundImage !== "none" && !cs.backgroundImage.startsWith("url(")) {
+        const stops = cs.backgroundImage.match(/(?:rgba?|color|oklab|oklch|lab|lch|hsla?)\([^()]*(?:\([^()]*\)[^()]*)*\)|#[0-9a-fA-F]{3,8}/g) ?? [];
+        return stops.map(parse).filter((c): c is RGBA => c !== null);
+      }
+      const c = parse(cs.backgroundColor);
+      return c ? [c] : [];
+    };
+    const area = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      return r.width * r.height;
+    };
+    const controls = "button, input, textarea, select, [role='radio'], [role='checkbox'], [role='switch'], [role='option'], [role='tab']";
     const findings: Finding[] = [];
     const faded: Finding[] = [];
     const colours = new Set<string>();
@@ -122,19 +150,58 @@ async function measure(page: Page): Promise<Measured> {
         const c = parse(cs[prop]);
         if (c && c[3] > 0) colours.add(c[3] >= 1 ? toHex(c) : `${toHex(c)}@${c[3].toFixed(2)}`);
       }
+      const label = () => (el.closest("[aria-label]")?.getAttribute("aria-label") ?? (el.textContent ?? "").trim()).slice(0, 60);
+      // A chart or progress mark drawn in HTML (a bar, a fill, the guide, what came before) against the track or
+      // surface it sits on: 3:1 (WCAG 1.4.11). A [data-bar] that holds a [data-fill] is the track, not a mark.
+      if (el.matches("[data-bar], [data-fill], [data-guide], [data-before]") && !el.querySelector("[data-fill]")) {
+        const under = el.parentElement ? behind(el.parentElement) : null;
+        const own = fills(cs);
+        if (under && own.length) {
+          const op = opacityOf(el);
+          const worst = own
+            .map((c) => over([c[0], c[1], c[2], c[3] * op], under))
+            .map((fg) => ({ fg, r: ratio(fg, under) }))
+            .sort((a, b) => a.r - b.r)[0];
+          const plain = Math.min(...own.map((c) => ratio(over(c, under), under)));
+          if (worst.r < 3) {
+            const f: Finding = { kind: "mark", text: label(), ratio: +worst.r.toFixed(2), need: 3, fg: toHex(worst.fg), bg: toHex(under), path: pathOf(el) };
+            (op < 1 && plain >= 3 && el.closest("[data-faded]") ? faded : findings).push(f);
+          }
+        }
+        continue;
+      }
+      // A control's edge against the surface around it: 3:1 where the edge is what shows the control (a text
+      // field; an empty checkbox, radio ring or switch). A pill or choice box is named by its words, so its edge
+      // may be softer ("Borders by need", design-system-rules.md). An edge needn't pass when the control's own
+      // fill stands out. Disabled controls are exempt.
+      const edgeOnly =
+        el.matches("input, textarea, select") ||
+        (!(el.textContent ?? "").trim() && !!el.closest(`label, ${controls}`) && el.getBoundingClientRect().width <= 56);
+      if (edgeOnly && parseFloat(cs.borderTopWidth) > 0 && el.parentElement) {
+        const edge = parse(cs.borderTopColor);
+        const around = behind(el.parentElement);
+        const fill = behind(el);
+        if (edge && edge[3] > 0 && around && fill && ratio(fill, around) < 3) {
+          const fg = over(edge, fill);
+          const r = Math.max(ratio(fg, around), ratio(fg, fill));
+          if (r < 3) findings.push({ kind: "border", text: label(), ratio: +r.toFixed(2), need: 3, fg: toHex(fg), bg: toHex(around), path: pathOf(el) });
+        }
+      }
       const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim().length > 0);
       const isIcon = tag === "svg" && !el.closest("svg svg");
       if (!ownText && !isIcon && !(tag === "input" || tag === "textarea")) continue;
       const bg = behind(el);
       if (!bg) continue;
       const op = opacityOf(el);
-      // A deliberate fade (B8: tap a category and the rest fade) is reported apart: what's faded is judged as it
-      // would be shown, and listed for a look, but doesn't fail the run.
-      const record = (f: Finding, unfaded: number, fade = op) => (fade < 1 && unfaded >= f.need ? faded : findings).push(f);
+      // A deliberate fade, marked [data-faded] (B8: tap a category and the rest fade), is reported apart: what's
+      // faded is judged as it would be shown, and listed for a look, but doesn't fail the run. Any other dimmed
+      // text or icon is judged as shown.
+      const marked = !!el.closest("[data-faded]");
+      const record = (f: Finding, unfaded: number, fade = op) => (marked && fade < 1 && unfaded >= f.need ? faded : findings).push(f);
       if (isIcon) {
         // Lucide draws with stroke=currentColor; a filled mark uses fill. Read each shape, not the <svg>; a
-        // chart's empty track (data-track) is the surface the marks sit on, not a mark. An icon passes when its
-        // clearest shape does (a filled tab icon cuts its needle out in the tint); each mark of a chart must pass.
+        // chart's empty track (data-track) is the surface the marks sit on, not a mark. An icon is judged by its
+        // largest shape (its main stroke or body, not a small dot); each mark of a chart must pass.
         const chart = !!el.closest("figure");
         const shapes = [...el.querySelectorAll("path, circle, rect, line, polyline, polygon, ellipse")].filter((x) => !x.closest("[data-track]"));
         const marks = shapes
@@ -144,14 +211,16 @@ async function measure(page: Page): Promise<Measured> {
             if (!ink) return null;
             const fg = over([ink[0], ink[1], ink[2], ink[3] * op * Number(sc.opacity)], bg);
             const plain = over([ink[0], ink[1], ink[2], ink[3]], bg);
-            return { fg, r: ratio(fg, bg), plain: ratio(plain, bg), fade: op * Number(sc.opacity) };
+            return { fg, r: ratio(fg, bg), plain: ratio(plain, bg), fade: op * Number(sc.opacity), size: area(shape), marked: !!shape.closest("[data-faded]") };
           })
-          .filter((x): x is { fg: RGBA; r: number; plain: number; fade: number } => x !== null)
+          .filter((x): x is { fg: RGBA; r: number; plain: number; fade: number; size: number; marked: boolean } => x !== null)
           .sort((a, b) => a.r - b.r);
         if (!marks.length) continue;
-        const judged = chart ? marks[0] : marks[marks.length - 1];
+        const judged = chart ? marks[0] : [...marks].sort((a, b) => b.size - a.size)[0];
         if (judged.r < 3) {
-          record({ kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +judged.r.toFixed(2), need: 3, fg: toHex(judged.fg), bg: toHex(bg), path: pathOf(el) }, judged.plain, judged.fade);
+          const f: Finding = { kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +judged.r.toFixed(2), need: 3, fg: toHex(judged.fg), bg: toHex(bg), path: pathOf(el) };
+          if (judged.marked && judged.fade < 1 && judged.plain >= 3) faded.push(f);
+          else record(f, judged.plain, judged.fade);
         }
         continue;
       }
@@ -218,8 +287,19 @@ for (const s of reachable) {
         await settle(page);
         const m = await measure(page);
         const offPalette = m.colours.filter((c) => !m.tokens.includes(c.split("@")[0]));
-        writeFileSync(`${outDir}/${s.board}${v.suffix}.json`, JSON.stringify({ stepError: err, findings: m.findings, faded: m.faded, offPalette }, null, 2));
-        for (const f of m.findings) failures.push(`${v.suffix || "light"} ${f.kind} "${f.text}" ${f.ratio}:1 (needs ${f.need}) ${f.fg} on ${f.bg} at ${f.path}`);
+        // Pairs a board draws below the bar (src/design/drawnBelow.ts), as this theme's token values: listed as
+        // "drawn", not failed. Nothing else below the bar is let through.
+        const values = await page.evaluate(
+          (names) => names.map((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toUpperCase()),
+          drawnBelow.flatMap((d) => [d.fg, d.bg]),
+        );
+        const allowed = new Set(drawnBelow.flatMap((d, i) => (d.theme === v.theme ? [`${values[2 * i]} on ${values[2 * i + 1]}`] : [])));
+        const isDrawn = (f: Finding) => (f.kind === "mark" || f.kind === "icon") && allowed.has(`${f.fg} on ${f.bg}`);
+        const drawn = m.findings.filter(isDrawn);
+        const findings = m.findings.filter((f) => !isDrawn(f));
+        writeFileSync(`${outDir}/${s.board}${v.suffix}.json`, JSON.stringify({ stepError: err, findings, faded: m.faded, drawn, offPalette }, null, 2));
+        if (err && !(`${s.board}${v.suffix}` in stepSkips)) failures.push(`${v.suffix || "light"} steps stopped short: ${err}`);
+        for (const f of findings) failures.push(`${v.suffix || "light"} ${f.kind} "${f.text}" ${f.ratio}:1 (needs ${f.need}) ${f.fg} on ${f.bg} at ${f.path}`);
       } finally {
         await afterShot(audit as Audit, s);
       }

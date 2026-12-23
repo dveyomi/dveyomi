@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Messages } from "../../src/i18n/messages";
+import { ANY, anyNumber, rx, words, type Words } from "./say";
 
 // One Shot per in-scope board on the 15 Dec canvas (docs/design/inventory.md), keyed by the NEW board ID.
 // The account each board is shown as (and the test clock, if any) is in e2e/audit/scenarios.ts.
@@ -46,7 +48,12 @@ const setupStep1 = async (page: Page) => {
   if (await start.isVisible()) await start.click();
   await income.fill("4,286.23");
 };
-const more = (page: Page) => page.getByRole("button", { name: /options|more|⋯/i }).first();
+/** A trip's ⋯ (H4-6, H4-7). */
+const tripMenu = async (page: Page) => page.getByRole("button", { name: rx((await words(page)).m.trips.tripOptions) }).first().click();
+/** A button named by the variant's own words. */
+const tap = (name: (w: Words) => RegExp) => async (page: Page) => {
+  await page.getByRole("button", { name: name(await words(page)) }).first().click();
+};
 const typeName = (name: string) => async (page: Page) => {
   await page.getByRole("textbox").nth(1).fill(name);
   await page.waitForTimeout(400);
@@ -54,15 +61,12 @@ const typeName = (name: string) => async (page: Page) => {
 const click = (name: RegExp | string) => async (page: Page) => {
   await page.getByRole("button", { name }).first().click();
 };
-const clickText = (text: RegExp | string) => async (page: Page) => {
-  await page.getByText(text).first().click();
-};
 /**
  * A skeleton: taps the nav link to `path` and holds the page's data (every request for it but Next's
  * prefetch of the loading state), so the loading screen stays up past its 300 ms delay. openShot lets
  * the held request go before the next variant.
  */
-const whileLoading = (path: string, link: string) => async (page: Page) => {
+const whileLoading = (path: string, link: (m: Messages) => string) => async (page: Page) => {
   await page.route(
     (url) => url.pathname === path,
     async (route) => {
@@ -70,7 +74,7 @@ const whileLoading = (path: string, link: string) => async (page: Page) => {
       // Otherwise never answered: the loading screen stays.
     },
   );
-  await page.getByRole("link", { name: link, exact: true }).click();
+  await page.getByRole("link", { name: link((await words(page)).m), exact: true }).click();
   await page.waitForTimeout(1_000);
 };
 /** Add by voice (C12–C14, CT12–CT14, C17): types what was said and reads it (the local stand-in reader). */
@@ -96,6 +100,16 @@ const whileReading = (text: string) => async (page: Page) => {
 const C11_WORDS = "Yesterday. Tesco 34.20, Pret 6.95, Uber home 142, which was 14.20, cinema 24, popcorn 6.50, and boats 8.99";
 const CT11_WORDS =
   "Yesterday at the night market. Sweet potato 35 Taiwanese dollars, hammer game 200, gun game 110, lottery 200, guava drink 600, which was 60, squares 100, and a key ring game 80. And on my card, a phone case 12.99 pounds, and Spotify 11.99";
+/** Every Sunday in December, last year to next (B2 taps the first with spending). */
+const decemberSundays = () => {
+  const y = new Date().getUTCFullYear();
+  const out: string[] = [];
+  for (const year of [y - 1, y, y + 1]) for (let d = 1; d <= 31; d++) {
+    const day = new Date(Date.UTC(year, 11, d));
+    if (day.getUTCDay() === 0) out.push(day.toISOString().slice(0, 10));
+  }
+  return out;
+};
 /** B1s's date line: yesterday, as the toast's "dated Sat 12 Dec". */
 const yesterday = () => new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 /** C9: what Add another saved, removed again for the next variant. */
@@ -187,13 +201,13 @@ const tripName = (name: string) => async (page: Page) => {
   await page.getByRole("textbox").first().fill(name);
   await page.waitForTimeout(400);
 };
-const chooseFlag = async (page: Page) => page.getByRole("button", { name: /Choose a flag|選擇旗幟/ }).click();
+const chooseFlag = async (page: Page) => page.getByRole("button", { name: rx((await words(page)).m.trips.chooseFlag, "within") }).click();
 /** New trip with Japan's dates, a £2,000 budget and its flights at £600, estimated (H1-10 – H1-13). */
 const withBudget = async (page: Page) => {
   await tripName("Japan")(page);
   await page.getByRole("switch").click();
   await page.getByRole("textbox").nth(1).fill("2000");
-  await page.getByRole("button", { name: /^Add a cost$|^新增費用$/ }).click();
+  await page.getByRole("button", { name: rx((await words(page)).m.trips.addCost) }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("textbox").first().fill("Flights");
   await sheet.getByRole("textbox").nth(1).fill("600");
@@ -237,8 +251,8 @@ export const shots: Shot[] = [
   { flow: "A", board: "A7", title: "Set up later: step 1 again, ✕ to close", path: "/onboarding?from=later", steps: setupStep1 },
   // B · Expenses
   { flow: "B", board: "B1", title: "Expenses home", path: "/expenses" },
-  { flow: "B", board: "B2", title: "Tap a past day", path: "/expenses", steps: async (p) => p.getByRole("button", { name: /^Sunday \d+ December: .* spent/ }).first().click() },
-  { flow: "B", board: "B3", title: "Tap a day ahead", path: "/expenses", steps: async (p) => p.getByRole("button", { name: /: £[\d.,]+ due/ }).nth(1).click() },
+  { flow: "B", board: "B2", title: "Tap a past day", path: "/expenses", steps: async (p) => { const { m, fmt } = await words(p); await p.getByRole("button", { name: rx(decemberSundays().flatMap((d) => [1, anyNumber].map((n) => m.calendar.spent(fmt.weekdayDate(d), ANY, n))), "start") }).first().click(); } },
+  { flow: "B", board: "B3", title: "Tap a day ahead", path: "/expenses", steps: async (p) => { const { m } = await words(p); await p.getByRole("button", { name: rx(m.calendar.due(ANY, ANY), "start") }).nth(1).click(); } },
   { flow: "B", board: "B4", title: "Edge cases on the grid", path: "/expenses" },
   { flow: "B", board: "B5", title: "See all: every expense, grouped by day", path: "/expenses/all" },
   { flow: "B", board: "B6", title: "Tap the period", path: "/expenses", steps: click(/ – /) },
@@ -247,11 +261,11 @@ export const shots: Shot[] = [
   { flow: "B", board: "B10", title: "Tap an expense: view and edit it", path: (i) => `/expenses/${i.txnHome}` },
   { flow: "B", board: "B11", title: "Analytics: nothing spent yet", path: "/expenses?view=analytics" },
   { flow: "B", board: "B12", title: "See all: no expenses yet", path: "/expenses/all?range=month" },
-  { flow: "B", board: "B13", title: "A past day with nothing spent", path: "/expenses", steps: async (p) => p.getByRole("button", { name: /: no expenses$/ }).first().click() },
+  { flow: "B", board: "B13", title: "A past day with nothing spent", path: "/expenses", steps: tap(({ m }) => rx(m.calendar.noExpenses(ANY))) },
   // The toast a voice save leaves (the save itself is C13's Save): Expenses opened as the save opens it.
   { flow: "C", board: "B1s", title: "Saved by voice at home: Expenses with the saved toast", path: () => `/expenses?saved=6&total=9484&on=${yesterday()}` },
   // C · Add
-  { flow: "C", board: "C1", title: "+ menu", path: "/expenses", steps: click(/add/i) },
+  { flow: "C", board: "C1", title: "+ menu", path: "/expenses", steps: tap(({ m }) => rx(m.shell.addExpense)) },
   { flow: "C", board: "C2", title: "Add manually: expense", path: "/expenses/new" },
   { flow: "C", board: "C3", title: "Tap the amount: number pad", path: "/expenses/new", steps: async (p) => p.getByRole("textbox").first().click() },
   { flow: "C", board: "C4", title: "A name used before", path: "/expenses/new", steps: typeName("Waitrose") },
@@ -290,7 +304,7 @@ export const shots: Shot[] = [
   { flow: "C", board: "C16", title: "Import from a file", path: "/settings/import", steps: chooseBankFile },
   { flow: "C", board: "C17", title: "Voice: nothing understood", path: "/expenses/voice", steps: say("Um, so at the market we got some stuff and then the games after…") },
   // CT · Add on a trip (Taiwan is running in the sample data, so these open the trip versions)
-  { flow: "CT", board: "CT1", title: "+ menu on a trip", path: "/expenses", steps: click(/add/i) },
+  { flow: "CT", board: "CT1", title: "+ menu on a trip", path: "/expenses", steps: tap(({ m }) => rx(m.shell.addExpense)) },
   { flow: "CT", board: "CT2", title: "Add manually on a trip", path: "/expenses/new" },
   { flow: "CT", board: "CT2j", title: "Japan before the trip: add a cost paid from the Japan pot", path: (i) => `/expenses/new?trip=${i.tripJapan}` },
   { flow: "CT", board: "CT4", title: "A name used before, on a trip", path: "/expenses/new", steps: typeName("Waitrose") },
@@ -302,18 +316,18 @@ export const shots: Shot[] = [
   { flow: "CT", board: "CT14", title: "Fix one row on a trip", path: "/expenses/voice", steps: say(CT11_WORDS, click(/^Squid\?/)) },
   // D · Budget
   { flow: "D", board: "D1", title: "Budget mid-month", path: "/budget" },
-  { flow: "D", board: "D1t", title: "Budget: bar tapped shows a tooltip", path: "/budget", steps: click("Show amount spent") },
-  { flow: "D", board: "D1i", title: "Tap the daily amount: how it is worked out", path: "/budget", steps: click(/a day is worked out/) },
-  { flow: "D", board: "D2", title: "Tap ⋯ on a category", path: "/budget", steps: click(/^More for /) },
+  { flow: "D", board: "D1t", title: "Budget: bar tapped shows a tooltip", path: "/budget", steps: tap(({ m }) => rx(m.ds.showSpent)) },
+  { flow: "D", board: "D1i", title: "Tap the daily amount: how it is worked out", path: "/budget", steps: tap(({ m }) => rx(m.budget.perDayHow(ANY))) },
+  { flow: "D", board: "D2", title: "Tap ⋯ on a category", path: "/budget", steps: tap(({ m }) => rx(m.budget.moreFor(ANY))) },
   { flow: "D", board: "D3", title: "Tap a category: its own screen", path: (i) => `/budget/${i.catEating}` },
-  { flow: "D", board: "D3e", title: "Category with all expenses shown", path: (i) => `/budget/${i.catEating}`, steps: click(/^See all \d+ expenses$/) },
+  { flow: "D", board: "D3e", title: "Category with all expenses shown", path: (i) => `/budget/${i.catEating}`, steps: tap(({ m }) => rx(m.category.seeAllExpenses(anyNumber))) },
   { flow: "D", board: "D4", title: "Add category", path: "/budget/categories/new" },
-  { flow: "D", board: "D5", title: "Type a name: icon picked for you", path: "/budget/categories/new", steps: async (p) => { await p.getByLabel("Name", { exact: true }).fill("Pets"); await p.waitForTimeout(400); } },
-  { flow: "D", board: "D6", title: "Tap the icon to change it", path: "/budget/categories/new", steps: async (p) => { await p.getByLabel("Name", { exact: true }).fill("Pets"); await p.waitForTimeout(400); await click(/icon/i)(p); } },
+  { flow: "D", board: "D5", title: "Type a name: icon picked for you", path: "/budget/categories/new", steps: async (p) => { await p.getByLabel((await words(p)).m.category.name, { exact: true }).fill("Pets"); await p.waitForTimeout(400); } },
+  { flow: "D", board: "D6", title: "Tap the icon to change it", path: "/budget/categories/new", steps: async (p) => { await p.getByLabel((await words(p)).m.category.name, { exact: true }).fill("Pets"); await p.waitForTimeout(400); await tap(({ m }) => rx([m.category.changeIcon, m.category.chooseIcon], "within"))(p); } },
   { flow: "D", board: "D7", title: "Edit a category", path: (i) => `/budget/${i.catGrocery}/edit` },
   { flow: "D", board: "D8", title: "Set new budget", path: "/budget/edit?from=review" },
   { flow: "D", board: "D9", title: "Budget review", path: "/review" },
-  { flow: "D", board: "D9s", title: "Review with Split it picked", path: "/review", steps: async (p) => p.getByRole("radio", { name: /^Split it/ }).check() },
+  { flow: "D", board: "D9s", title: "Review with Split it picked", path: "/review", steps: async (p) => p.getByRole("radio", { name: rx((await words(p)).m.review.splitIt, "start") }).check() },
   { flow: "D", board: "D9d", title: "Split what is left", path: "/review/split" },
   { flow: "D", board: "D9c", title: "Review just done", path: "/review?done=1" },
   { flow: "D", board: "D9r", title: "Review, coming back later", path: "/review" },
@@ -359,14 +373,15 @@ export const shots: Shot[] = [
     title: "Add a recurring payment",
     path: `/expenses/recurring/new?name=${encodeURIComponent("Council tax")}`,
     steps: async (page) => {
-      await page.getByRole("textbox", { name: "Amount" }).fill("£150.00");
+      const { m } = await words(page);
+      await page.getByRole("textbox", { name: m.recurring.form.amount, exact: true }).fill("£150.00");
       // The board has the caret at the end of the name.
-      await page.getByRole("textbox", { name: "Name" }).focus();
+      await page.getByRole("textbox", { name: m.recurring.form.name, exact: true }).focus();
     },
   },
   // F · Saving
   { flow: "F", board: "F1", title: "Saving tab: your funds", path: "/budget?tab=saving" },
-  { flow: "F", board: "F2", title: "Tap ⋯ on a fund", path: "/budget?tab=saving", steps: click("More for Emergency savings") },
+  { flow: "F", board: "F2", title: "Tap ⋯ on a fund", path: "/budget?tab=saving", steps: tap(({ m }) => rx(m.saving.moreFor("Emergency savings"))) },
   { flow: "F", board: "F3", title: "Tap a fund: its own screen", path: (i) => `/budget/funds/${i.fundEmergency}` },
   {
     flow: "F",
@@ -374,15 +389,17 @@ export const shots: Shot[] = [
     title: "Add fund",
     path: "/budget/funds/new",
     steps: async (p) => {
-      await p.getByRole("textbox", { name: "Name" }).fill("Taiwan");
-      await p.getByRole("button", { name: "Target Optional" }).click();
-      await p.getByRole("dialog", { name: "Target" }).getByRole("textbox").fill("2000");
-      await p.getByRole("button", { name: "Done" }).click();
-      await p.getByRole("button", { name: "By Optional" }).click();
-      const sheet = p.getByRole("dialog", { name: "By" });
-      for (let i = 0; i < 24 && !(await sheet.getByText("June 2027").isVisible()); i++) await sheet.getByRole("button", { name: "Next month" }).click();
-      await sheet.getByRole("button", { name: /30 June/ }).click();
-      await sheet.getByRole("button", { name: "Done" }).click();
+      const { m, fmt } = await words(p);
+      await p.getByRole("textbox", { name: m.saving.name, exact: true }).fill("Taiwan");
+      await p.getByRole("button", { name: rx(`${m.saving.targetRow}${ANY}${m.saving.optional}`) }).click();
+      await p.getByRole("dialog", { name: m.saving.targetRow, exact: true }).getByRole("textbox").fill("2000");
+      await p.getByRole("button", { name: m.common.done, exact: true }).click();
+      await p.getByRole("button", { name: rx(`${m.saving.byRow}${ANY}${m.saving.optional}`) }).click();
+      const sheet = p.getByRole("dialog", { name: m.saving.byRow, exact: true });
+      const june = fmt.monthYear("2027-06" as never);
+      for (let i = 0; i < 24 && !(await sheet.getByText(june).isVisible()); i++) await sheet.getByRole("button", { name: m.ds.nextMonth, exact: true }).click();
+      await sheet.getByRole("button", { name: rx(fmt.weekdayDate("2027-06-30"), "start") }).click();
+      await sheet.getByRole("button", { name: m.common.done, exact: true }).click();
     },
   },
   {
@@ -391,9 +408,10 @@ export const shots: Shot[] = [
     title: "Move money into funds",
     path: "/budget/move",
     steps: async (p) => {
-      await p.getByRole("radio", { name: "Percentage" }).click();
-      for (const [name, pct] of [["Emergency savings", "50%"], ["Investment", "20%"], ["Japan trip", "30%"]]) {
-        await p.getByRole("radiogroup", { name: `Share for ${name}` }).getByRole("radio", { name: pct }).click();
+      const { m } = await words(p);
+      await p.getByRole("radio", { name: m.saving.byPercent, exact: true }).click();
+      for (const [name, pct] of [["Emergency savings", "50%"], ["Investment", "20%"], [`Japan${ANY}`, "30%"]]) {
+        await p.getByRole("radiogroup", { name: rx(m.saving.shareFor(name))  }).getByRole("radio", { name: pct }).click();
       }
     },
   },
@@ -403,10 +421,11 @@ export const shots: Shot[] = [
     title: "Move money into funds: Amount selected",
     path: "/budget/move",
     steps: async (p) => {
-      await p.getByRole("radio", { name: "Amount" }).click();
+      const { m } = await words(p);
+      await p.getByRole("radio", { name: m.saving.byAmount, exact: true }).click();
       // The board's 50%, 20% and 30%, of this account's £300 (the boards draw £400).
-      for (const [name, amount] of [["Emergency savings", "£150.00"], ["Investment", "£60.00"], ["Japan trip", "£90.00"]]) {
-        await p.getByRole("textbox", { name: `Amount for ${name}` }).fill(amount);
+      for (const [name, amount] of [["Emergency savings", "£150.00"], ["Investment", "£60.00"], [`Japan${ANY}`, "£90.00"]]) {
+        await p.getByRole("textbox", { name: rx(m.saving.amountFor(name))  }).fill(amount);
       }
     },
   },
@@ -417,8 +436,9 @@ export const shots: Shot[] = [
     title: "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)",
     path: (i) => `/budget/funds/${i.fundEmergency}`,
     steps: async (p) => {
-      await p.getByRole("button", { name: "Add money" }).click();
-      await p.getByRole("dialog").getByRole("textbox", { name: "Amount" }).fill("£100.00");
+      const { m } = await words(p);
+      await p.getByRole("button", { name: m.saving.addMoney, exact: true }).click();
+      await p.getByRole("dialog").getByRole("textbox", { name: m.saving.amount, exact: true }).fill("£100.00");
     },
   },
   {
@@ -427,13 +447,14 @@ export const shots: Shot[] = [
     title: "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)",
     path: (i) => `/budget/funds/${i.fundEmergency}`,
     steps: async (p) => {
-      await p.getByRole("button", { name: "Withdraw" }).click();
-      await p.getByRole("dialog").getByRole("textbox", { name: "Amount" }).fill("£100.00");
+      const { m } = await words(p);
+      await p.getByRole("button", { name: m.saving.withdraw, exact: true }).click();
+      await p.getByRole("dialog").getByRole("textbox", { name: m.saving.amount, exact: true }).fill("£100.00");
     },
   },
   // G · Debts
   { flow: "G", board: "G1", title: "Debts tab: what you owe", path: "/budget?tab=debts" },
-  { flow: "G", board: "G2", title: "Tap ⋯ on a debt", path: "/budget?tab=debts", steps: click("More for Credit card") },
+  { flow: "G", board: "G2", title: "Tap ⋯ on a debt", path: "/budget?tab=debts", steps: tap(({ m }) => rx(m.debts.moreFor("Credit card"))) },
   { flow: "G", board: "G3", title: "Tap a debt: its own screen", path: (i) => `/budget/debts/${i.debtCard}` },
   {
     flow: "G",
@@ -441,8 +462,9 @@ export const shots: Shot[] = [
     title: "Log a payment",
     path: (i) => `/expenses/new?category=${i.categoryDebts}&debt=${i.debtCard}`,
     steps: async (p) => {
-      await p.getByRole("textbox", { name: "Amount" }).fill("£100.00");
-      await p.getByRole("textbox", { name: "Name" }).fill("Credit card payment");
+      const { m } = await words(p);
+      await p.getByRole("textbox", { name: m.expenseForm.amount, exact: true }).fill("£100.00");
+      await p.getByRole("textbox", { name: m.expenseForm.name, exact: true }).fill("Credit card payment");
     },
   },
   {
@@ -451,11 +473,12 @@ export const shots: Shot[] = [
     title: "Add debt",
     path: "/budget/debts/new",
     steps: async (p) => {
-      await p.getByRole("textbox", { name: "Name" }).fill("Credit card");
-      for (const [row, amount] of [["Left to pay now", "980"], ["Monthly payment", "100"]]) {
-        await p.getByRole("button", { name: new RegExp(`^${row}`) }).click();
-        await p.getByRole("dialog", { name: row }).getByRole("textbox").fill(amount);
-        await p.getByRole("button", { name: "Done" }).click();
+      const { m } = await words(p);
+      await p.getByRole("textbox", { name: m.debts.name, exact: true }).fill("Credit card");
+      for (const [row, amount] of [[m.debts.leftNow, "980"], [m.debts.monthlyRow, "100"]]) {
+        await p.getByRole("button", { name: rx(row, "start") }).click();
+        await p.getByRole("dialog", { name: row, exact: true }).getByRole("textbox").fill(amount);
+        await p.getByRole("button", { name: m.common.done, exact: true }).click();
       }
     },
   },
@@ -468,7 +491,7 @@ export const shots: Shot[] = [
   { flow: "H1", board: "H1-5", title: "Flag: searching", path: "/expenses/trips/new", steps: async (p) => { await tripName("Portugal")(p); await chooseFlag(p); await p.getByRole("searchbox").fill("por"); } },
   { flow: "H1", board: "H1-6", title: "Flag: no match in the name", path: "/expenses/trips/new", steps: tripName("Summer holiday") },
   { flow: "H1", board: "H1-7", title: "Flag: several countries", path: "/expenses/trips/new", steps: tripName("Europe") },
-  { flow: "H1", board: "H1-8", title: "Choose dates", path: "/expenses/trips/new", steps: async (p) => { await tripName("Japan")(p); await click(/^Dates/)(p); } },
+  { flow: "H1", board: "H1-8", title: "Choose dates", path: "/expenses/trips/new", steps: async (p) => { await tripName("Japan")(p); await tap(({ m }) => rx(m.trips.dates, "start"))(p); } },
   { flow: "H1", board: "H1-9", title: "Just track it (no budget)", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: tripName("Japan") },
   {
     flow: "H1",
@@ -482,7 +505,7 @@ export const shots: Shot[] = [
       await p.waitForTimeout(200);
     },
   },
-  { flow: "H1", board: "H1-11", title: "Add a cost", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click("Add a cost")(p); await p.getByRole("dialog").getByRole("textbox", { name: /Name|名稱/ }).fill("Stay"); await p.getByRole("dialog").getByRole("textbox", { name: /Amount|金額/ }).fill("450"); } },
+  { flow: "H1", board: "H1-11", title: "Add a cost", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await tap(({ m }) => rx(m.trips.addCost))(p); await p.getByRole("dialog").getByRole("textbox", { name: /Name|名稱/ }).fill("Stay"); await p.getByRole("dialog").getByRole("textbox", { name: /Amount|金額/ }).fill("450"); } },
   { flow: "H1", board: "H1-12", title: "Booked: the real price", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click(/Flights/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("500"); } },
   { flow: "H1", board: "H1-13", title: "Booked for less", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click(/Flights/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("500"); await p.getByRole("dialog").getByRole("button").last().click(); await p.getByRole("status").filter({ visible: true }).first().waitFor();
       // The full-page shot draws the fixed footer where the window ends: scrolled to the end, that's the page's end.
@@ -503,7 +526,7 @@ export const shots: Shot[] = [
   // H3 · During the trip
   { flow: "H3", board: "H3-1", title: "Banner on Expenses", path: "/expenses" },
   { flow: "H3", board: "H3-2", title: "Banner on Budget", path: "/budget" },
-  { flow: "H3", board: "H3-3", title: "+ menu during a trip", path: "/expenses", steps: click(/add/i) },
+  { flow: "H3", board: "H3-3", title: "+ menu during a trip", path: "/expenses", steps: tap(({ m }) => rx(m.shell.addExpense)) },
   { flow: "H3", board: "H3-4", title: "First expense abroad: make a trip?", path: "/expenses" },
   { flow: "H3", board: "H3-5", title: "Taiwan with its pot: spending money left", path: trip("tripTaiwan") },
   { flow: "H3", board: "H3-5n", title: "A trip with no budget, just tracking", path: trip("tripTaiwan") },
@@ -539,18 +562,19 @@ export const shots: Shot[] = [
     title: "New trip: add stops as you go",
     path: "/expenses/trips/new?start=2027-03-01&end=2027-03-28",
     steps: async (p) => {
-      await p.getByRole("textbox", { name: /^Name$|^名稱$/ }).fill("Thailand");
-      await click(/Add stops, for a trip to several places/)(p);
-      for (const [place, from, to] of [["Bangkok", "Monday 1 March", "Saturday 6 March"], ["Chiang Mai", "Sunday 7 March", "Sunday 28 March"]]) {
-        await click(/^\+? ?Add a stop$/)(p);
+      const { m, fmt } = await words(p);
+      await p.getByRole("textbox", { name: rx(m.trips.name) }).fill("Thailand");
+      await tap(() => rx(m.trips.addStopsLine, "within"))(p);
+      for (const [place, from, to] of [["Bangkok", "2027-03-01", "2027-03-06"], ["Chiang Mai", "2027-03-07", "2027-03-28"]]) {
+        await tap(() => rx(`${ANY}${m.trips.addStop}`))(p);
         const sheet = p.getByRole("dialog").last();
         await sheet.getByRole("textbox").first().fill(place);
-        await sheet.getByRole("button", { name: /Dates|Choose/ }).first().click();
+        await sheet.getByRole("button", { name: rx([m.trips.stopDates, m.trips.choose], "within") }).first().click();
         const range = p.getByRole("dialog").last();
-        await range.getByRole("button", { name: from, exact: true }).click();
-        await range.getByRole("button", { name: to, exact: true }).click();
-        await range.getByRole("button", { name: /^Done$/ }).click();
-        await p.getByRole("dialog").last().getByRole("button", { name: /^Add stop$/ }).click();
+        await range.getByRole("button", { name: fmt.weekdayDate(from), exact: true }).click();
+        await range.getByRole("button", { name: fmt.weekdayDate(to), exact: true }).click();
+        await range.getByRole("button", { name: m.common.done, exact: true }).click();
+        await p.getByRole("dialog").last().getByRole("button", { name: m.trips.saveStop, exact: true }).click();
         await p.getByText(place).filter({ visible: true }).first().waitFor();
       }
     },
@@ -568,7 +592,7 @@ export const shots: Shot[] = [
     title: "Moved: confirmation",
     path: trip("tripTaiwan"),
     steps: async (p) => {
-      await click(/^Move |^移/)(p);
+      await tap(({ m }) => rx(m.tripEnd.move(ANY)))(p);
       await p.waitForTimeout(1_500);
     },
     // Puts the money back as undo_trip_leftover would, so the next variant asks again.
@@ -585,9 +609,9 @@ export const shots: Shot[] = [
   { flow: "H4", board: "H4-4", title: "Ended over budget", path: trip("tripTaiwan") },
   { flow: "H4", board: "H4-5", title: "A past trip", path: trip("tripParis") },
   { flow: "H4", board: "H4-5b", title: "Taiwan, coming back later", path: trip("tripTaiwan") },
-  { flow: "H4", board: "H4-6", title: "Trip ⋯ menu", path: trip("tripParis"), steps: async (p) => more(p).click() },
-  { flow: "H4", board: "H4-6b", title: "Japan: trip ⋯ menu", path: trip("tripJapan"), steps: async (p) => more(p).click() },
-  { flow: "H4", board: "H4-7", title: "Delete trip?", path: trip("tripParis"), steps: async (p) => { await more(p).click(); await p.getByRole("dialog").getByRole("button", { name: /delete|刪除/i }).click(); } },
+  { flow: "H4", board: "H4-6", title: "Trip ⋯ menu", path: trip("tripParis"), steps: tripMenu },
+  { flow: "H4", board: "H4-6b", title: "Japan: trip ⋯ menu", path: trip("tripJapan"), steps: tripMenu },
+  { flow: "H4", board: "H4-7", title: "Delete trip?", path: trip("tripParis"), steps: async (p) => { await tripMenu(p); await p.getByRole("dialog").getByRole("button", { name: /delete|刪除/i }).click(); } },
   { flow: "H4", board: "H4-8", title: "Leftover cash", path: (i) => `/expenses/trips/${i.tripTaiwan}/cash` },
   { flow: "H4", board: "H4-9", title: "No past trips yet", path: "/expenses/trips" },
   { flow: "H4", board: "H4-10", title: "Edit trip: Taiwan", path: (i) => `/expenses/trips/${i.tripTaiwan}/edit` },
@@ -684,7 +708,7 @@ export const shots: Shot[] = [
     },
   },
   { flow: "D", board: "D1o", title: "One category over, budget not: amber “1 category over” pill, red row, no action asked", path: "/budget" },
-  { flow: "D", board: "D2o", title: "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget", path: "/budget", steps: click(/^More for Eating out/) },
+  { flow: "D", board: "D2o", title: "Category ⋯ menu: Edit, Move money (→ D13o), Remove from budget", path: "/budget", steps: tap(({ m }) => rx(m.budget.moreFor(`Eating out${ANY}`))) },
   { flow: "D", board: "D13o", title: "Move money into one category (from D2o): Move £12.40 → D1", path: (i) => `/budget/cover?category=${i.catEating}` },
   {
     flow: "D",
@@ -692,7 +716,8 @@ export const shots: Shot[] = [
     title: "£12.40 moved to Eating out: toast with Undo (from D13o)",
     path: (i) => `/budget/cover?category=${i.catEating}`,
     steps: async (p) => {
-      await p.getByRole("button", { name: /^Move £12.40$|^轉移 £12.40$/ }).click();
+      const { m, fmt } = await words(p);
+      await p.getByRole("button", { name: rx(m.budget.moveAmount(fmt.money(1240))) }).click();
       await p.waitForURL(/\/budget$/);
       await p.waitForTimeout(800);
     },
@@ -704,8 +729,9 @@ export const shots: Shot[] = [
     title: "Grocery removed from this budget: toast with Undo (from D2)",
     path: "/budget",
     steps: async (p) => {
-      await click(/^More for Grocery/)(p);
-      await p.getByRole("menuitem", { name: /^Remove from budget$|^從預算移除$/ }).click();
+      const { m } = await words(p);
+      await tap(() => rx(m.budget.moreFor(`Grocery${ANY}`)))(p);
+      await p.getByRole("menuitem", { name: rx(m.category.removeFromBudget) }).click();
       await p.getByRole("status").filter({ visible: true }).first().waitFor();
       await p.waitForTimeout(600);
     },
@@ -728,15 +754,16 @@ export const shots: Shot[] = [
     path: "/budget",
     steps: async (p) => {
       await p.waitForTimeout(2_500);
-      await p.getByRole("button", { name: /^Starts £84.20 short$/ }).click();
+      const { m, fmt } = await words(p);
+      await p.getByRole("button", { name: rx(m.budget.startsShort(fmt.money(8420))) }).click();
       await p.waitForTimeout(600);
     },
     after: unseeShort,
   },
   { flow: "D", board: "D1w", title: "Savings waiting to be moved: a dot on the Saving tab (opens F1)", path: "/budget" },
   { flow: "H2", board: "FX3", title: "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once", path: trip("tripJapan") },
-  { flow: "B", board: "SL1", title: "Skeleton: Expenses loading", path: "/budget", steps: whileLoading("/expenses", "Expenses") },
-  { flow: "D", board: "SL2", title: "Skeleton: Budget loading", path: "/expenses", steps: whileLoading("/budget", "Budget") },
+  { flow: "B", board: "SL1", title: "Skeleton: Expenses loading", path: "/budget", steps: whileLoading("/expenses", (m) => m.shell.tabs.expenses) },
+  { flow: "D", board: "SL2", title: "Skeleton: Budget loading", path: "/expenses", steps: whileLoading("/budget", (m) => m.shell.tabs.budget) },
   {
     flow: "H3",
     board: "SL3",
@@ -755,8 +782,8 @@ export const shots: Shot[] = [
     },
   },
   // Shared sheets
-  { flow: "PK", board: "PK1", title: "Date picker sheet", path: "/expenses/new", steps: clickText(/date/i) },
-  { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: clickText(/^paid from/i) },
+  { flow: "PK", board: "PK1", title: "Date picker sheet", path: "/expenses/new", steps: async (p) => { await p.getByRole("button", { name: rx((await words(p)).m.expenseForm.date, "start") }).first().click(); } },
+  { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: async (p) => { await p.getByRole("button", { name: rx((await words(p)).m.expenseForm.paidFrom, "start") }).first().click(); } },
 ];
 
 /** Screens with no board of their own: captured for the audit, never compared. */

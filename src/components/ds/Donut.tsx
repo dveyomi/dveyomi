@@ -59,6 +59,7 @@ export function Donut({ label, slices, children, selected = null, onSelect }: Pr
                 <circle
                   key={s.key}
                   data-slice={s.key}
+                  data-faded={selected && !on ? "" : undefined}
                   cx={118}
                   cy={118}
                   r={on ? 100 : 96}

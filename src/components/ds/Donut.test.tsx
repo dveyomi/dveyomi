@@ -27,6 +27,9 @@ describe("Donut (B7a, B8)", () => {
     expect(grocery).toHaveAttribute("r", "100");
     expect(grocery).toHaveAttribute("stroke-width", "32");
     expect(housing).toHaveClass("opacity-25");
+    // The fade is deliberate: the dark audit lists it apart instead of failing it (Task 13).
+    expect(housing).toHaveAttribute("data-faded");
+    expect(grocery).not.toHaveAttribute("data-faded");
     fireEvent.click(housing);
     expect(onSelect).toHaveBeenCalledWith("housing");
   });

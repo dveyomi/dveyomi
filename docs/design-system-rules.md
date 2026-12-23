@@ -25,6 +25,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - **Proved side by side.** A screen is done when its structure check passes (`e2e/boards.spec.ts`),
   the layout check passes, and its side-by-side image (app at 390px next to the board PNG, light
   and dark) is attached to the PR and David has looked at it.
+- **Before a pull request** that touches colours, components or screens, with `npx supabase start` and the app
+  built and served with `E2E_TEST_CLOCK=1` (`E2E_BASE_URL` pointing at it): `npm run boards:compare` and
+  `npm run audit:contrast` (dark, English and Chinese; it must pass). Say in the PR that they ran: neither is in
+  CI.
 - **Borders by need.** Strong #8A8C99 only on empty text fields, picker rows, checkboxes, the
   empty radio ring and the switch's off track (3.3:1; R74, confirmed 16 Dec, so don't "fix" the switch
   back to the board's lighter grey). **(tested: ds Switch, ds Checkbox)** Pills and choice boxes #C9CBD6, because their words identify them.
@@ -322,9 +326,19 @@ The Add expense form is the standard for every form (audit:
   wrong: white is the card *and* the text on a brand button (DK-C2's Save, DK-PK1's selected day came out
   #1B1C23 on brand, 3.1:1); Ink is the text *and* the toast surface (DK-D1's today marker came out #2E3040 on its
   track, invisible). Use the role's token: `text-accent-ink` on brand, `bg-text` for the marker. A colour on a
-  DK board that is no token's dark value is checked against DS7 before it's built. **(tested: the dark audit,
-  `E2E_AUDIT=contrast`, measures every text 4.5:1 (3:1 large) and every icon 3:1 on its real surface, in dark,
-  English and Chinese, and lists colours that aren't a token's value)**
+  DK board that is no token's dark value is checked against DS7 before it's built. **(tested in CI:
+  `src/design/contrastPairs.test.ts` measures, from the token values in both themes, text set on a fill (4.5:1),
+  each category's icon on its tint and every chart and progress mark on its track or surface (3:1). Checked before
+  a pull request, not in CI (it needs the local stack and takes about 15 minutes): `npm run audit:contrast`
+  measures the real screens in dark, English and Chinese: every text 4.5:1 (3:1 large), every icon and HTML or
+  SVG chart mark 3:1, the edge of text fields, empty checkboxes, radio rings and switches 3:1, fails a shot whose
+  steps stop short, and lists colours that aren't a token's value.)** A pair a board draws below the bar is built
+  as drawn only when it is in `src/design/drawnBelow.ts` and logged for David; both checks accept nothing else. A
+  deliberate fade carries `data-faded` (B8), or it is judged as shown.
+- **Audit steps use the screen's own words.** A shot's steps in `e2e/audit/shots.ts` find what to tap by role
+  and the variant's messages (`words`, `rx` in `e2e/audit/say.ts`), never English text: 38 Chinese shots stopped
+  on an English label and were measured on the wrong screen. **(tested: the audit fails a shot whose steps stop
+  short)**
 - A category's icon circle is its slot's DS7 pair: `bg-cat-tint-N` with `text-chart-N` (`categoryTint`,
   `categoryInk`), never a wash of the chart colour (`bg-chart-N/15` gave dark circles a grey cast beside DK-D1's
   deep tints). **(tested: tokens.test.ts "category pairs", IconCircle)**

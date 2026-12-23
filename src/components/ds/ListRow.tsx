@@ -148,7 +148,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     );
 
   return (
-    <div className={`flex items-center gap-2 border-b border-border last:border-b-0 transition-opacity duration-200 motion-reduce:transition-none ${faded ? "opacity-45" : ""} ${tag !== undefined || wrapDetail ? "min-h-row py-2" : tall ? "h-row-tall" : "h-row"}`}>
+    <div data-faded={faded ? "" : undefined} className={`flex items-center gap-2 border-b border-border last:border-b-0 transition-opacity duration-200 motion-reduce:transition-none ${faded ? "opacity-45" : ""} ${tag !== undefined || wrapDetail ? "min-h-row py-2" : tall ? "h-row-tall" : "h-row"}`}>
       {main}
       {trailing}
     </div>

@@ -125,8 +125,8 @@ export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v
     return null;
   } catch (e) {
     const lines = (e as Error).message.split("\n").map((l) => l.trim());
-    const waiting = lines.find((l) => l.startsWith("- waiting for"));
-    return `${v.suffix || "light"}: ${lines[0]}${waiting ? ` ${waiting.replace(/^- /, "")}` : ""}`;
+    const waiting = lines.find((l) => l.includes("waiting for"));
+    return `${v.suffix || "light"}: ${lines[0]}${waiting ? ` ${waiting.replace(/^.*?waiting for/, "waiting for")}` : ""}`;
   }
 }
 
