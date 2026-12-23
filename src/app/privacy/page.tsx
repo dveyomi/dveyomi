@@ -55,7 +55,7 @@ export default async function PrivacyPage() {
         <Part title={p.takeTitle}>
           <p className={text}>
             {p.takeBefore}
-            <Link href="/settings" className={link}>
+            <Link href="/settings/account" className={link}>
               {p.takeLink}
             </Link>
             {p.takeAfter}

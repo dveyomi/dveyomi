@@ -108,6 +108,7 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
           label={bug ? f.whatWentWrong : f.yourIdea}
           placeholder={bug ? f.bugPlaceholder : f.ideaPlaceholder}
           error={messageError ?? undefined}
+          hint={f.messageHint}
           value={message}
           maxLength={2000}
           onChange={(value) => {
@@ -115,7 +116,6 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
             if (messageError) setMessageError(null);
           }}
         />
-        <p className="text-caption text-muted">{f.messageHint}</p>
       </div>
       {bug ? (
         <div className="flex flex-col gap-1">

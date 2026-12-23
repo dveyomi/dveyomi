@@ -135,6 +135,7 @@ describe("LeftoverCashSheet", () => {
     render(<LeftoverCashSheet pot={THB} categories={categories} open onClose={() => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: /I exchanged it back/ }));
     fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Eating out" }));
+    expect(screen.getByRole("textbox", { name: "You got back" })).toHaveAttribute("placeholder", "£0.00"); // its currency shows (fix round 1)
     fireEvent.change(screen.getByRole("textbox", { name: "You got back" }), { target: { value: "100" } });
     expect(screen.getByText("Loss of £5.60, added as an expense.")).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Done" })));

@@ -95,7 +95,7 @@ export function LeftoverCashSheet({ pot, categories, open, onClose }: LeftoverCa
         ) : null}
         {how === "exchanged" ? (
           <>
-            <RowInput label={c.received} inputMode="decimal" autoComplete="off" value={receivedText} onChange={(e) => setReceivedText(e.target.value)} error={fieldError("homeReceived") ?? undefined} />
+            <RowInput label={c.received} placeholder={fmt.money(0)} inputMode="decimal" autoComplete="off" value={receivedText} onChange={(e) => setReceivedText(e.target.value)} error={fieldError("homeReceived") ?? undefined} />
             {loss !== null ? <p className="text-label text-muted" aria-live="polite">{loss > 0 ? c.loss(fmt.money(loss)) : c.noLoss}</p> : null}
           </>
         ) : null}

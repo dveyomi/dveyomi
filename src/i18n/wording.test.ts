@@ -152,13 +152,18 @@ describe("Task 14's full read", () => {
   });
 
   it("every £X over is 超支 £X (language.md), and Over budget stays 超出預算", () => {
-    for (const over of [zhTW.budget.over, zhTW.category.over, zhTW.allocation.over, zhTW.saving.over, zhTW.trips.overBy, zhTW.tripView.over]) expect(over("£12.40")).toBe("超支 £12.40");
+    for (const over of [zhTW.budget.over, zhTW.trips.overBy, zhTW.tripView.over]) expect(over("£12.40")).toBe("超支 £12.40");
     expect(zhTW.budget.overByTitle).toBe("超出預算");
   });
 
   it("Move £X on Cover the overspend is 轉移 (language.md), and a trip's leftover Move is 轉出", () => {
     expect(zhTW.budget.moveAmount("£13.60")).toBe("轉移 £13.60");
     expect(zhTW.trips.moveLeftover("£158.20")).toBe("轉出 £158.20");
+  });
+
+  it("sends the privacy page's download and delete line to Settings › Account, where both rows are", () => {
+    expect(zhTW.privacy.takeLink).toContain(zhTW.prefs.account);
+    expect(enGB.privacy.takeLink).toContain(enGB.prefs.account);
   });
 
   it("names the Settings rows the privacy page points to as Settings calls them", () => {
@@ -168,7 +173,21 @@ describe("Task 14's full read", () => {
     expect(enGB.privacy.takeAfter).toContain(enGB.prefs.deleteTitle);
   });
 
-  it("names the button a category's empty list points to as the button says", () => {
-    expect(zhTW.category.noExpensesBody).toContain(`「${zhTW.category.addExpense}」`);
+  it("the strings the review found dead stay gone", () => {
+    expect("noExpensesBody" in enGB.category).toBe(false);
+    expect("over" in enGB.category || "over" in enGB.saving || "over" in enGB.allocation).toBe(false);
+  });
+
+  it("deleting a trip keeps its meaning: moved-out expenses stay out of trips until you reset them (fix round 1)", () => {
+    expect(enGB.trips.deleteBody).toMatch(/until you reset them/);
+    expect(zhTW.trips.deleteBody).toContain("重設");
+  });
+
+  it("F3's history heading covers everything in it, not only adds and withdrawals (fix round 1)", () => {
+    expect(zhTW.saving.moneyInOut).toBe("進出紀錄");
+  });
+
+  it("a More button names its thing in 「」 (fix round 1)", () => {
+    for (const more of [zhTW.budget.moreFor, zhTW.category.moreFor, zhTW.debts.moreFor, zhTW.saving.moreFor]) expect(more("Netflix")).toBe("「Netflix」的更多選項");
   });
 });

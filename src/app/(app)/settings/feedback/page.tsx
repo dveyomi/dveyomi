@@ -37,7 +37,7 @@ async function FeedbackContent({ searchParams }: { searchParams: SearchParams })
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
       <div className="lg:col-span-2">
-        <Card label={m.feedback.title}>
+        <Card label={m.prefs.feedbackTitle}>
           <FeedbackForm initialKind={kind} from={from} />
         </Card>
       </div>

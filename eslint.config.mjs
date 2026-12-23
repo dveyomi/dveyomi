@@ -33,10 +33,18 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/components/ui", "@/components/ui/*", "**/components/ui", "**/components/ui/*", "../ui", "../ui/*"],
+              group: ["@/components/ui", "@/components/ui/*", "**/components/ui", "**/components/ui/*", "../ui", "../ui/*", "./ui", "./ui/*"],
               message: "src/components/ui is deleted: use the ds piece from @/components/ds (docs/design-system-rules.md).",
             },
           ],
+        },
+      ],
+      // no-restricted-imports never sees import("…"): the same lock for a dynamic import.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression[source.value=/(^@\\/components\\/ui|\\/components\\/ui|^\\.\\.?\\/ui)(\\/|$)/]",
+          message: "src/components/ui is deleted: use the ds piece from @/components/ds (docs/design-system-rules.md).",
         },
       ],
     },

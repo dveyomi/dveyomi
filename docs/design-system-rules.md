@@ -17,8 +17,8 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - **One to one, never "closest".** If a board shows a component, build that component from
   `docs/design/design-system.md` in `src/components/ds/`. Never stand in the nearest existing piece for it.
 - **`src/components/ui/` is gone (Task 14) and stays gone.** Every screen is built from
-  `src/components/ds/` (exported from `index.ts`). An import of `@/components/ui` (or `../ui`) fails lint
-  (`no-restricted-imports` in `eslint.config.mjs`) and the unit tests. **(tested: tokens.test.ts "the old
+  `src/components/ds/` (exported from `index.ts`). An import of `@/components/ui` (or `../ui`, `./ui`, or an `import()` of any of them) fails lint
+  (`no-restricted-imports` and `no-restricted-syntax` in `eslint.config.mjs`) and the unit tests. **(tested: tokens.test.ts "the old
   component set")**
 - **New components only from the spec.** `src/components/ds/` is written from `design-system.md`
   and the boards alone. Behaviour that isn't about looks (money and date formatting, currency,
