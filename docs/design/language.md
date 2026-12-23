@@ -275,8 +275,8 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | From Japan trip · £100 from savings · £40.00 from Japan trip · £60.00 from trips and savings (B7e line 2, composed by Task 10b) | 來自Japan旅程 · £100 來自儲蓄 · £40.00 來自Japan旅程 · £60.00 來自旅程和儲蓄 |
 | From Emergency savings (FX4s and B7e, a fund's name; composed by Task 10b fix round 1) | 來自「Emergency savings」 |
 | Spent: where it came from (FX4's ⓘ, read out) · 24 Nov – 23 Dec, by where the money came from. (FX4s, composed by Task 10b) | 已花：錢從哪裡來 · 11月24日 – 12月23日，依錢的來源。 |
-| This isn't that payment any more. Tap It's a different payment to save it as its own. (C2n, refused, composed by Task 10b) | 這筆已經對不上那筆固定支出了。點「這是另一筆」就能單獨儲存。 |
-| Saved on its own, not as that payment, so it may be added again. If it is, delete one of them. (C2n, the link refused and the expense couldn't be taken back out; composed by Task 10b fix round 1) | 已單獨儲存，沒有算成那筆固定支出，所以之後可能會再記一次。如果重複了，請刪掉其中一筆。 |
+| This isn't that payment any more. Tap It's a different payment to save it as its own. (C2n, refused, composed by Task 10b) | 這筆已經對不上那筆定期付款了。點「這是另一筆」就能單獨儲存。 |
+| Saved on its own, not as that payment, so it may be added again. If it is, delete one of them. (C2n, the link refused and the expense couldn't be taken back out; composed by Task 10b fix round 1) | 已單獨儲存，沒有算成那筆定期付款，所以之後可能會再記一次。如果重複了，請刪掉其中一筆。 |
 | Downloaded · pocket-data.zip · In your Downloads folder | 已下載 · pocket-data.zip · 在「下載」資料夾 |
 
 ## Checking the fit and the feel

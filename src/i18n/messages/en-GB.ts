@@ -72,7 +72,7 @@ export const enGB = {
     takeTitle: "Take it with you, or delete it",
     takeBefore: "In ",
     takeLink: "Settings",
-    takeAfter: ", Export my data downloads everything you've entered, with your account email, as a file. Delete my account removes your account and all your data for good.",
+    takeAfter: ", Download my data saves everything you've entered, with your account email, as a file. Delete account removes your account and all your data for good.",
     questionsTitle: "Questions",
     questions: "Contact the person who invited you to the app.",
   },

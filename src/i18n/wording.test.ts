@@ -19,6 +19,15 @@ const banned: [string, string][] = [
   ["需要處理", "待處理"],
   ["稍後再設定", "先跳過"],
   ["卡片", "刷卡 (Card); 卡片 has no other use in the app"],
+  // Task 14's full read.
+  ["固定支出", "定期付款 (Recurring payment, the term list)"],
+  ["定期支出", "定期付款 (Recurring payment, the term list)"],
+  ["本期", "這期 (this budget: 這期可花用的錢, 這期少)"],
+  ["的動作", "選項 (language.md: drop 「…的動作」)"],
+  ["更多動作", "更多選項"],
+  ["被", "an active sentence (language.md: no passive 被)"],
+  ["這些現金怎麼了", "剩下的現金後來呢？ (language.md)"],
+  ["要放到哪裡", "要怎麼處理 (language.md)"],
 ];
 
 type Tree = { [key: string]: unknown };
@@ -120,5 +129,46 @@ describe("fund names and Set aside (Task 10b fix round 1)", () => {
 
   it("Set aside £50.00 is 存 £50.00", () => {
     expect(zhTW.expenseForm.setAsideAmount("£50.00")).toBe("存 £50.00");
+  });
+});
+
+describe("Task 14's full read", () => {
+  /** A message function's own parameter names, as the compiled source has them. */
+  const params = (fn: (...args: never[]) => unknown) => (fn.toString().match(/^\(?([^)=]*)\)?\s*=>/)?.[1] ?? "").split(",").map((p) => p.trim());
+
+  it("a fund's name is in 「」 in every message that says one", () => {
+    const fund = "緊急預備金";
+    const bare: string[] = [];
+    const walk = (o: unknown, path: string) => {
+      if (typeof o === "function") {
+        const names = params(o as (...args: never[]) => unknown);
+        if (!names.some((n) => n === "fund" || n === "fundName")) return;
+        const out = (o as (...args: string[]) => unknown)(...names.map((n) => (n === "fund" || n === "fundName" ? fund : "1")));
+        if (typeof out === "string" && out.includes(fund) && !out.includes(`「${fund}」`)) bare.push(`${path}: ${out}`);
+      } else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) walk(v, path ? `${path}.${k}` : k);
+    };
+    walk(zhTW, "");
+    expect(bare).toEqual([]);
+  });
+
+  it("every £X over is 超支 £X (language.md), and Over budget stays 超出預算", () => {
+    for (const over of [zhTW.budget.over, zhTW.category.over, zhTW.allocation.over, zhTW.saving.over, zhTW.trips.overBy, zhTW.tripView.over]) expect(over("£12.40")).toBe("超支 £12.40");
+    expect(zhTW.budget.overByTitle).toBe("超出預算");
+  });
+
+  it("Move £X on Cover the overspend is 轉移 (language.md), and a trip's leftover Move is 轉出", () => {
+    expect(zhTW.budget.moveAmount("£13.60")).toBe("轉移 £13.60");
+    expect(zhTW.trips.moveLeftover("£158.20")).toBe("轉出 £158.20");
+  });
+
+  it("names the Settings rows the privacy page points to as Settings calls them", () => {
+    expect(zhTW.privacy.takeAfter).toContain(`「${zhTW.prefs.download}」`);
+    expect(zhTW.privacy.takeAfter).toContain(`「${zhTW.prefs.deleteTitle}」`);
+    expect(enGB.privacy.takeAfter).toContain(enGB.prefs.download);
+    expect(enGB.privacy.takeAfter).toContain(enGB.prefs.deleteTitle);
+  });
+
+  it("names the button a category's empty list points to as the button says", () => {
+    expect(zhTW.category.noExpensesBody).toContain(`「${zhTW.category.addExpense}」`);
   });
 });
