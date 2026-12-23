@@ -517,3 +517,4 @@ The Add expense form is the standard for every form (audit:
   holds the pounds, otherwise "My monthly budget"; a short pot picked by hand is refused with what it
   holds. Cash itself is never blocked. **(tests: `src/components/cash.test.tsx`,
   `src/app/(app)/expenses/cash/actions.test.ts`)**
+- A value the person can't change is shown, not offered: `PickerRow look="fixed"` (Card raised fill, no chevron, no button). H3-14n's Paid from on a trip with no budget is always "My monthly budget" (R141).

@@ -1097,6 +1097,7 @@ export const enGB = {
     noteOptional: "Note (optional)",
     movesFromTrip: (amount: string, trip: string, left: string) =>
       `${amount} moves from your ${trip} trip's money into your cash. The trip's money goes to ${left}. Your monthly budget stays as it is.`,
+    notSpendingYet: "This isn’t spending yet. Your Left to spend goes down when you log what you pay for in cash.",
     movesFromBudget: (amount: string) => `${amount} moves from your monthly budget into your cash.`,
     amount: "Amount",
     note: "Note",

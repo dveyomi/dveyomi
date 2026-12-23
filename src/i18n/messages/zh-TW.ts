@@ -1047,6 +1047,7 @@ export const zhTW: Messages = {
     tripChip: (trip: string) => `${trip}旅程`,
     noteOptional: "備註（選填）",
     movesFromTrip: (amount: string, trip: string, left: string) => `${amount} 會從${trip}旅程的錢移到你的現金。旅程的錢變成 ${left}。你的每月預算不變。`,
+    notSpendingYet: "這還不算支出。等你記下用現金付的花費，「還能花」才會減少。",
     movesFromBudget: (amount: string) => `${amount} 會從你的每月預算移到你的現金。`,
     amount: "金額",
     note: "備註",
