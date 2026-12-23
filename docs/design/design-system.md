@@ -188,6 +188,7 @@ Names on the left are the names in `src/design/tokens.css`. **Bold** = a value t
 | **`--muted-2`** | Ink 3: placeholders, small captions, chevrons (was #9A9CA8 on the canvas, 2.7:1) | **#6E7080** | **#868898** |
 | `--accent` | Brand fill: primary button, selected radio, today | #4A5BD9 | #4A5BD9 |
 | `--accent-fg` | Brand as text, icons, links, focus | #4A5BD9 | **#97A3FF** |
+| **`--accent-selected`** | Selected border (DS7): a picked box, pill or day, a focused field, a ticked box, the picked radio (Task 13) | **#4A5BD9** | **#7D89FF** |
 | `--accent-tint` | Selected pill and box, info tip, icon circles | #EAECFB | **#252948** |
 | `--accent-tint-ink` | Brand dark: text on brand tint, “See all” | #3D4FC7 | **#AEB7FF** |
 | **`--accent-soft`** | Brand soft: calendar fills, banner-card border | **#B9C0F2** (fills) / **#C9CEF4** (banner border) | **#4E58A8** / **#3A4180** |
@@ -209,8 +210,10 @@ Names on the left are the names in `src/design/tokens.css`. **Bold** = a value t
 | **`--inverse`** | Toast and tooltip background | **#1E1F2B** | **#2E3040** |
 | `--toast-track` / `--toast-line` | The toast's time-left line: used up / left (TS2) | rgb(255 255 255 / 0.14) rgb(169 180 255 / 0.75) | rgb(255 255 255 / 0.14) rgb(169 180 255 / 0.75) |
 | `--accent-inverse` | Undo / brand text on the inverse surface (the toast, R131, TS2) | #8B9BFF → **#A9B4FF** | #8B9BFF → **#A9B4FF** |
+| **`--cat-tint-1` `--cat-tint-2` `--cat-tint-3` `--cat-tint-4` `--cat-tint-5` `--cat-tint-6` `--cat-tint-7` `--cat-tint-8`** | A category's icon circle, by series slot (DS7 "Category pairs"; the icon is `--chart-N`). 1 Transport, 2 Investment, 3 Health and fitness, 4 Shopping, 5 Eating out, 6 Grocery; 7 and 8 have no DS7 pair (Task 13) | **#E3EEF9 #EEEBFC #E1F2F4 #F7E6EF #FBF1DD #E6F2E8 #F9E8E3 #E8ECF2** | **#18304A #2E2850 #14363A #43202F #3A2E15 #16352A #40221A #252C38** |
+| **`--chart-ink`** | A mark on a series colour: the picked swatch's check (D4, Task 13) | **#FFFFFF** | **#101116** |
 | `--scrim` | Behind sheets | rgb(30 31 43 / 0.45) | rgb(0 0 0 / 0.6) |
 
-Category colours keep their hue in dark mode: a deep tint for the circle and a light ink for the icon (DS7 “Category pairs”). Grocery #E6F2E8/#3F8F4F → #16352A/#6CC47E; Eating out #FBF1DD/#C98A12 → #3A2E15/#F0B24A; Transport #E3EEF9/#2F7FC0 → #18304A/#6FB2EE; Shopping #F7E6EF/#B0477A → #43202F/#E487B5; Health and fitness #E1F2F4/#2F8A9B → #14363A/#5CC3D3; Investment #EEEBFC/#7A68E0 → #2E2850/#AFA2FF.
+Category colours keep their hue in dark mode: a deep tint for the circle and a light ink for the icon (DS7 “Category pairs”). The app keys them by series slot (`--cat-tint-N` and `--chart-N`; dark `--chart-1` … `--chart-6` are the pair inks below, Task 13). Grocery #E6F2E8/#3F8F4F → #16352A/#6CC47E; Eating out #FBF1DD/#C98A12 → #3A2E15/#F0B24A; Transport #E3EEF9/#2F7FC0 → #18304A/#6FB2EE; Shopping #F7E6EF/#B0477A → #43202F/#E487B5; Health and fitness #E1F2F4/#2F8A9B → #14363A/#5CC3D3; Investment #EEEBFC/#7A68E0 → #2E2850/#AFA2FF.
 
 Sizes (DS1–DS3): radius pill 999, card 20, sheet top 24, inner card 16, field / tip / picker 12, calendar cell 10. Screen padding 16, gap between cards 16, inside a card 12. Buttons 52 (bottom of screen) / 48 (in a card or empty state); icon buttons 44; + button 64; segmented 44 at the top of a screen, 40 inside a card; pills 40; chips 24 (read) / 28 (tap); pickers 52; typed inputs 44; rows 64 / 72; icon circles 40 (48 in a detail header, 28 in trip-money cards); bars 8 (summary) / 6 (rows) / 3 (calendar); card amount 34; titles 17/600; body 15; detail 13. Geist 400/500/600 only, tabular figures for money.
