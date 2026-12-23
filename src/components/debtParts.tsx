@@ -34,7 +34,7 @@ export function DebtMenu({ debt, debtCategoryId, returnTo, onOpen, look = "bare"
       title={debt.name}
       look={look}
       items={[
-        { label: d.logPayment, icon: "plus", href: logPaymentHref(debt.id, debtCategoryId, returnTo) },
+        { label: d.logPayment, icon: "pound", href: logPaymentHref(debt.id, debtCategoryId, returnTo) },
         { label: d.adjustBalance, icon: "sliders", onSelect: () => onOpen("adjust") },
         { label: d.edit, icon: "edit", href: `/budget/debts/${debt.id}/edit` },
         { label: d.deleteConfirm, icon: "trash", tone: "danger", onSelect: () => onOpen("delete") },

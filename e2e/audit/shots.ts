@@ -377,7 +377,8 @@ export const shots: Shot[] = [
     path: "/budget/move",
     steps: async (p) => {
       await p.getByRole("radio", { name: "Amount" }).click();
-      for (const [name, amount] of [["Emergency savings", "£200.00"], ["Investment", "£80.00"], ["Japan trip", "£120.00"]]) {
+      // The board's 50%, 20% and 30%, of this account's £300 (the boards draw £400).
+      for (const [name, amount] of [["Emergency savings", "£150.00"], ["Investment", "£60.00"], ["Japan trip", "£90.00"]]) {
         await p.getByRole("textbox", { name: `Amount for ${name}` }).fill(amount);
       }
     },
@@ -417,7 +418,20 @@ export const shots: Shot[] = [
       await p.getByRole("textbox", { name: "Name" }).fill("Credit card payment");
     },
   },
-  { flow: "G", board: "G5", title: "Add debt", path: "/budget/debts/new", steps: async (p) => void (await p.getByRole("textbox", { name: "Name" }).fill("Credit card")) },
+  {
+    flow: "G",
+    board: "G5",
+    title: "Add debt",
+    path: "/budget/debts/new",
+    steps: async (p) => {
+      await p.getByRole("textbox", { name: "Name" }).fill("Credit card");
+      for (const [row, amount] of [["Left to pay now", "980"], ["Monthly payment", "100"]]) {
+        await p.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+        await p.getByRole("dialog", { name: row }).getByRole("textbox").fill(amount);
+        await p.getByRole("button", { name: "Done" }).click();
+      }
+    },
+  },
   { flow: "G", board: "G6", title: "No debts yet", path: "/budget?tab=debts" },
   // H1 · Trips: find and create
   { flow: "H1", board: "H1-1", title: "Trips: none yet", path: "/expenses/trips" },

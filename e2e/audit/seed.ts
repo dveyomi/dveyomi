@@ -620,9 +620,10 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
     await db
       .from("debts")
       .insert([
-        { name: "Clearpay · Zara", owed_pence: 16000, pay_by: at(boardDays.budgetEnd) },
-        { name: "Credit card", owed_pence: 120000, monthly_pence: 10000 },
-        { name: "Owe Mum", owed_pence: 50000 },
+        // G1's colours: Clearpay rose, the card violet, Mum teal.
+        { name: "Clearpay · Zara", owed_pence: 16000, pay_by: at(boardDays.budgetEnd), colour: "4" },
+        { name: "Credit card", owed_pence: 120000, monthly_pence: 10000, colour: "2" },
+        { name: "Owe Mum", owed_pence: 50000, colour: "3" },
         { name: "Phone", owed_pence: 30000 },
       ])
       .select("id,name"),
