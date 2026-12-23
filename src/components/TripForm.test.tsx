@@ -238,6 +238,13 @@ describe("New trip with a budget (H1-10 – H1-13)", () => {
     return save;
   }
 
+  it("the budget reads £2,000 as typed, and saves 2000 pounds (H1-10, H1-13)", async () => {
+    const save = withBudget();
+    expect(screen.getByRole("textbox", { name: "Trip budget, all in" })).toHaveValue("£2,000");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ budgetPence: 200000 }));
+  });
+
   it("known costs first, then the spending money and a day, with how it's worked out", () => {
     withBudget();
     addCost("Flights", "600");

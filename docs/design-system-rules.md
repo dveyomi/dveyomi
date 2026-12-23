@@ -252,6 +252,9 @@ The Add expense form is the standard for every form (audit:
   (suggestion first, then most-used), and put More last on line 2. Everything that
   doesn't fit is in More. Never let the chips wrap to a third line, at any width or
   in any language.
+- An amount field groups thousands as you type, as the boards show them ("£2,000", "NT$1,000,000"),
+  and hands back the number without them: `AmountHero` does it for every form. New trip's budget read
+  "£2000" against H1-10 and H1-13's "£2,000". **(tested: `AmountHero.test.tsx`, `TripForm.test.tsx`)**
 - An amount field that starts filled shows the amount as the boards do, with the currency and
   separators (`fmt.money`: "£4,286.23", or `fmt.moneyTrim`: "£400"), and reads either form back.
   A typed £0 is an amount, not a mistake: optional amounts parse with `fmt.parseOptional`
