@@ -511,3 +511,7 @@ The Add expense form is the standard for every form (audit:
   aside left its £131 Decathlon expense "From Taiwan", so it came out of neither the pot nor the budget
   and the left-over figure was £131 too high. The server checks it too (voice entries fall back to
   Spending money). **(tests: `src/components/ExpenseForm.test.tsx`, `src/lib/data/funds.db.test.ts`)**
+- Take out cash follows the same rule: on a trip's dates it defaults to the trip's pot only when the pot
+  holds the pounds, otherwise "My monthly budget"; a short pot picked by hand is refused with what it
+  holds. Cash itself is never blocked. **(tests: `src/components/cash.test.tsx`,
+  `src/app/(app)/expenses/cash/actions.test.ts`)**

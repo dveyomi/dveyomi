@@ -1015,6 +1015,7 @@ export const zhTW: Messages = {
     paidFrom: "付款來源",
     tripMoney: (trip: string) => `${trip}旅程的錢`,
     monthlyBudget: "我的每月預算",
+    fundShort: (trip: string, held: string) => `「${trip}」只剩 ${held}。請改選「我的每月預算」，或先把錢存進「${trip}」。`,
     fromTripNote: (trip: string) => `用這筆現金花的錢，會從${trip}旅程的錢扣除。`,
     fromBudgetNote: "用這筆現金花的錢，會算進你的每月預算。",
     title: "現金",

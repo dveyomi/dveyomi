@@ -1064,6 +1064,7 @@ export const enGB = {
     paidFrom: "Paid from",
     tripMoney: (trip: string) => `${trip} trip money`,
     monthlyBudget: "My monthly budget",
+    fundShort: (trip: string, held: string) => `${trip} holds ${held}. Choose My monthly budget, or add money to ${trip} first.`,
     fromTripNote: (trip: string) => `Cash you spend from it comes out of the ${trip} trip's money.`,
     fromBudgetNote: "Cash you spend from it counts in your monthly budget.",
     title: "Cash",
