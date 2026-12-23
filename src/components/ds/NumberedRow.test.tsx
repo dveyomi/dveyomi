@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { NumberedRow } from "./NumberedRow";
 
 describe("NumberedRow (H3-15)", () => {
@@ -18,5 +18,18 @@ describe("NumberedRow (H3-15)", () => {
     expect(badge.className).toContain("bg-accent-tint");
     expect(badge.className).toContain("text-accent-tint-ink");
     expect(screen.getByText("7 Mar →").className).toContain("text-muted");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("can have a remove action at its end, named for the row", () => {
+    const onRemove = vi.fn();
+    render(
+      <ul>
+        <NumberedRow n={1} name="Bangkok" value="1–6 Mar" remove={{ label: "Remove Bangkok", onClick: onRemove }} />
+      </ul>,
+    );
+    expect(screen.getByRole("listitem")).toHaveTextContent("1Bangkok1–6 Mar");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Bangkok" }));
+    expect(onRemove).toHaveBeenCalledOnce();
   });
 });

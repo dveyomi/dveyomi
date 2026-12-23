@@ -113,6 +113,114 @@ describe("New trip with stops (H1-3, H3-15)", () => {
     expect(rows.map((r) => r.textContent)).toEqual(["1Chiang Mai7–19 Mar", "2Pai20 Mar →"]);
   });
 
+  it("a draft stop can be removed", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Bangkok" }));
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Chiang Mai7 Mar →"]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ stops: [{ place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-03-07", endDate: "2027-03-28" }] }));
+  });
+
+  it("new dates clip the stops to them, and Create saves the dates shown", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    pickDates("Monday 1 March", "Saturday 20 March");
+    expect(screen.getByRole("button", { name: "Dates 1–20 Mar 2027" })).toBeInTheDocument();
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Bangkok1–6 Mar", "2Chiang Mai7 Mar →"]);
+    expect(screen.queryByText(/outside the new dates/)).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startDate: "2027-03-01",
+        endDate: "2027-03-20",
+        stops: [
+          { place: "Bangkok", flag: "🇹🇭", startDate: "2027-03-01", endDate: "2027-03-06" },
+          { place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-03-07", endDate: "2027-03-20" },
+        ],
+      }),
+    );
+  });
+
+  it("a stop wholly outside the new dates is taken off, and the form says so", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    addStop("Chiang Mai", "Sunday 7 March", "Sunday 28 March");
+    pickDates("Wednesday 10 March", "Saturday 20 March");
+    const rows = within(screen.getByRole("list", { name: "Stops (optional)" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["1Chiang Mai10 Mar →"]);
+    expect(screen.getByText("Bangkok is outside the new dates, so it was taken off.")).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate: "2027-03-10", endDate: "2027-03-20", stops: [{ place: "Chiang Mai", flag: "🇹🇭", startDate: "2027-03-10", endDate: "2027-03-20" }] }),
+    );
+  });
+
+  it("half-picked dates keep the old ones, so a stop added after can't widen the trip unseen", async () => {
+    const save = show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    fireEvent.click(screen.getByRole("button", { name: /^Dates/ }));
+    const sheet = screen.getByRole("dialog", { name: "Trip dates" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Saturday 20 March" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Dates 1–28 Mar 2027" })).toBeInTheDocument();
+    addStop("Pai", "Saturday 20 March", "Thursday 25 March");
+    expect(screen.getByRole("button", { name: "Dates 1–28 Mar 2027" })).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startDate: "2027-03-01",
+        endDate: "2027-03-28",
+        stops: [
+          { place: "Bangkok", flag: "🇹🇭", startDate: "2027-03-01", endDate: "2027-03-06" },
+          { place: "Pai", flag: "🇹🇭", startDate: "2027-03-20", endDate: "2027-03-25" },
+        ],
+      }),
+    );
+  });
+
+  it("the taken-off line follows every date change, even with no stops left", () => {
+    show({ initial: thailand });
+    fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
+    addStop("Bangkok", "Monday 1 March", "Saturday 6 March");
+    pickDates("Wednesday 10 March", "Saturday 20 March");
+    expect(screen.getByText("Bangkok is outside the new dates, so it was taken off.")).toBeInTheDocument();
+    pickDates("Monday 1 March", "Saturday 20 March");
+    expect(screen.queryByText(/outside the new dates/)).toBeNull();
+  });
+
+  it("the form's bottom room follows its footer's height, so the toast never hides the form (H1-13)", () => {
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private cb: () => void) {
+          observers.push(() => this.cb());
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(190);
+    try {
+      show({ initial: thailand });
+      act(() => observers.forEach((o) => o()));
+      const form = screen.getByRole("button", { name: "Create trip" }).closest("form")!;
+      expect(form.style.paddingBottom).toBe("206px");
+    } finally {
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("a stop outside the dates makes the trip longer", () => {
     show({ initial: thailand });
     fireEvent.click(screen.getByRole("button", { name: "Add stops, for a trip to several places" }));
@@ -129,6 +237,21 @@ describe("New trip with a budget (H1-10 – H1-13)", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Trip budget, all in" }), { target: { value: "2000" } });
     return save;
   }
+
+  it("Set a budget says what it's for while off, and just Optional once on (H1-9, H1-10)", () => {
+    show({ initial: japan });
+    expect(screen.getByText("Optional. Plan it and save for it")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Set a budget" }));
+    expect(screen.getByText("Optional")).toBeInTheDocument();
+    expect(screen.queryByText("Optional. Plan it and save for it")).toBeNull();
+  });
+
+  it("the budget reads £2,000 as typed, and saves 2000 pounds (H1-10, H1-13)", async () => {
+    const save = withBudget();
+    expect(screen.getByRole("textbox", { name: "Trip budget, all in" })).toHaveValue("£2,000");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create trip" })));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ budgetPence: 200000 }));
+  });
 
   it("known costs first, then the spending money and a day, with how it's worked out", () => {
     withBudget();
@@ -166,6 +289,9 @@ describe("New trip with a budget (H1-10 – H1-13)", () => {
     expect(booked.querySelector("svg")).not.toBeNull();
     expect(screen.getByText("£1,500")).toBeInTheDocument();
     expect(screen.getByText("from flights, booked for less")).toBeInTheDocument();
+    // The board's "+£100" is a 24 positive chip, and the gain line takes the sum line's place.
+    expect(screen.getByText("+£100")).toHaveClass("h-chip", "bg-positive-tint", "text-positive-fg");
+    expect(screen.queryByText(/known costs, over/)).toBeNull();
     const toast = screen.getByRole("status");
     expect(toast).toHaveTextContent("Flights cost £100 less, so £100 went to spending money.");
     expect(within(toast).getByText("£100 went to spending money.").tagName).toBe("B");

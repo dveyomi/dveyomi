@@ -442,10 +442,31 @@ export const shots: Shot[] = [
   { flow: "H1", board: "H1-7", title: "Flag: several countries", path: "/expenses/trips/new", steps: tripName("Europe") },
   { flow: "H1", board: "H1-8", title: "Choose dates", path: "/expenses/trips/new", steps: async (p) => { await tripName("Japan")(p); await click(/^Dates/)(p); } },
   { flow: "H1", board: "H1-9", title: "Just track it (no budget)", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: tripName("Japan") },
-  { flow: "H1", board: "H1-10", title: "With a budget: total, then known costs", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: withBudget },
+  {
+    flow: "H1",
+    board: "H1-10",
+    title: "With a budget: total, then known costs",
+    path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18",
+    steps: async (p) => {
+      await withBudget(p);
+      // The full-page shot draws the fixed footer where the window ends: scrolled to the end, that's the page's end.
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await p.waitForTimeout(200);
+    },
+  },
   { flow: "H1", board: "H1-11", title: "Add a cost", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click("Add a cost")(p); await p.getByRole("dialog").getByRole("textbox", { name: /Name|名稱/ }).fill("Stay"); await p.getByRole("dialog").getByRole("textbox", { name: /Amount|金額/ }).fill("450"); } },
   { flow: "H1", board: "H1-12", title: "Booked: the real price", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click(/Flights/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("500"); } },
-  { flow: "H1", board: "H1-13", title: "Booked for less", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click(/Flights/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("500"); await p.getByRole("dialog").getByRole("button").last().click(); await p.getByRole("status").filter({ visible: true }).first().waitFor(); await p.waitForTimeout(900); } },
+  { flow: "H1", board: "H1-13", title: "Booked for less", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click(/Flights/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("500"); await p.getByRole("dialog").getByRole("button").last().click(); await p.getByRole("status").filter({ visible: true }).first().waitFor();
+      // The full-page shot draws the fixed footer where the window ends: scrolled to the end, that's the page's end.
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      // The capture replays the toast's spring-in (a faded toast over Create trip): once it has finished,
+      // the toast is pinned where it settled. Its end state is no transform, so nothing else changes.
+      // (Only the spring-in: the time-left line runs for the toast's whole life.)
+      const springs = '[role=status][class*="animate-toast-in"], [role=status] [class*="animate-toast-in"]';
+      await p.waitForFunction((sel) => [...document.querySelectorAll(sel)].every((el) => el.getAnimations().every((a) => a.playState === "finished")), springs);
+      await p.evaluate((sel) => document.querySelectorAll<HTMLElement>(sel).forEach((el) => (el.style.animation = "none")), springs);
+      await p.waitForTimeout(200);
+    } },
   // H2 · Before the trip
   { flow: "H2", board: "H2-1", title: "Coming up, no budget", path: trip("tripLisbon") },
   { flow: "H2", board: "H2-2", title: "Coming up, saving on track", path: trip("tripJapan") },

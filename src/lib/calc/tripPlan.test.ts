@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, monthsToSave, runOutDate, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
+import { chartBuckets, clipStops, knownCostsPence, monthsToSave, runOutDate, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -205,5 +205,15 @@ describe("stopTrimmedBy and stopClash (H3-17): no two stops share a day", () => 
     expect(stopClash(stops, "2027-02-27", "2027-03-06")).toEqual(stops[0]);
     expect(stopClash(stops, "2027-02-27", "2027-03-02")).toEqual(stops[0]);
     expect(stopClash(stops, "2027-03-07", "2027-04-02")).toEqual(stops[1]);
+  });
+});
+
+describe("clipStops (H3-15): a new trip's stops follow its dates", () => {
+  const bangkok = { place: "Bangkok", startDate: "2027-03-01", endDate: "2027-03-06" };
+  const chiangMai = { place: "Chiang Mai", startDate: "2027-03-07", endDate: "2027-03-28" };
+  it("cuts a stop to the dates and takes off one wholly outside them", () => {
+    expect(clipStops([bangkok, chiangMai], "2027-03-01", "2027-03-20")).toEqual({ kept: [bangkok, { ...chiangMai, endDate: "2027-03-20" }], dropped: [] });
+    expect(clipStops([bangkok, chiangMai], "2027-03-10", "2027-03-20")).toEqual({ kept: [{ ...chiangMai, startDate: "2027-03-10", endDate: "2027-03-20" }], dropped: [bangkok] });
+    expect(clipStops([bangkok, chiangMai], "2027-04-01", "2027-04-10")).toEqual({ kept: [], dropped: [bangkok, chiangMai] });
   });
 });

@@ -99,8 +99,9 @@ describe("AmountHero currency symbol (B10, C3)", () => {
     rerender(<AmountHero label="Amount" value="5£12.50" onChange={onChange} size="form" />);
     expect(input).toHaveValue("£512.50");
     // Pasted text with its own symbol, or another currency's.
+    // (Its thousands separators go too: the field groups the number itself.)
     fireEvent.change(input, { target: { value: "£ £1,250.00" } });
-    expect(onChange).toHaveBeenLastCalledWith("1,250.00");
+    expect(onChange).toHaveBeenLastCalledWith("1250.00");
     rerender(
       <AmountHero label="Amount" value="35" onChange={onChange} size="form" symbol="NT$" />,
     );
@@ -127,5 +128,33 @@ describe("AmountHero currency symbol (B10, C3)", () => {
   it("can be disabled", () => {
     render(<AmountHero label="Amount" value="12" onChange={() => {}} size="form" disabled />);
     expect(screen.getByRole("textbox", { name: "Amount" })).toBeDisabled();
+  });
+});
+
+describe("AmountHero groups thousands as the boards do (H1-10, H1-13)", () => {
+  it("shows £2,000 while typed, and hands back the plain number", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<AmountHero label="Amount" value="2000" onChange={onChange} size="form" />);
+    const input = screen.getByRole("textbox", { name: "Amount" });
+    expect(input).toHaveValue("£2,000");
+    fireEvent.change(input, { target: { value: "£2,0005" } });
+    expect(onChange).toHaveBeenLastCalledWith("20005");
+    rerender(<AmountHero label="Amount" value="1234567.5" onChange={onChange} size="form" />);
+    expect(input).toHaveValue("£1,234,567.5");
+    rerender(<AmountHero label="Amount" value="999" onChange={onChange} size="form" />);
+    expect(input).toHaveValue("£999");
+  });
+
+  it("in Chinese and NT$: NT$1,000,000", () => {
+    const onChange = vi.fn();
+    render(
+      <I18nProvider locale="zh-TW" currency="TWD">
+        <AmountHero label="金額" value="1000000" onChange={onChange} size="form" />
+      </I18nProvider>,
+    );
+    const input = screen.getByRole("textbox", { name: "金額" });
+    expect(input).toHaveValue("NT$1,000,000");
+    fireEvent.change(input, { target: { value: "NT$1,000,0000" } });
+    expect(onChange).toHaveBeenLastCalledWith("10000000");
   });
 });

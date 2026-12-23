@@ -173,6 +173,18 @@ export function stopTrimmedBy<S extends { id: string; place: string; startDate: 
 }
 
 /**
+ * A new trip's draft stops after its dates change (H3-15): each cut to the new dates, and those wholly
+ * outside them dropped, so Create never makes the trip longer than the dates shown.
+ */
+export function clipStops<S extends { startDate: IsoDate; endDate: IsoDate }>(stops: S[], start: IsoDate, end: IsoDate): { kept: S[]; dropped: S[] } {
+  const inside = (s: S) => s.startDate <= end && s.endDate >= start;
+  return {
+    kept: stops.filter(inside).map((s) => ({ ...s, startDate: s.startDate < start ? start : s.startDate, endDate: s.endDate > end ? end : s.endDate })),
+    dropped: stops.filter((s) => !inside(s)),
+  };
+}
+
+/**
  * The first stop a new one would share days with that trimming can't fix: one it covers, one it ends
  * inside, one it sits inside, or one starting the same day. Null when it fits (`add_trip_stop`, 0040).
  */
