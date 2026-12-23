@@ -549,7 +549,7 @@ function Form({
           />
         </div>
         {paidCash ? null : (
-          <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" colour="brand" selected={repeat !== null} onClick={() => setSheet("repeat")} />
+          <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" colour="ink" selected={repeat !== null} onClick={() => setSheet("repeat")} />
         )}
       </div>
       <FieldError announce>{fieldError("repeat")}</FieldError>

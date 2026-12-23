@@ -317,6 +317,24 @@ The Add expense form is the standard for every form (audit:
   purple in the Saving list and blue on its screen.)
   Miscellaneous is the neutral grey.
 
+- **Dark is the same tokens by role, never a colour from a DK board picked per screen (R90, Task 13).** The DK
+  boards were made by a converter that swaps each colour by role, and a colour with two roles in light comes out
+  wrong: white is the card *and* the text on a brand button (DK-C2's Save, DK-PK1's selected day came out
+  #1B1C23 on brand, 3.1:1); Ink is the text *and* the toast surface (DK-D1's today marker came out #2E3040 on its
+  track, invisible). Use the role's token: `text-accent-ink` on brand, `bg-text` for the marker. A colour on a
+  DK board that is no token's dark value is checked against DS7 before it's built. **(tested: the dark audit,
+  `E2E_AUDIT=contrast`, measures every text 4.5:1 (3:1 large) and every icon 3:1 on its real surface, in dark,
+  English and Chinese, and lists colours that aren't a token's value)**
+- A category's icon circle is its slot's DS7 pair: `bg-cat-tint-N` with `text-chart-N` (`categoryTint`,
+  `categoryInk`), never a wash of the chart colour (`bg-chart-N/15` gave dark circles a grey cast beside DK-D1's
+  deep tints). **(tested: tokens.test.ts "category pairs", IconCircle)**
+- Every DK board has its dark side-by-side: `npm run boards:compare` writes `compare/<ID>-dark.png` with the DK
+  board beside the app, and a DK board's screen may never be a gap. **(tested: coverage.test.ts "every dark board",
+  compare.spec.ts's last test)**
+- The side-by-side shoots the screen at its full height as one tall phone, after every short animation has
+  finished (`shoot` and `settle` in `e2e/audit/harness.ts`): a full-page capture left the nav and a toast where the
+  first screen ended, over the list, and caught B1d's toast half arrived.
+
 ## 6. Touch and layout
 
 - Every `grid` sets its phone-size columns (`grid-cols-1` or explicit), or one

@@ -26,6 +26,15 @@ describe("CategoryPill", () => {
     expect(icon.querySelector("svg")?.getAttribute("class")).toContain("lucide-bus");
   });
 
+  it("ink: an option that isn't a category (C2's Repeat) has its icon in the pill's own text colour, both themes (C2, DK-C2)", () => {
+    const { rerender } = render(<CategoryPill name="Repeat" icon="repeat" colour="ink" selected={false} onClick={() => {}} />);
+    const icon = screen.getByRole("button", { name: "Repeat" }).firstElementChild!;
+    expect(icon.getAttribute("class") ?? "").toBe("");
+    expect(screen.getByRole("button", { name: "Repeat" })).toHaveClass("text-text");
+    rerender(<CategoryPill name="Monthly" icon="repeat" colour="ink" selected onClick={() => {}} />);
+    expect(screen.getByRole("button", { name: "Monthly" })).toHaveClass("text-accent-tint-ink");
+  });
+
   it("taps, by keyboard too, with a 44 target", () => {
     const onClick = vi.fn();
     render(<CategoryPill name="Shopping" icon="bag" colour={4} selected={false} onClick={onClick} />);
