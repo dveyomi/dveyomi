@@ -31,7 +31,7 @@ const looks: Record<ButtonVariant, string> = {
   dangerText: "text-danger-fg font-semibold",
   dangerTint: "bg-danger-tint text-danger-fg font-semibold disabled:opacity-55 aria-disabled:opacity-55",
   outline: "border border-border-control text-accent-fg font-semibold",
-  outlineInk: "bg-card border border-border-control text-text font-semibold",
+  outlineInk: "bg-card border border-border-control text-text font-semibold disabled:opacity-55 aria-disabled:opacity-55",
 };
 
 /** Classes for a ds button; exported for the rare control that must look like one (a file input's label). */
@@ -39,7 +39,7 @@ export function buttonClasses(size: ButtonSize, variant: ButtonVariant, hug = fa
   return [
     "inline-flex shrink-0 items-center justify-center rounded-pill whitespace-nowrap",
     // The red tint fades instead (I3): grey would read as a different button.
-    variant === "dangerTint" ? "" : "disabled:bg-card-raised disabled:text-muted-2 aria-disabled:bg-card-raised aria-disabled:text-muted-2",
+    variant === "dangerTint" || variant === "outlineInk" ? "" : "disabled:bg-card-raised disabled:text-muted-2 aria-disabled:bg-card-raised aria-disabled:text-muted-2",
     variant === "text" || variant === "dangerText" ? "disabled:bg-transparent" : "",
     hug && size === "bottom" ? "h-button px-4 text-body" : sizes[variant][size],
     looks[variant],

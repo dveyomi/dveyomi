@@ -2,17 +2,17 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { FormError } from "@/components/ds";
-import { Button } from "@/components/ui";
+import { Button, FormError, GoogleMark } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 
 function SignInBody({ error, onClick, pending }: { error: string | null; onClick?: () => void; pending: boolean }) {
   const { m } = useI18n();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col items-center gap-3">
       <FormError>{error}</FormError>
-      <Button variant="primary" size="lg" fullWidth onClick={onClick} disabled={pending || !onClick}>
+      <Button variant="outlineInk" size="bottom" onClick={onClick} disabled={pending || !onClick}>
+        <GoogleMark />
         {pending ? m.auth.openingGoogle : m.auth.continueWithGoogle}
       </Button>
       <p className="text-center text-caption text-muted">{m.auth.oneSignIn}</p>

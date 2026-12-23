@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { Chip, Icon, ScreenHeader, SegmentedControl, focusRing } from "@/components/ds";
+import { Chip, EmptyState, Icon, ScreenHeader, SegmentedControl, focusRing } from "@/components/ds";
 import { DebtsTab } from "./DebtsTab";
 import { SavingTab, type SavingTrips } from "./SavingTab";
 import { SpendingTab, type SpendingUpcoming } from "./SpendingTab";
@@ -113,6 +113,38 @@ export function BudgetOverview({
             explain={explain}
             onExplain={setExplain}
           />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A6 · Budget before setup (R118, R119): the same three tabs; Spending says "No budget yet" with Set up
+ * budget (setup with ✕, A7), while Saving and Debts work as usual.
+ */
+export function NoBudgetOverview({ tab, saving, debts, today }: { tab: BudgetTab; saving: SavingView; debts: BudgetOverviewProps["debts"]; today: IsoDate }) {
+  const { m } = useI18n();
+  const b = m.budget;
+  const [current, setCurrent] = useState<BudgetTab>(tab);
+  function change(next: BudgetTab) {
+    setCurrent(next);
+    const url = new URL(window.location.href);
+    if (next !== "spending") url.searchParams.set("tab", next);
+    else url.searchParams.delete("tab");
+    window.history.replaceState(null, "", url);
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <ScreenHeader kind="tab" title={b.title} />
+      <BudgetTabsControl value={current} onChange={change} />
+      <div role="tabpanel" aria-label={b.tabs[current]} className="flex flex-col gap-4">
+        {current === "saving" ? (
+          <SavingTab view={saving} today={today} leftToSpendPence={null} trips={{ now: null, coming: [] }} tripPromptFund={null} />
+        ) : current === "debts" ? (
+          <DebtsTab view={debts ?? { debts: [], cleared: [] }} debtCategoryId={null} today={today} />
+        ) : (
+          <EmptyState size="tab" icon="gauge" title={m.setup.noBudgetTitle} body={m.setup.noBudgetBody} action={{ label: m.setup.setUpBudget, href: "/onboarding?from=later" }} />
         )}
       </div>
     </div>

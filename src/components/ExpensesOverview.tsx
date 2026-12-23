@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Button, Card, Chip, EmptyState, Icon, ListCard, ListPickerSheet, Money, SegmentedControl, focusRing } from "@/components/ds";
+import { BannerCard, Button, Card, Chip, EmptyState, Icon, IconCircle, ListCard, ListPickerSheet, Money, SegmentedControl, focusRing } from "@/components/ds";
 import { prefCookie } from "@/i18n/cookies";
 import {
   addDays,
@@ -77,6 +77,11 @@ type ExpensesOverviewProps = {
   ask?: ReactNode;
   /** Analytics' remembered choice (B7g); Everything unless Budget only was picked. */
   initialScope?: AnalyticsScope;
+  /**
+   * No budget yet (A5, R118, R119): a banner back to setup above the tabs, the calendar month with a plain
+   * caption, and nothing that needs a budget (the bills chip).
+   */
+  noBudget?: boolean;
 };
 
 /**
@@ -85,7 +90,7 @@ type ExpensesOverviewProps = {
  * newest six by day, See all), or the tapped day (B2, B13), or what is due on a day ahead (B3); then
  * Coming up. Wider screens show both tabs side by side. Totals include fund-paid expenses.
  */
-export function ExpensesOverview({ data, today, initialView, trips = [], upcoming, ask, initialScope = "everything" }: ExpensesOverviewProps) {
+export function ExpensesOverview({ data, today, initialView, trips = [], upcoming, ask, initialScope = "everything", noBudget = false }: ExpensesOverviewProps) {
   const tripsHeadingId = useId();
   const recentHeadingId = useId();
   const { m, fmt } = useI18n();
@@ -134,9 +139,11 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
     for (let d = from; d <= to; d = addDays(d, 1)) tripDays.set(d, trip.name);
   }
   const left = leftToPay(dueNow);
-  const firstDay = inProgress && upcoming?.period.start === today;
+  const firstDay = !noBudget && inProgress && upcoming?.period.start === today;
+  // A4 and A5: an empty Recent keeps its heading and the Coming up invitation goes under it.
+  const welcome = inWindow.length === 0 && (firstDay || noBudget);
   const bills =
-    left.count > 0 && upcoming ? m.ds.billsBy(fmt.money(left.totalPence), fmt.dayMonth(upcoming.period.end)) : null;
+    !noBudget && left.count > 0 && upcoming ? m.ds.billsBy(fmt.money(left.totalPence), fmt.dayMonth(upcoming.period.end)) : null;
   const openDue = openDay && openDay > today ? dueNow.concat(upcoming?.next ?? []).filter((d) => d.date === openDay) : [];
 
   function changeView(next: ExpensesTab) {
@@ -195,8 +202,16 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
     )
   ) : null;
 
-  const recentPanel =
-    inWindow.length === 0 ? (
+  const recentPanel = welcome ? (
+    <ListCard labelledBy={recentHeadingId}>
+      <div className="flex min-h-12 items-center">
+        <h2 id={recentHeadingId} className="text-heading font-semibold">
+          {o.recent}
+        </h2>
+      </div>
+      <EmptyState icon="calendar" title={noBudget ? m.setup.nothingYet : o.freshTitle} body={o.freshBody} action={{ label: o.addAnExpense, href: addHref }} />
+    </ListCard>
+  ) : inWindow.length === 0 ? (
       <ListCard startsWith="row">
         {firstDay ? (
           <EmptyState icon="calendar" title={o.freshTitle} body={o.freshBody} action={{ label: o.addAnExpense, href: addHref }} />
@@ -222,6 +237,14 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
 
   return (
     <div className="flex flex-col gap-4">
+      {noBudget ? (
+        <BannerCard
+          icon={<IconCircle icon="gauge" tone="brand" />}
+          title={m.setup.bannerTitle}
+          detail={m.setup.bannerDetail}
+          action={{ label: m.setup.bannerAction, href: "/onboarding?from=later" }}
+        />
+      ) : null}
       <div className="lg:hidden">
         <SegmentedControl size="screen" label={o.view} options={viewOptions} value={view} onChange={changeView} />
       </div>
@@ -234,16 +257,20 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
             <Card label={o.views.calendar} layout="flex flex-col gap-2.5">
               {view === "calendar" ? picker : null}
               <div className="flex flex-col items-center text-center">
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-label={o.sources.open}
-                  onClick={() => setSourcesOpen(true)}
-                  className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-pill text-caption text-muted ${focusRing}`}
-                >
-                  {calendarCaption}
-                  <Icon name="info" size="sm" />
-                </button>
+                {noBudget ? (
+                  <span className="inline-flex min-h-8 items-center text-caption text-muted">{calendarCaption}</span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={o.sources.open}
+                    onClick={() => setSourcesOpen(true)}
+                    className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-pill text-caption text-muted ${focusRing}`}
+                  >
+                    {calendarCaption}
+                    <Icon name="info" size="sm" />
+                  </button>
+                )}
                 {/* Its own line, so the bills chip sits under it for any amount and either language (R38a, B1). */}
                 <span data-spent-total className="block">
                   <Money pence={summary.totalPence} size="card" />
@@ -271,8 +298,9 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
               />
             </Card>
             {/* Nothing set up: Coming up stays as an invitation, above Recent (E3). */}
-            {!openDay && inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null}
+            {!welcome && !openDay && inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null}
             {dayPanel ?? recentPanel}
+            {welcome && !openDay && inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null}
           </CategoryLooksProvider>
           {!openDay && inProgress && upcoming?.hasRules ? <ComingUp items={dueNow} hasRules /> : null}
         </div>

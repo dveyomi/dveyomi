@@ -4,8 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useOptimistic, useState, useTransition } from "react";
 import { currencyIcon, FormError, ListCard, ListPickerSheet, PickerRow, Radio, ScreenHeader } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
-import { CURRENCIES, CURRENCY_CODES, LOCALES, type CurrencyCode, type Locale } from "@/lib/locale";
-import { LANGUAGE_SELF } from "../SettingsHome";
+import { CURRENCIES, CURRENCY_CODES, LANGUAGE_SELF, LOCALES, type CurrencyCode, type Locale } from "@/lib/locale";
 import { saveCurrency, saveLanguage } from "../settingsActions";
 
 /** I2 · Language and currency: the Language card (saved on pick), Home currency (A2a's list) and the note. */

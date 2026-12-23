@@ -17,6 +17,8 @@ type Props = {
   backHref?: string;
   /** What Close does on a form. */
   onClose?: () => void;
+  /** What Back does when it stays on the page (setup's steps). */
+  onBack?: () => void;
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * Back, the title centred (17/600) with an optional date line, and an empty 44 on the right to keep it
  * centred unless there is a ⋯. Forms use Close on the left. Trip screens: flag + name and the ⋯.
  */
-export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose }: Props) {
+export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose, onBack }: Props) {
   const { m } = useI18n();
   const router = useRouter();
 
@@ -40,6 +42,8 @@ export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose 
   const left =
     kind === "close" ? (
       <IconButton icon="close" label={m.common.close} onClick={onClose ?? (() => router.back())} />
+    ) : onBack ? (
+      <IconButton icon="back" label={m.common.back} onClick={onBack} />
     ) : backHref !== undefined ? (
       <IconButton icon="back" label={m.common.back} href={backHref} />
     ) : (

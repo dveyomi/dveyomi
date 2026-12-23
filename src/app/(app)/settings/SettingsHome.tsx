@@ -6,7 +6,7 @@ import { FormError, Icon, ListCard, ListPickerSheet, ListRow, ScreenHeader, Sear
 import { usePageTheme, usePhoneIsDark } from "@/components/ThemeChooser";
 import { useI18n } from "@/i18n/client";
 import type { PaySettings } from "@/lib/calc";
-import type { CurrencyCode, Locale } from "@/lib/locale";
+import { LANGUAGE_SELF, type CurrencyCode, type Locale } from "@/lib/locale";
 import { applyTheme, type Theme } from "@/lib/theme";
 import { searchZones, zoneLabel } from "@/lib/zoneName";
 import { signOut } from "./actions";
@@ -14,8 +14,6 @@ import { saveHomeTimezone } from "./settingsActions";
 import { SignOutButton } from "./SignOutButton";
 
 /** A language in its own words (I1's "English · £ Pound", 繁體中文 in either language). */
-export const LANGUAGE_SELF: Record<Locale, string> = { "en-GB": "English", "zh-TW": "繁體中文" };
-
 type Props = {
   pay: PaySettings;
   timezone: string;

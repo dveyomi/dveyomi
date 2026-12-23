@@ -67,11 +67,13 @@ describe("BudgetContent", () => {
     expect(loadBudgetView).not.toHaveBeenCalled();
   });
 
-  it("sends a user with no budget to /onboarding", async () => {
+  it("with no budget yet (A6, R118), Budget still opens: Saving and Debts work, Spending asks to set up", async () => {
     loadBudgetView.mockResolvedValue({ period, summary: null, categories: [] });
-    await expect(BudgetContent({ searchParams: params() })).rejects.toThrow("NEXT_REDIRECT:/onboarding");
+    const page = await BudgetContent({ searchParams: params("debts") });
+    expect(redirect).not.toHaveBeenCalled();
     expect(loadBudgetView).toHaveBeenCalledWith({}, "2026-11-21");
-    expect(loadSavingView).not.toHaveBeenCalled();
+    expect(page.type.name).toBe("NoBudgetOverview");
+    expect(page.props).toMatchObject({ tab: "debts", saving: { funds: [], waiting: [] }, debts: { debts: [], cleared: [] }, today: "2026-11-21" });
   });
 
   it("renders the budget, on the tab the URL names", async () => {

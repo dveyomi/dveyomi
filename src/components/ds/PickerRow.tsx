@@ -7,7 +7,7 @@ type Props = {
   value: string;
   onOpen: () => void;
   /** "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between. */
-  look?: "field" | "grouped";
+  look?: "field" | "grouped" | "select";
   /** Grouped only: label in Ink 2 and the value in ink 600, as F4's Target £2,000 and G5's rows. */
   strong?: boolean;
 };
@@ -18,6 +18,27 @@ type Props = {
  * pick-one row the list picker (PK2) (R73). The label never wraps; a long value truncates.
  */
 export function PickerRow({ icon, label, value, onOpen, look = "field", strong = false }: Props) {
+  if (look === "select") {
+    // Setup's Payday (A2): the label above (14/500), the value alone in ink 16, a chevron.
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span aria-hidden="true" className="text-label font-medium">
+          {label}
+        </span>
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`${label} ${value}`}
+          className={`flex h-picker w-full items-center justify-between gap-1.5 rounded-field border border-border-field bg-card px-4 text-body ${focusRing}`}
+        >
+          <span className="min-w-0 truncate text-left text-text">{value}</span>
+          <span data-chevron className="text-muted">
+            <Icon name="chevron-right" size="sm" />
+          </span>
+        </button>
+      </div>
+    );
+  }
   if (look === "grouped") {
     return (
       <button

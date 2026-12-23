@@ -36,4 +36,15 @@ describe("Checkbox", () => {
     expect(onChange).toHaveBeenCalledWith(true);
     expect(has44Target(input.closest("label")!)).toBe(true);
   });
+
+  it("look=row (A3): a 64 row of its own, category circle, name 15/500, the box at the end; the whole row ticks", () => {
+    const onChange = vi.fn();
+    render(<Checkbox look="row" icon="gift" tone={5} label="Gifts" checked={false} onChange={onChange} />);
+    const box = screen.getByRole("checkbox", { name: "Gifts" });
+    const row = box.closest("label")!;
+    expect(row).toHaveClass("min-h-row", "w-full", "border-b", "last:border-b-0");
+    expect(screen.getByText("Gifts")).toHaveClass("text-row", "font-medium", "truncate");
+    fireEvent.click(screen.getByText("Gifts"));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
 });

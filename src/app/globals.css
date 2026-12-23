@@ -65,6 +65,10 @@
   --color-google-yellow: var(--google-yellow);
   --color-google-green: var(--google-green);
 
+  --tracking-step: var(--tracking-step);
+  --tracking-app-name: var(--tracking-app-name);
+  --leading-step: var(--leading-step);
+
   --font-*: initial;
   --font-sans: var(--font-sans);
 
@@ -102,6 +106,8 @@
   --text-amount-card: var(--text-amount-card);
   --text-amount-card--line-height: var(--leading-display);
   --text-ring: var(--text-ring);
+  --text-app-name: var(--text-app-name);
+  --text-app-name--line-height: var(--leading-title);
   --text-ring--line-height: var(--leading-display);
   --text-figure: var(--text-figure);
   --text-figure--line-height: var(--leading-title);

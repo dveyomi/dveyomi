@@ -29,6 +29,15 @@ describe("ScreenHeader", () => {
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/budget");
   });
 
+  it("back with onBack (setup's steps): Back calls it instead of leaving the page", () => {
+    const onBack = vi.fn();
+    back.mockReset();
+    render(<ScreenHeader kind="back" title="Set up" subtitle="Step 2 of 3" onBack={onBack} />);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it("close: a round Close on the left", () => {
     const onClose = vi.fn();
     render(<ScreenHeader kind="close" title="Add expense" onClose={onClose} />);

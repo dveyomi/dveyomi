@@ -15,7 +15,7 @@ type Props = {
    * screen's content (E5): its own card, a 20 title, and a full-width 52 action. "page" is a page with
    * nothing else on it (H1-1): no card, a 72 circle, a 20 title and a 48 button that hugs its label.
    */
-  size?: "card" | "screen" | "page";
+  size?: "card" | "screen" | "page" | "tab";
   /** Shown between the line and the action: E5's suggestion pills. */
   children?: ReactNode;
 };
@@ -38,6 +38,21 @@ export function EmptyState({ icon, title, body, action, size = "card", children 
           </Button>
         ) : null}
       </div>
+    );
+  }
+  if (size === "tab") {
+    // A6: in place of a whole tab (no budget yet), its own card with a 48 circle.
+    return (
+      <section className="flex flex-col items-center gap-2 rounded-lg bg-card px-4 py-6 text-center shadow-card">
+        <IconCircle icon={icon} tone="brand" size="lg" glyph="setting" />
+        <h2 className="mt-1 text-heading font-semibold">{title}</h2>
+        <p className="max-w-72.5 text-label text-muted">{body}</p>
+        {action ? (
+          <Button size="card" variant="primary" href={action.href} className="mt-2">
+            {action.label}
+          </Button>
+        ) : null}
+      </section>
     );
   }
   if (size === "screen") {
