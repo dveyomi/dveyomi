@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
-import { Button, Card, Chip, Emphasis, EmptyState, Icon, IconCircle, MiniCard, Money, PlanRow, ProgressBar, SplitBar, SummaryCard, Tip, focusRing } from "@/components/ds";
+import { BalanceCard, Button, Card, Chip, Emphasis, EmptyState, Icon, IconCircle, MiniCard, Money, PlanRow, ProgressBar, SplitBar, SummaryCard, Tip, focusRing } from "@/components/ds";
 import {
   chartBuckets,
   comparePerDay,
@@ -189,7 +189,7 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
       <SplitBar firstPercent={split.cashPence > 0 ? split.cardPercent : 100} />
       <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-caption text-muted">
         <span>{t_.cardAmount(fmt.money(split.cardPence))}</span>
-        {split.cashPence > 0 ? <span>{cashText && stage === "during" ? `${t_.cashAmount(fmt.money(split.cashPence))} · ${v.cashLeft(cashText)}` : t_.cashAmount(fmt.money(split.cashPence))}</span> : null}
+        {split.cashPence > 0 ? <span>{cashText && stage === "during" && plan ? `${t_.cashAmount(fmt.money(split.cashPence))} · ${v.cashLeft(cashText)}` : t_.cashAmount(fmt.money(split.cashPence))}</span> : null}
       </div>
     </Card>
   ) : null;
@@ -300,22 +300,15 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
       </Card>
     ) : null;
 
-  // The cash card: what's left and Take out cash. Beside the trip's money with a budget (H3-5); on its own,
-  // full width, without one, so cash can be taken out on any trip (David, 24 Dec).
-  const cashCard = (wide: boolean) => (
-    <MiniCard
-      wide={wide}
-      icon="banknote"
-      tone={2}
-      label={v.cash}
-      amount={fmt.money(cashHome)}
-      line={v.cashLeft(cashText ?? fmt.money(0))}
-      action={{ label: v.takeOutCash, href: `/expenses/cash/new?trip=${trip.id}` }}
-    />
-  );
+  const takeOut = { label: v.takeOutCash, href: `/expenses/cash/new?trip=${trip.id}` };
+  // The cash card beside the trip's money on a trip with a budget (H3-5).
+  const cashCard = <MiniCard icon="banknote" tone={2} label={v.cash} amount={fmt.money(cashHome)} line={v.cashLeft(cashText ?? fmt.money(0))} action={takeOut} />;
   // While away with a budget: the trip's money and cash (H3-5), or with nothing spent, the empty card (H3-19).
   const money =
-    stage === "during" && !plan ? cashCard(true) : stage !== "during" || !plan || over ? null : !anySpent ? (
+    stage === "during" && !plan ? (
+      // Without a budget, one Cash row under the top card (H3-5n, R140).
+      <BalanceCard icon="banknote" tone={2} amount={fmt.money(cashHome)} line={v.cashLeftRow(cashText ?? fmt.money(0))} action={takeOut} />
+    ) : stage !== "during" || !plan || over ? null : !anySpent ? (
       <Card>
         <EmptyState
           icon="plane"
@@ -334,7 +327,7 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
     ) : pot ? (
       <div className="grid grid-cols-2 gap-2.5">
         <MiniCard icon="wallet" tone="brand" label={v.tripMoney} amount={fmt.money(Math.max(0, pot.balancePence - cashHome))} line={v.forCard} />
-        {cashCard(false)}
+        {cashCard}
       </div>
     ) : null;
 

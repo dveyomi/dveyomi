@@ -3,6 +3,7 @@ export { AddMenu } from "./AddMenu";
 export { AmountHero } from "./AmountHero";
 export { AppLogo } from "./AppLogo";
 export { AskCard } from "./AskCard";
+export { BalanceCard } from "./BalanceCard";
 export { BannerCard } from "./BannerCard";
 export { BottomNav, BottomNavBar } from "./BottomNav";
 export { BottomSheet } from "./BottomSheet";

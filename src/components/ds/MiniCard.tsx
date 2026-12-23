@@ -13,19 +13,17 @@ type Props = {
   line: string;
   /** One text action (13/600, brand), no arrow (R69): "Take out cash". */
   action?: { label: string; href: string };
-  /** On its own at full width (a trip with no budget, 24 Dec): the action moves to the right of the amount. */
-  wide?: boolean;
 };
 
 /**
  * DS3 Mini card, two side by side (H3-5's Trip money and Cash): white, radius 20, 14 padding; a 28 icon
  * circle beside its label (13, Ink 2), the amount (17/600), one line (12) and an optional action.
  */
-export function MiniCard({ icon, tone, label, amount, line, action, wide = false }: Props) {
+export function MiniCard({ icon, tone, label, amount, line, action }: Props) {
   const link = action ? (
     <Link
       href={action.href}
-      className={`flex min-h-8 items-center text-caption font-semibold text-accent-fg ${wide ? "shrink-0" : "self-start"} ${focusRing}`}
+      className={`flex min-h-8 items-center self-start text-caption font-semibold text-accent-fg ${focusRing}`}
     >
       {action.label}
     </Link>
@@ -40,14 +38,7 @@ export function MiniCard({ icon, tone, label, amount, line, action, wide = false
       <span className="text-micro text-muted">{line}</span>
     </>
   );
-  // Wide, like a full-width balance row (Mobbin: Lightyear's Cash, Crypto.com's balance card): what you
-  // have on the left, the action on the right, so the card isn't a wide empty box.
-  return wide ? (
-    <div data-mini-card data-wide className="flex min-w-0 flex-row items-center gap-3 rounded-lg bg-card p-3.5 shadow-card">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">{body}</div>
-      {link}
-    </div>
-  ) : (
+  return (
     <div data-mini-card className="flex min-w-0 flex-col gap-1 rounded-lg bg-card p-3.5 shadow-card">
       {body}
       {link}

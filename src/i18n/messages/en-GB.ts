@@ -1178,6 +1178,7 @@ export const enGB = {
     tripMoney: "Trip money",
     forCard: "for card payments",
     cash: "Cash",
+    cashLeftRow: (local: string) => `${local} cash left`,
     cashLeft: (local: string) => `${local} left`,
     takeOutCash: "Take out cash",
     nothingSpentTitle: "Nothing spent on this trip yet",

@@ -1125,6 +1125,7 @@ export const zhTW: Messages = {
     tripMoney: "旅程的錢",
     forCard: "刷卡用",
     cash: "現金",
+    cashLeftRow: (local: string) => `現金還剩 ${local}`,
     cashLeft: (local: string) => `還剩 ${local}`,
     takeOutCash: "提領現金",
     nothingSpentTitle: "這趟旅程還沒有支出",

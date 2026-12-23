@@ -98,19 +98,24 @@ describe("away, no budget (H3-5n)", () => {
     expect(screen.getByRole("region", { name: "Each day" })).toHaveTextContent("£31.24 a day on average");
     const paid = screen.getByRole("region", { name: "How you paid" });
     expect(paid).toHaveTextContent("Card 94% · Cash 6%");
-    expect(paid).toHaveTextContent("Cash £19.23 · NT$4,215 left");
+    expect(paid).toHaveTextContent("Cash £19.23");
+    expect(paid).not.toHaveTextContent("NT$4,215");
   });
 
-  it("a full-width Cash card with what's left and Take out cash, under the top card", () => {
+  it("one Cash row under the top card: the pounds, what's left in cash and a Take out cash button (H3-5n, R140)", () => {
     show({ trip: { ...TAIWAN, budgetPence: null, fundId: null }, costs: [], pot: null });
     const take = screen.getByRole("link", { name: "Take out cash" });
     expect(take).toHaveAttribute("href", `/expenses/cash/new?trip=${TAIWAN.id}`);
-    const card = take.closest("[data-mini-card]")!;
-    expect(card).toHaveTextContent("Cash");
+    expect(take).toHaveClass("bg-accent-tint", "rounded-pill");
+    const card = take.closest("[data-balance-card]")!;
     expect(card).toHaveTextContent("£103.18");
-    expect(card).toHaveTextContent("NT$4,215 left");
-    expect(card.parentElement).not.toHaveClass("grid-cols-2");
-    expect(card).toHaveAttribute("data-wide");
+    expect(card).toHaveTextContent("NT$4,215 cash left");
+    expect(document.querySelector("[data-mini-card]")).toBeNull();
+  });
+
+  it("How you paid no longer repeats the cash left on a trip with no budget (R140)", () => {
+    show({ trip: { ...TAIWAN, budgetPence: null, fundId: null }, costs: [], pot: null });
+    expect(screen.getAllByText(/NT\$4,215/)).toHaveLength(1);
   });
 
   it("with no cash yet, the Cash card still offers Take out cash", () => {

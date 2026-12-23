@@ -518,3 +518,4 @@ The Add expense form is the standard for every form (audit:
   holds. Cash itself is never blocked. **(tests: `src/components/cash.test.tsx`,
   `src/app/(app)/expenses/cash/actions.test.ts`)**
 - A value the person can't change is shown, not offered: `PickerRow look="fixed"` (Card raised fill, no chevron, no button). H3-14n's Paid from on a trip with no budget is always "My monthly budget" (R141).
+- A trip with no budget shows its cash once, in the Balance card under the top card (R140, H3-5n); How you paid then says only “Cash £19.23”, never the cash left again. A trip with a budget keeps its Trip money and Cash mini cards. **(tested: `TripSummaryTab.test.tsx`, `BalanceCard.test.tsx`)**

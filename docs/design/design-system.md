@@ -36,8 +36,13 @@ Everything you tap. Each block links to the screens that use it.
 
 ### Buttons
 
-Primary: 52 tall when it is the screen’s main action at the bottom; 48 when it sits inside a card or an empty state (decided 15 Dec). Brand fill, one per screen, says the action and amount. Tonal: grey fill for the second choice. Text link: brand, 44 tall, for “Decide later”.
-Used on: B11, A4, D11
+Primary: 52 tall when it is the screen’s main action at the bottom; 48 when it sits inside a card or an empty state (decided 15 Dec). Brand fill, one per screen, says the action and amount. Tonal: grey fill for the second choice. Text link: brand, 44 tall, for “Decide later”. Tint: brand tint fill and ink, 44 tall, the one action beside a balance (X-CashC’s Take out cash, 24 Dec).
+Used on: B11, A4, D11, H3-5n
+
+### Balance card
+
+One row in a white card (radius 20, 16 padding): a 40 icon circle, the amount (17/600) over one line (13, Ink 2), and a Tint button on the right. H3-5n’s Cash row on a trip with no budget (R140): “£103.18 · NT$4,215 cash left · Take out cash”. A trip with a budget keeps its two mini cards.
+Used on: H3-5n, H4-15
 
 ### Segmented control
 
