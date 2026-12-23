@@ -95,6 +95,7 @@
   --size-checkbox: 24px;
   --size-label: 124px; /* labels next to inputs (R73) */
   --size-textarea: 188px; /* what you spent, typed or said (C11) */
+  --size-textarea-short: 120px; /* a short message: I5's Send feedback */
   --size-nav: 278px; /* the floating nav pill */
 
   /* Border widths */

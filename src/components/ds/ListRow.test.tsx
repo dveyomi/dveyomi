@@ -153,4 +153,12 @@ describe("ListRow with a bar and a chevron (F1's Trips)", () => {
     const chevron = document.querySelector("[data-chevron]")!;
     expect(chevron.parentElement).toBe(screen.getByRole("link"));
   });
+
+  it("a setting's value (I1's 24th, UK time, System): 15 Ink 2 regular before the chevron, never cut", () => {
+    render(<ListRow icon={<span />} title="Appearance" detail="Light or dark" value="System" chevron href="/x" />);
+    const value = screen.getByText("System");
+    expect(value).toHaveClass("text-row", "text-muted", "whitespace-nowrap", "shrink-0");
+    expect(value).not.toHaveClass("font-semibold");
+    expect(screen.getByRole("link")).toHaveTextContent("AppearanceLight or darkSystem");
+  });
 });

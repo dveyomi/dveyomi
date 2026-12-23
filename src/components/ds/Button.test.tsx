@@ -96,4 +96,18 @@ describe("Button hug (C2 Add another)", () => {
     expect(hugging).not.toHaveClass("w-full");
     expect(screen.getByRole("button", { name: "Keep it" })).toHaveClass("w-full");
   });
+
+  it("danger text (I1's Sign out): red 15/600 words, 44 tall, no fill", () => {
+    render(<Button size="card" variant="dangerText">Sign out</Button>);
+    const b = screen.getByRole("button", { name: "Sign out" });
+    expect(b).toHaveClass("text-danger-fg", "font-semibold", "min-h-icon-button", "text-row");
+    expect(b.className.split(" ").filter((c) => c.startsWith("bg-"))).toEqual([]);
+  });
+
+  it("danger tint (I3's Delete account): red words on the red tint, 52 and full width; off, it fades to 55% rather than going grey", () => {
+    render(<Button size="bottom" variant="dangerTint" disabled>Delete account</Button>);
+    const b = screen.getByRole("button", { name: "Delete account" });
+    expect(b).toHaveClass("bg-danger-tint", "text-danger-fg", "h-button", "w-full", "disabled:opacity-55");
+    expect(b.className).not.toContain("disabled:bg-card-raised");
+  });
 });

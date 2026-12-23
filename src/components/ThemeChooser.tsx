@@ -14,6 +14,22 @@ function subscribe(onChange: () => void) {
 }
 const pageTheme = () => parseTheme(document.documentElement.dataset.theme);
 
+/** The theme <html data-theme> really has (I1's Appearance value, I8's picked row); `initial` on the server. */
+export function usePageTheme(initial: Theme): Theme {
+  return useSyncExternalStore(subscribe, pageTheme, () => initial);
+}
+
+function subscribeScheme(onChange: () => void) {
+  const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+/** Whether the phone is dark right now (I8's "Follows your phone · light right now"). */
+export function usePhoneIsDark(): boolean {
+  return useSyncExternalStore(subscribeScheme, () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false, () => false);
+}
+
 /**
  * Light / Dark / Match device. Applies at once and remembers the choice in the
  * `theme` cookie. The selection is read from <html data-theme> (what the page
@@ -22,7 +38,7 @@ const pageTheme = () => parseTheme(document.documentElement.dataset.theme);
  */
 export function ThemeChooser({ initial }: { initial: Theme }) {
   const { m } = useI18n();
-  const theme = useSyncExternalStore(subscribe, pageTheme, () => initial);
+  const theme = usePageTheme(initial);
   const options: { value: Theme; label: string }[] = [
     { value: "light", label: m.settingsPage.themes.light },
     { value: "dark", label: m.settingsPage.themes.dark },

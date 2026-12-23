@@ -5,7 +5,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { CURRENCY_COOKIE, LOCALE_COOKIE, PREF_COOKIE_OPTIONS } from "@/i18n/cookies";
 import { getServerI18n } from "@/i18n/server";
-import { setBudgetStartDay, setCurrency, setHomeTimezone, setLanguage } from "@/lib/data/profile";
+import { setBudgetStartDay, setCurrency, setHomeTimezone, setLanguage, setPaySettings } from "@/lib/data/profile";
+import { checkPaySettings } from "@/lib/validation/paySettings";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { checkCurrency, checkLocale, checkStartDay, checkTimeZone } from "@/lib/validation/settings";
 
@@ -75,6 +76,23 @@ export async function saveCurrency(raw: unknown): Promise<SaveResult> {
     return { error: m.settings.currencySaveFailed };
   }
   (await cookies()).set(CURRENCY_COOKIE, currency, PREF_COOKIE_OPTIONS);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Saves Budget dates (I6): the schedule, the day or anchor, the rule, the region and the months paid on another day. */
+export async function savePaySettings(raw: unknown): Promise<SaveResult> {
+  const userId = await getUserId();
+  if (!userId) redirect("/login");
+  const pay = checkPaySettings(raw);
+  const { m } = await getServerI18n();
+  if (!pay) return { error: m.prefs.badSettings };
+  try {
+    await setPaySettings(await createClient(), userId, pay);
+  } catch (e) {
+    console.error("setPaySettings failed", e);
+    return { error: m.prefs.saveFailed };
+  }
   revalidatePath("/", "layout");
   return { ok: true };
 }

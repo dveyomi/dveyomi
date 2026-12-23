@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getUserId, redirect, revalidatePath, setBudgetStartDay, setHomeTimezone, setLanguage, setCurrency, cookieSet } = vi.hoisted(() => ({
+const { getUserId, redirect, revalidatePath, setBudgetStartDay, setHomeTimezone, setLanguage, setCurrency, setPaySettings, cookieSet } = vi.hoisted(() => ({
+  setPaySettings: vi.fn(),
   setLanguage: vi.fn(),
   setCurrency: vi.fn(),
   cookieSet: vi.fn(),
@@ -16,10 +17,10 @@ const db = { tag: "db" };
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db, getUserId }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("@/lib/data/profile", () => ({ setBudgetStartDay, setHomeTimezone, setLanguage, setCurrency }));
+vi.mock("@/lib/data/profile", () => ({ setBudgetStartDay, setHomeTimezone, setLanguage, setCurrency, setPaySettings }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: cookieSet, get: () => undefined }) }));
 
-import { saveCurrency, saveHomeTimezone, saveLanguage, saveStartDay } from "./settingsActions";
+import { saveCurrency, saveHomeTimezone, saveLanguage, savePaySettings, saveStartDay } from "./settingsActions";
 
 beforeEach(() => {
   getUserId.mockReset().mockResolvedValue("user-1");
@@ -29,6 +30,7 @@ beforeEach(() => {
   setLanguage.mockReset().mockResolvedValue(undefined);
   setCurrency.mockReset().mockResolvedValue(undefined);
   cookieSet.mockReset();
+  setPaySettings.mockReset().mockResolvedValue(undefined);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -104,5 +106,26 @@ describe("saveCurrency", () => {
   it("refuses a currency the app doesn't have", async () => {
     expect(await saveCurrency("CHF")).toEqual({ error: "Choose a currency from the list." });
     expect(setCurrency).not.toHaveBeenCalled();
+  });
+});
+
+describe("savePaySettings (I6)", () => {
+  const pay = { schedule: "monthly_date", startDay: 24, anchor: null, nonworking: "before", region: "england-and-wales", overrides: { 12: 20 } };
+  it("sends a signed-out caller to /login", async () => {
+    getUserId.mockResolvedValue(null);
+    await expect(savePaySettings(pay)).rejects.toThrow("NEXT_REDIRECT:/login");
+  });
+  it("refuses settings that don't make sense", async () => {
+    expect(await savePaySettings({ ...pay, startDay: 40 })).toEqual({ error: "Those budget dates don't work. Pick a day from 1 to 31 and a real payday." });
+    expect(setPaySettings).not.toHaveBeenCalled();
+  });
+  it("saves them all for the signed-in user", async () => {
+    expect(await savePaySettings(pay)).toEqual({ ok: true });
+    expect(setPaySettings).toHaveBeenCalledWith(db, "user-1", pay);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+  it("says so when the save fails", async () => {
+    setPaySettings.mockRejectedValue(new Error("down"));
+    expect(await savePaySettings(pay)).toEqual({ error: "We couldn't save your budget dates. Check your connection and try again." });
   });
 });

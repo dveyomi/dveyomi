@@ -20,6 +20,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Coins,
   CircleDot,
   CircleMinus,
   Coffee,
@@ -49,6 +51,8 @@ import {
   Landmark,
   Laptop,
   Lightbulb,
+  Mail,
+  Moon,
   History,
   type LucideIcon,
   Mic,
@@ -75,12 +79,14 @@ import {
   ShoppingCart,
   Smartphone,
   Sprout,
+  Sun,
   Ticket,
   TrainFront,
   Trash2,
   TriangleAlert,
   Tv,
   Upload,
+  User,
   Utensils,
   Wallet,
   Wifi,
@@ -172,6 +178,13 @@ const icons = {
   savings: PiggyBank,
   bank: Landmark,
   globe: Globe,
+  /** Settings (I1): Home time zone, Appearance's Dark (I8), Light, Account, Email (I3), Home currency (A2). */
+  clock: Clock,
+  moon: Moon,
+  sun: Sun,
+  user: User,
+  mail: Mail,
+  coins: Coins,
   shield: Shield,
   umbrella: Umbrella,
   "chart-line": ChartLine,
@@ -232,8 +245,8 @@ export function currencyIcon(currency: CurrencyCode): IconName {
   return CURRENCY_ICONS[currency];
 }
 
-// empty: 26, only in an empty state's 56 circle (D11, D12). page: 36, in the 72 circle of an empty page (H1-1). 2xs: 10, the plane on a trip day (B4).
-const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", lg: "size-6", xl: "size-7", empty: "size-6.5", page: "size-9" } as const;
+// setting: 22, I1's row icons (brand ink, no circle). empty: 26, only in an empty state's 56 circle (D11, D12). page: 36, in the 72 circle of an empty page (H1-1). 2xs: 10, the plane on a trip day (B4).
+const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", setting: "size-5.5", lg: "size-6", xl: "size-7", empty: "size-6.5", page: "size-9" } as const;
 
 export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeof sizes }) {
   const Glyph = icons[name];

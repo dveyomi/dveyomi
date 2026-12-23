@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { focusRing } from "./focus";
 
 export type ButtonSize = "bottom" | "card";
-export type ButtonVariant = "primary" | "tonal" | "text" | "danger" | "outline";
+export type ButtonVariant = "primary" | "tonal" | "text" | "danger" | "dangerText" | "dangerTint" | "outline";
 
 const sizes: Record<ButtonVariant, Record<ButtonSize, string>> = {
   // 52 when it is the screen's main action at the bottom, 48 inside a card or an empty state (R68).
@@ -13,6 +13,10 @@ const sizes: Record<ButtonVariant, Record<ButtonSize, string>> = {
   text: { bottom: "min-h-icon-button px-4 text-row", card: "min-h-icon-button px-4 text-row" },
   // Delete beside Save (E7): the grey fill, hugging its label.
   danger: { bottom: "h-button px-5.5 text-body", card: "h-button-card px-5.5 text-row" },
+  // A red text link, 44 tall: I1's Sign out.
+  dangerText: { bottom: "min-h-icon-button px-4 text-row", card: "min-h-icon-button px-4 text-row" },
+  // I3's Delete account: the red tint, full width.
+  dangerTint: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-5.5 text-row" },
   // An empty state's invitation inside a card, full width and 44 tall (D8e "Add a category").
   outline: { bottom: "h-icon-button w-full px-5 text-row", card: "h-icon-button w-full px-5 text-row" },
 };
@@ -22,6 +26,8 @@ const looks: Record<ButtonVariant, string> = {
   tonal: "bg-card-raised text-text font-medium",
   text: "text-accent-fg font-semibold",
   danger: "bg-card-raised text-danger-fg font-semibold",
+  dangerText: "text-danger-fg font-semibold",
+  dangerTint: "bg-danger-tint text-danger-fg font-semibold disabled:opacity-55 aria-disabled:opacity-55",
   outline: "border border-border-control text-accent-fg font-semibold",
 };
 
@@ -29,8 +35,9 @@ const looks: Record<ButtonVariant, string> = {
 export function buttonClasses(size: ButtonSize, variant: ButtonVariant, hug = false): string {
   return [
     "inline-flex shrink-0 items-center justify-center rounded-pill whitespace-nowrap",
-    "disabled:bg-card-raised disabled:text-muted-2 aria-disabled:bg-card-raised aria-disabled:text-muted-2",
-    variant === "text" ? "disabled:bg-transparent" : "",
+    // The red tint fades instead (I3): grey would read as a different button.
+    variant === "dangerTint" ? "" : "disabled:bg-card-raised disabled:text-muted-2 aria-disabled:bg-card-raised aria-disabled:text-muted-2",
+    variant === "text" || variant === "dangerText" ? "disabled:bg-transparent" : "",
     hug && size === "bottom" ? "h-button px-4 text-body" : sizes[variant][size],
     looks[variant],
     focusRing,

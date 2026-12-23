@@ -51,4 +51,28 @@ describe("ListPickerSheet", () => {
     expect(sheet.querySelectorAll("[data-radio-mark]")).toHaveLength(0);
     expect(within(sheet).getAllByRole("button", { name: "Done" })).toHaveLength(1);
   });
+
+  it("a mark in the circle (A1a's EN and 中, A2a's £ … NT$): brand tint, 14/600 brand ink, no icon", () => {
+    render(
+      <ListPickerSheet title="Language" open onClose={() => {}} value="en" onChange={() => {}} options={[{ value: "en", name: "English", detail: "English (UK)", mark: "EN" }, { value: "zh", name: "繁體中文", detail: "Traditional Chinese (Taiwan)", mark: "中" }]} />,
+    );
+    const mark = screen.getByText("EN");
+    expect(mark).toHaveClass("text-label", "font-semibold");
+    expect(mark.parentElement).toHaveClass("size-icon-circle", "bg-accent-tint", "text-accent-tint-ink");
+    expect(screen.getByRole("radio", { name: /English/ })).toHaveAccessibleName(/^English/);
+  });
+
+  it("a flag in a tinted circle (I9's UK time and Taiwan time)", () => {
+    render(<ListPickerSheet title="Home time zone" open onClose={() => {}} value="uk" onChange={() => {}} options={[{ value: "uk", name: "UK time", detail: "London · GMT now", flag: "🇬🇧" }, { value: "tw", name: "Taiwan time", detail: "Taipei · GMT+8", flag: "🇹🇼", tint: 3 }]} />);
+    expect(screen.getByText("🇬🇧").parentElement).toHaveClass("size-icon-circle", "bg-accent-tint");
+    expect(screen.getByText("🇹🇼").parentElement).not.toHaveClass("bg-accent-tint");
+  });
+
+  it("puts extra content under the rows, above Done (I9's search)", () => {
+    render(<ListPickerSheet title="Home time zone" open onClose={() => {}} value="uk" onChange={() => {}} options={[{ value: "uk", name: "UK time" }]} footer={<p>Search here</p>} />);
+    const sheet = screen.getByRole("dialog", { name: "Home time zone" });
+    const text = sheet.textContent ?? "";
+    expect(text.indexOf("Search here")).toBeGreaterThan(text.indexOf("UK time"));
+    expect(text.indexOf("Search here")).toBeLessThan(text.indexOf("Done"));
+  });
 });

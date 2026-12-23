@@ -8,10 +8,20 @@ type Props<T extends string> = {
   hideLabel?: boolean;
   checked: boolean;
   onChange: (value: T) => void;
+  /** "row" (I2's Language card): the whole 52 row is the radio, the name first and the ring at the end. */
+  look?: "inline" | "row";
 };
 
 /** DS2 Radio: 22. A filled brand ring when picked, a 2px Field ring when empty (R74). A native radio, so the arrow keys work. */
-export function Radio<T extends string>({ name, value, label, hideLabel = false, checked, onChange }: Props<T>) {
+export function Radio<T extends string>({ name, value, label, hideLabel = false, checked, onChange, look = "inline" }: Props<T>) {
+  if (look === "row")
+    return (
+      <label className="flex min-h-picker w-full cursor-pointer items-center gap-3 border-b border-border last:border-b-0 has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-fg">
+        <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} className="peer sr-only" />
+        <span className="min-w-0 flex-1 truncate text-row">{label}</span>
+        <RadioMark checked={checked} />
+      </label>
+    );
   return (
     <label className={`${hitArea} inline-flex cursor-pointer items-center gap-3 has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-fg rounded-pill`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} className="peer sr-only" />

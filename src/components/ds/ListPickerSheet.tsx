@@ -7,9 +7,15 @@ import { focusRing } from "./focus";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { IconCircle, type CircleTone } from "./IconCircle";
+import { categoryTint } from "./categoryInk";
 import { RadioMark } from "./Radio";
+import type { ReactNode } from "react";
 
-type Option<T> = { value: T; name: string; detail?: string; icon?: IconName; tint?: CircleTone };
+/**
+ * A row's circle: an icon, a mark (A1a's EN and 中, A2a's £ … NT$: 14/600 brand ink on the brand tint) or
+ * a flag (I9: 18 on its tint).
+ */
+type Option<T> = { value: T; name: string; detail?: string; icon?: IconName; mark?: string; flag?: string; tint?: CircleTone };
 
 type Props<T extends string> = {
   title: string;
@@ -24,13 +30,22 @@ type Props<T extends string> = {
   look?: "radio" | "check";
   /** B7g: no Done; a tap picks and closes, and only the picked row's name is 600. */
   pickCloses?: boolean;
+  /** Under the rows, above Done: I9's search by city. */
+  footer?: ReactNode;
 };
+
+/** The tint behind a mark or flag: the brand's, a category colour's, or the page grey. */
+function tintOf(tone: CircleTone | undefined): string {
+  if (tone === undefined || tone === "brand") return "bg-accent-tint text-accent-tint-ink";
+  if (typeof tone === "number") return categoryTint(tone);
+  return "bg-card-raised";
+}
 
 /**
  * PK2 List picker sheet (template): every "pick one" row opens it (Paid from, Paid with, Trip, How
  * often, Category …). Radio rows (icon circle, name over detail, radio on the right), then Done.
  */
-export function ListPickerSheet<T extends string>({ title, subtitle, open, onClose, options, value, onChange, look = "radio", pickCloses = false }: Props<T>) {
+export function ListPickerSheet<T extends string>({ title, subtitle, open, onClose, options, value, onChange, look = "radio", pickCloses = false, footer }: Props<T>) {
   const { m } = useI18n();
   const check = look === "check";
   return (
@@ -52,6 +67,11 @@ export function ListPickerSheet<T extends string>({ title, subtitle, open, onClo
               className={`flex min-h-row items-center gap-3 border-b border-border py-3 text-left last:border-b-0 ${focusRing}`}
             >
               {o.icon ? <IconCircle icon={o.icon} tone={o.tint ?? "brand"} /> : null}
+              {o.mark !== undefined || o.flag !== undefined ? (
+                <span aria-hidden="true" className={`flex size-icon-circle shrink-0 items-center justify-center rounded-pill ${tintOf(o.tint)}`}>
+                  {o.mark !== undefined ? <span className="text-label font-semibold whitespace-nowrap">{o.mark}</span> : <span className="text-title leading-none">{o.flag}</span>}
+                </span>
+              ) : null}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className={`truncate text-row ${pickCloses && !picked ? "font-medium" : "font-semibold"}`}>{o.name}</span>
                 {o.detail ? <span className="truncate text-caption text-muted">{o.detail}</span> : null}
@@ -69,6 +89,7 @@ export function ListPickerSheet<T extends string>({ title, subtitle, open, onClo
           );
         })}
       </div>
+      {footer}
       {check || pickCloses ? null : (
         <Button size="bottom" variant="primary" onClick={onClose}>
           {m.common.done}
