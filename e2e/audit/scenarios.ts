@@ -7,7 +7,7 @@
 /** The named audit accounts (seeded by e2e/audit/seed.ts; the list is logged in docs/design/decisions-for-david.md). */
 export const accounts = {
   "signed-out": "no account: the signed-out screens",
-  "new-user": "signed up, setup not started",
+  "new-user": "signed up, setup not started: paid on the 24th (the boards' payday), no budget",
   "skipped-setup": "setup finished today, every optional step skipped: the seven categories, no fund, nothing added since",
   "no-categories": "skipped-setup, then every category removed",
   "mid-budget": "the boards' sample user: day 20 of the budget, day 10 of the Taiwan trip",
@@ -52,7 +52,7 @@ export type Scenario = {
  * Flows whose task has rebuilt their screens: a NEW or redesigned board of these may not be a gap.
  * Each flow task adds its letter; Task 14 checks every flow is here.
  */
-export const builtFlows: string[] = ["B", "C", "CT", "D", "E", "F", "G", "H1", "H2", "H3", "H4", "H5"];
+export const builtFlows: string[] = ["A", "B", "C", "CT", "D", "E", "F", "G", "H1", "H2", "H3", "H4", "H5", "I"];
 
 /** Boards built ahead of their flow's task (by the task named), held to the same rule as a built flow. */
 export const builtBoards: Record<string, string> = {};
@@ -77,10 +77,11 @@ const on = (account: AccountName, boards: string[], extra: Omit<Scenario, "accou
   Object.fromEntries(boards.map((b) => [b, { account, ...extra }]));
 
 export const scenarios: Record<string, Scenario> = {
-  ...on("signed-out", ["A1", "A1a", "A1b", "I4"]),
-  ...on("new-user", ["A2", "A2p", "A2a", "A3", "A3b", "A7"]),
+  ...on("signed-out", ["A1", "A1a"]),
+  // Before setup: the setup steps, and Expenses and Budget after "Set up later" (A5, A6).
+  ...on("new-user", ["A1b", "A2", "A2p", "A2a", "A3", "A3b", "A7", "A5", "A6"]),
   // Empty states: a set-up budget with nothing in it yet.
-  ...on("skipped-setup", ["A4", "A5", "A6", "B11", "B12", "D12", "E3", "E4", "E5", "F7", "G6", "H1-1"]),
+  ...on("skipped-setup", ["A4", "B11", "B12", "D12", "E3", "E4", "E5", "F7", "G6", "H1-1"]),
   ...on("no-categories", ["D11", "D8e"]),
   ...on("ended-budget", ["D1b", "D9", "D9s", "D9d"]),
   ...on("reviewed-budget", ["D9c", "D9r", "D8", "D1c", "D8b", "D8d"]),
@@ -132,7 +133,7 @@ export const scenarios: Record<string, Scenario> = {
     "H3-11", "H3-11b", "H3-11s", "H3-12", "H3-13", "H3-14", "H3-15",
     "H4-1", "H4-5", "H4-6", "H4-6b", "H4-7", "H4-10", "H4-10b",
     // I · Settings, the skeletons and the shared sheets
-    "I1", "I2", "I3", "I5", "I6", "I8", "I6s", "I9", "I3d", "SL1", "SL2", "SL3", "PK1", "PK2",
+    "I1", "I2", "I3", "I4", "I5", "I6", "I8", "I6s", "I9", "I3d", "SL1", "SL2", "SL3", "PK1", "PK2",
   ]),
 };
 

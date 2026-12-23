@@ -31,3 +31,15 @@ export async function loadPayContext(supabase: Db): Promise<PayContext> {
     stored: stored.map((p) => ({ start: p.start_date, end: p.end_date })),
   };
 }
+
+/**
+ * Budget dates (I6): the pay settings as saved, with every region's bank holidays (a change of region
+ * shows its own dates before saving) and the stored budgets, which keep their dates.
+ */
+export async function loadBudgetDates(supabase: Db): Promise<PayContext & { allHolidays: BankHoliday[] }> {
+  const [context, holidays] = await Promise.all([
+    loadPayContext(supabase),
+    allRows((count) => supabase.from("bank_holidays").select("region, date, title", count).order("region").order("date")),
+  ]);
+  return { ...context, allHolidays: holidays.map((h) => ({ ...h, region: h.region as HolidayRegion })) };
+}

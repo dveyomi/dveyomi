@@ -7,9 +7,11 @@ type Props = {
   value: string;
   onOpen: () => void;
   /** "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between. */
-  look?: "field" | "grouped";
+  look?: "field" | "grouped" | "select";
   /** Grouped only: label in Ink 2 and the value in ink 600, as F4's Target £2,000 and G5's rows. */
   strong?: boolean;
+  /** Field only: the label takes the room it needs (at least 124) rather than truncating (A2's Home currency). */
+  wideLabel?: boolean;
 };
 
 /**
@@ -17,7 +19,28 @@ type Props = {
  * fixed 124, value on the right with a chevron in Ink 3. A Date row opens the date picker (PK1) and a
  * pick-one row the list picker (PK2) (R73). The label never wraps; a long value truncates.
  */
-export function PickerRow({ icon, label, value, onOpen, look = "field", strong = false }: Props) {
+export function PickerRow({ icon, label, value, onOpen, look = "field", strong = false, wideLabel = false }: Props) {
+  if (look === "select") {
+    // Setup's Payday (A2): the label above (14/500), the value alone in ink 16, a chevron.
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span aria-hidden="true" className="text-label font-medium">
+          {label}
+        </span>
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`${label} ${value}`}
+          className={`flex h-picker w-full items-center justify-between gap-1.5 rounded-field border border-border-field bg-card px-4 text-body ${focusRing}`}
+        >
+          <span className="min-w-0 truncate text-left text-text">{value}</span>
+          <span data-chevron className="text-muted">
+            <Icon name="chevron-right" size="sm" />
+          </span>
+        </button>
+      </div>
+    );
+  }
   if (look === "grouped") {
     return (
       <button
@@ -48,7 +71,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
       aria-label={`${label} ${value}`}
       className={`flex h-picker w-full items-center gap-2 rounded-field border border-border-field bg-card px-3.5 text-row ${focusRing}`}
     >
-      <span data-row-label className="flex w-label shrink-0 items-center gap-2 whitespace-nowrap text-muted">
+      <span data-row-label className={`flex shrink-0 items-center gap-2 whitespace-nowrap text-muted ${wideLabel ? "min-w-label" : "w-label"}`}>
         {icon ? <Icon name={icon} size="sm" /> : null}
         <span className="truncate">{label}</span>
       </span>

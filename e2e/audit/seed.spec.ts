@@ -103,10 +103,12 @@ test("mid-budget: the budget, bills, categories and Taiwan plan are the boards' 
   expect(taiwan.budget_pence - 130000).toBe(193000); // spending money £1,930
 });
 
-test("new-user: signed up, lands on setup", async ({ page, baseURL }) => {
+test("new-user: signed up, no budget: Budget says so and setup is open (A6, A1b)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!, "new-user");
   await page.goto("/budget");
-  await expect(page).toHaveURL(/onboarding/);
+  await expect(page.getByRole("heading", { name: "No budget yet" })).toBeVisible();
+  await page.goto("/onboarding");
+  await expect(page.getByRole("heading", { name: "Set up your budget" })).toBeVisible();
 });
 
 test("skipped-setup: a budget from today with the seven categories and nothing else", async () => {

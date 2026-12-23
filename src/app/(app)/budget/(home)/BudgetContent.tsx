@@ -1,6 +1,6 @@
 import { getServerI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
-import { BudgetOverview } from "@/components/BudgetOverview";
+import { BudgetOverview, NoBudgetOverview } from "@/components/BudgetOverview";
 import { loadBudgetView, loadStartsShort } from "@/lib/data/budget";
 import { categoriesInUse } from "@/lib/data/budgetEdit";
 import { loadCoverablePence } from "@/lib/data/cover";
@@ -22,13 +22,17 @@ type BudgetContentProps = {
   }>;
 };
 
-/** Renews the current period if due; a user with no budget yet is sent to onboarding. */
+/** Renews the current period if due; with no budget yet, Saving and Debts still open (A6, R118). */
 export async function BudgetContent({ searchParams }: BudgetContentProps) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, { tab }] = await Promise.all([createClient(), getToday(), searchParams]);
   const view = await loadBudgetView(supabase, today);
   const summary = view.summary;
-  if (!summary) redirect("/onboarding");
+  const tabName = tab === "saving" || tab === "debts" ? tab : "spending";
+  if (!summary) {
+    const [saving, debts] = await Promise.all([loadSavingView(supabase, today), loadDebts(supabase)]);
+    return <NoBudgetOverview tab={tabName} saving={saving} debts={debts} today={today} />;
+  }
   // After loadBudgetView: it renews the period if due, which can create this period's savings prompt
   // and is the period carried leftovers are read for.
   const [saving, review, upcoming, debts, tripBanner, inUse, startsShort, trips, cookieStore] = await Promise.all([
@@ -89,7 +93,7 @@ export async function BudgetContent({ searchParams }: BudgetContentProps) {
       debts={debts}
       tripBanner={tripBanner}
       today={today}
-      tab={tab === "saving" || tab === "debts" ? tab : "spending"}
+      tab={tabName}
       review={review}
       upcoming={{ due: upcoming.due, paid: upcoming.paid, hasRules: upcoming.hasRules }}
       inUse={[...inUse]}

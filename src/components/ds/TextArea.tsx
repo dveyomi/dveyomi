@@ -11,6 +11,10 @@ type Props = {
   error?: string;
   autoFocus?: boolean;
   maxLength?: number;
+  /** "short" (I5's Send feedback): 120 tall, radius 12, 16 text. */
+  size?: "tall" | "short";
+  /** The id of the heading that names it; the label over it is then not shown (I5: the card's heading). */
+  labelledBy?: string;
 };
 
 /**
@@ -18,14 +22,16 @@ type Props = {
  * focused = the 1.5 brand border, as a typed input (R73). For what you spent, typed or said into the
  * keyboard's own mic.
  */
-export function TextArea({ label, value, onChange, placeholder, error, autoFocus, maxLength }: Props) {
+export function TextArea({ label, value, onChange, placeholder, error, autoFocus, maxLength, size = "tall", labelledBy }: Props) {
   const id = useId();
   const errorId = useId();
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-label font-semibold text-muted">
-        {label}
-      </label>
+      {labelledBy ? null : (
+        <label htmlFor={id} className="text-label font-semibold text-muted">
+          {label}
+        </label>
+      )}
       <textarea
         id={id}
         value={value}
@@ -35,7 +41,8 @@ export function TextArea({ label, value, onChange, placeholder, error, autoFocus
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={`min-h-textarea w-full resize-none rounded-md border bg-card px-4 py-3.5 text-heading text-text outline-none placeholder:text-muted-2 focus:border-accent-fg focus:border-selected ${error ? "border-danger-fg" : "border-border-field"}`}
+        aria-labelledby={labelledBy}
+        className={`${size === "short" ? "h-textarea-short rounded-field text-body" : "min-h-textarea rounded-md text-heading"} w-full resize-none border bg-card px-4 py-3.5 text-text outline-none placeholder:text-muted-2 focus:border-accent-fg focus:border-selected ${error ? "border-danger-fg" : "border-border-field"}`}
       />
       <FieldError id={errorId}>{error}</FieldError>
     </div>

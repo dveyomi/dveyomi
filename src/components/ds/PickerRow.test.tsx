@@ -94,3 +94,38 @@ describe("PickerRow in a card (E7)", () => {
     expect(screen.getByText("£2,000")).toHaveClass("text-text", "font-semibold");
   });
 });
+
+describe("setup's fields (A2, A3b): the label above, 52 tall", () => {
+  it("wideLabel: Home currency is never cut; the label is at least 124", () => {
+    render(<PickerRow wideLabel icon="coins" label="Home currency" value="£ Pound sterling" onOpen={() => {}} />);
+    expect(screen.getByText("Home currency").closest("[data-row-label]")).toHaveClass("min-w-label", "shrink-0");
+    expect(screen.getByText("Home currency").closest("[data-row-label]")).not.toHaveClass("w-label");
+  });
+
+  it("PickerRow look=select: the label above (14/500), the value alone in ink 16, a chevron", () => {
+    const onOpen = vi.fn();
+    render(<PickerRow look="select" label="Payday" value="24th of each month" onOpen={onOpen} />);
+    const row = screen.getByRole("button", { name: "Payday 24th of each month" });
+    expect(row).toHaveClass("h-picker", "rounded-field", "border-border-field", "bg-card", "px-4", "text-body");
+    expect(screen.getByText("Payday")).toHaveClass("text-label", "font-medium");
+    expect(screen.getByText("24th of each month")).toHaveClass("truncate", "text-text");
+    fireEvent.click(row);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("TextInput size=tall: the label shows above, the field is 52 with 16 padding, a symbol before the value", () => {
+    render(<TextInput size="tall" label="Set aside each payday" prefix="£" defaultValue="400.00" inputMode="decimal" />);
+    const input = screen.getByRole("textbox", { name: "Set aside each payday" });
+    expect(screen.getByText("Set aside each payday")).toHaveClass("text-label", "font-medium");
+    const box = input.closest("[data-field]")!;
+    expect(box).toHaveClass("h-picker", "px-4", "rounded-field", "border-border-field", "bg-card");
+    expect(screen.getByText("£")).toHaveClass("text-muted");
+    expect(input).toHaveClass("text-body");
+  });
+
+  it("a tall field with an error: red border and the words under it", () => {
+    render(<TextInput size="tall" label="Name" defaultValue="" error="Give the fund a name, or skip it for now." />);
+    expect(screen.getByRole("textbox", { name: "Name" }).closest("[data-field]")).toHaveClass("border-danger-fg");
+    expect(screen.getByText("Give the fund a name, or skip it for now.")).toBeInTheDocument();
+  });
+});

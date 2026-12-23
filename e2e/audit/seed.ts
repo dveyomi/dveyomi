@@ -122,9 +122,14 @@ async function onboardToday(db: SupabaseClient, today: IsoDate, o: { incomePence
 
 // ── The accounts ─────────────────────────────────────────────────────────────────────────────────
 
-/** new-user: signed up, setup not started (the A2–A3b setup boards). */
+/**
+ * new-user: signed up, setup not started (A1b–A3b, A7, and A5 and A6 after "Set up later"). Paid on the
+ * 24th, the boards' payday, with setup's own rule for a payday on a weekend (the day before).
+ */
 export async function seedNewUser(stack: Stack, admin: SupabaseClient): Promise<SeededUser> {
-  return seedSignedInUser(stack, admin);
+  const u = await seedSignedInUser(stack, admin);
+  must(await admin.from("profiles").update({ budget_start_day: 24, nonworking_rule: "before" }).eq("user_id", u.id));
+  return u;
 }
 
 /**

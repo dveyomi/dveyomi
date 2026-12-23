@@ -29,10 +29,11 @@ function look(tone: CircleTone): string {
 }
 
 /** DS3 icon circle: the tint and ink pair of a category (or brand, or sky), with its icon in the middle. */
-export function IconCircle({ icon, tone, size = "md" }: { icon: IconName; tone: CircleTone; size?: keyof typeof sizes }) {
+/** `glyph` sets the icon where a board draws it another size (A6's 22 in a 48). */
+export function IconCircle({ icon, tone, size = "md", glyph }: { icon: IconName; tone: CircleTone; size?: keyof typeof sizes; glyph?: "setting" }) {
   return (
     <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-pill ${sizes[size]} ${look(tone)}`}>
-      <Icon name={icon} size={size === "sm" ? "xs" : size === "xl" ? "empty" : size === "2xl" ? "page" : "md"} />
+      <Icon name={icon} size={glyph ?? (size === "sm" ? "xs" : size === "xl" ? "empty" : size === "2xl" ? "page" : "md")} />
     </span>
   );
 }

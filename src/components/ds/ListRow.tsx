@@ -43,6 +43,8 @@ type Props = {
   strong?: boolean;
   /** At the end of the detail line, never cut: a fund's "No date", a trip's "£47 a day" (F1). */
   detailEnd?: ReactNode;
+  /** A setting's value before the chevron (I1's 24th, UK time, System): 15 Ink 2 regular, never cut. */
+  value?: ReactNode;
 };
 
 // "due": still to pay, in brand dark (Coming up, B1, E3).
@@ -54,7 +56,7 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
-export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel, wrapDetail = false, strong = false, detailEnd }: Props) {
+export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel, wrapDetail = false, strong = false, detailEnd, value }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
   const chevronEl = (
     <span data-chevron className="shrink-0 text-muted-2">
@@ -71,10 +73,12 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     ) : amount !== undefined ? (
       <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>
     ) : null;
+  const valueEl = value !== undefined ? <span className="shrink-0 text-row whitespace-nowrap text-muted">{value}</span> : null;
   const amountEl =
-    amount !== undefined || chevron ? (
+    amount !== undefined || chevron || value !== undefined ? (
       <>
         {amountPart}
+        {valueEl}
         {chevron ? chevronEl : null}
       </>
     ) : null;
@@ -86,7 +90,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
   ) : (
     icon
   );
-  const detailText = detail !== undefined ? <span className={`block text-caption text-muted ${wrapDetail ? "line-clamp-2" : "truncate"}`}>{detail}</span> : null;
+  const detailText = detail !== undefined ? <span data-wraps={wrapDetail ? "" : undefined} className={`block text-caption text-muted ${wrapDetail ? "line-clamp-2" : "truncate"}`}>{detail}</span> : null;
   const detailEl =
     detailEnd !== undefined ? (
       <span className="flex items-baseline justify-between gap-2">

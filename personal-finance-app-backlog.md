@@ -29,6 +29,8 @@ Collected 2026-12-13. Each item has boards on the design canvas ("Voice entries 
   - spending per day, shown visually (e.g. a small bar per day)
   - and a decision on the layout: one page, or two tabs such as **Summary** (totals, per day, card vs cash) and **Expenses** (the full breakdown).
 
+- **Setup amounts step (after A3):** set each category's amount during setup. Needs a board.
+
 ## Design polish to consider
 From the pre-release design critique and copy review (2026-11-22); none blocks release.
 - Expenses phone header: Trips, Recurring and Import are icon-only on the phone (they have screen-reader labels). Consider a "More" menu or visible labels.

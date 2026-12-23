@@ -36,4 +36,26 @@ describe("ChoiceCards (C10s)", () => {
     fireEvent.click(had);
     expect(onChange).toHaveBeenCalledExactlyOnceWith("elsewhere");
   });
+
+  it("radio look (I6, A2p): a radio mark on the left of each card, the label not shown, the title in ink when picked", () => {
+    render(
+      <ChoiceCards
+        look="radio"
+        label="Each budget starts"
+        hideLabel
+        value="monthly"
+        onChange={() => {}}
+        options={[
+          { value: "monthly", title: "On a date each month", body: "The 24th, when you get paid" },
+          { value: "last", title: "On the last working day", body: "For salaries paid at the end of the month" },
+        ]}
+      />,
+    );
+    const picked = screen.getByRole("radio", { name: /On a date each month/ });
+    expect(picked.querySelector("[data-radio-mark]")).not.toBeNull();
+    expect(screen.getByText("On a date each month")).toHaveClass("text-text");
+    expect(screen.getByText("The 24th, when you get paid")).toHaveClass("text-muted");
+    expect(screen.queryByText("Each budget starts")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Each budget starts" })).toBeInTheDocument();
+  });
 });

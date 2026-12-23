@@ -60,3 +60,16 @@ describe("EmptyState on a page with nothing else (H1-1)", () => {
     expect(link).not.toHaveClass("w-full");
   });
 });
+
+describe("EmptyState in place of a tab (A6)", () => {
+  it("its own card: a 48 circle with a 22 icon, 17/600 title, a 14 line up to 290, and a 48 button that hugs its label", () => {
+    const { container } = render(<EmptyState size="tab" icon="gauge" title="No budget yet" body="Tell us when you get paid." action={{ label: "Set up budget", href: "/onboarding?from=later" }} />);
+    expect(container.firstElementChild).toHaveClass("rounded-lg", "bg-card", "shadow-card", "px-4", "py-6", "gap-2");
+    expect(container.querySelector(".size-icon-circle-lg svg")).toHaveClass("size-5.5");
+    expect(screen.getByRole("heading", { name: "No budget yet" })).toHaveClass("text-heading", "font-semibold", "mt-1");
+    expect(screen.getByText("Tell us when you get paid.")).toHaveClass("text-label", "text-muted", "max-w-72.5");
+    const link = screen.getByRole("link", { name: "Set up budget" });
+    expect(link).toHaveAttribute("href", "/onboarding?from=later");
+    expect(link).toHaveClass("h-button-card", "mt-2");
+  });
+});

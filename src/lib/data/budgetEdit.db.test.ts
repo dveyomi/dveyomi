@@ -442,6 +442,55 @@ describe("saveBudget, from next period", () => {
     expect((await periods(u))[1]).toMatchObject({ start_date: "2026-12-01", end_date: "2027-01-14" });
   });
 
+  it("after a later payday set once this budget was stored, the next runs to the payday after: paid on the 1st, January on the 5th, 1 Jan to 31 Jan", async () => {
+    // Task 7 (deferred from Task 0b): 1–4 Jan alone would be a budget with no pay of its own. The
+    // stored December budget took 1 Dec's pay, so 1 Jan joins January's budget (budgetPeriodContaining).
+    const u = await signIn(1);
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1000 });
+    const late = await u.client.from("payday_overrides").insert({ month: 1, day: 5 });
+    if (late.error) throw late.error;
+    await saveBudget(u.client, "2026-12-21", {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2027-01-01", end_date: "2027-01-31" });
+  });
+
+  it("R120's first budget, 30 Dec – Thu 21 Jan, then 'after': the next runs 22 Jan – 23 Feb, not a 22–24 Jan sliver", async () => {
+    // Task 7 fix round 1 (the reviewer's case): paid on the 24th in England and Wales. A first budget
+    // starts today, between paydays; it took 24 Dec's pay, so the days to Mon 25 Jan join the next.
+    const u = await signIn(24);
+    const set = await u.client.from("profiles").update({ nonworking_rule: "after", currency: "GBP", holiday_region: "england-and-wales" }).eq("user_id", u.id);
+    if (set.error) throw set.error;
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-12-30", "2027-01-21", { [rent]: 1000 });
+    await saveBudget(u.client, "2027-01-10", {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2027-01-22", end_date: "2027-02-23" });
+  });
+
+  it("still refuses a next budget that runs past a payday it didn't take: paid on the 1st, 1 Dec – 31 Dec stored, not to 28 Feb", async () => {
+    const u = await signIn(1);
+    const rent = await insertCategory(u, "Rent", "need");
+    const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1000 });
+    const { error } = await u.client.rpc("save_budget", {
+      p_period_id: dec,
+      p_next_end: "2027-02-28",
+      p_scope: "next",
+      p_income_pence: 300000,
+      p_savings_pence: 0,
+      p_categories: [{ id: rent, name: "Rent", kind: "need", amount_pence: 2000 }],
+    } as never);
+    expect(error?.message).toMatch(/not the end of the next period/);
+  });
+
   it("updates a next period that already exists, and only that one", async () => {
     const { u, rent, food, fun, nov } = await seeded();
     const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1 });

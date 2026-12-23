@@ -690,6 +690,7 @@ export type Database = {
           nonworking_rule: string;
           pay_anchor: string | null;
           pay_schedule: string;
+          signin_defaults_at: string | null;
           timezone: string;
           timezone_detected: boolean;
           user_id: string;
@@ -703,6 +704,7 @@ export type Database = {
           nonworking_rule?: string;
           pay_anchor?: string | null;
           pay_schedule?: string;
+          signin_defaults_at?: string | null;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;
@@ -715,6 +717,7 @@ export type Database = {
           nonworking_rule?: string;
           pay_anchor?: string | null;
           pay_schedule?: string;
+          signin_defaults_at?: string | null;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;
@@ -1262,9 +1265,12 @@ export type Database = {
       complete_onboarding: {
         Args: {
           p_categories: Json;
+          p_currency?: string;
           p_end: string;
           p_funds: Json;
           p_income_pence: number;
+          p_pay_anchor?: string;
+          p_pay_schedule?: string;
           p_savings_pence: number;
           p_start: string;
           p_start_day: number;

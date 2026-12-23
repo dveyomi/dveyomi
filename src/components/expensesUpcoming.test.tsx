@@ -166,4 +166,47 @@ describe("A fresh budget", () => {
     expect(screen.getByText("A fresh budget starts today")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add an expense" })).toHaveAttribute("href", expect.stringContaining("/expenses/new"));
   });
+
+  it("A4: Recent keeps its heading, and the Coming up invitation sits under it", () => {
+    show({ today: "2026-11-24", txns: [], up: upcoming({ due: [], hasRules: false }) });
+    const recent = screen.getByRole("heading", { name: "Recent" });
+    const coming = screen.getByRole("heading", { name: "Coming up" });
+    expect(recent.compareDocumentPosition(coming) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("Before setup (A5, R118, R119)", () => {
+  const month = { start: "2026-12-01", end: "2026-12-31", nextStart: "2027-01-01" };
+  function before(txns: ExpenseTxn[] = []) {
+    const d = { ...data(txns, month), range: "month" as const, window: { month: "2026-12", current: month, previous: { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" } }, incomePence: null };
+    return render(<ExpensesOverview data={d} today={TODAY} initialView="calendar" upcoming={upcoming({ due: [], hasRules: false })} noBudget />);
+  }
+
+  it("a banner above the tabs opens setup with ✕ (A7)", () => {
+    before();
+    expect(screen.getByText("Set up your budget")).toBeInTheDocument();
+    expect(screen.getByText("See what you can spend each day")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Set up/ })).toHaveAttribute("href", "/onboarding?from=later");
+    const banner = screen.getByText("Set up your budget");
+    const tabs = screen.getByRole("radiogroup", { name: "Expenses view" });
+    expect(banner.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("the calendar month, Spent in December with no ⓘ, Recent says Nothing added yet, then Coming up", () => {
+    before();
+    // The calendar's caption (Analytics, beside it on wide screens, says it too).
+    expect(screen.getAllByText("Spent in December")[0]).toHaveClass("text-caption");
+    expect(screen.queryByRole("button", { name: "Spent: where it came from" })).toBeNull();
+    expect(screen.getByText("Nothing added yet")).toBeInTheDocument();
+    expect(screen.getByText("Everything you add shows up on its day. Your first expense will appear here.")).toBeInTheDocument();
+    const recent = screen.getByRole("heading", { name: "Recent" });
+    const coming = screen.getByRole("heading", { name: "Coming up" });
+    expect(recent.compareDocumentPosition(coming) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("no bills chip, even with bills due (nothing holds money back without a budget)", () => {
+    const d = { ...data([], month), range: "month" as const, window: { month: "2026-12", current: month, previous: { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" } } };
+    render(<ExpensesOverview data={d} today={TODAY} initialView="calendar" upcoming={upcoming()} noBudget />);
+    expect(screen.queryByRole("link", { name: /in bills by/ })).toBeNull();
+  });
 });

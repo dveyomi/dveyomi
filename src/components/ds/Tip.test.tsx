@@ -69,4 +69,10 @@ describe("Tip", () => {
     expect(container.firstElementChild).toHaveClass("text-label", "px-3.5", "py-3");
     expect(container.firstElementChild).not.toHaveClass("text-caption");
   });
+
+  it("info with the board's info mark (A2's weekend line): the icon in the tip's ink before the words", () => {
+    render(<Tip tone="info" icon="info">If payday is a weekend or bank holiday, your budget starts the working day before.</Tip>);
+    const tip = screen.getByText(/If payday is a weekend/).closest("div")!;
+    expect(tip.querySelector("svg")).not.toBeNull();
+  });
 });

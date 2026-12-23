@@ -30,4 +30,19 @@ describe("Radio", () => {
     expect(onChange).toHaveBeenCalledWith("fund");
     expect(has44Target(input.closest("label")!)).toBe(true);
   });
+
+  it("row look (I2's Language card): the whole 52 row is the radio, the name first, the ring at the end", () => {
+    const onChange = vi.fn();
+    render(
+      <div>
+        <Radio look="row" name="lang" value="en" label="English" checked onChange={onChange} />
+        <Radio look="row" name="lang" value="zh" label="繁體中文" checked={false} onChange={onChange} />
+      </div>,
+    );
+    const row = screen.getByText("English").closest("label")!;
+    expect(row).toHaveClass("min-h-picker", "w-full", "border-b", "last:border-b-0");
+    expect(row.lastElementChild).toHaveAttribute("data-radio-mark");
+    fireEvent.click(screen.getByText("繁體中文"));
+    expect(onChange).toHaveBeenCalledWith("zh");
+  });
 });

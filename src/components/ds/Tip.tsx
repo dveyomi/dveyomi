@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { focusRing } from "./focus";
 import { hitArea } from "./hitArea";
+import { Icon, type IconName } from "./Icon";
 
 type Props = {
   /** Amber: a heads-up with one action. Info: brand tint, explains a default. Danger: over budget. */
@@ -9,6 +10,8 @@ type Props = {
   children: ReactNode;
   /** `inline`: the action ends the sentence, underlined in the tip's ink (C2n's "It’s a different payment"). */
   action?: { label: string; href?: string; onClick?: () => void; inline?: boolean };
+  /** Only where the board draws one (A2's weekend line has the info mark): in the tip's ink, first. */
+  icon?: IconName;
 };
 
 const tones = {
@@ -19,8 +22,11 @@ const tones = {
 
 const actionClasses = `${hitArea} shrink-0 text-label font-semibold whitespace-nowrap text-accent-fg ${focusRing}`;
 
-/** DS3 Tip. No icon (R71). Its action is a brand text link, 14/600, no pill and no arrow (R69, R70). */
-export function Tip({ tone, children, action }: Props) {
+/**
+ * DS3 Tip. No icon (R71), unless its board draws one (A2, A7: the board leads, spec order). Its action is a
+ * brand text link, 14/600, no pill and no arrow (R69, R70).
+ */
+export function Tip({ tone, children, action, icon }: Props) {
   if (action?.inline && action.onClick)
     return (
       <div className={`rounded-field ${tones[tone]}`}>
@@ -33,7 +39,8 @@ export function Tip({ tone, children, action }: Props) {
       </div>
     );
   return (
-    <div className={`flex items-center gap-2.5 rounded-field ${tones[tone]}`}>
+    <div className={`flex ${icon ? "items-start" : "items-center"} gap-2.5 rounded-field ${tones[tone]}`}>
+      {icon ? <Icon name={icon} size="md" /> : null}
       <p className="min-w-0 flex-1">{children}</p>
       {action?.href !== undefined ? (
         <Link href={action.href} className={actionClasses}>

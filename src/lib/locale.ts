@@ -11,6 +11,11 @@ export const DEFAULT_LOCALE: Locale = "en-GB";
 export const LANGUAGE_NAMES: Record<Locale, string> = { "en-GB": "English (UK)", "zh-TW": "繁體中文（台灣）" };
 
 /** A stored value as a locale; anything missing or unknown is English. */
+/** Each language in its own words: the I1 row, I2's list and A1's button. */
+export const LANGUAGE_SELF: Record<Locale, string> = { "en-GB": "English", "zh-TW": "繁體中文" };
+/** A1a's marks. */
+export const LANGUAGE_MARK: Record<Locale, string> = { "en-GB": "EN", "zh-TW": "中" };
+
 export function parseLocale(v: unknown): Locale {
   return LOCALES.find((l) => l === v) ?? DEFAULT_LOCALE;
 }

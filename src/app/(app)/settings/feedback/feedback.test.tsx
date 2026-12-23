@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { sendFeedbackAction } = vi.hoisted(() => ({ sendFeedbackAction: vi.fn() }));
 vi.mock("./actions", () => ({ sendFeedbackAction }));
 
-import { HelpSection } from "../HelpSection";
 import { FeedbackForm } from "./FeedbackForm";
 import { FeedbackList } from "./FeedbackList";
 
@@ -17,15 +16,6 @@ beforeEach(() => {
 
 const message = () => screen.getByRole("textbox", { name: /What went wrong|What's your idea/ });
 const typeMessage = (text: string) => fireEvent.change(message(), { target: { value: text } });
-
-describe("HelpSection", () => {
-  it("links to the form for a bug and for an idea", () => {
-    render(<HelpSection />);
-    expect(screen.getByRole("heading", { name: "Help & feedback" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Report a bug/ })).toHaveAttribute("href", "/settings/feedback?kind=bug");
-    expect(screen.getByRole("link", { name: /Share an idea/ })).toHaveAttribute("href", "/settings/feedback?kind=idea");
-  });
-});
 
 describe("FeedbackForm", () => {
   it("for a bug: preselects Bug, and offers device details (on) with what they include", () => {

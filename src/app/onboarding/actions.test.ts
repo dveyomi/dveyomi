@@ -1,70 +1,65 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { completeOnboarding, redirect, getUserId } = vi.hoisted(() => ({
-  completeOnboarding: vi.fn(),
+const { completeSetup, redirect, getUserId, setCookie } = vi.hoisted(() => ({
+  completeSetup: vi.fn(),
   getUserId: vi.fn(),
+  setCookie: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}), getUserId }));
-vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21" }));
+vi.mock("@/lib/today", () => ({ getToday: async () => "2026-12-21" }));
 vi.mock("next/navigation", () => ({ redirect }));
-vi.mock("@/lib/data/onboarding", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/data/onboarding")>()),
-  completeOnboarding,
-}));
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: setCookie, get: () => undefined }), headers: async () => new Headers() }));
+vi.mock("@/lib/data/setup", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/data/setup")>()), completeSetup }));
 
 import { AlreadyOnboardedError } from "@/lib/data/onboarding";
-import { completeOnboardingAction } from "./actions";
+import { finishSetup } from "./actions";
 
 const valid = {
-  incomePence: 600000,
-  startDay: 25,
-  savingsPence: 0,
-  categories: [{ name: "Rent", kind: "need" as const, amountPence: 150000 }],
-  funds: [],
+  pay: { schedule: "monthly_date", startDay: 24, anchor: null },
+  currency: "EUR",
+  incomePence: 428623,
+  categories: [{ name: "Grocery", kind: "need" }],
+  fund: null,
 };
 
-describe("completeOnboardingAction", () => {
+describe("finishSetup", () => {
   beforeEach(() => {
-    completeOnboarding.mockReset().mockResolvedValue(undefined);
+    completeSetup.mockReset().mockResolvedValue(undefined);
     getUserId.mockReset().mockResolvedValue("user-1");
-    redirect.mockClear();
+    setCookie.mockReset();
   });
 
-  it("saves a valid setup for today, then goes to /budget", async () => {
-    await expect(completeOnboardingAction(valid)).rejects.toThrow("NEXT_REDIRECT:/budget");
-    expect(completeOnboarding).toHaveBeenCalledWith({}, valid, "2026-11-21");
+  it("saves for today on the server, remembers the currency, and opens Expenses (A4)", async () => {
+    await expect(finishSetup(valid, false)).rejects.toThrow("NEXT_REDIRECT:/expenses");
+    expect(completeSetup).toHaveBeenCalledWith({}, "user-1", valid, "2026-12-21");
+    expect(setCookie).toHaveBeenCalledWith("currency", "EUR", expect.anything());
   });
 
-  it("returns the validation error and saves nothing for invalid input", async () => {
-    expect(await completeOnboardingAction({ ...valid, incomePence: 0 })).toEqual({
-      error: expect.stringMatching(/income/i),
-    });
-    expect(completeOnboarding).not.toHaveBeenCalled();
+  it("after Set up later (A7) it opens Budget", async () => {
+    await expect(finishSetup(valid, true)).rejects.toThrow("NEXT_REDIRECT:/budget");
   });
 
-  it("sends signed-out callers to /login without saving", async () => {
+  it("returns the check's words and saves nothing for bad input", async () => {
+    expect(await finishSetup({ ...valid, incomePence: 0 }, false)).toEqual({ error: "Add how much comes in each payday." });
+    expect(completeSetup).not.toHaveBeenCalled();
+  });
+
+  it("a repeat after it was saved still opens the budget", async () => {
+    completeSetup.mockRejectedValue(new AlreadyOnboardedError());
+    await expect(finishSetup(valid, false)).rejects.toThrow("NEXT_REDIRECT:/expenses");
+  });
+
+  it("explains a failed save", async () => {
+    completeSetup.mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await finishSetup(valid, false)).toEqual({ error: "We couldn't set up your budget. Check your connection and try again." });
+  });
+
+  it("sends signed-out callers to sign in", async () => {
     getUserId.mockResolvedValue(null);
-    await expect(completeOnboardingAction(valid)).rejects.toThrow("NEXT_REDIRECT:/login");
-    expect(completeOnboarding).not.toHaveBeenCalled();
-  });
-
-  it("a repeat submit after the budget exists just goes to /budget", async () => {
-    completeOnboarding.mockRejectedValue(new AlreadyOnboardedError());
-    await expect(completeOnboardingAction(valid)).rejects.toThrow("NEXT_REDIRECT:/budget");
-  });
-
-  it("any other failure is logged and returns a retryable error", async () => {
-    const failure = new Error("network");
-    completeOnboarding.mockRejectedValue(failure);
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      expect(await completeOnboardingAction(valid)).toEqual({ error: expect.stringMatching(/try again/i) });
-      expect(log).toHaveBeenCalledWith(expect.any(String), failure);
-    } finally {
-      log.mockRestore();
-    }
+    await expect(finishSetup(valid, false)).rejects.toThrow("NEXT_REDIRECT:/login?next=/onboarding");
   });
 });

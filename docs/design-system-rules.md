@@ -267,6 +267,16 @@ The Add expense form is the standard for every form (audit:
 - A draft list that changes the dates it sits in follows them: New trip's draft stops are cut to new
   dates and those wholly outside go, with a line saying so, so Create never saves dates the form didn't
   show. **(tested: `TripForm.test.tsx`)**
+- A picker row's label sits in the fixed 124 so a form's values line up; a label that needs more (A2's
+  "Home currency" with its icon) takes `PickerRow wideLabel`, never a cut label ("Home curren…" in the
+  first A2 side-by-side; then I6's "Weekend or ban…", fix round 1). Truncation isn't overflow, so the
+  layout check's `cutLabels` looks for a `data-row-label` (or the text inside it) whose content is
+  wider than its box. **(tested: `PickerRow.test.tsx`, `BudgetDates.test.tsx`; e2e layout "Settings" and
+  "sign-in and setup", `cutLabels`)**
+- A screen that streams in after its shell (setup, inside `<Suspense fallback={null}>`) is waited for
+  by what it shows, not by the page load: the layout check found an empty body after `reload()` and
+  then waited on a field that never came. **(e2e: `layout.spec.ts` and `audit/shots.ts` wait for A1b or
+  step 1)**
 
 ## 4. Tokens only
 
