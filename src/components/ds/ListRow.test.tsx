@@ -98,6 +98,9 @@ describe("ListRow amount still to pay (B1, E3 Coming up)", () => {
     rerender(<ListRow icon={icon} title="Grocery" detail="9 expenses" amount="£312.43" amountDetail="20%" onClick={onClick} pressed={false} faded />);
     expect(screen.getByRole("button", { name: /Grocery/ })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: /Grocery/ }).parentElement).toHaveClass("opacity-45");
+    expect(screen.getByRole("button", { name: /Grocery/ }).parentElement).toHaveAttribute("data-faded");
+    rerender(<ListRow icon={icon} title="Grocery" detail="9 expenses" amount="£312.43" amountDetail="20%" onClick={onClick} pressed />);
+    expect(screen.getByRole("button", { name: /Grocery/ }).parentElement).not.toHaveAttribute("data-faded");
   });
 });
 

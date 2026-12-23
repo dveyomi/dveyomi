@@ -9,7 +9,8 @@ type Props = {
   name: string;
   /** Left out on a filter chip (B5). */
   icon?: IconName;
-  colour: Series | "brand";
+  /** A category's slot, brand (a brand icon), or ink: the icon in the pill's own text colour (C2's Repeat). */
+  colour: Series | "brand" | "ink";
   /** "+ New category" (C7): a dashed brand outline, brand text. */
   add?: boolean;
   /** A trip's flag in the icon spot (C10 "Or towards a trip"), in place of an icon. */
@@ -35,7 +36,7 @@ export function CategoryPill({ name, icon, colour, selected, onClick, href, add 
           {flag}
         </span>
       ) : icon ? (
-        <span className={colour === "brand" ? "text-accent-fg" : categoryInk(colour)}>
+        <span className={colour === "ink" ? undefined : colour === "brand" ? "text-accent-fg" : categoryInk(colour)}>
           <Icon name={icon} size="sm" />
         </span>
       ) : null}
@@ -54,7 +55,7 @@ export function CategoryPill({ name, icon, colour, selected, onClick, href, add 
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`${shape} ${add ? "border-dashed border-accent-fg bg-card font-semibold text-accent-fg" : selected ? "border-accent-fg bg-accent-tint font-semibold text-accent-tint-ink" : "border-border-control bg-card text-text"}`}
+      className={`${shape} ${add ? "border-dashed border-accent-fg bg-card font-semibold text-accent-fg" : selected ? "border-accent-selected bg-accent-tint font-semibold text-accent-tint-ink" : "border-border-control bg-card text-text"}`}
     >
       {content}
     </button>

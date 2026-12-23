@@ -32,7 +32,7 @@ function look(tone: CircleTone): string {
 /** `glyph` sets the icon where a board draws it another size (A6's 22 in a 48). */
 export function IconCircle({ icon, tone, size = "md", glyph }: { icon: IconName; tone: CircleTone; size?: keyof typeof sizes; glyph?: "setting" }) {
   return (
-    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-pill ${sizes[size]} ${look(tone)}`}>
+    <span aria-hidden="true" data-drawn={typeof tone === "number" ? "category" : undefined} className={`inline-flex shrink-0 items-center justify-center rounded-pill ${sizes[size]} ${look(tone)}`}>
       <Icon name={icon} size={glyph ?? (size === "sm" ? "xs" : size === "xl" ? "empty" : size === "2xl" ? "page" : "md")} />
     </span>
   );

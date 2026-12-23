@@ -13,11 +13,11 @@ describe("Radio", () => {
     expect(ring(input)).toHaveClass("size-radio", "rounded-pill", "border-2", "border-border-field");
   });
 
-  it("checked is a filled brand ring", () => {
+  it("checked is a thick ring in the Selected border colour round a card-coloured dot (I9, DK-I9)", () => {
     render(<Radio name="where" value="next" label="Next budget" checked onChange={() => {}} />);
     const input = screen.getByRole("radio", { name: "Next budget" });
     expect(input).toBeChecked();
-    expect(ring(input)).toHaveClass("bg-accent");
+    expect(ring(input)).toHaveClass("bg-accent-selected");
     expect(ring(input)).not.toHaveClass("border-border-field");
   });
 

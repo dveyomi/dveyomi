@@ -37,7 +37,7 @@ export function RadioMark({ checked }: { checked: boolean }) {
     <span
       data-radio-mark
       aria-hidden="true"
-      className={`flex size-radio shrink-0 items-center justify-center rounded-pill ${checked ? "bg-accent" : "border-2 border-border-field bg-card"}`}
+      className={`flex size-radio shrink-0 items-center justify-center rounded-pill ${checked ? "bg-accent-selected" : "border-2 border-border-field bg-card"}`}
     >
       {checked ? <span className="size-2 rounded-pill bg-card" /> : null}
     </span>

@@ -125,8 +125,8 @@ export async function openShot(page: Page, baseURL: string, a: Audit, s: Shot, v
     return null;
   } catch (e) {
     const lines = (e as Error).message.split("\n").map((l) => l.trim());
-    const waiting = lines.find((l) => l.startsWith("- waiting for"));
-    return `${v.suffix || "light"}: ${lines[0]}${waiting ? ` ${waiting.replace(/^- /, "")}` : ""}`;
+    const waiting = lines.find((l) => l.includes("waiting for"));
+    return `${v.suffix || "light"}: ${lines[0]}${waiting ? ` ${waiting.replace(/^.*?waiting for/, "waiting for")}` : ""}`;
   }
 }
 
@@ -139,4 +139,46 @@ export async function afterShot(a: Audit, s: Shot): Promise<void> {
 export async function resetLanguage(a: Audit, s: Shot): Promise<void> {
   const { user } = accountOf(a, s);
   if (user) await a.admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user.id);
+}
+
+/**
+ * Waits until nothing on the page is still arriving: every finite animation or transition of a second or less
+ * (a toast's spring, a sheet's slide, the check drawing in) has finished. Long or endless ones (a toast's
+ * time-left line, a skeleton's sweep) are left running. Gives up after 3 s.
+ */
+export async function settle(page: Page): Promise<void> {
+  await page
+    .waitForFunction(
+      () =>
+        document.getAnimations().every((a) => {
+          const t = a.effect?.getComputedTiming();
+          if (!t || t.iterations === Infinity || Number(t.duration) > 1_000) return true;
+          return a.playState !== "running" && !a.pending;
+        }),
+      undefined,
+      { timeout: 3_000, polling: 100 },
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * The whole screen at 390 wide, as a board draws it: the viewport grows to the page's height, so the nav, a
+ * toast or a sheet's buttons sit at the bottom of the image where the board has them (a full-page capture
+ * leaves them where the first screen ended, over the list). Waits for the page to settle first and after
+ * the resize, then puts the phone's height back.
+ */
+export async function shoot(page: Page): Promise<Buffer> {
+  await settle(page);
+  const size = page.viewportSize() ?? { width: 390, height: 844 };
+  const height = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
+  if (height > size.height) {
+    await page.setViewportSize({ width: size.width, height });
+    await page.waitForTimeout(150);
+    await settle(page);
+  }
+  try {
+    return await page.screenshot();
+  } finally {
+    if (height > size.height) await page.setViewportSize(size);
+  }
 }

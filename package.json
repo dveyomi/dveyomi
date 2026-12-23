@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.mts",
     "test:e2e": "playwright test",
-    "boards:compare": "E2E_AUDIT=compare playwright test e2e/audit --trace off"
+    "boards:compare": "E2E_AUDIT=compare playwright test e2e/audit --trace off",
+    "audit:contrast": "E2E_AUDIT=contrast playwright test e2e/audit/contrast.spec.ts --trace off"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

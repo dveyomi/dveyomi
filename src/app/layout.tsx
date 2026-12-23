@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { localeScript } from "@/i18n/cookies";
 import { I18nRoot } from "@/i18n/I18nRoot";
 import { getServerI18n } from "@/i18n/server";
-import { themeScript } from "@/lib/theme";
+import { DEFAULT_THEME, themeScript } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,8 +25,9 @@ export const viewport: Viewport = { viewportFit: "cover", colorScheme: "light da
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The inline script sets data-theme before hydration, so React is told not to mind it.
-    <html lang="en-GB" className={`${geistSans.variable} h-full antialiased`} suppressHydrationWarning>
+    // The server says System (R56: follows the phone, even without JavaScript); the inline script swaps in a saved
+    // Light or Dark before first paint and hydration, so React is told not to mind it.
+    <html lang="en-GB" data-theme={DEFAULT_THEME} className={`${geistSans.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* Applies the theme cookie before first paint (keeps pages static; see src/lib/theme.ts). */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

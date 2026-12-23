@@ -77,7 +77,7 @@ export function QuestionCard({ label, amountPence, context, question, choices, v
                 aria-checked={picked}
                 onClick={() => onChange(choice.id)}
                 className={`flex min-h-picker items-center justify-between gap-2 rounded-field px-3.5 text-left text-row ${
-                  picked ? "border-selected border-accent-fg bg-accent-tint font-semibold" : "border border-border-control bg-card font-medium"
+                  picked ? "border-selected border-accent-selected bg-accent-tint font-semibold" : "border border-border-control bg-card font-medium"
                 } ${focusRing}`}
               >
                 <span className="min-w-0">{choice.label}</span>

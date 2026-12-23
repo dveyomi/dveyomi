@@ -42,7 +42,7 @@ export function TextArea({ label, value, onChange, placeholder, error, autoFocus
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         aria-labelledby={labelledBy}
-        className={`${size === "short" ? "h-textarea-short rounded-field text-body" : "min-h-textarea rounded-md text-heading"} w-full resize-none border bg-card px-4 py-3.5 text-text outline-none placeholder:text-muted-2 focus:border-accent-fg focus:border-selected ${error ? "border-danger-fg" : "border-border-field"}`}
+        className={`${size === "short" ? "h-textarea-short rounded-field text-body" : "min-h-textarea rounded-md text-heading"} w-full resize-none border bg-card px-4 py-3.5 text-text outline-none placeholder:text-muted-2 focus:border-accent-selected focus:border-selected ${error ? "border-danger-fg" : "border-border-field"}`}
       />
       <FieldError id={errorId}>{error}</FieldError>
     </div>

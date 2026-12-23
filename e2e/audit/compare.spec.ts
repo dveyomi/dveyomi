@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, localStack, STACK_MISSING } from "../session";
-import { accountsFor, afterShot, dropAudit, openShot, seedAudit, type Audit, type Variant } from "./harness";
+import { accountsFor, afterShot, dropAudit, openShot, seedAudit, shoot, type Audit, type Variant } from "./harness";
 import { shots } from "./shots";
 
 type Gap = { board: string; reason?: string; needs: string };
@@ -101,7 +101,7 @@ for (const s of reachable) {
         const err = await openShot(page, baseURL!, audit as Audit, s, v);
         if (err) notes.push(err);
         const stepError = err ?? undefined;
-        const app = await page.screenshot({ fullPage: true });
+        const app = await shoot(page);
         const darkBoard = `${boardsDir}/DK-${s.board}.png`;
         const useDark = v.theme === "dark" && existsSync(darkBoard);
         const board = readFileSync(useDark ? darkBoard : lightBoard);
@@ -124,3 +124,16 @@ for (const s of reachable) {
     }
   });
 }
+
+// Runs last (one worker, in file order): every DK board this run covered has its dark side-by-side, with the
+// DK board beside the app (Task 13). Unfiltered, that is every DK board in docs/design/boards.
+test("every DK board has its dark side-by-side", () => {
+  const dark = readdirSync(boardsDir)
+    .filter((f) => /^DK-.+\.png$/.test(f))
+    .map((f) => f.slice(3, -4));
+  const covered = dark.filter((id) => !wanted || wanted.includes(id));
+  const noShot = covered.filter((id) => !reachable.some((s) => s.board === id));
+  expect(noShot, `No reachable shot for the dark boards of ${noShot.join(", ")}`).toEqual([]);
+  const noImage = covered.filter((id) => !existsSync(`${outDir}/${id}-dark.png`));
+  expect(noImage, `No compare/<ID>-dark.png for ${noImage.join(", ")}`).toEqual([]);
+});

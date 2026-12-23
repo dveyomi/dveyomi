@@ -68,7 +68,7 @@ describe("QuestionCard", () => {
     expect(picked).toHaveAttribute("aria-checked", "true");
     expect(other).toHaveAttribute("aria-checked", "false");
     expect(other).toHaveClass("min-h-picker", "rounded-field", "border", "border-border-control");
-    expect(picked).toHaveClass("bg-accent-tint", "border-selected", "border-accent-fg");
+    expect(picked).toHaveClass("bg-accent-tint", "border-selected", "border-accent-selected");
   });
 
   it("picking a choice calls onChange with its id", () => {

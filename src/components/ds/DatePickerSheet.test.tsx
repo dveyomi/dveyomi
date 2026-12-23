@@ -32,7 +32,7 @@ describe("DatePickerSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: /10 December/ }));
     expect(screen.getByText("Thu 10 Dec")).toBeInTheDocument();
     const thirteen = screen.getByRole("button", { name: /13 December/ });
-    expect(thirteen).toHaveClass("border-selected", "border-accent-fg");
+    expect(thirteen).toHaveClass("border-selected", "border-accent-selected");
   });
 
   it("moves between months", () => {

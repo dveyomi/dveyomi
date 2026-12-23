@@ -25,6 +25,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - **Proved side by side.** A screen is done when its structure check passes (`e2e/boards.spec.ts`),
   the layout check passes, and its side-by-side image (app at 390px next to the board PNG, light
   and dark) is attached to the PR and David has looked at it.
+- **Before a pull request** that touches colours, components or screens, with `npx supabase start` and the app
+  built and served with `E2E_TEST_CLOCK=1` (`E2E_BASE_URL` pointing at it): `npm run boards:compare` and
+  `npm run audit:contrast` (dark, English and Chinese; it must pass). Say in the PR that they ran: neither is in
+  CI.
 - **Borders by need.** Strong #8A8C99 only on empty text fields, picker rows, checkboxes, the
   empty radio ring and the switch's off track (3.3:1; R74, confirmed 16 Dec, so don't "fix" the switch
   back to the board's lighter grey). **(tested: ds Switch, ds Checkbox)** Pills and choice boxes #C9CBD6, because their words identify them.
@@ -316,6 +320,47 @@ The Add expense form is the standard for every form (audit:
   shows one colour in the list and another on its own screen. (A new fund was
   purple in the Saving list and blue on its screen.)
   Miscellaneous is the neutral grey.
+
+- **Dark is the same tokens by role, never a colour from a DK board picked per screen (R90, Task 13).** The DK
+  boards were made by a converter that swaps each colour by role, and a colour with two roles in light comes out
+  wrong: white is the card *and* the text on a brand button (DK-C2's Save, DK-PK1's selected day came out
+  #1B1C23 on brand, 3.1:1); Ink is the text *and* the toast surface (DK-D1's today marker came out #2E3040 on its
+  track, invisible). Use the role's token: `text-accent-ink` on brand, `bg-text` for the marker. A colour on a
+  DK board that is no token's dark value is checked against DS7 before it's built. **(tested in CI:
+  `src/design/contrastPairs.test.ts` measures, from the token values in both themes, text set on a fill (4.5:1),
+  each category's icon on its tint and every chart and progress mark on its track or surface (3:1). Checked before
+  a pull request, not in CI (it needs the local stack and takes about 15 minutes): `npm run audit:contrast`
+  measures the real screens in dark, English and Chinese: every text 4.5:1 (3:1 large); 3:1 for every icon (its
+  largest shape), each slice of an SVG chart, every HTML mark marked `data-bar`, `data-fill`, `data-guide`,
+  `data-before` or `data-elapsed`, a switch's track, and the edge of a text field (the input, or its wrapper
+  marked `data-edge`), an empty checkbox or radio ring. Picker rows, pills and choice boxes aren't measured (their
+  words name them). It fails a shot whose steps stop short, and lists colours that aren't a token's value.)** A
+  new chart or progress mark carries one of those `data-*` marks, and a wrapped field `data-edge`, or the audit
+  can't see it. A pair drawn below the bar is built as drawn only when it is in `src/design/drawnBelow.ts`, tied
+  to the component that draws it (its `data-drawn`), with its boards, and logged for David; both checks accept it
+  only on that component, only for marks, and nothing else. A deliberate fade carries `data-faded` (B8), or it is
+  judged as shown.
+- **Audit steps use the screen's own words.** A shot's steps in `e2e/audit/shots.ts` find what to tap by role
+  and the variant's messages (`words`, `rx` in `e2e/audit/say.ts`), never English text: 38 Chinese shots stopped
+  on an English label and were measured on the wrong screen. **(tested: the audit fails a shot whose steps stop
+  short)**
+- A category's icon circle is its slot's DS7 pair: `bg-cat-tint-N` with `text-chart-N` (`categoryTint`,
+  `categoryInk`), never a wash of the chart colour (`bg-chart-N/15` gave dark circles a grey cast beside DK-D1's
+  deep tints). **(tested: tokens.test.ts "category pairs", IconCircle)**
+- A selected or focused edge (a picked choice box, pill or day, a focused field, a ticked box, the picked radio) is
+  `--accent-selected`, DS7's Selected border (#7D89FF dark), never `--accent-fg` (#97A3FF, for brand text,
+  icons and focus rings). The two are the same in light, so only dark shows the slip. **(tested: tokens.test.ts,
+  every ds control's test)**
+- A mark drawn on a category's own colour (the picked swatch's check) is `text-chart-ink`, never white: dark's
+  series colours are light. **(tested: tokens.test.ts, IconPicker.test.tsx)**
+- No theme chosen means System: a dark phone gets dark from the first paint (R56). **(tested: theme.test.ts,
+  e2e/theme.spec.ts)**
+- Every DK board has its dark side-by-side: `npm run boards:compare` writes `compare/<ID>-dark.png` with the DK
+  board beside the app, and a DK board's screen may never be a gap. **(tested: coverage.test.ts "every dark board",
+  compare.spec.ts's last test)**
+- The side-by-side shoots the screen at its full height as one tall phone, after every short animation has
+  finished (`shoot` and `settle` in `e2e/audit/harness.ts`): a full-page capture left the nav and a toast where the
+  first screen ended, over the list, and caught B1d's toast half arrived.
 
 ## 6. Touch and layout
 

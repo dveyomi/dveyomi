@@ -19,7 +19,7 @@ function Box({ checked }: { checked: boolean }) {
     <span
       aria-hidden="true"
       className={`flex size-checkbox shrink-0 items-center justify-center rounded-check border-2 ${
-        checked ? "border-transparent bg-accent text-accent-ink" : "border-border-field bg-card"
+        checked ? "border-accent-selected bg-accent text-accent-ink" : "border-border-field bg-card"
       }`}
     >
       {checked ? <Icon name="check" size="sm" /> : null}

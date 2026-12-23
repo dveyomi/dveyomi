@@ -52,7 +52,7 @@ export function ChoicePills<T extends string>({ label, options, value, onChange 
             onClick={() => pick(i)}
             onKeyDown={onKeyDown}
             className={`${hitArea} flex h-9 min-w-0 flex-1 items-center justify-center rounded-pill text-label font-medium tabular-nums ${
-              picked ? "border-selected border-accent-fg bg-accent-tint text-accent-tint-ink" : "border border-border-control bg-card text-text"
+              picked ? "border-selected border-accent-selected bg-accent-tint text-accent-tint-ink" : "border border-border-control bg-card text-text"
             } ${focusRing}`}
           >
             {o.label}

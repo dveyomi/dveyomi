@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { builtBoards, builtFlows, laterBoards, scenarios } from "../../e2e/audit/scenarios";
@@ -129,4 +129,42 @@ describe("not built yet", () => {
   const byFlow = new Map<string, string[]>();
   for (const b of built.filter((b) => !isBuilt(b) && !(b.id in laterBoards))) byFlow.set(flowOf(b), [...(byFlow.get(flowOf(b)) ?? []), b.id]);
   for (const [flow, ids] of byFlow) it.todo(`flow ${flow}: ${ids.join(", ")}`);
+});
+
+/**
+ * Every dark board (DK-<ID>) has a dark side-by-side (Task 13): compare.spec.ts writes compare/<ID>-dark.png with
+ * DK-<ID>.png beside the app for every reachable shot of <ID>, so each DK board needs a shot of its screen that
+ * can reach it. gaps.json may never excuse one (it lists only boards we build, and a DK board's screen is one).
+ */
+export function darkBoards(files: string[], markdown: string): { id: string; screen: string }[] {
+  const fromFiles = files.filter((f) => /^DK-.+\.png$/.test(f)).map((f) => f.slice(0, -4));
+  const fromInventory = inventoryBoards(markdown)
+    .map((b) => b.id)
+    .filter((id) => id.startsWith("DK-"));
+  return [...new Set([...fromFiles, ...fromInventory])].sort().map((id) => ({ id, screen: id.slice(3) }));
+}
+
+describe("every dark board has a dark side-by-side", () => {
+  const dark = darkBoards(readdirSync(join(root, "docs/design/boards")), readFileSync(join(root, "docs/design/inventory.md"), "utf8"));
+  const reachableIds = new Set(shots.filter((s) => !s.needs && s.route !== "new").map((s) => s.board));
+
+  it("finds the 32 DK boards (the 15 Dec 20 and the 21 Dec 12), as files and in the inventory", () => {
+    expect(dark.length).toBe(32);
+    expect(dark.map((d) => d.id)).toContain("DK-I9");
+    expect(darkBoards(["DK-X1.png", "B1.png", "DK-X1.html"], "## DK · Dark\n### DK-X2 · reference\n").map((d) => d.id)).toEqual(["DK-X1", "DK-X2"]);
+  });
+
+  it("each DK board has its board image and its source", () => {
+    const missing = dark.filter((d) => !existsSync(join(root, `docs/design/boards/${d.id}.png`)) || !existsSync(join(root, `docs/design/source/${d.id}.html`)));
+    expect(missing.map((d) => d.id)).toEqual([]);
+  });
+
+  it("each DK board's screen has a shot that reaches it, so compare.spec.ts writes its -dark image", () => {
+    expect(dark.filter((d) => !reachableIds.has(d.screen)).map((d) => d.id)).toEqual([]);
+  });
+
+  it("no DK board's screen is listed in gaps.json", () => {
+    const listed = new Set(gaps.map((g) => g.board));
+    expect(dark.filter((d) => listed.has(d.screen) || listed.has(d.id)).map((d) => d.id)).toEqual([]);
+  });
 });

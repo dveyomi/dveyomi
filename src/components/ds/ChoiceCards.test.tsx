@@ -14,7 +14,7 @@ describe("ChoiceCards (C10s)", () => {
     expect(screen.getByText("Where is it from?")).toHaveClass("text-label", "font-semibold", "text-muted");
     const [picked, other] = within(group).getAllByRole("radio");
     expect(picked).toHaveAttribute("aria-checked", "true");
-    expect(picked).toHaveClass("border-selected", "border-accent-fg", "bg-accent-tint", "rounded-field");
+    expect(picked).toHaveClass("border-selected", "border-accent-selected", "bg-accent-tint", "rounded-field");
     expect(within(picked).getByText(options[0].body)).toHaveClass("text-accent-tint-ink", "text-caption");
     expect(other).toHaveAttribute("aria-checked", "false");
     expect(other).toHaveClass("border", "border-border-control", "bg-card");

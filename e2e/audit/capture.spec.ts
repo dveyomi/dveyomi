@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, localStack, STACK_MISSING } from "../session";
-import { accountsFor, afterShot, dropAudit, openShot, resetLanguage, seedAudit, type Audit, type Variant } from "./harness";
+import { accountsFor, afterShot, dropAudit, openShot, resetLanguage, seedAudit, shoot, type Audit, type Variant } from "./harness";
 import { noBoard, shots } from "./shots";
 
 // The design audit's capture: every in-scope board of the 15 Dec canvas (e2e/audit/shots.ts), plus the
@@ -52,7 +52,7 @@ all
         try {
           const err = await openShot(page, baseURL!, audit as Audit, s, v);
           if (err) errors.push(err);
-          await page.screenshot({ path: `${dir}/${name}${v.suffix}.png`, fullPage: true });
+          writeFileSync(`${dir}/${name}${v.suffix}.png`, await shoot(page));
         } finally {
           // Put back what the steps wrote (E6y, E6n), even when a step failed, so the next variant starts the same.
           await afterShot(audit as Audit, s);

@@ -11,7 +11,7 @@ describe("ChoicePills (F6's 0% 20% 30% 50%)", () => {
     expect(group).toHaveClass("flex", "gap-1.5");
     const picked = screen.getByRole("radio", { name: "20%" });
     expect(picked).toHaveAttribute("aria-checked", "true");
-    expect(picked).toHaveClass("h-9", "flex-1", "bg-accent-tint", "text-accent-tint-ink", "border-accent-fg");
+    expect(picked).toHaveClass("h-9", "flex-1", "bg-accent-tint", "text-accent-tint-ink", "border-accent-selected");
     const other = screen.getByRole("radio", { name: "50%" });
     expect(other).toHaveClass("border-border-control", "bg-card");
     for (const r of screen.getAllByRole("radio")) expect(has44Target(r)).toBe(true);

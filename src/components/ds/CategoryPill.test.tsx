@@ -14,7 +14,7 @@ describe("CategoryPill", () => {
   it("selected is brand tint, brand border and brand-dark text", () => {
     render(<CategoryPill name="Eating out & Socialising" icon="utensils" colour={5} selected onClick={() => {}} />);
     const pill = screen.getByRole("button", { name: "Eating out & Socialising" });
-    expect(pill).toHaveClass("bg-accent-tint", "border-accent-fg", "text-accent-tint-ink", "font-semibold");
+    expect(pill).toHaveClass("bg-accent-tint", "border-accent-selected", "text-accent-tint-ink", "font-semibold");
     expect(pill).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -24,6 +24,15 @@ describe("CategoryPill", () => {
     const icon = pill.firstElementChild!;
     expect(icon).toHaveClass("text-chart-1");
     expect(icon.querySelector("svg")?.getAttribute("class")).toContain("lucide-bus");
+  });
+
+  it("ink: an option that isn't a category (C2's Repeat) has its icon in the pill's own text colour, both themes (C2, DK-C2)", () => {
+    const { rerender } = render(<CategoryPill name="Repeat" icon="repeat" colour="ink" selected={false} onClick={() => {}} />);
+    const icon = screen.getByRole("button", { name: "Repeat" }).firstElementChild!;
+    expect(icon.getAttribute("class") ?? "").toBe("");
+    expect(screen.getByRole("button", { name: "Repeat" })).toHaveClass("text-text");
+    rerender(<CategoryPill name="Monthly" icon="repeat" colour="ink" selected onClick={() => {}} />);
+    expect(screen.getByRole("button", { name: "Monthly" })).toHaveClass("text-accent-tint-ink");
   });
 
   it("taps, by keyboard too, with a 44 target", () => {

@@ -17,7 +17,7 @@ describe("IconPicker", () => {
     const { rerender, container } = render(<IconPicker {...props} icon={null} onPick={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Change icon" })).toHaveTextContent("?");
     rerender(<IconPicker {...props} icon="paw" onPick={vi.fn()} />);
-    expect(container.querySelector("[data-icon=paw]")).toHaveClass("bg-chart-6/15", "text-chart-6");
+    expect(container.querySelector("[data-icon=paw]")).toHaveClass("bg-cat-tint-6", "text-chart-6");
     expect(screen.getByText("Picked from the name. Tap to change.")).toBeInTheDocument();
   });
 
@@ -43,5 +43,11 @@ describe("ColourSwatches", () => {
     expect(screen.getByRole("radio", { name: "Blue" }).closest("label")).toHaveClass("size-icon-button");
     fireEvent.click(screen.getByRole("radio", { name: "Blue" }));
     expect(onChange).toHaveBeenCalledWith(1);
+  });
+
+  it("draws the picked one's check in --chart-ink: white on light's deep colours, dark on dark's light ones (Task 13)", () => {
+    const { container } = render(<ColourSwatches label="Colour" value={3} onChange={() => {}} names={names} />);
+    const picked = container.querySelector("[data-swatch]:has(svg)");
+    expect(picked).toHaveClass("bg-chart-3", "text-chart-ink");
   });
 });

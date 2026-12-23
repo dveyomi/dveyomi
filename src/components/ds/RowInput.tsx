@@ -19,7 +19,8 @@ export function RowInput({ label, end, error, ...input }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <label
-        className={`flex min-h-picker items-center gap-2.5 rounded-field border bg-card ${end ? "pr-2 pl-3.5" : "px-3.5"} text-row ${border} focus-within:border-selected focus-within:border-accent-fg`}
+        data-edge
+        className={`flex min-h-picker items-center gap-2.5 rounded-field border bg-card ${end ? "pr-2 pl-3.5" : "px-3.5"} text-row ${border} focus-within:border-selected focus-within:border-accent-selected`}
       >
         <span className="shrink-0 text-muted">{label}</span>
         <input

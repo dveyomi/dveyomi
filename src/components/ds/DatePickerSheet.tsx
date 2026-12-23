@@ -96,7 +96,7 @@ export function DatePickerSheet({ title, open, onClose, today, value, onChange, 
               aria-pressed={value === d}
               onClick={() => pick(d)}
               className={`${hitArea} h-pill rounded-pill px-3.5 text-label ${
-                value === d ? "border border-accent-fg bg-accent-tint font-semibold text-accent-tint-ink" : "border border-border-control bg-card text-text"
+                value === d ? "border border-accent-selected bg-accent-tint font-semibold text-accent-tint-ink" : "border border-border-control bg-card text-text"
               } ${focusRing}`}
             >
               {label}
@@ -139,7 +139,7 @@ export function DatePickerSheet({ title, open, onClose, today, value, onChange, 
                 picked
                   ? "bg-accent font-semibold text-accent-ink"
                   : isToday
-                    ? "border-selected border-accent-fg font-semibold text-text"
+                    ? "border-selected border-accent-selected font-semibold text-text"
                     : d > today
                       ? "text-muted-2"
                       : "text-text"

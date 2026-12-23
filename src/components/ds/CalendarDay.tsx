@@ -35,7 +35,7 @@ export function CalendarDay({ label, day, state, selected = false, amount, bar, 
   const look = selected
     ? "bg-inverse"
     : state === "today"
-      ? "border-2 border-accent-fg bg-accent-tint"
+      ? "border-2 border-accent-selected bg-accent-tint"
       : state === "future"
         ? "border border-border-line bg-card"
         : "bg-bg";
@@ -60,7 +60,7 @@ export function CalendarDay({ label, day, state, selected = false, amount, bar, 
       {amount ? <span className={`max-w-full truncate font-semibold whitespace-nowrap tabular-nums ${amountLook}`}>{amount.text}</span> : null}
       {bar ? (
         <span data-bar className="absolute inset-x-1.5 bottom-1.25 h-bar-cal rounded-pill bg-border-line">
-          <span className="relative block h-full rounded-pill bg-accent-soft" style={{ width: `${bar.percent}%` }}>
+          <span data-fill data-drawn="calendar-fill" className="relative block h-full rounded-pill bg-accent-soft" style={{ width: `${bar.percent}%` }}>
             {bar.broken ? <span data-break className="absolute -top-0.5 right-3/10 h-1.75 w-0.75 -skew-x-20 bg-bg" /> : null}
           </span>
         </span>

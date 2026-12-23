@@ -8,8 +8,8 @@ export function SplitBar({ firstPercent }: { firstPercent: number }) {
   const first = clamp(firstPercent);
   return (
     <div aria-hidden="true" className="flex h-bar gap-0.5 overflow-hidden rounded-pill bg-track">
-      {first > 0 ? <span className="bg-accent" style={{ width: `${first}%` }} /> : null}
-      {first < 100 ? <span className="flex-1 bg-accent-2" /> : null}
+      {first > 0 ? <span data-fill data-drawn="split-bar" className="bg-accent" style={{ width: `${first}%` }} /> : null}
+      {first < 100 ? <span data-fill data-drawn="split-bar" className="flex-1 bg-accent-2" /> : null}
     </div>
   );
 }
