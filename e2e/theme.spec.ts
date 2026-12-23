@@ -47,3 +47,33 @@ test("on a dark phone, System is the same screen as Dark", async ({ browser, bas
   };
   expect((await shot("system")).equals(await shot("dark"))).toBe(true);
 });
+
+// The server's HTML says System (review 1): a dark phone is dark even before (or without) the inline script, and
+// a saved Light or Dark switches it before first paint with no hydration complaint.
+test("without JavaScript, a dark phone with no theme chosen shows dark", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "dark", javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto("/login");
+  expect(await page.locator("html").getAttribute("data-theme")).toBe("system");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(DARK_BG);
+  await context.close();
+});
+
+for (const cookie of ["light", "dark", "system"] as const) {
+  test(`theme=${cookie} on a dark phone hydrates with no mismatch and keeps ${cookie}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ colorScheme: "dark", viewport: { width: 390, height: 844 } });
+    await context.addCookies([{ name: "theme", value: cookie, url: baseURL! }]);
+    const page = await context.newPage();
+    const complaints: string[] = [];
+    page.on("console", (msg) => {
+      if (/hydrat|did not match|mismatch/i.test(msg.text())) complaints.push(msg.text());
+    });
+    page.on("pageerror", (e) => complaints.push(e.message));
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Continue with Google/ }).waitFor();
+    await page.waitForLoadState("networkidle");
+    expect(await page.locator("html").getAttribute("data-theme")).toBe(cookie);
+    expect(complaints).toEqual([]);
+    await context.close();
+  });
+}
