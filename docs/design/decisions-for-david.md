@@ -517,3 +517,4 @@ Calls made while building the redesign overnight, in the form: what was decided,
 - **FA1 and FA2 have no Cancel**, as drawn: the scrim, a swipe or Escape close them. Cost if wrong: a button.
 - **A trip row's chevron sits after the whole row, centred** (F1's Trips), for every ListRow with a bar. Cost if wrong: none.
 - **G4's Debts category keeps the bank icon** (the board draws a card): the category is named "Debts" and its icon comes from the D boards' list; a debt called Credit card gets the card. Cost if wrong: an icon.
+- **10b's deferral, saving past Left to spend:** FA1 draws it the way the form already does: past Left to spend, "From this month's spending money" is greyed with "That’s more than the £X left to spend" and the money is added as from elsewhere. The boards say nothing about the server, so the server still takes what the form sends (an older tab could still count it against spending). Cost if wrong: a check in add_money_to_fund.
