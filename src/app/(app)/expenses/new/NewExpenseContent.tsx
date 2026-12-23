@@ -16,6 +16,12 @@ import type { Frequency } from "@/lib/calc";
 import { addAnotherExpenseAction, removeExpenseAction, saveExpenseAction } from "../actions";
 
 type Params = { category?: string | string[]; date?: string | string[]; returnTo?: string | string[]; repeat?: string | string[]; name?: string | string[]; debt?: string | string[]; trip?: string | string[]; entry?: string | string[]; fund?: string | string[] };
+/** Which link opened the screen. Next keeps a visited screen alive (cacheComponents), so the same form would
+ * reopen with the last visit's values (a + button's today, not the day tapped); a new key gives each link a fresh form. */
+export function entryKey(params: Params): string {
+  const keys = ["entry", "date", "category", "trip", "fund", "debt", "repeat", "name"] as const;
+  return keys.map((k) => `${k}=${[params[k] ?? ""].flat().join(",")}`).join("&");
+}
 const FREQUENCIES: readonly Frequency[] = ["weekly", "fortnightly", "monthly", "quarterly", "annually"];
 
 /** Add expense: ?category= preselects a category, ?debt= a debt (Log a payment), ?date= a tapped calendar day, ?repeat= starts it recurring, ?trip= puts it in a trip (paid before it), ?entry=saving&fund= opens Saving on that fund (a trip's Set aside, C10b), ?returnTo= where to go after. */
@@ -37,6 +43,7 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
 
   return (
     <AddEntryTabs
+      key={entryKey(params)}
       initial={params.entry === "saving" ? "saving" : "expense"}
       returnTo={returnTo}
       expense={

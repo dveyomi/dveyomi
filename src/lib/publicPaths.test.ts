@@ -6,6 +6,11 @@ describe("isPublic", () => {
     for (const p of ["/login", "/auth/callback", "/auth/no-profile", "/privacy"]) expect(isPublic(p), p).toBe(true);
   });
 
+  it("lets a phone read the web app manifest when the app is saved to the home screen", () => {
+    expect(isPublic("/manifest.webmanifest")).toBe(true);
+    expect(isPublic("/manifest.webmanifestx")).toBe(false);
+  });
+
   it("lets the scheduled jobs reach the recurring-payments and bank-holidays routes (each checks its own secret)", () => {
     expect(isPublic("/api/cron/recurring")).toBe(true);
     expect(isPublic("/api/cron/bank-holidays")).toBe(true);

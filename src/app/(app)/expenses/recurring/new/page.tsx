@@ -28,5 +28,5 @@ async function NewPayment({ name }: { name: Promise<string> }) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, initialName] = await Promise.all([createClient(), getToday(), name]);
   const [options, hints] = await Promise.all([loadPaymentOptions(supabase), loadCategoryHints(supabase, today)]);
-  return <NewRecurringPayment {...options} today={today} usage={hints.usage} lastByName={hints.lastByName} initialName={initialName} />;
+  return <NewRecurringPayment key={initialName} {...options} today={today} usage={hints.usage} lastByName={hints.lastByName} initialName={initialName} />;
 }
