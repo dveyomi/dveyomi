@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import {
   BottomSheet,
@@ -121,6 +122,8 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
   const [pending, start] = useTransition();
 
   const set = (patch: Partial<Draft>) => {
+    // While saving, the answers are already cleared from storage: nothing may write them back.
+    if (pending) return;
     setError(null);
     if (patch.step !== undefined && patch.step !== draft.step) setStepped(true);
     const next = setupDraftJson({ ...draft, ...patch }, userId);
@@ -167,10 +170,18 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
     clearSetupDraft({ quiet: true });
     start(async () => {
       setError(null);
-      const res = await finishSetup(input, later);
-      if (res && "error" in res) {
-        storeRaw(answers); // refused: put them back for another try
-        setError(res.error);
+      try {
+        const res = await finishSetup(input, later);
+        if (res && "error" in res) {
+          storeRaw(answers); // refused: put them back for another try
+          setError(res.error);
+        }
+      } catch (e) {
+        // Next's redirect (setup is saved) is Next's to handle; anything else (offline, a server
+        // error) didn't save, so the answers go back and the screen says so.
+        unstable_rethrow(e);
+        storeRaw(answers);
+        setError(s.saveFailed);
       }
     });
   }
@@ -205,6 +216,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
       subtitle={s.step(draft.step)}
       onBack={() => set({ step: (draft.step - 1) as Draft["step"] })}
       onClose={later ? () => history.back() : undefined}
+      leftDisabled={pending}
     />
   );
 

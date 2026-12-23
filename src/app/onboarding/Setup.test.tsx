@@ -8,7 +8,11 @@ import { Setup } from "./Setup";
 
 const { finishSetup } = vi.hoisted(() => ({ finishSetup: vi.fn() }));
 vi.mock("./actions", () => ({ finishSetup }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }) }));
+// The real module, so Setup's redirect check (unstable_rethrow) is Next's own.
+vi.mock("next/navigation", async (actual) => ({
+  ...(await actual<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+}));
 
 // Calendar maths on a fixed day: nothing here reaches the database.
 const TODAY = "2026-12-21";
@@ -197,6 +201,54 @@ describe("Setup (A1b → A2 → A3 → A3b)", () => {
     await act(async () => finish(redirected()));
     expect(localStorage.getItem(SETUP_DRAFT_KEY)).toBeNull();
     expect(screen.getByText("redirected")).toBeInTheDocument();
+  });
+
+  it("a save that throws (offline, a server error) keeps the answers and says so", async () => {
+    finishSetup.mockRejectedValue(new Error("Failed to fetch"));
+    render(
+      <RedirectBoundary>
+        <Setup {...props} />
+      </RedirectBoundary>,
+    );
+    await toStep2();
+    fireEvent.click(continueButton());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start budgeting" })));
+    expect(screen.queryByText("redirected")).toBeNull();
+    expect(screen.getByText("We couldn't set up your budget. Check your connection and try again.")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(SETUP_DRAFT_KEY)!)).toMatchObject({ step: 3, user: "user-1", incomeText: "4,286.23" });
+  });
+
+  it("the action's redirect still clears the answers and is left to Next", async () => {
+    render(
+      <RedirectBoundary>
+        <Setup {...props} />
+      </RedirectBoundary>,
+    );
+    await toStep2();
+    fireEvent.click(continueButton());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start budgeting" })));
+    expect(screen.getByText("redirected")).toBeInTheDocument();
+    expect(localStorage.getItem(SETUP_DRAFT_KEY)).toBeNull();
+  });
+
+  it("Back is off while saving, so the answers aren't stored again", async () => {
+    let finish: (e: Error) => void = () => {};
+    finishSetup.mockImplementation(() => new Promise((_, reject) => (finish = reject)));
+    render(
+      <RedirectBoundary>
+        <Setup {...props} />
+      </RedirectBoundary>,
+    );
+    await toStep2();
+    fireEvent.click(continueButton());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start budgeting" })));
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(back).toBeDisabled();
+    fireEvent.click(back);
+    expect(localStorage.getItem(SETUP_DRAFT_KEY)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Start a savings fund" })).toBeInTheDocument();
+    await act(async () => finish(redirected()));
+    expect(localStorage.getItem(SETUP_DRAFT_KEY)).toBeNull();
   });
 
   it("never shows another person's answers left on this browser", () => {

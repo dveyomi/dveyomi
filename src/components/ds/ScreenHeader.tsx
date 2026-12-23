@@ -19,6 +19,8 @@ type Props = {
   onClose?: () => void;
   /** What Back does when it stays on the page (setup's steps). */
   onBack?: () => void;
+  /** Turns the button on the left (Back or Close) off, while a save runs (setup). */
+  leftDisabled?: boolean;
 };
 
 /**
@@ -26,7 +28,7 @@ type Props = {
  * Back, the title centred (17/600) with an optional date line, and an empty 44 on the right to keep it
  * centred unless there is a ⋯. Forms use Close on the left. Trip screens: flag + name and the ⋯.
  */
-export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose, onBack }: Props) {
+export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose, onBack, leftDisabled }: Props) {
   const { m } = useI18n();
   const router = useRouter();
 
@@ -41,13 +43,13 @@ export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose,
 
   const left =
     kind === "close" ? (
-      <IconButton icon="close" label={m.common.close} onClick={onClose ?? (() => router.back())} />
+      <IconButton icon="close" label={m.common.close} onClick={onClose ?? (() => router.back())} disabled={leftDisabled} />
     ) : onBack ? (
-      <IconButton icon="back" label={m.common.back} onClick={onBack} />
+      <IconButton icon="back" label={m.common.back} onClick={onBack} disabled={leftDisabled} />
     ) : backHref !== undefined ? (
       <IconButton icon="back" label={m.common.back} href={backHref} />
     ) : (
-      <IconButton icon="back" label={m.common.back} onClick={() => router.back()} />
+      <IconButton icon="back" label={m.common.back} onClick={() => router.back()} disabled={leftDisabled} />
     );
 
   return (
