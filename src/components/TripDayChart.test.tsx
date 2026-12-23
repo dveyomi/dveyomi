@@ -44,6 +44,14 @@ describe("TripDayChart", () => {
     expect(screen.queryByText(/Biggest/)).not.toBeInTheDocument();
   });
 
+  it("past bars are brand soft, as H4-2 and DK-H4-2 draw them; the highlighted one brand (Task 13)", () => {
+    render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[{ date: "2026-12-05", pence: 5830 }, { date: "2026-12-13", pence: 2317 }]} />);
+    const bars = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
+    expect(bars[1]).toHaveClass("bg-accent-banner-border");
+    expect(bars[1]).not.toHaveClass("bg-accent-tint");
+    expect(bars[9]).toHaveClass("bg-accent");
+  });
+
   it("a trip of 1 to 3 days keeps its bars a fixed width, centred (H5-5)", () => {
     render(<TripDayChart start="2026-06-06" end="2026-06-07" days={[{ date: "2026-06-06", pence: 14670 }, { date: "2026-06-07", pence: 9080 }]} />);
     expect(screen.getByRole("img", { name: /Each day/ })).toHaveAttribute("data-fixed");

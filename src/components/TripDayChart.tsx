@@ -61,7 +61,7 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
       {buckets.map((b) => {
         const over = !b.future && perDay(b) > cap;
         const ratio = tallest > 0 ? Math.min(perDay(b), cap) / tallest : 0;
-        const look = b.future ? "border border-dashed border-border-field" : b === highlight ? "bg-accent" : "bg-accent-tint";
+        const look = b.future ? "border border-dashed border-border-field" : b === highlight ? "bg-accent" : "bg-accent-banner-border";
         const bar = (
           <span
             data-bar
