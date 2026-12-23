@@ -96,6 +96,12 @@ describe("PickerRow in a card (E7)", () => {
 });
 
 describe("setup's fields (A2, A3b): the label above, 52 tall", () => {
+  it("wideLabel: Home currency is never cut; the label is at least 124", () => {
+    render(<PickerRow wideLabel icon="coins" label="Home currency" value="£ Pound sterling" onOpen={() => {}} />);
+    expect(screen.getByText("Home currency").closest("[data-row-label]")).toHaveClass("min-w-label", "shrink-0");
+    expect(screen.getByText("Home currency").closest("[data-row-label]")).not.toHaveClass("w-label");
+  });
+
   it("PickerRow look=select: the label above (14/500), the value alone in ink 16, a chevron", () => {
     const onOpen = vi.fn();
     render(<PickerRow look="select" label="Payday" value="24th of each month" onOpen={onOpen} />);

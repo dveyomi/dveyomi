@@ -90,7 +90,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
   ) : (
     icon
   );
-  const detailText = detail !== undefined ? <span className={`block text-caption text-muted ${wrapDetail ? "line-clamp-2" : "truncate"}`}>{detail}</span> : null;
+  const detailText = detail !== undefined ? <span data-wraps={wrapDetail ? "" : undefined} className={`block text-caption text-muted ${wrapDetail ? "line-clamp-2" : "truncate"}`}>{detail}</span> : null;
   const detailEl =
     detailEnd !== undefined ? (
       <span className="flex items-baseline justify-between gap-2">

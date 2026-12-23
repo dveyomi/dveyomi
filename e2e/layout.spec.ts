@@ -769,3 +769,143 @@ test("desktop screenshots, for comparing type sizes (only with E2E_SHOTS)", asyn
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/desktop-${path.replace(/[^a-z0-9]+/gi, "-")}.png` });
   }
 });
+
+test("nothing spills out of Settings: long values, English and Chinese (I1, I2, I3, I3d, I4, I5, I6, I6s, I8, I9)", async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  // A home time zone with a long city name, and paydays moved in a few months, so the rows hold long values.
+  const before = await admin.from("profiles").select("timezone").eq("user_id", user!.id).single();
+  await admin.from("profiles").update({ timezone: "America/Argentina/Buenos_Aires" }).eq("user_id", user!.id);
+  const open = (name: RegExp) => async (p: Page) => {
+    await p.getByRole("button", { name }).first().click();
+    await p.waitForTimeout(500);
+    return p.getByRole("dialog");
+  };
+  const checks: [string, string, (p: Page) => Promise<ReturnType<Page["getByRole"]>>][] = [
+    ["I1", "/settings", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I8", "/settings", open(/^(Appearance|外觀)/)],
+    ["I9", "/settings", open(/^(Home time zone|所在時區)/)],
+    ["I2", "/settings/language", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I3", "/settings/account", async (p) => p.getByRole("heading", { level: 1 })],
+    [
+      "I3d",
+      "/settings/account",
+      async (p) => {
+        await p.getByRole("button", { name: /^(Download|下載)$/ }).click();
+        return p.getByRole("status").filter({ hasText: /pocket-data\.zip/ });
+      },
+    ],
+    ["I4", "/settings/privacy", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I5", "/settings/help", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I6", "/settings/dates", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I6s", "/settings/dates", open(/^(Weekend or bank holiday|週末或國定假日)/)],
+  ];
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      for (const [name, path, ready] of checks) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await page.waitForLoadState("networkidle");
+        await expect(await ready(page)).toBeVisible();
+        expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
+        expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/settings-${name}-${locale}.png`, fullPage: true });
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB", timezone: before.data?.timezone ?? "Europe/London" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+  }
+});
+
+test("nothing spills out of sign-in and setup: a long category and big amounts, English and Chinese (A1, A1a, A1b, A2, A2p, A2a, A3, A3b, A5, A6, A7)", async ({ page, baseURL }) => {
+  test.setTimeout(180_000);
+  const fresh = await seedSignedInUser(stack!, admin);
+  const sheet = (name: RegExp) => async (p: Page) => {
+    await p.getByRole("button", { name }).first().click();
+    await p.waitForTimeout(500);
+    return p.getByRole("dialog");
+  };
+  const step1 = async (p: Page) => {
+    await p.evaluate(() => localStorage.clear());
+    await p.reload();
+    const start = p.getByRole("button", { name: /^(Start|開始)$/ });
+    const income = p.getByRole("textbox", { name: /How much comes in each payday|每次發薪會入帳多少/ });
+    // Setup streams in after the shell: wait for A1b or step 1 (A7 opens on it).
+    await start.or(income).waitFor();
+    if (await start.isVisible()) await start.click();
+    await income.fill("12,345,678.90");
+  };
+  const next = (p: Page) => p.getByRole("button", { name: /^(Continue|繼續)$/ }).click();
+  const signedIn: [string, string, (p: Page) => Promise<ReturnType<Page["getByRole"]>>][] = [
+    ["A1b", "/onboarding", async (p) => {
+      await p.evaluate(() => localStorage.clear());
+      await p.reload();
+      return p.getByRole("button", { name: /^(Start|開始)$/ });
+    }],
+    ["A2", "/onboarding", async (p) => {
+      await step1(p);
+      return p.getByRole("heading", { level: 2 });
+    }],
+    ["A2p", "/onboarding", async (p) => {
+      await step1(p);
+      return sheet(/^(Payday|發薪日) /)(p);
+    }],
+    ["A2a", "/onboarding", async (p) => {
+      await step1(p);
+      return sheet(/^(Home currency|主要幣別)/)(p);
+    }],
+    ["A3", "/onboarding", async (p) => {
+      await step1(p);
+      await next(p);
+      await p.getByRole("button", { name: /^(Add your own|自己新增)$/ }).click();
+      await p.getByRole("dialog").getByRole("textbox").fill("Weekend trips with the family to the seaside");
+      await p.getByRole("dialog").getByRole("button", { name: /^(Add|新增)$/ }).click();
+      return p.getByRole("checkbox", { name: "Weekend trips with the family to the seaside" });
+    }],
+    ["A3b", "/onboarding", async (p) => {
+      await step1(p);
+      await next(p);
+      await next(p);
+      await p.getByRole("textbox", { name: /^(Name|名稱)$/ }).fill("Deposit for a flat near the river in Bermondsey");
+      await p.getByRole("textbox", { name: /Set aside each payday|每次發薪存下/ }).fill("1,234,567.89");
+      return p.getByRole("heading", { level: 2 });
+    }],
+    ["A7", "/onboarding?from=later", async (p) => {
+      await step1(p);
+      return p.getByRole("button", { name: /^(Close|關閉)$/ });
+    }],
+    ["A5", "/expenses", async (p) => p.getByRole("link", { name: /^(Set up|去設定)/ }).first()],
+    ["A6", "/budget", async (p) => p.getByRole("link", { name: /^(Set up budget|設定預算)$/ })],
+  ];
+  try {
+    for (const locale of ["en-GB", "zh-TW"]) {
+      // Signed out: A1 and its language sheet (A1a).
+      await page.context().clearCookies();
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      await page.goto("/login");
+      await page.waitForLoadState("networkidle");
+      expect(await overflowing(page), `A1, ${locale}`).toEqual([]);
+      expect(await wrappedButtons(page), `A1, ${locale}`).toEqual([]);
+      await expect(await sheet(/^(Language|語言)/)(page)).toBeVisible();
+      expect(await overflowing(page), `A1a, ${locale}`).toEqual([]);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-A1a-${locale}.png`, fullPage: true });
+
+      await page.context().addCookies(fresh.cookies.map((c) => ({ ...c, url: baseURL! })));
+      await admin.from("profiles").update({ language: locale }).eq("user_id", fresh.id);
+      for (const [name, path, ready] of signedIn) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await page.waitForLoadState("networkidle");
+        await expect(await ready(page)).toBeVisible();
+        expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
+        expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-${name}-${locale}.png`, fullPage: true });
+      }
+    }
+  } finally {
+    await admin.auth.admin.deleteUser(fresh.id);
+  }
+});

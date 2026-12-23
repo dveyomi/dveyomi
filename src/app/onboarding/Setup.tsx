@@ -8,7 +8,6 @@ import {
   buttonClasses,
   CategoryPill,
   Checkbox,
-  currencyIcon,
   DatePickerSheet,
   FormError,
   Icon,
@@ -226,8 +225,8 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
           <>
             <StepHeading title={s.payQuestion} body={s.payBody} />
             <PickerRow look="select" label={s.payday} value={payValue} onOpen={() => setSheet("pay")} />
-            <PickerRow icon="calendar" label={s.nextPayday} value={fmt.shortDate(pay.schedule === "every_4_weeks" ? (pay.anchor ?? nextPayday) : nextPayday)} onOpen={() => setSheet("date")} />
-            <PickerRow icon={currencyIcon(currency)} label={m.prefs.homeCurrency} value={`${CURRENCIES[currency].symbol} ${m.prefs.currencyName[currency]}`} onOpen={() => setSheet("currency")} />
+            <PickerRow wideLabel icon="calendar" label={s.nextPayday} value={fmt.shortDate(pay.schedule === "every_4_weeks" ? (pay.anchor ?? nextPayday) : nextPayday)} onOpen={() => setSheet("date")} />
+            <PickerRow wideLabel icon="coins" label={m.prefs.homeCurrency} value={`${CURRENCIES[currency].symbol} ${m.prefs.currencyName[currency]}`} onOpen={() => setSheet("currency")} />
             <TextInput
               size="tall"
               label={s.income}
@@ -257,7 +256,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
                 />
               ))}
             </ListCard>
-            <Button size="card" variant="text" className="self-start px-0" onClick={() => setSheet("own")}>
+            <Button size="card" variant="text" className="-ml-4 gap-1.5 self-start" onClick={() => setSheet("own")}>
               <Icon name="plus" size="sm" />
               {s.addOwn}
             </Button>

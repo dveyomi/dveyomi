@@ -25,6 +25,27 @@ export type Shot = {
   after?: (ctx: { admin: SupabaseClient; userId: string }) => Promise<void>;
 };
 
+/** Waits for a sheet's slide-in to finish before the shot. */
+const settle = (step: (page: Page) => Promise<void>) => async (page: Page) => {
+  await step(page);
+  await page.waitForTimeout(600);
+};
+/** Setup's answers wait in localStorage (R117): each setup shot starts from none. */
+const freshSetup = async (page: Page) => {
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+};
+/** A2 as drawn: Start (A1b), then the boards' £4,286.23 coming in each payday. */
+const setupStep1 = async (page: Page) => {
+  await freshSetup(page);
+  const start = page.getByRole("button", { name: /^(Start|開始)$/ });
+  const income = page.getByRole("textbox", { name: /How much comes in each payday|每次發薪會入帳多少/ });
+  // Setup streams in after the shell: wait for A1b or step 1 (A7 opens on it).
+  await start.or(income).waitFor();
+  if (await start.isVisible()) await start.click();
+  await income.fill("4,286.23");
+};
 const more = (page: Page) => page.getByRole("button", { name: /options|more|⋯/i }).first();
 const typeName = (name: string) => async (page: Page) => {
   await page.getByRole("textbox").nth(1).fill(name);
@@ -203,10 +224,17 @@ const resetAsk = async ({ admin, userId }: { admin: SupabaseClient; userId: stri
 export const shots: Shot[] = [
   // A · Getting started
   { flow: "A", board: "A1", title: "Sign in", path: "/login" },
-  { flow: "A", board: "A2", title: "Set up: payday and income", path: "/onboarding" },
-  { flow: "A", board: "A3", title: "Set up: categories", path: "/onboarding", steps: click(/next|continue/i) },
-  { flow: "A", board: "A3b", title: "Set up: savings fund", path: "/onboarding", steps: async (p) => { await click(/next|continue/i)(p); await click(/next|continue/i)(p); } },
-  { flow: "A", board: "A4", title: "First day of a new budget: empty Expenses", needs: "a budget that starts today with nothing spent" },
+  { flow: "A", board: "A1a", title: "Language sheet (list picker): English, 繁體中文", path: "/login", steps: settle(click(/^(Language|語言)/)) },
+  { flow: "A", board: "A1b", title: "Before setup: 3 steps, Start or Set up later", path: "/onboarding", steps: freshSetup },
+  { flow: "A", board: "A2", title: "Set up: payday and income", path: "/onboarding", steps: setupStep1 },
+  { flow: "A", board: "A2p", title: "Set up: Payday sheet, the 3 ways you’re paid (same as Budget dates, I6)", path: "/onboarding", steps: settle(async (p) => { await setupStep1(p); await click(/^(Payday|發薪日) /)(p); }) },
+  { flow: "A", board: "A2a", title: "Home currency sheet (list picker): £ € $ NT$ ¥ ₦", path: "/onboarding", steps: settle(async (p) => { await setupStep1(p); await click(/^(Home currency|主要幣別)/)(p); }) },
+  { flow: "A", board: "A3", title: "Set up: categories", path: "/onboarding", steps: async (p) => { await setupStep1(p); await click(/^(Continue|繼續)$/)(p); } },
+  { flow: "A", board: "A3b", title: "Set up: savings fund", path: "/onboarding", steps: async (p) => { await setupStep1(p); await click(/^(Continue|繼續)$/)(p); await click(/^(Continue|繼續)$/)(p); } },
+  { flow: "A", board: "A4", title: "First day of a new budget: empty Expenses", path: "/expenses" },
+  { flow: "A", board: "A5", title: "Skipped setup: Expenses by month, “Set up your budget” banner", path: "/expenses" },
+  { flow: "A", board: "A6", title: "EMPTY STATE · Skipped setup: Budget, “No budget yet”", path: "/budget" },
+  { flow: "A", board: "A7", title: "Set up later: step 1 again, ✕ to close", path: "/onboarding?from=later", steps: setupStep1 },
   // B · Expenses
   { flow: "B", board: "B1", title: "Expenses home", path: "/expenses" },
   { flow: "B", board: "B2", title: "Tap a past day", path: "/expenses", steps: async (p) => p.getByRole("button", { name: /^Sunday \d+ December: .* spent/ }).first().click() },
@@ -573,12 +601,15 @@ export const shots: Shot[] = [
   { flow: "H5", board: "H5-6", title: "One huge day, empty days, a refund", path: trip("tripBali") },
   // I · Settings
   { flow: "I", board: "I1", title: "Settings", path: "/settings" },
-  { flow: "I", board: "I2", title: "Language and currency", path: "/settings", steps: clickText(/language/i) },
-  { flow: "I", board: "I3", title: "Account: export and delete", path: "/settings", steps: clickText(/account/i) },
-  { flow: "I", board: "I4", title: "Privacy", path: "/privacy" },
-  { flow: "I", board: "I5", title: "Help and feedback", path: "/settings/feedback" },
-  { flow: "I", board: "I6", title: "Settings: budget dates", path: "/settings", steps: clickText(/budget dates|payday/i) },
-  { flow: "I", board: "I8", title: "Appearance", path: "/settings", steps: clickText(/appearance/i) },
+  { flow: "I", board: "I2", title: "Language and currency", path: "/settings/language" },
+  { flow: "I", board: "I3", title: "Account: export and delete", path: "/settings/account" },
+  { flow: "I", board: "I3d", title: "Data downloaded: toast, no Undo (from I3)", path: "/settings/account", steps: async (p) => { await click(/^(Download|下載)$/)(p); await p.getByRole("status").filter({ hasText: /pocket-data\.zip/ }).waitFor(); await p.waitForTimeout(700); } },
+  { flow: "I", board: "I4", title: "Privacy", path: "/settings/privacy" },
+  { flow: "I", board: "I5", title: "Help and feedback", path: "/settings/help" },
+  { flow: "I", board: "I6", title: "Settings: budget dates", path: "/settings/dates" },
+  { flow: "I", board: "I6s", title: "If payday isn’t a working day: day before / after / don’t move", path: "/settings/dates", steps: settle(click(/^(Weekend or bank holiday|週末或國定假日)/)) },
+  { flow: "I", board: "I8", title: "Appearance", path: "/settings", steps: settle(click(/^(Appearance|外觀)/)) },
+  { flow: "I", board: "I9", title: "Home time zone picker (from I1)", path: "/settings", steps: settle(click(/^(Home time zone|所在時區)/)) },
   // Skeletons while a screen loads (filed under DS on the canvas; each belongs to its screen's flow)
   // The 21 Dec snapshot's new boards. B1q and B10q (R38a), MX7 (the nav) and Task 10b's FX4, FX4s, B1d,
   // B7e, B7g, B7f, C2n and C10s are built; the rest wait for the task the catch-up plan gives them
@@ -703,17 +734,7 @@ export const shots: Shot[] = [
     after: unseeShort,
   },
   { flow: "D", board: "D1w", title: "Savings waiting to be moved: a dot on the Saving tab (opens F1)", path: "/budget" },
-  { flow: "A", board: "A1a", title: "Language sheet (list picker): English, 繁體中文", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "A", board: "A1b", title: "Before setup: 3 steps, Start or Set up later", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "A", board: "A2p", title: "Set up: Payday sheet, the 3 ways you’re paid (same as Budget dates, I6)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "A", board: "A2a", title: "Home currency sheet (list picker): £ € $ NT$ ¥ ₦", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "A", board: "A5", title: "Skipped setup: Expenses by month, “Set up your budget” banner", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "A", board: "A6", title: "EMPTY STATE · Skipped setup: Budget, “No budget yet”", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "A", board: "A7", title: "Set up later: step 1 again, ✕ to close", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "H2", board: "FX3", title: "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once", path: trip("tripJapan") },
-  { flow: "I", board: "I6s", title: "If payday isn’t a working day: day before / after / don’t move", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "I", board: "I9", title: "Home time zone picker (from I1)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "I", board: "I3d", title: "Data downloaded: toast, no Undo (from I3)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "B", board: "SL1", title: "Skeleton: Expenses loading", path: "/budget", steps: whileLoading("/expenses", "Expenses") },
   { flow: "D", board: "SL2", title: "Skeleton: Budget loading", path: "/expenses", steps: whileLoading("/budget", "Budget") },
   {
