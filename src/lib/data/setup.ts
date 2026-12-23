@@ -1,10 +1,10 @@
 import { DEFAULT_I18N, type I18n } from "@/i18n/format";
-import { periodContaining, PAY_SCHEDULES, type BankHoliday, type IsoDate, type PaySchedule, type PaySettings } from "@/lib/calc";
+import { paySettingsFrom, periodContaining, PAY_SCHEDULES, type BankHoliday, type HolidayRegion, type IsoDate, type PaySchedule, type PaySettings } from "@/lib/calc";
 import { CURRENCY_CODES, type CurrencyCode } from "@/lib/locale";
 import { checkName, firstDuplicate, isAmount, isRecord, MAX_CATEGORIES, type Check } from "@/lib/validation/common";
 import { isIsoDate } from "@/lib/validation/expense";
 import { AlreadyOnboardedError } from "./onboarding";
-import { loadPayContext } from "./payday";
+import { allRows } from "./paging";
 import type { Db } from "./types";
 
 /** What setup collects (A2, A3, A3b). Categories come without amounts (A3); the fund is optional. */
@@ -70,19 +70,19 @@ export function firstBudget(today: IsoDate, pay: PaySettings, holidays: readonly
 }
 
 /**
- * Saves setup: the home currency and how the user is paid on the profile (the rule, region and months
- * paid on a different day stay as they are), then the first budget, its categories (no amounts yet)
- * and the fund with its savings each payday, in one transaction (`complete_onboarding`). Throws
- * AlreadyOnboardedError, saving nothing more, when the user already has a budget.
+ * Saves setup in one call (`complete_onboarding`, 0044): the first budget, its categories (no amounts
+ * yet) and the fund with its savings each payday, and on the profile the home currency and how the
+ * user is paid (the rule, region and months paid on a different day stay as they are). The database
+ * writes the profile under its lock after every check, so a refused call changes nothing; when the
+ * user already has a budget it throws AlreadyOnboardedError.
  */
 export async function completeSetup(supabase: Db, userId: string, input: SetupInput, today: IsoDate): Promise<void> {
-  const profile = await supabase
-    .from("profiles")
-    .update({ currency: input.currency, pay_schedule: input.pay.schedule, budget_start_day: input.pay.startDay, pay_anchor: input.pay.anchor })
-    .eq("user_id", userId);
-  if (profile.error) throw profile.error;
-  const { pay, holidays } = await loadPayContext(supabase);
-  const { start, end } = firstBudget(today, pay, holidays);
+  const { profile, holidays } = await loadSetupContext(supabase, userId);
+  const pay = paySettingsFrom(
+    { ...profile, currency: input.currency, pay_schedule: input.pay.schedule, budget_start_day: input.pay.startDay, pay_anchor: input.pay.anchor },
+    profile.payday_overrides,
+  );
+  const { start, end } = firstBudget(today, pay, pay.region ? holidays.filter((h) => h.region === pay.region) : []);
   const savings = input.fund?.amountPence ?? 0;
   const { error } = await supabase.rpc("complete_onboarding", {
     p_start_day: input.pay.startDay,
@@ -92,7 +92,24 @@ export async function completeSetup(supabase: Db, userId: string, input: SetupIn
     p_savings_pence: savings,
     p_categories: input.categories.map((c) => ({ name: c.name, kind: c.kind, amount_pence: 0 })),
     p_funds: input.fund ? [{ name: input.fund.name, amount_pence: input.fund.amountPence, already_saved_pence: 0 }] : [],
+    p_currency: input.currency,
+    p_pay_schedule: input.pay.schedule,
+    p_pay_anchor: input.pay.anchor ?? undefined,
   });
   if (error?.code === "PT409") throw new AlreadyOnboardedError();
   if (error) throw error;
+}
+
+/** The profile's pay settings as stored and every region's bank holidays: the region follows the currency being saved. */
+async function loadSetupContext(supabase: Db, userId: string) {
+  const [profile, holidays] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("budget_start_day, pay_schedule, pay_anchor, nonworking_rule, holiday_region, currency, payday_overrides(month, day)")
+      .eq("user_id", userId)
+      .single(),
+    allRows((count) => supabase.from("bank_holidays").select("region, date, title", count).order("region").order("date")),
+  ]);
+  if (profile.error) throw profile.error;
+  return { profile: profile.data, holidays: holidays.map((h) => ({ ...h, region: h.region as HolidayRegion })) };
 }

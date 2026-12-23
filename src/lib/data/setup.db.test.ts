@@ -54,6 +54,21 @@ describe("completeSetup (A2 → A3b)", () => {
     await completeSetup(user.client, user.id, { ...input(Number(today.slice(8, 10))), fund: null }, today);
     const periods = await admin.from("budget_periods").select("savings_pence").eq("user_id", user.id);
     expect(periods.data).toEqual([{ savings_pence: 0 }]);
-    await expect(completeSetup(user.client, user.id, input(1), today)).rejects.toBeInstanceOf(AlreadyOnboardedError);
+    const before = await admin.from("profiles").select("currency, budget_start_day, pay_schedule, pay_anchor").eq("user_id", user.id).single();
+    // A stale tab on another device finishing later changes nothing: not the currency, not the payday.
+    const stale: SetupInput = { ...input(1), currency: "USD", pay: { schedule: "every_4_weeks", startDay: 1, anchor: addDays(today, 3) } };
+    await expect(completeSetup(user.client, user.id, stale, today)).rejects.toBeInstanceOf(AlreadyOnboardedError);
+    const after = await admin.from("profiles").select("currency, budget_start_day, pay_schedule, pay_anchor").eq("user_id", user.id).single();
+    expect(after.data).toEqual(before.data);
+    expect(before.data).toMatchObject({ currency: "EUR", pay_schedule: "monthly_date", pay_anchor: null });
+  });
+
+  it("a refused setup (here a negative income) changes nothing on the profile", async () => {
+    user = await createSignedInUser("setup");
+    const today = realToday();
+    const before = await admin.from("profiles").select("currency, budget_start_day, pay_schedule, pay_anchor").eq("user_id", user.id).single();
+    await expect(completeSetup(user.client, user.id, { ...input(1), incomePence: -5 }, today)).rejects.toBeTruthy();
+    const after = await admin.from("profiles").select("currency, budget_start_day, pay_schedule, pay_anchor").eq("user_id", user.id).single();
+    expect(after.data).toEqual(before.data);
   });
 });

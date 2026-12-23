@@ -1262,9 +1262,12 @@ export type Database = {
       complete_onboarding: {
         Args: {
           p_categories: Json;
+          p_currency?: string;
           p_end: string;
           p_funds: Json;
           p_income_pence: number;
+          p_pay_anchor?: string;
+          p_pay_schedule?: string;
           p_savings_pence: number;
           p_start: string;
           p_start_day: number;

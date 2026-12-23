@@ -7,7 +7,17 @@
 --   * R120 · A late first budget is short: set up between paydays, the first budget starts today
 --     (a day either way, for the caller's time zone) and ends the day before the next payday, with
 --     no payday inside it. A start on a payday is checked as before.
+--   * Setup's answers about money and pay come in the same call: p_currency (A2's home currency) and
+--     p_pay_schedule with p_pay_anchor (how you're paid). They are written under the profile lock,
+--     after every check, so a refused call (a second setup from a stale tab, say) changes nothing.
+--     Left null they keep what the profile has (the 0033 callers). The dates are checked against the
+--     settings being saved, not the old ones.
 -- Everything else (who may call it, one budget per user, the funds and the savings split) is 0033's.
+--
+-- Edited in place while local only (Task 7 fix round): a database that already ran the first
+-- version needs `npx supabase db reset` (or this file run again by hand) to get the new signature.
+
+drop function if exists public.complete_onboarding(int, date, date, bigint, bigint, jsonb, jsonb);
 
 create or replace function public.complete_onboarding(
   p_start_day int,
@@ -16,7 +26,10 @@ create or replace function public.complete_onboarding(
   p_income_pence bigint,
   p_savings_pence bigint,
   p_categories jsonb,
-  p_funds jsonb
+  p_funds jsonb,
+  p_currency text default null,
+  p_pay_schedule text default null,
+  p_pay_anchor date default null
 )
 returns uuid
 language plpgsql
@@ -38,8 +51,12 @@ begin
     raise exception 'complete_onboarding: not signed in' using errcode = '42501';
   end if;
 
-  -- Serialise this user's onboarding calls, reading the pay settings the dates must follow.
-  select p.pay_schedule, p.pay_anchor, p.nonworking_rule, case when p.currency = 'GBP' then p.holiday_region end
+  -- Serialise this user's onboarding calls, reading the pay settings the dates must follow: the
+  -- profile's, with the schedule, anchor and currency being saved in their place when given.
+  select coalesce(p_pay_schedule, p.pay_schedule),
+         case when p_pay_schedule is null then p.pay_anchor else p_pay_anchor end,
+         p.nonworking_rule,
+         case when coalesce(p_currency, p.currency) = 'GBP' then p.holiday_region end
   into v_schedule, v_anchor, v_rule, v_region
   from public.profiles p where p.user_id = uid for update;
   if not found then
@@ -97,7 +114,14 @@ begin
     raise exception 'complete_onboarding: fund names must be unique' using errcode = '22023';
   end if;
 
-  update public.profiles set budget_start_day = p_start_day where user_id = uid;
+  -- Only now, with every check passed, the profile takes setup's answers (its checks refuse a
+  -- currency outside the six, or an anchor that doesn't go with the schedule).
+  update public.profiles
+  set budget_start_day = p_start_day,
+      currency = coalesce(p_currency, currency),
+      pay_schedule = coalesce(p_pay_schedule, pay_schedule),
+      pay_anchor = case when p_pay_schedule is null then pay_anchor else p_pay_anchor end
+  where user_id = uid;
 
   insert into public.budget_periods (user_id, start_date, end_date, income_pence, savings_pence)
   values (uid, p_start, p_end, p_income_pence, p_savings_pence)
@@ -139,3 +163,6 @@ begin
   return v_period_id;
 end;
 $$;
+
+revoke execute on function public.complete_onboarding(int, date, date, bigint, bigint, jsonb, jsonb, text, text, date) from public, anon;
+grant execute on function public.complete_onboarding(int, date, date, bigint, bigint, jsonb, jsonb, text, text, date) to authenticated;
