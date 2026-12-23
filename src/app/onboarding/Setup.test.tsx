@@ -257,6 +257,6 @@ describe("Setup (A1b → A2 → A3 → A3b)", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "每次發薪會入帳多少？" }), { target: { value: "50000" } });
     fireEvent.click(screen.getByRole("button", { name: "繼續" }));
     expect(screen.getByRole("checkbox", { name: "日常採買" })).toBeChecked();
-    expect(screen.getByText("不需要的就取消勾選。之後可以在「預算」分頁把錢分給各類別。")).toBeInTheDocument();
+    expect(screen.getByText("不需要的取消勾選即可。之後可以在「預算」分頁把錢分給各類別。")).toBeInTheDocument();
   });
 });
