@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useId, useState } from "react";
 import { KeptExpenseToast } from "./KeptExpenseToast";
 import type { IsoDate } from "@/lib/calc";
-import { Button, ButtonLink, Card, EmptyState, ListRow } from "@/components/ui";
+import { Button, Card, EmptyState, IconCircle, ListCard, ListRow } from "@/components/ds";
 import { rateText } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
 import type { CashPot } from "@/lib/data/cash";
@@ -22,7 +22,10 @@ type CashPotsProps = {
   today?: IsoDate;
 };
 
-/** The Cash screen's body: one card per currency, its withdrawals with their rates, and what was spent from it. */
+/**
+ * The Cash screen's body (no board draws it; built from ds pieces, Task 14): one card per currency,
+ * its withdrawals with their rates, and what was spent from it.
+ */
 export function CashPots({ pots, categories, today }: CashPotsProps) {
   const { m } = useI18n();
   // A cash spend deleted from its screen comes back here with its Undo (B1d).
@@ -30,19 +33,12 @@ export function CashPots({ pots, categories, today }: CashPotsProps) {
   const c = m.cash;
   if (pots.length === 0)
     return (
-      <Card>
+      <>
         {kept}
-        <EmptyState
-          icon="wallet"
-          title={c.emptyTitle}
-          body={c.emptyBody}
-          action={
-            <ButtonLink href="/expenses/cash/new" variant="primary" icon="plus">
-              {c.takeOut}
-            </ButtonLink>
-          }
-        />
-      </Card>
+        <Card>
+          <EmptyState icon="wallet" title={c.emptyTitle} body={c.emptyBody} action={{ label: c.takeOut, href: "/expenses/cash/new" }} />
+        </Card>
+      </>
     );
   return (
     <div className="flex flex-col gap-4">
@@ -50,10 +46,10 @@ export function CashPots({ pots, categories, today }: CashPotsProps) {
       {pots.map((pot) => (
         <PotCard key={pot.currency} pot={pot} categories={categories} />
       ))}
-      <Card>
-        <h2 className="text-body font-semibold text-text">{c.howTitle}</h2>
-        <p className="mt-2 text-body text-muted">{c.howKeep}</p>
-        <p className="mt-2 text-body text-muted">{c.howSpend}</p>
+      <Card layout="flex flex-col gap-2">
+        <h2 className="text-row font-semibold">{c.howTitle}</h2>
+        <p className="text-label text-muted">{c.howKeep}</p>
+        <p className="text-label text-muted">{c.howSpend}</p>
       </Card>
     </div>
   );
@@ -68,51 +64,47 @@ function PotCard({ pot, categories }: { pot: CashPot; categories: CashPotsProps[
   const rate = (l: number, h: number) => c.rate(`${CURRENCIES[home].symbol}1`, rateText(l, h), pot.currency);
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 rounded-md bg-card p-4">
-      <div>
-        <h2 id={headingId} className="text-title font-semibold text-text">
+    <ListCard labelledBy={headingId}>
+      <div className="flex flex-col gap-0.5 pt-4 pb-2">
+        <h2 id={headingId} className="text-heading font-semibold">
           {c.potTitle(pot.currency)}
         </h2>
-        <p className="text-body text-muted">{c.potSummary(local(pot.leftLocal), fmt.money(pot.leftHome))}</p>
+        <p className="text-label text-muted">{c.potSummary(local(pot.leftLocal), fmt.money(pot.leftHome))}</p>
       </div>
-      <div>
-        <h3 className="text-caption font-semibold uppercase text-muted">{c.withdrawals}</h3>
+      <h3 className="pt-2 text-caption font-semibold text-muted">{c.withdrawals}</h3>
+      <ul>
+        {pot.withdrawals.map((w) => (
+          <li key={w.id}>
+            <ListRow
+              href={`/expenses/cash/${w.id}`}
+              icon={<IconCircle icon="banknote" tone="neutral" />}
+              title={c.withdrawalLine(local(w.localAmount), fmt.money(w.homeAmount))}
+              detail={[fmt.dayMonth(w.date), pot.currency === home ? null : rate(w.localAmount, w.homeAmount), c.leftOf(local(w.leftLocal))].filter(Boolean).join(" · ")}
+              wrapDetail
+            />
+          </li>
+        ))}
+      </ul>
+      <h3 className="pt-2 text-caption font-semibold text-muted">{c.spends}</h3>
+      {pot.spends.length === 0 ? (
+        <p className="py-3 text-label text-muted">{c.noSpends}</p>
+      ) : (
         <ul>
-          {pot.withdrawals.map((w) => (
-            <li key={w.id}>
-              <ListRow
-                href={`/expenses/cash/${w.id}`}
-                title={c.withdrawalLine(local(w.localAmount), fmt.money(w.homeAmount))}
-                subtitle={[fmt.dayMonth(w.date), pot.currency === home ? null : rate(w.localAmount, w.homeAmount), c.leftOf(local(w.leftLocal))]
-                  .filter(Boolean)
-                  .join(" · ")}
-              />
+          {pot.spends.map((s) => (
+            <li key={s.id}>
+              <ListRow href={editHref(s.id, "/expenses/cash")} icon={<IconCircle icon="receipt" tone="neutral" />} title={s.name} detail={fmt.dayMonth(s.date)} amount={`${local(s.local)} · ${fmt.money(s.home)}`} />
             </li>
           ))}
         </ul>
-      </div>
-      <div>
-        <h3 className="text-caption font-semibold uppercase text-muted">{c.spends}</h3>
-        {pot.spends.length === 0 ? (
-          <p className="py-2 text-body text-muted">{c.noSpends}</p>
-        ) : (
-          <ul>
-            {pot.spends.map((s) => (
-              <li key={s.id}>
-                <ListRow href={editHref(s.id, "/expenses/cash")} title={s.name} subtitle={fmt.dayMonth(s.date)} trailing={`${local(s.local)} · ${fmt.money(s.home)}`} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      )}
       {pot.leftLocal > 0 ? (
-        <div>
-          <Button variant="secondary" onClick={() => setSettling(true)}>
+        <div className="pt-2 pb-3">
+          <Button size="card" variant="tonal" onClick={() => setSettling(true)}>
             {c.leftover}
           </Button>
           <LeftoverCashSheet pot={pot} categories={categories} open={settling} onClose={() => setSettling(false)} />
         </div>
       ) : null}
-    </section>
+    </ListCard>
   );
 }

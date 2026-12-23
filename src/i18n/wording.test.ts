@@ -19,6 +19,15 @@ const banned: [string, string][] = [
   ["需要處理", "待處理"],
   ["稍後再設定", "先跳過"],
   ["卡片", "刷卡 (Card); 卡片 has no other use in the app"],
+  // Task 14's full read.
+  ["固定支出", "定期付款 (Recurring payment, the term list)"],
+  ["定期支出", "定期付款 (Recurring payment, the term list)"],
+  ["本期", "這期 (this budget: 這期可花用的錢, 這期少)"],
+  ["的動作", "選項 (language.md: drop 「…的動作」)"],
+  ["更多動作", "更多選項"],
+  ["被", "an active sentence (language.md: no passive 被)"],
+  ["這些現金怎麼了", "剩下的現金後來呢？ (language.md)"],
+  ["要放到哪裡", "要怎麼處理 (language.md)"],
 ];
 
 type Tree = { [key: string]: unknown };
@@ -87,23 +96,12 @@ describe("a trip's Over the budget by (H3-10, H4-4)", () => {
 });
 
 describe("currency names (language.md, 16 Dec)", () => {
-  it("names all six home currencies in both languages", () => {
-    expect(enGB.settings.currencyNames).toEqual({
-      GBP: "Pound sterling (GBP)",
-      EUR: "Euro (EUR)",
-      USD: "US dollar (USD)",
-      TWD: "New Taiwan dollar (TWD)",
-      JPY: "Japanese yen (JPY)",
-      NGN: "Nigerian naira (NGN)",
-    });
-    expect(zhTW.settings.currencyNames).toEqual({
-      GBP: "英鎊（GBP）",
-      EUR: "歐元（EUR）",
-      USD: "美元（USD）",
-      TWD: "新台幣（TWD）",
-      JPY: "日圓（JPY）",
-      NGN: "奈及利亞奈拉（NGN）",
-    });
+  // One map since Task 14: prefs.currencyName (A2a, I2, H4-8's "I changed it back"). I1's short "£ Pound" is
+  // the board's own wording, prefs.shortCurrency.
+  it("names all six home currencies in both languages, in one map", () => {
+    expect(enGB.prefs.currencyName).toEqual({ GBP: "Pound sterling", EUR: "Euro", USD: "US dollar", TWD: "New Taiwan dollar", JPY: "Japanese yen", NGN: "Nigerian naira" });
+    expect(zhTW.prefs.currencyName).toEqual({ GBP: "英鎊", EUR: "歐元", USD: "美元", TWD: "新台幣", JPY: "日圓", NGN: "奈及利亞奈拉" });
+    expect("currencyNames" in enGB.settings).toBe(false);
   });
 });
 
@@ -131,5 +129,65 @@ describe("fund names and Set aside (Task 10b fix round 1)", () => {
 
   it("Set aside £50.00 is 存 £50.00", () => {
     expect(zhTW.expenseForm.setAsideAmount("£50.00")).toBe("存 £50.00");
+  });
+});
+
+describe("Task 14's full read", () => {
+  /** A message function's own parameter names, as the compiled source has them. */
+  const params = (fn: (...args: never[]) => unknown) => (fn.toString().match(/^\(?([^)=]*)\)?\s*=>/)?.[1] ?? "").split(",").map((p) => p.trim());
+
+  it("a fund's name is in 「」 in every message that says one", () => {
+    const fund = "緊急預備金";
+    const bare: string[] = [];
+    const walk = (o: unknown, path: string) => {
+      if (typeof o === "function") {
+        const names = params(o as (...args: never[]) => unknown);
+        if (!names.some((n) => n === "fund" || n === "fundName")) return;
+        const out = (o as (...args: string[]) => unknown)(...names.map((n) => (n === "fund" || n === "fundName" ? fund : "1")));
+        if (typeof out === "string" && out.includes(fund) && !out.includes(`「${fund}」`)) bare.push(`${path}: ${out}`);
+      } else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) walk(v, path ? `${path}.${k}` : k);
+    };
+    walk(zhTW, "");
+    expect(bare).toEqual([]);
+  });
+
+  it("every £X over is 超支 £X (language.md), and Over budget stays 超出預算", () => {
+    for (const over of [zhTW.budget.over, zhTW.trips.overBy, zhTW.tripView.over]) expect(over("£12.40")).toBe("超支 £12.40");
+    expect(zhTW.budget.overByTitle).toBe("超出預算");
+  });
+
+  it("Move £X on Cover the overspend is 轉移 (language.md), and a trip's leftover Move is 轉出", () => {
+    expect(zhTW.budget.moveAmount("£13.60")).toBe("轉移 £13.60");
+    expect(zhTW.trips.moveLeftover("£158.20")).toBe("轉出 £158.20");
+  });
+
+  it("sends the privacy page's download and delete line to Settings › Account, where both rows are", () => {
+    expect(zhTW.privacy.takeLink).toContain(zhTW.prefs.account);
+    expect(enGB.privacy.takeLink).toContain(enGB.prefs.account);
+  });
+
+  it("names the Settings rows the privacy page points to as Settings calls them", () => {
+    expect(zhTW.privacy.takeAfter).toContain(`「${zhTW.prefs.download}」`);
+    expect(zhTW.privacy.takeAfter).toContain(`「${zhTW.prefs.deleteTitle}」`);
+    expect(enGB.privacy.takeAfter).toContain(enGB.prefs.download);
+    expect(enGB.privacy.takeAfter).toContain(enGB.prefs.deleteTitle);
+  });
+
+  it("the strings the review found dead stay gone", () => {
+    expect("noExpensesBody" in enGB.category).toBe(false);
+    expect("over" in enGB.category || "over" in enGB.saving || "over" in enGB.allocation).toBe(false);
+  });
+
+  it("deleting a trip keeps its meaning: moved-out expenses stay out of trips until you reset them (fix round 1)", () => {
+    expect(enGB.trips.deleteBody).toMatch(/until you reset them/);
+    expect(zhTW.trips.deleteBody).toContain("重設");
+  });
+
+  it("F3's history heading covers everything in it, not only adds and withdrawals (fix round 1)", () => {
+    expect(zhTW.saving.moneyInOut).toBe("進出紀錄");
+  });
+
+  it("a More button names its thing in 「」 (fix round 1)", () => {
+    for (const more of [zhTW.budget.moreFor, zhTW.category.moreFor, zhTW.debts.moreFor, zhTW.saving.moreFor]) expect(more("Netflix")).toBe("「Netflix」的更多選項");
   });
 });

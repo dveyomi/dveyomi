@@ -1,14 +1,12 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
-import { Button, Card, Icon, IconButton } from "@/components/ui";
-import { buttonClasses } from "@/components/ui/Button";
 import type { IsoDate } from "@/lib/calc";
 import { awayTripToRecord, promptKey, suggestedTrip, tripPrompt, type CurrentTrip } from "@/lib/trips";
-import { FieldError } from "@/components/ds";
+import { Button, FieldError, IconButton, IconCircle } from "@/components/ds";
+import { bannerSurface } from "@/components/ds/BannerCard";
 
 const STORAGE_PREFIX = "trip-prompt:";
 
@@ -96,14 +94,12 @@ export function TripPrompt({ deviceZone, homeZone, today, currentTrip, nextTripS
       aria-labelledby={headingId}
       className="fixed inset-x-4 bottom-nav-clearance z-20 mx-auto max-w-phone md:inset-x-auto md:right-8 md:bottom-8 md:w-96"
     >
-      <div className="rounded-md shadow-float">
-      <Card raised className="flex flex-col gap-3">
+      {/* No board draws it: a card that asks a question takes the banner card's surface (design-system-rules §9). */}
+      <div data-banner className={`flex flex-col gap-3 p-4 ${bannerSurface}`}>
         <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-card text-accent-fg">
-            <Icon name="plane" />
-          </span>
+          <IconCircle icon="plane" tone="brand" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 id={headingId} className="text-body font-semibold text-text">
+            <h2 id={headingId} className="text-row font-semibold text-text">
               {state.kind === "start" ? m.tripPrompt.startTitle : m.tripPrompt.endTitle}
             </h2>
             <p className="text-caption text-muted">
@@ -112,28 +108,27 @@ export function TripPrompt({ deviceZone, homeZone, today, currentTrip, nextTripS
                 : m.tripPrompt.endBody(state.trip.name)}
             </p>
           </div>
-          <IconButton icon="close" label={m.tripPrompt.dismiss} onClick={dismiss} />
+          <IconButton icon="close" tone="plain" label={m.tripPrompt.dismiss} onClick={dismiss} />
         </div>
         {error ? (
           <FieldError announce>
             {error}
           </FieldError>
         ) : null}
-        <div className="flex gap-3">
-          <Button variant="ghost" onClick={dismiss}>
+        <div className="flex gap-2">
+          <Button size="card" variant="tonal" className="flex-1" onClick={dismiss}>
             {m.tripPrompt.notNow}
           </Button>
           {state.kind === "start" ? (
-            <Link href={newTripHref} className={`${buttonClasses("primary")} flex-1`}>
+            <Button size="card" variant="primary" className="flex-1" href={newTripHref}>
               {m.tripPrompt.start}
-            </Link>
+            </Button>
           ) : (
-            <Button variant="primary" className="flex-1" onClick={() => end(state.trip.id)} disabled={ending}>
+            <Button size="card" variant="primary" className="flex-1" onClick={() => end(state.trip.id)} disabled={ending}>
               {ending ? m.tripPrompt.ending : m.tripPrompt.end}
             </Button>
           )}
         </div>
-      </Card>
       </div>
     </section>
   );

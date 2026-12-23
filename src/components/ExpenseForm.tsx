@@ -502,7 +502,9 @@ function Form({
               <CategoryPill key={x.id || "none"} name={x.name} colour="brand" selected={(values.debtId ?? "") === x.id} onClick={() => update({ debtId: x.id || null }, "debt")} />
             ))}
           </div>
-          <Tip tone="info">{debtHint}</Tip>
+          <Tip tone="info" plain>
+            {debtHint}
+          </Tip>
           <FieldError announce>{fieldError("debt")}</FieldError>
         </div>
       ) : null}

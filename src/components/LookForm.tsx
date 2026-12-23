@@ -72,7 +72,11 @@ export function LookForm(p: Props) {
       </label>
       <ColourSwatches label={c.colour} value={p.colour} onChange={p.onColour} names={c.colours} />
       <ListCard startsWith="row">{p.rows}</ListCard>
-      {p.plan ? <Tip tone="info">{p.plan}</Tip> : null}
+      {p.plan ? (
+        <Tip tone="info" plain>
+          {p.plan}
+        </Tip>
+      ) : null}
       <FieldError announce>{p.error}</FieldError>
       <div className="mt-auto pt-4 pb-2">
         <Button type="submit" size="bottom" variant="primary" disabled={p.submitDisabled}>

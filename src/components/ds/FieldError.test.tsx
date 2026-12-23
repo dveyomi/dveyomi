@@ -41,13 +41,12 @@ describe("FormError", () => {
 
 describe("error lines are never hand-built", () => {
   // Task 9 left `text-caption text-danger-fg` lines built by hand in the E forms, and CategoryForm had one as
-  // a <span>; every screen takes the ds piece. Scans src/app and src/components, but not ds itself or the
-  // old components/ui library (its own fields carry their own lines until they are replaced).
+  // a <span>; every screen takes the ds piece. Scans src/app and src/components, but not ds itself.
   const src = path.join(import.meta.dirname, "..", "..");
   const walk = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
       const full = path.join(dir, e.name);
-      if (e.isDirectory()) return ["ds", "ui"].includes(e.name) && dir.endsWith("components") ? [] : walk(full);
+      if (e.isDirectory()) return e.name === "ds" && dir.endsWith("components") ? [] : walk(full);
       return e.name.endsWith(".tsx") && !e.name.endsWith(".test.tsx") ? [full] : [];
     });
   const handBuilt = /<(?:p|span|div)\b[^>]*className=["`{][^"`]*(?:text-(?:caption|label|body)\b[^"`]*text-danger-fg|text-danger-fg\b[^"`]*text-(?:caption|label|body)\b)/;

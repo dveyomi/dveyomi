@@ -4,6 +4,11 @@ import { Chip } from "./Chip";
 import { has44Target } from "./testing";
 
 describe("Chip", () => {
+  it("a chip you read carries data-badge, so the layout check sees it wrap (design-system-rules §6)", () => {
+    render(<Chip size="read" tone="positive">Done</Chip>);
+    expect(screen.getByText("Done")).toHaveAttribute("data-badge");
+  });
+
   it("is 24 tall to read, as plain text that never wraps", () => {
     render(<Chip size="read" tone="brand">Now</Chip>);
     const chip = screen.getByText("Now");

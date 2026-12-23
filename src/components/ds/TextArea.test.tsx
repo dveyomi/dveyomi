@@ -34,4 +34,12 @@ describe("TextArea (C11 What you spent)", () => {
     expect(box).not.toHaveClass("min-h-textarea");
     expect(screen.getAllByText("Send feedback")).toHaveLength(1);
   });
+
+  it("a hint under it is its description, and an error takes the hint's place (Task 14 fix round 1)", () => {
+    const { rerender } = render(<TextArea label="Message" value="" onChange={() => {}} hint="10 to 2,000 characters." />);
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAccessibleDescription("10 to 2,000 characters.");
+    rerender(<TextArea label="Message" value="" onChange={() => {}} hint="10 to 2,000 characters." error="Too short." />);
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAccessibleDescription("Too short.");
+    expect(screen.queryByText("10 to 2,000 characters.")).not.toBeInTheDocument();
+  });
 });

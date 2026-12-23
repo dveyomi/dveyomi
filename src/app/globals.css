@@ -34,7 +34,6 @@
   --color-positive: var(--positive);
   --color-positive-fg: var(--positive-fg);
   --color-border: var(--border);
-  --color-border-strong: var(--border-strong);
   --color-scrim: var(--scrim);
   --color-track: var(--track);
   --color-border-field: var(--border-field);
@@ -49,9 +48,6 @@
   --color-positive-tint: var(--positive-tint);
   --color-bar-from: var(--bar-from);
   --color-bar-to: var(--bar-to);
-  --color-fab-from: var(--fab-from);
-  --color-fab-via: var(--fab-via);
-  --color-fab-to: var(--fab-to);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -103,8 +99,6 @@
   --text-row--line-height: var(--leading-title);
   --text-heading: var(--text-heading);
   --text-heading--line-height: var(--leading-title);
-  --text-stat: var(--text-stat);
-  --text-stat--line-height: var(--leading-title);
   --text-total: var(--text-total);
   --text-total--line-height: var(--leading-title);
   --text-amount: var(--text-amount);

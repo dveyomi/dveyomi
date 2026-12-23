@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { enGB as en } from "../src/i18n/messages";
 import { localStack, STACK_MISSING } from "./session";
 
 // Appearance (R56, I8, DS7): System is the default and follows the phone from the first paint; Light and Dark
@@ -40,7 +41,7 @@ test("on a dark phone, System is the same screen as Dark", async ({ browser, bas
     await context.addCookies([{ name: "theme", value: cookie, url: baseURL! }]);
     const page = await context.newPage();
     await page.goto("/login");
-    await page.getByRole("button", { name: /Continue with Google/ }).waitFor();
+    await page.getByRole("button", { name: en.auth.continueWithGoogle }).waitFor();
     const png = await page.screenshot({ animations: "disabled" });
     await context.close();
     return png;
@@ -70,7 +71,7 @@ for (const cookie of ["light", "dark", "system"] as const) {
     });
     page.on("pageerror", (e) => complaints.push(e.message));
     await page.goto("/login");
-    await page.getByRole("button", { name: /Continue with Google/ }).waitFor();
+    await page.getByRole("button", { name: en.auth.continueWithGoogle }).waitFor();
     await page.waitForLoadState("networkidle");
     expect(await page.locator("html").getAttribute("data-theme")).toBe(cookie);
     expect(complaints).toEqual([]);

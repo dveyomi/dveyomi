@@ -34,7 +34,7 @@ describe("cards come from ds", () => {
   it("no screen builds a card from bg-card and shadow-card", () => {
     const handBuilt = files(join(root, "src"))
       .map((p) => relative(root, p))
-      .filter((p) => !p.startsWith("src/components/ds/") && !p.startsWith("src/components/ui/"))
+      .filter((p) => !p.startsWith("src/components/ds/"))
       .filter((p) => buildsCard(readFileSync(join(root, p), "utf8")));
     expect(handBuilt.filter((p) => !NOT_YET.includes(p))).toEqual([]);
   });

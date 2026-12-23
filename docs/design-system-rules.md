@@ -15,8 +15,11 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 
 ## 0. How this build is done
 - **One to one, never "closest".** If a board shows a component, build that component from
-  `docs/design/design-system.md` in `src/components/ds/`. Do not restyle or reuse a component from
-  `src/components/ui/` for it.
+  `docs/design/design-system.md` in `src/components/ds/`. Never stand in the nearest existing piece for it.
+- **`src/components/ui/` is gone (Task 14) and stays gone.** Every screen is built from
+  `src/components/ds/` (exported from `index.ts`). An import of `@/components/ui` (or `../ui`, `./ui`, or an `import()` of any of them) fails lint
+  (`no-restricted-imports` and `no-restricted-syntax` in `eslint.config.mjs`) and the unit tests. **(tested: tokens.test.ts "the old
+  component set")**
 - **New components only from the spec.** `src/components/ds/` is written from `design-system.md`
   and the boards alone. Behaviour that isn't about looks (money and date formatting, currency,
   focus, screen-reader labels, translations, `Icon.tsx`) moves over unchanged with its tests.
@@ -107,11 +110,12 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   The Saving tab has none of these rows, but has Repeat next to Note like the Expense tab.
 
 ## 2. Reuse before you build
-- Add category and Add fund share `IconPreviewPicker` and `ColourSwatches`
-  (`src/components/LookPickers.tsx`); a new "add a thing with a look" form uses them too.
+- Add category and Add fund share ds `IconPicker` and `ColourSwatches`; a new "add a thing with a
+  look" form uses them too.
 
-- Look in `src/components/ui/` (exported from `index.ts`) before writing new
-  markup. If two screens need the same thing, it becomes one component there.
+- Look in `src/components/ds/` (exported from `index.ts`) before writing new
+  markup. If two screens need the same thing, it becomes one ds component, written from
+  `design-system.md`.
 - When a shared component replaces an old one, delete the old one and its
   tests in the same change. No parallel versions.
 - Never copy a ds piece's class string into a screen: use the piece. A card's amount is
@@ -119,17 +123,16 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - A detail screen's top row is `ScreenHeader kind="back" centred`: a round Back, the title centred,
   and an optional round action (⋯) on the right. A screen's options live in that ⋯ sheet, not in a
   row of Edit / Delete buttons.
-- Current shared pieces include `SegmentedTabs`/`RadioSegments` (one switch
-  look via `switchStyles.ts`), `Chip`, `ChoiceChip`, `SearchField`,
-  `RowGroup`/`SelectRow`/`InputRow`/`DateRow`, `ScreenHeader`, `BottomSheet`,
-  `PopoverMenu`, `AmountInput` (`size="hero"`), `PaceBar`,
-  `PeriodPicker`, `TransactionList`, `FormPage`, `FormActions`,
-  `DateRangeRow`.
+- The ds pieces include `SegmentedControl`, `ChoiceCards`, `ChoicePills`, `CategoryPill`, `Chip`,
+  `SearchField`, `PickerRow`, `TextInput`, `RowInput`, `TextArea`, `AmountHero`, `Switch`, `Checkbox`,
+  `Radio`, `ScreenHeader`, `BottomSheet`, `DatePickerSheet`, `DateRangeSheet`, `ListPickerSheet`,
+  `PopoverMenu`, `PeriodPicker`, `Card`, `ListCard`, `ListRow`, `ExpenseRow`, `SummaryCard`, `ProgressBar`,
+  `Tip`, `Toast` and `EmptyState`; the list is `src/components/ds/index.ts`.
 
 ## 3. One look per control
 
-- **Tabs and switches:** only `SegmentedTabs` (views) or `RadioSegments`
-  (settings). Never a one-off tab style or size.
+- **Tabs and switches:** only ds `SegmentedControl` (44 at the top of a screen, 40 in a card). Never a
+  one-off tab style or size.
 - **The same action looks the same everywhere.** Example: "add an expense on
   this day" is the same dashed row whether the day is empty or full.
 - **One symbol, one meaning.** The round + means "add an expense". Other adds
@@ -232,25 +235,21 @@ The Add expense form is the standard for every form (audit:
 - A form row's label (Date, Currency, Paid from) stays on one line; a long value truncates
   instead. "Paid from" wrapped onto two lines beside a long trip name. The layout check flags any
   `[data-row-label]` that wraps.
-- A switch in a form sits in a `ToggleRow` inside a `RowGroup`, never a bare `Toggle`: the row
-  gives it the same padding as the rows around it (the New trip budget switch sat flush to the edge).
+- A switch in a form is ds `Switch` with its label, in a row with the same padding as the rows around
+  it (the New trip budget switch once sat flush to the edge).
 
-- A full-screen form uses `FormPage` (✕ on the left, title centred) and is
+- A full-screen form uses `ScreenHeader kind="close"` (✕ on the left, title centred) and is
   listed in `ds/focusedRoutes.ts`, so the bottom bar never covers Save.
   **(tested: the layout check fails when anything covers a Save button; it caught
   New fund and New debt)**
   **(tested)**
-- Its buttons are `FormActions`: a large, full-width Save at the bottom, a
-  second button beside it, Delete in red on the edit version. No form lays out
-  its own buttons.
-- The form's main amount is `AmountInput size="hero"`. Only lists of amounts
-  (budget lines) use the small size.
-- Dates are `DateRow`, or `DateRangeRow` for a start and an end. Never a
-  browser date box with a label above.
-- Name and note are `TextField hideLabel` with a placeholder, or an
-  `InputRow` inside a `RowGroup`. Other options are `SelectRow` rows in a
-  `RowGroup`. A dropdown with a label above (`Select`) is only for long lists
-  in settings.
+- Its buttons are ds `Button size="bottom"`: a full-width primary Save at the bottom, a tonal second
+  button beside it that hugs its label (`hug`), and on the edit version the `danger` Delete.
+- The form's main amount is ds `AmountHero`. Only lists of amounts (budget lines) use a small field.
+- Dates are a `PickerRow` that opens `DatePickerSheet` (PK1), or `DateRangeSheet` for a start and an
+  end. Never a browser date box with a label above.
+- Name and note are ds `TextInput` with a placeholder, or a `RowInput`. Other options are `PickerRow`s
+  that open `ListPickerSheet` (PK2). There is no dropdown.
 - One explanation line per form, in the tinted box.
 - Category chips on a form are locked to two lines. Show as many as fit, in order
   (suggestion first, then most-used), and put More last on line 2. Everything that
@@ -292,7 +291,7 @@ The Add expense form is the standard for every form (audit:
   text, icons or outlines; use the `-fg` / `-ink` tokens. **(tested)**
 
 - Type sizes have a phone and a desktop value under the same name (`title`,
-  `heading`, `stat`, `total`, `display`, `hero`, `hero-cents` step up from
+  `heading`, `total`, `display`, `hero`, `hero-cents` step up from
   768px). Don't add `md:text-…` bumps for these; body and small text stay the
   same everywhere. **(tested)**
 - An amount that must fit a space (the ring's centre) uses `Money size="fit"`
@@ -369,7 +368,7 @@ The Add expense form is the standard for every form (audit:
 - Never put explanatory text inside a `whitespace-nowrap` label; explanations
   go in a sheet (which renders at the top of the page) or a block of their own.
 - All list rows are the same height: build rows with `ListRow`, including
-  "add" rows (`tone="accent"`), never a hand-made row.
+  "add" rows (`action`), never a hand-made row.
 - Icons come only from `Icon.tsx`, which draws them from Lucide (lucide.dev).
   Need a new one? Add a name there; never import `lucide-react` anywhere else.
   **(tested)** Names are stable: categories save their icon by name. Small marks like the ⋯ dots are solid
@@ -394,13 +393,14 @@ The Add expense form is the standard for every form (audit:
   block). When it shares a row with something, wrap it in a `min-w-0 flex-1` box. **(tested: TextInput)**
 - A choice box or field shows its 1.5 selected border with `border-selected` (a `@utility` over the
   `--border-selected` token), never `border-[1.5px]`.
-- A `Badge` never wraps: it is `whitespace-nowrap` and doesn't shrink, so the text beside it gives way
-  ("£3 a day more" once broke over two lines). **(tested: `wrappedButtons` checks every badge)**
+- A ds `Chip` never wraps: it is `whitespace-nowrap` and doesn't shrink, so the text beside it gives way
+  ("£3 a day more" once broke over two lines). A chip you read carries `data-badge`. **(tested: ds Chip;
+  `wrappedButtons` checks every `[data-badge]`)**
 - Labels on floating pills and one-line messages use `whitespace-nowrap`, and
   the text is measured to fit at 390px wide.
-- A button's label is one line. `Button` and `ButtonLink` never wrap
+- A button's label is one line. ds `Button` (with or without `href`) never wraps
   (`whitespace-nowrap` in `buttonClasses`); two buttons side by side at phone
-  width each take half the row (`fullWidth` in a 2-column grid) and their labels
+  width each take half the row (`flex-1`) and their labels
   must fit at 390px, or they stack. ("Skip this month" once wrapped to two lines.)
   **(tested: `wrappedButtons` in `e2e/layout.spec.ts`, on every screen)**
 - Number entry uses the phone's own keypad (`inputMode="decimal"`), never a

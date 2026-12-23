@@ -60,6 +60,16 @@ describe("FeedbackForm", () => {
     expect(sendFeedbackAction.mock.calls[0][0].device.from).toBeNull();
   });
 
+  it("the length hint describes the message, and an error replaces it (Task 14 fix round 1)", async () => {
+    render(<FeedbackForm initialKind="bug" from={null} />);
+    expect(message()).toHaveAccessibleDescription(/10 to 2,000 characters/);
+    typeMessage("   short   ");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    });
+    expect(screen.queryByText(/10 to 2,000 characters/)).not.toBeInTheDocument();
+  });
+
   it("switching to Idea hides the device details", () => {
     render(<FeedbackForm initialKind="bug" from={null} />);
     fireEvent.click(screen.getByRole("radio", { name: "Idea" }));

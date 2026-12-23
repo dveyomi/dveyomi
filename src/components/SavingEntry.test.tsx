@@ -21,7 +21,6 @@ beforeEach(() => {
 
 describe("SavingEntry (C10)", () => {
   const JAPAN = { id: "t2", name: "Japan", flag: "🇯🇵", startDate: "2027-03-01", endDate: "2027-03-14", fundId: "f3" };
-  const TAIWAN = { id: "t1", name: "Taiwan", flag: "🇹🇼", startDate: "2026-12-01", endDate: "2027-01-12", fundId: "f1" };
   const withTrips = [...funds, { id: "f3", name: "Japan trip" }];
   const fund = (name: string) => within(screen.getByRole("group", { name: "Into which fund?" })).getByRole("button", { name });
 

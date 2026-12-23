@@ -1,6 +1,6 @@
 import { flagFor } from "@/lib/calc";
-import { iconNames, type IconName } from "@/components/ui/Icon";
-import { SERIES, type Series } from "@/components/ui/series";
+import { iconNames, type IconName } from "@/components/ds/Icon";
+import { SERIES, type Series } from "@/components/ds/series";
 import type { CategoryRow } from "@/lib/data/types";
 
 /** The icons offered for a category (the rest of the set is for the app's own controls). */

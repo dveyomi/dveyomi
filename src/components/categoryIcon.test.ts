@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iconNames } from "@/components/ui/Icon";
+import { iconNames } from "@/components/ds/Icon";
 import { CATEGORY_ICONS, categoryIcon, categorySeries, suggestIcon } from "./categoryIcon";
 
 describe("CATEGORY_ICONS", () => {

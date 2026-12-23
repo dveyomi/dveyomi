@@ -33,7 +33,13 @@ export function Chip({ size, tone, children, onClick, href }: Props) {
         {children}
       </Link>
     );
-  if (!onClick) return <span className={classes}>{children}</span>;
+  // data-badge: the layout check's wrappedButtons measures every chip you read (it once broke over two lines).
+  if (!onClick)
+    return (
+      <span data-badge className={classes}>
+        {children}
+      </span>
+    );
   return (
     <button type="button" onClick={onClick} className={`${hitArea} ${classes} ${focusRing}`}>
       {children}

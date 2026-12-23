@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { enGB as en } from "../src/i18n/messages";
 import { adminClient, localStack, seedSignedInUser, STACK_MISSING, type SeededUser } from "./session";
 
 // The app's nav (R80, MX7): with reduced motion nothing slides, pops or squeezes; on the rail the + menu
@@ -55,8 +56,8 @@ test("with reduced motion the tab pill doesn't slide, the new icon doesn't pop a
   });
   await signIn(page, baseURL!);
   await page.goto("/budget");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Expenses" }).click();
+  const nav = page.getByRole("navigation", { name: en.shell.mainNav });
+  await nav.getByRole("link", { name: en.shell.tabs.expenses }).click();
   await expect(page).toHaveURL(/\/expenses$/);
   const motion = await nav.evaluate((el) => {
     const pill = el.querySelector("[data-tab-pill]");
@@ -78,26 +79,26 @@ test("the nav on the phone: shut, and with the + menu open", async ({ page, base
   await page.goto("/expenses");
   await page.waitForLoadState("networkidle");
   await shot(page, "phone");
-  await page.getByRole("button", { name: "Add expense" }).click();
-  await expect(page.getByRole("group", { name: "Add" })).toBeVisible();
+  await page.getByRole("button", { name: en.shell.addExpense }).click();
+  await expect(page.getByRole("group", { name: en.voice.menu })).toBeVisible();
   await shot(page, "phone-open");
-  await page.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("group", { name: "Add" })).toHaveCount(0);
+  await page.getByRole("button", { name: en.common.close }).click();
+  await expect(page.getByRole("group", { name: en.voice.menu })).toHaveCount(0);
 });
 
 test("on the rail, the + menu opens under Add expense and Add expense closes it", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
-  await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  await expect(page.getByRole("button", { name: en.expenseForm.saveShort })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("button", { name: "Add expense" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: en.shell.mainNav });
+  await expect(nav.getByRole("button", { name: en.shell.addExpense })).toBeVisible();
   await shot(page, "rail-add");
-  await expect(nav.getByRole("link", { name: "Expenses" })).not.toHaveAttribute("aria-current", "page");
-  const add = nav.getByRole("button", { name: "Add expense" });
+  await expect(nav.getByRole("link", { name: en.shell.tabs.expenses })).not.toHaveAttribute("aria-current", "page");
+  const add = nav.getByRole("button", { name: en.shell.addExpense });
   await add.click();
-  const menu = page.getByRole("group", { name: "Add" });
+  const menu = page.getByRole("group", { name: en.voice.menu });
   await expect(menu).toBeVisible();
   await shot(page, "rail-open");
   const [button, links] = [await add.boundingBox(), await menu.boundingBox()];

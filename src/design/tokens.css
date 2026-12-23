@@ -34,7 +34,6 @@
   --text-label: 14px; /* chips, switches, text buttons */
   --text-row: 15px; /* list rows */
   --text-heading: 17px; /* section headings: Categories, Recent */
-  --text-stat: 18px; /* small figures: safe to spend, next budget */
   --text-total: 36px; /* spent this month, on the calendar */
   --text-amount: 56px; /* the amount being typed, on Add expense */
   --text-hero: 44px; /* left to spend */
@@ -160,7 +159,6 @@
   :root {
     --text-title: 24px;
     --text-heading: 18px;
-    --text-stat: 20px;
     --text-total: 40px;
     --text-display: 48px;
     --text-hero: 56px;
@@ -199,7 +197,6 @@
   --positive: #34C29A;
   --positive-fg: #1C6B52;
   --border: #ECECF2; /* dividers and decorative outlines */
-  --border-strong: #787A88; /* form control boundaries: >= 3:1 on card and card-raised */
   --scrim: rgb(30 31 43 / 0.45); /* behind sheets and dialogs */
   --track: #E6E8F5; /* empty part of a progress bar */
   --border-field: #8A8C99; /* text field and form row outlines */
@@ -214,9 +211,6 @@
   --positive-tint: #E3F3EE; /* on-track badge */
   --bar-from: #4A5BD9; /* left-to-spend bar gradient */
   --bar-to: #8B7BEA;
-  --fab-from: #6273E6; /* + button gradient */
-  --fab-via: #4A5BD9;
-  --fab-to: #6A55D4;
 
   /* Chart series (categorical, fixed order): cool hues that sit with the periwinkle,
      plus one warm amber so neighbours stay distinct. Fills for marks only. */
@@ -282,7 +276,6 @@
   --positive: #34C29A;
   --positive-fg: #5FD0A3;
   --border: #25262E;
-  --border-strong: #6E7182;
   --scrim: rgb(0 0 0 / 0.6);
   --track: #2E3040;
   --border-field: #6B6D7D;
@@ -297,9 +290,6 @@
   --positive-tint: #16352A;
   --bar-from: #6E7CF0;
   --bar-to: #8B7BEA;
-  --fab-from: #6B7BF0;
-  --fab-via: #5B6BE6;
-  --fab-to: #7A63E0;
 
   /* Chart series: the same hues stepped for the dark surface; 1-6 are DS7's category inks (Task 13). */
   --chart-1: #6FB2EE;
@@ -366,7 +356,6 @@
     --positive: #34C29A;
     --positive-fg: #5FD0A3;
     --border: #25262E;
-    --border-strong: #6E7182;
     --scrim: rgb(0 0 0 / 0.6);
     --track: #2E3040;
     --border-field: #6B6D7D;
@@ -381,9 +370,6 @@
     --positive-tint: #16352A;
     --bar-from: #6E7CF0;
     --bar-to: #8B7BEA;
-    --fab-from: #6B7BF0;
-    --fab-via: #5B6BE6;
-    --fab-to: #7A63E0;
 
     /* Chart series: the same hues stepped for the dark surface; 1-6 are DS7's category inks (Task 13). */
     --chart-1: #6FB2EE;

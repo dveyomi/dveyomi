@@ -328,37 +328,11 @@ export async function balanceOf(supabase: Db, fundId: string): Promise<number | 
 }
 
 /**
- * Records money added to a fund outside the savings prompt, in one
- * transaction (`add_to_fund`). "spending" means it came from this month's
- * spending money: the current period's unassigned carry goes down by the
- * amount, with a to_fund adjustment that D8 shows as "To savings" (D8s), and the
- * contribution is noted "From <Month> spending". "elsewhere" changes only the
- * fund. Throws FundNotFoundError when the user has no such fund.
- */
-export async function addToFund(
-  supabase: Db,
-  today: IsoDate,
-  fundId: string,
-  input: Pick<MovementInput, "amountPence" | "date" | "note">,
-  source: ContributionSource,
-): Promise<void> {
-  const period = source === "spending" ? await ensureCurrentPeriod(supabase, today) : null;
-  if (source === "spending" && !period) throw new Error("addToFund: no budget to take the money from");
-  const { error } = await supabase.rpc("add_to_fund", {
-    p_fund_id: fundId,
-    p_date: input.date,
-    p_amount_pence: input.amountPence,
-    ...(input.note ? { p_note: input.note } : {}),
-    ...(period ? { p_from_period_id: period.id } : {}),
-  });
-  if (!error) return;
-  if (error.code === "PT404") throw new FundNotFoundError();
-  throw error;
-}
-
-/**
- * addToFund that can be undone (`add_money_to_fund`, 0040): the same writes, returning the addition's id
- * for the toast's Undo (FA1).
+ * Records money added to a fund outside the savings prompt, in one transaction (`add_money_to_fund`, 0040),
+ * returning the addition's id for the toast's Undo (FA1). "spending" means it came from this month's
+ * spending money: the current period's unassigned carry goes down by the amount, with a to_fund adjustment
+ * that D8 shows as "To savings" (D8s), and the contribution is noted "From <Month> spending". "elsewhere"
+ * changes only the fund. Throws FundNotFoundError when the user has no such fund.
  */
 export async function addMoneyToFund(
   supabase: Db,
