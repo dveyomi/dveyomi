@@ -130,7 +130,7 @@ async function measure(page: Page): Promise<Measured> {
       const op = opacityOf(el);
       // A deliberate fade (B8: tap a category and the rest fade) is reported apart: what's faded is judged as it
       // would be shown, and listed for a look, but doesn't fail the run.
-      const record = (f: Finding, unfaded: number) => (op < 1 && unfaded >= f.need ? faded : findings).push(f);
+      const record = (f: Finding, unfaded: number, fade = op) => (fade < 1 && unfaded >= f.need ? faded : findings).push(f);
       if (isIcon) {
         // Lucide draws with stroke=currentColor; a filled mark uses fill. Read each shape, not the <svg>; a
         // chart's empty track (data-track) is the surface the marks sit on, not a mark. An icon passes when its
@@ -144,14 +144,14 @@ async function measure(page: Page): Promise<Measured> {
             if (!ink) return null;
             const fg = over([ink[0], ink[1], ink[2], ink[3] * op * Number(sc.opacity)], bg);
             const plain = over([ink[0], ink[1], ink[2], ink[3]], bg);
-            return { fg, r: ratio(fg, bg), plain: ratio(plain, bg) };
+            return { fg, r: ratio(fg, bg), plain: ratio(plain, bg), fade: op * Number(sc.opacity) };
           })
-          .filter((x): x is { fg: RGBA; r: number; plain: number } => x !== null)
+          .filter((x): x is { fg: RGBA; r: number; plain: number; fade: number } => x !== null)
           .sort((a, b) => a.r - b.r);
         if (!marks.length) continue;
         const judged = chart ? marks[0] : marks[marks.length - 1];
         if (judged.r < 3) {
-          record({ kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +judged.r.toFixed(2), need: 3, fg: toHex(judged.fg), bg: toHex(bg), path: pathOf(el) }, judged.plain);
+          record({ kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +judged.r.toFixed(2), need: 3, fg: toHex(judged.fg), bg: toHex(bg), path: pathOf(el) }, judged.plain, judged.fade);
         }
         continue;
       }
