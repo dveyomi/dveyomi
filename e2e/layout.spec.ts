@@ -333,7 +333,7 @@ test("nothing spills out of Add money, with where the money comes from", async (
   await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
   await page.getByRole("menuitem", { name: "Add money" }).click();
   const sheet = page.getByRole("dialog", { name: /^Add money to/ });
-  await expect(sheet.getByRole("radio", { name: /^From this month.s spending money/ })).toHaveAttribute("aria-checked", "true");
+  await expect(sheet.getByRole("radio", { name: /^From this month’s spending money/ })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) {

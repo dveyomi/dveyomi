@@ -536,7 +536,7 @@ export const zhTW: Messages = {
     // Task 12 (F1–F7, FA1, FA2)
     savedInFundsAndTrips: "基金和旅程裡的存款",
     thisBudget: (amount: string) => `這期 +${amount}`,
-    beingSpentOnTrip: (amount: string, trip: string) => `另有 ${amount} 正用在你的「${trip}」旅程`,
+    beingSpentOnTrip: (amount: string, trip: string) => `另有 ${amount} 正用在${trip}旅程`,
     thisBudgetsSavings: "這期的儲蓄",
     savingThisBudget: "這期要存的錢",
     addFundToDecide: "新增一個基金，決定這筆錢要放哪裡",
@@ -548,7 +548,7 @@ export const zhTW: Messages = {
     savingFor: (saved: string, budget: string) => `存錢中 · ${saved}／${budget}`,
     savingNoBudget: "存錢中 · 還沒有預算",
     inDays: (n: number) => (n === 1 ? "明天" : `${n} 天後`),
-    tripPot: (trip: string) => `「${trip}」旅程`,
+    tripPot: (trip: string) => `${trip}旅程`,
     deleteFund: "刪除基金",
     deleteFundTitle: (name: string) => `要刪除「${name}」嗎？`,
     deleteFundBody: "它的紀錄也會一起刪除，而且無法復原。",

@@ -18,4 +18,23 @@ describe("ChoicePills (F6's 0% 20% 30% 50%)", () => {
     fireEvent.click(other);
     expect(onChange).toHaveBeenCalledWith("50");
   });
+
+  it("is one Tab stop (the picked pill, or the first with none), and the arrow keys, Home and End move and pick", () => {
+    const onChange = vi.fn();
+    const options = ["0", "20", "30", "50"].map((v) => ({ value: v, label: `${v}%` }));
+    const { rerender } = render(<ChoicePills label="Share" value="20" onChange={onChange} options={options} />);
+    expect(screen.getAllByRole("radio").map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1]);
+    const picked = screen.getByRole("radio", { name: "20%" });
+    fireEvent.keyDown(picked, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("30");
+    expect(screen.getByRole("radio", { name: "30%" })).toHaveFocus();
+    fireEvent.keyDown(picked, { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith("0");
+    fireEvent.keyDown(picked, { key: "End" });
+    expect(onChange).toHaveBeenLastCalledWith("50");
+    fireEvent.keyDown(picked, { key: "Home" });
+    expect(onChange).toHaveBeenLastCalledWith("0");
+    rerender(<ChoicePills label="Share" value={null} onChange={onChange} options={options} />);
+    expect(screen.getAllByRole("radio").map((r) => r.tabIndex)).toEqual([0, -1, -1, -1]);
+  });
 });

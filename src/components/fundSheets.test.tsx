@@ -61,9 +61,11 @@ describe("FA2 · Withdraw asks where it goes", () => {
     render(<FundMoneySheet fund={emergency} kind="withdrawal" today={today} leftToSpendPence={235698} onClose={() => {}} onDone={onDone} />);
     expect(screen.getByRole("dialog", { name: "Withdraw from Emergency savings" })).toBeInTheDocument();
     expect(screen.getByText("of £1,900.00 saved")).toBeInTheDocument();
+    // FA2's curly apostrophe, as the board and FA1's card.
+    expect(screen.getByRole("radio", { name: /^Add to this month’s spending money/ })).toHaveAttribute("aria-checked", "true");
     fireEvent.change(amount(), { target: { value: "100" } });
     const group = screen.getByRole("radiogroup", { name: "Where does it go?" });
-    expect(group).toHaveTextContent("Add to this month's spending money");
+    expect(group).toHaveTextContent("Add to this month’s spending money");
     expect(group).toHaveTextContent("Left to spend goes up: £2,356.98 → £2,456.98");
     expect(group).toHaveTextContent("Spent outside Pocket or moved to your bank. Your budget stays as it is");
     fireEvent.click(screen.getByRole("radio", { name: /Just take it out/ }));

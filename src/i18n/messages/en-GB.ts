@@ -521,7 +521,7 @@ export const enGB = {
     withdrawn: "Withdrawn",
     paidFromFund: (date: string) => `${date} · Paid from this fund`,
     failed: "We couldn't save that. Check your connection and try again.",
-    toSpendingTitle: "Add to this month's spending money",
+    toSpendingTitle: "Add to this month’s spending money",
     toSpendingBody: "It goes into Left to spend for this budget.",
     takeOutTitle: "Just take it out",
     takeOutBody: "Only the fund changes. Your budget doesn't change.",
