@@ -690,6 +690,7 @@ export type Database = {
           nonworking_rule: string;
           pay_anchor: string | null;
           pay_schedule: string;
+          signin_defaults_at: string | null;
           timezone: string;
           timezone_detected: boolean;
           user_id: string;
@@ -703,6 +704,7 @@ export type Database = {
           nonworking_rule?: string;
           pay_anchor?: string | null;
           pay_schedule?: string;
+          signin_defaults_at?: string | null;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;
@@ -715,6 +717,7 @@ export type Database = {
           nonworking_rule?: string;
           pay_anchor?: string | null;
           pay_schedule?: string;
+          signin_defaults_at?: string | null;
           timezone?: string;
           timezone_detected?: boolean;
           user_id?: string;
