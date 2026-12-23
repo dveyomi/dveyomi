@@ -30,6 +30,12 @@ function fillClass(tone: ProgressBarProps["tone"], colour: Series | undefined): 
   return "bg-linear-to-r from-bar-from to-bar-to";
 }
 
+/** Which drawn mark the fill is (src/design/drawnBelow.ts): a category's colour, or the default gradient. */
+function drawnAs(tone: ProgressBarProps["tone"], colour: Series | undefined): string | undefined {
+  if (tone === "over" || tone === "fast" || tone === "needs" || tone === "wants" || tone === "plain") return undefined;
+  return colour !== undefined ? "category" : "progress-gradient";
+}
+
 /**
  * DS3 Progress bar on the soft track. It only draws: the words beside it carry the meaning, so it is
  * hidden from screen readers (status is never colour alone, R87).
@@ -38,10 +44,11 @@ export function ProgressBar({ valuePercent, size, tone = "default", colour, befo
   const bar = (
     <span data-progress aria-hidden="true" className={`relative block w-full overflow-hidden rounded-pill bg-track ${heights[size]}`}>
       {beforePercent !== undefined ? (
-        <span data-before className="absolute inset-y-0 left-0 bg-accent-soft" style={{ width: `${clamp(beforePercent)}%` }} />
+        <span data-before data-drawn="before-share" className="absolute inset-y-0 left-0 bg-accent-soft" style={{ width: `${clamp(beforePercent)}%` }} />
       ) : null}
       <span
         data-fill
+        data-drawn={drawnAs(tone, colour)}
         className={`absolute inset-y-0 left-0 rounded-pill ${fillClass(tone, colour)}`}
         style={{ width: `${clamp(valuePercent)}%` }}
       />

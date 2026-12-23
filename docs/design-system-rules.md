@@ -330,11 +330,16 @@ The Add expense form is the standard for every form (audit:
   `src/design/contrastPairs.test.ts` measures, from the token values in both themes, text set on a fill (4.5:1),
   each category's icon on its tint and every chart and progress mark on its track or surface (3:1). Checked before
   a pull request, not in CI (it needs the local stack and takes about 15 minutes): `npm run audit:contrast`
-  measures the real screens in dark, English and Chinese: every text 4.5:1 (3:1 large), every icon and HTML or
-  SVG chart mark 3:1, the edge of text fields, empty checkboxes, radio rings and switches 3:1, fails a shot whose
-  steps stop short, and lists colours that aren't a token's value.)** A pair a board draws below the bar is built
-  as drawn only when it is in `src/design/drawnBelow.ts` and logged for David; both checks accept nothing else. A
-  deliberate fade carries `data-faded` (B8), or it is judged as shown.
+  measures the real screens in dark, English and Chinese: every text 4.5:1 (3:1 large); 3:1 for every icon (its
+  largest shape), each slice of an SVG chart, every HTML mark marked `data-bar`, `data-fill`, `data-guide`,
+  `data-before` or `data-elapsed`, a switch's track, and the edge of a text field (the input, or its wrapper
+  marked `data-edge`), an empty checkbox or radio ring. Picker rows, pills and choice boxes aren't measured (their
+  words name them). It fails a shot whose steps stop short, and lists colours that aren't a token's value.)** A
+  new chart or progress mark carries one of those `data-*` marks, and a wrapped field `data-edge`, or the audit
+  can't see it. A pair drawn below the bar is built as drawn only when it is in `src/design/drawnBelow.ts`, tied
+  to the component that draws it (its `data-drawn`), with its boards, and logged for David; both checks accept it
+  only on that component, only for marks, and nothing else. A deliberate fade carries `data-faded` (B8), or it is
+  judged as shown.
 - **Audit steps use the screen's own words.** A shot's steps in `e2e/audit/shots.ts` find what to tap by role
   and the variant's messages (`words`, `rx` in `e2e/audit/say.ts`), never English text: 38 Chinese shots stopped
   on an English label and were measured on the wrong screen. **(tested: the audit fails a shot whose steps stop
