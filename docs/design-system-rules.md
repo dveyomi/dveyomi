@@ -511,3 +511,4 @@ The Add expense form is the standard for every form (audit:
   aside left its £131 Decathlon expense "From Taiwan", so it came out of neither the pot nor the budget
   and the left-over figure was £131 too high. The server checks it too (voice entries fall back to
   Spending money). **(tests: `src/components/ExpenseForm.test.tsx`, `src/lib/data/funds.db.test.ts`)**
+- A form that starts from its link (`?date=`, `?place=`, `?name=`) is keyed by that link. Next keeps a visited screen alive (cacheComponents), so without a key, tapping a day on the calendar reopened Add expense with the last visit's date (often today). `src/design/linkKeyedForms.test.ts` lists these screens.

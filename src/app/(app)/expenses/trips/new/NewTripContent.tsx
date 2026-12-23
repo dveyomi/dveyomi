@@ -23,6 +23,7 @@ export async function NewTripContent({ searchParams }: { searchParams: Promise<P
   });
   return (
     <NewTripForm
+      key={`${text(params.place)}|${date(params.start)}|${date(params.end)}`}
       today={today}
       recentFlags={recentFlags}
       initial={{
