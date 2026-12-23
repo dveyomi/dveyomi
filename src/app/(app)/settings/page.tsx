@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getServerI18n } from "@/i18n/server";
 import { loadSettingsHome } from "@/lib/data/profile";
+import { savedTheme } from "@/lib/savedTheme";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { SettingsHome } from "./SettingsHome";
@@ -15,8 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The profile and counts are request-time, so they stream in behind I1's skeleton. */
 async function Content() {
   const today = await getToday(); // request-time first: creating the client reads the clock
-  const view = await loadSettingsHome(await createClient(), today);
-  return <SettingsHome {...view} zones={Intl.supportedValuesOf("timeZone")} />;
+  const [view, theme] = await Promise.all([loadSettingsHome(await createClient(), today), savedTheme()]);
+  return <SettingsHome {...view} theme={theme} zones={Intl.supportedValuesOf("timeZone")} />;
 }
 
 /** I1 · Settings. */

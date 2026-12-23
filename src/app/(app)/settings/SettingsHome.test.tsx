@@ -1,3 +1,4 @@
+import { renderToString } from "react-dom/server";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/i18n/client";
@@ -18,6 +19,7 @@ const props = {
   currency: "GBP" as const,
   recurringCount: 7,
   tripCount: 5,
+  theme: "system" as const,
 };
 
 beforeEach(() => {
@@ -30,6 +32,11 @@ afterEach(() => {
 });
 
 describe("Settings (I1)", () => {
+  it("the server's render shows the theme saved in the cookie, not Light", () => {
+    const html = renderToString(<SettingsHome {...props} theme="dark" />);
+    expect(html).toMatch(/Light or dark<\/[a-z]+>(<[^>]+>)*Dark/);
+  });
+
   it("three cards of rows, each with its detail and value, and Sign out in red", () => {
     render(<SettingsHome {...props} />);
     expect(screen.getByRole("heading", { name: "Settings", level: 1 })).toBeInTheDocument();

@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { FormError, Icon, ListCard, ListPickerSheet, ListRow, ScreenHeader, SearchField, type IconName } from "@/components/ds";
-import { usePageTheme, usePhoneIsDark } from "@/components/ThemeChooser";
+import { AppearanceSheet, usePageTheme } from "@/components/ThemeChooser";
 import { useI18n } from "@/i18n/client";
 import type { PaySettings } from "@/lib/calc";
 import { LANGUAGE_SELF, type CurrencyCode, type Locale } from "@/lib/locale";
-import { applyTheme, type Theme } from "@/lib/theme";
+import type { Theme } from "@/lib/theme";
 import { searchZones, zoneLabel } from "@/lib/zoneName";
 import { signOut } from "./actions";
 import { saveHomeTimezone } from "./settingsActions";
@@ -23,6 +23,8 @@ type Props = {
   currency: CurrencyCode;
   recurringCount: number;
   tripCount: number;
+  /** The `theme` cookie, for the server's render of Appearance (the page's own theme once hydrated). */
+  theme: Theme;
 };
 
 /** I1's icons: 22 in brand ink, no circle. */
@@ -31,29 +33,6 @@ function RowIcon({ name }: { name: IconName }) {
     <span className="flex shrink-0 text-accent-tint-ink">
       <Icon name={name} size="setting" />
     </span>
-  );
-}
-
-/** I8: Appearance, on the list picker. A row applies at once (the page and the `theme` cookie); Done closes. */
-function AppearanceSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { m } = useI18n();
-  const p = m.prefs;
-  const theme = usePageTheme("light");
-  const dark = usePhoneIsDark();
-  return (
-    <ListPickerSheet<Theme>
-      title={p.appearance}
-      subtitle={p.appearanceSub}
-      open={open}
-      onClose={onClose}
-      value={theme}
-      onChange={applyTheme}
-      options={[
-        { value: "system", name: p.themes.system, detail: p.themeDetail.system(dark), icon: "phone", tint: "brand" },
-        { value: "light", name: p.themes.light, detail: p.themeDetail.light, icon: "sun", tint: 5 },
-        { value: "dark", name: p.themes.dark, detail: p.themeDetail.dark, icon: "moon", tint: 2 },
-      ]}
-    />
   );
 }
 
@@ -128,10 +107,10 @@ function ZoneSheet({ open, onClose, current, zones }: { open: boolean; onClose: 
 }
 
 /** I1 · Settings: three cards of rows, then Sign out. */
-export function SettingsHome({ pay, timezone, zones, language, currency, recurringCount, tripCount }: Props) {
+export function SettingsHome({ pay, timezone, zones, language, currency, recurringCount, tripCount, theme: savedTheme }: Props) {
   const { m, locale } = useI18n();
   const p = m.prefs;
-  const theme = usePageTheme("light");
+  const theme = usePageTheme(savedTheme);
   const [sheet, setSheet] = useState<"appearance" | "zone" | null>(null);
   const payValue = pay.schedule === "monthly_date" ? p.payValue.monthly_date(pay.startDay) : p.payValue[pay.schedule];
   return (
@@ -162,7 +141,7 @@ export function SettingsHome({ pay, timezone, zones, language, currency, recurri
       <form action={signOut} className="flex justify-center">
         <SignOutButton />
       </form>
-      <AppearanceSheet open={sheet === "appearance"} onClose={() => setSheet(null)} />
+      <AppearanceSheet open={sheet === "appearance"} onClose={() => setSheet(null)} initial={savedTheme} />
       {sheet === "zone" ? <ZoneSheet open onClose={() => setSheet(null)} current={timezone} zones={zones} /> : null}
     </div>
   );
