@@ -268,7 +268,7 @@ describe("deleteFundAction (F2)", () => {
   it("deletes an empty fund and refreshes", async () => {
     deleteFund.mockReset().mockResolvedValue(undefined);
     expect(await deleteFundAction(FUND)).toEqual({});
-    expect(deleteFund).toHaveBeenCalledWith({}, "2026-11-21", FUND);
+    expect(deleteFund).toHaveBeenCalledWith({}, FUND);
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 

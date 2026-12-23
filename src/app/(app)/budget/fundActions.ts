@@ -203,7 +203,7 @@ export async function deleteFundAction(id: unknown): Promise<FundActionResult> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(id)) return await UNKNOWN_FUND();
   try {
-    await deleteFund(await createClient(), await getToday(), id);
+    await deleteFund(await createClient(), id);
   } catch (e) {
     if (e instanceof FundNotEmptyError || e instanceof FundInUseError || e instanceof FundNotFoundError)
       return { error: localizeError(e, await getServerI18n()) };

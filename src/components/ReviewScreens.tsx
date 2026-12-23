@@ -26,7 +26,7 @@ import {
 import Link from "next/link";
 import { categoryIcon, categorySeries, parseColour } from "./categoryIcon";
 import { fundIcon } from "./categoryIcon";
-import { toPence } from "./splitPence";
+import { toPence, withoutKey } from "./splitPence";
 import type { CategoryFigure, Period } from "@/lib/calc";
 import type {
   OutcomeMove,
@@ -485,10 +485,12 @@ export function LeftoverSplit({
   const [texts, setTexts] = useState<Record<string, string>>(() => ({
     next: fmt.money(totalPence),
   }));
+  // Amounts kept as typed on a switch to Percentage when they aren't whole tenths of a percent.
+  const [kept, setKept] = useState<Record<string, number> | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const amounts = toPence(keys, texts, mode, totalPence, fmt.parseOptional);
+  const amounts = toPence(keys, texts, mode, totalPence, fmt.parseOptional, kept);
   const valid = keys.every((k) => amounts[k] !== null);
   const given = keys.reduce((sum, k) => sum + (amounts[k] ?? 0), 0);
   const remaining = totalPence - given;
@@ -496,18 +498,18 @@ export function LeftoverSplit({
     `${totalPence > 0 ? Math.round((pence / totalPence) * 100) : 0}%`;
 
   function changeMode(next: Mode) {
+    const filled = keys.filter((k) => (amounts[k] ?? 0) > 0);
+    // To Percentage: amounts that are whole tenths of a percent become shares. Anything else (£100 of £300 is
+    // 33.33…%) keeps its amounts as typed, so no penny moves unasked.
+    const asShares = filled.every((k) => (amounts[k]! * 1000) % totalPence === 0);
     const converted: Record<string, string> = {};
-    for (const k of keys) {
-      const pence = amounts[k];
-      if (pence === null || pence === 0) continue;
-      converted[k] =
-        next === "percent"
-          ? String(Math.round((pence / totalPence) * 1000) / 10)
-          : fmt.money(pence);
-    }
+    for (const k of filled)
+      converted[k] = next === "amount" ? fmt.money(amounts[k]!) : asShares ? String((amounts[k]! * 100) / totalPence) : "";
+    setKept(next === "percent" && !asShares ? Object.fromEntries(filled.map((k) => [k, amounts[k]!])) : undefined);
     setTexts(converted);
     setMode(next);
   }
+  const keptAsTyped = mode === "percent" && kept !== undefined && Object.keys(kept).length > 0;
 
   function submit() {
     const parts: SplitPart[] = [
@@ -570,6 +572,7 @@ export function LeftoverSplit({
             { value: "percent", label: r.byPercent },
           ]}
         />
+        {keptAsTyped ? <p className="text-caption text-muted">{r.keptAmounts}</p> : null}
         <div>
           {rows.map((row) => (
             <div
@@ -586,9 +589,10 @@ export function LeftoverSplit({
                 autoComplete="off"
                 value={texts[row.key] ?? ""}
                 placeholder={mode === "amount" ? fmt.moneyTrim(0) : "0%"}
-                onChange={(e) =>
-                  setTexts((t) => ({ ...t, [row.key]: e.target.value }))
-                }
+                onChange={(e) => {
+                  setKept((k) => withoutKey(k, row.key));
+                  setTexts((t) => ({ ...t, [row.key]: e.target.value }));
+                }}
                 aside={
                   mode === "amount"
                     ? r.shareOf(

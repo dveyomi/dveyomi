@@ -491,9 +491,8 @@ export class FundInUseError extends Error {
  * Delete fund (F2): only a saving fund holding £0.00; its movements go with it. A fund other rows still
  * point at (expenses paid from it, a budget it moved money into) is refused, so their history stays.
  */
-export async function deleteFund(supabase: Db, today: IsoDate, id: string): Promise<void> {
-  // One step: the database deletes it only while it holds nothing (delete_fund, 0042). `today` stays for callers.
-  void today;
+export async function deleteFund(supabase: Db, id: string): Promise<void> {
+  // One step: the database deletes it only while it holds nothing (delete_fund, 0042).
   const { error } = await supabase.rpc("delete_fund", { p_fund_id: id });
   if (!error) return;
   if (error.code === "PT404") throw new FundNotFoundError();

@@ -663,6 +663,7 @@ export const zhTW: Messages = {
     byAmount: "金額",
     byPercent: "百分比",
     splitHow: "分配方式",
+    keptAmounts: "保留輸入的金額。輸入比例即可更改。",
     shareOf: (pct: string, total: string) => `${total} 的 ${pct}`,
     allSplit: "已全部分配",
     allSplitFigure: (total: string) => `100% · ${total}`,

@@ -7,7 +7,7 @@ import { Button, Card, ChoicePills, FlagCircle, FormError, Icon, IconCircle, Mon
 import { useI18n } from "@/i18n/client";
 import type { WaitingPrompt } from "@/lib/data/funds";
 import { keepSavingToast } from "./fundToast";
-import { toPence } from "./splitPence";
+import { toPence, withoutKey } from "./splitPence";
 
 /** A fund or trip the savings can go to: a fund in its own icon and colour, a trip's pot by its flag. */
 export type MoveRow = { id: string; name: string; icon?: IconName; colour?: Series; flag?: string };
@@ -32,7 +32,8 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
   const total = prompt.savingsPence;
   const steps = rows.length === 1 ? [...STEPS, "100"] : STEPS;
   const keys = rows.map((r) => r.id);
-  const [state, setState] = useState<{ mode: Mode; texts: Record<string, string> }>(() => {
+  // `kept`: amounts kept as typed on a switch to Percentage when they aren't the pills' steps.
+  const [state, setState] = useState<{ mode: Mode; texts: Record<string, string>; kept?: Record<string, number> }>(() => {
     const prefill = prompt.prefill.filter((p) => keys.includes(p.fundId));
     const given = prefill.reduce((sum, p) => sum + p.amountPence, 0);
     const shares = prefill.map((p) => ({ id: p.fundId, pct: total > 0 ? (p.amountPence / total) * 100 : 0 }));
@@ -42,28 +43,26 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
     return { mode: "amount", texts: keys.length > 0 ? { [keys[0]]: fmt.money(total) } : {} };
   });
   const { mode, texts } = state;
+  const kept = state.kept ?? {};
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const amounts = toPence(keys, texts, mode, total, fmt.parseOptional);
+  const amounts = toPence(keys, texts, mode, total, fmt.parseOptional, kept);
   const valid = keys.every((k) => amounts[k] !== null);
   const given = keys.reduce((sum, k) => sum + (amounts[k] ?? 0), 0);
   const remaining = total - given;
   const pctOf = (pence: number) => `${total > 0 ? Math.round((pence / total) * 100) : 0}%`;
 
   function changeMode(next: Mode) {
-    const converted: Record<string, string> = {};
     const filled = keys.filter((k) => (amounts[k] ?? 0) > 0);
+    if (next === "amount") return setState({ mode: next, texts: Object.fromEntries(filled.map((k) => [k, fmt.money(amounts[k]!)])) });
     // To Percentage: only a split that is all in the pills' steps becomes shares. Anything else keeps its
     // amounts as typed (rounding £100/£200 of £300 to 33%/67% would move pence between funds unasked).
     const asShares = filled.every((k) => steps.some((step) => amounts[k]! * 100 === Number(step) * total));
-    for (const k of filled) {
-      const pence = amounts[k]!;
-      converted[k] = next === "percent" && asShares ? String((pence * 100) / total) : fmt.money(pence);
-    }
-    setState({ mode: next, texts: converted });
+    if (asShares) return setState({ mode: next, texts: Object.fromEntries(filled.map((k) => [k, String((amounts[k]! * 100) / total)])) });
+    setState({ mode: next, texts: {}, kept: Object.fromEntries(filled.map((k) => [k, amounts[k]!])) });
   }
-  const keptAsTyped = mode === "percent" && keys.some((k) => texts[k] !== undefined && !steps.includes(texts[k]));
+  const keptAsTyped = mode === "percent" && Object.keys(kept).length > 0;
 
   function submit() {
     const parts = rows.flatMap((r) => ((amounts[r.id] ?? 0) > 0 ? [{ fundId: r.id, amountPence: amounts[r.id]!, name: r.name }] : []));
@@ -130,8 +129,8 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
               {mode === "percent" ? (
                 <ChoicePills
                   label={sv.shareFor(row.name)}
-                  value={steps.includes(texts[row.id] ?? "0") ? (texts[row.id] ?? "0") : null}
-                  onChange={(v) => setState((s) => ({ ...s, texts: { ...s.texts, [row.id]: v } }))}
+                  value={row.id in kept ? null : steps.includes(texts[row.id] ?? "0") ? (texts[row.id] ?? "0") : null}
+                  onChange={(v) => setState((s) => ({ ...s, texts: { ...s.texts, [row.id]: v }, kept: withoutKey(s.kept, row.id) }))}
                   options={steps.map((v) => ({ value: v, label: `${v}%` }))}
                 />
               ) : (

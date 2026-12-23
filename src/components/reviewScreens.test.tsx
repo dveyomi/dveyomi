@@ -233,6 +233,32 @@ describe("Split it (D9d)", () => {
     expect(screen.getByRole("button", { name: "Split £373.83" })).toBeDisabled();
   });
 
+  it("Amount → Percentage keeps £100/£200 of £300 as typed, says so, and splits exactly those", async () => {
+    render(<LeftoverSplit periodId="p1" period={period} totalPence={30000} funds={funds} split={split} />);
+    fireEvent.change(screen.getByLabelText("Next budget"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Emergency savings"), { target: { value: "200" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Percentage" }));
+    expect(screen.getByText("Your amounts are kept as typed. Type a share to change one.")).toBeInTheDocument();
+    expect(screen.getByText("£100.00")).toBeInTheDocument();
+    expect(screen.getByText("£200.00")).toBeInTheDocument();
+    expect(screen.getByText("All split")).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Split £300.00" })));
+    expect(split).toHaveBeenCalledWith(30000, [
+      { fundId: null, amountPence: 10000 },
+      { fundId: "f1", amountPence: 20000 },
+    ]);
+  });
+
+  it("typing a share after that changes only that row", () => {
+    render(<LeftoverSplit periodId="p1" period={period} totalPence={30000} funds={funds} split={split} />);
+    fireEvent.change(screen.getByLabelText("Next budget"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Emergency savings"), { target: { value: "200" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Percentage" }));
+    fireEvent.change(screen.getByLabelText("Emergency savings"), { target: { value: "50" } });
+    expect(screen.getByText("£100.00")).toBeInTheDocument();
+    expect(screen.getByText("£150.00")).toBeInTheDocument();
+  });
+
   it("by percentage, the amounts follow", () => {
     render(<LeftoverSplit periodId="p1" period={period} totalPence={37383} funds={funds} split={split} />);
     fireEvent.click(screen.getByRole("radio", { name: "Percentage" }));

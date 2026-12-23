@@ -705,6 +705,7 @@ export const enGB = {
     byAmount: "Amount",
     byPercent: "Percentage",
     splitHow: "Split by",
+    keptAmounts: "Your amounts are kept as typed. Type a share to change one.",
     shareOf: (pct: string, total: string) => `${pct} of ${total}`,
     allSplit: "All split",
     allSplitFigure: (total: string) => `100% · ${total}`,

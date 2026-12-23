@@ -548,3 +548,7 @@ Calls made while building the redesign overnight, in the form: what was decided,
   - `fund_undos` is insert/update for its owner, as `fund_additions` (0040) is, so a person can write their own undo rows; it gives nothing new (`fund_movements` is owner-deletable and `budget_periods` owner-updatable since 0002). It belongs with Task 11's deferred "owner-writable undo tables" item. 0041's Undo also deletes the movements it undoes, where 0040's undos write compensating rows: two styles now. Your call which to keep.
   - The side-by-sides don't show all of F3 and G3: F3's sample fund has only its opening money, so "Budget savings", "Taken out · Car repair" and "At £200 a budget, about 16 budgets" aren't shot (unit tests cover them); G3's £20 "Credit card payment · 13 Oct" stands where the board's "Balance adjusted" is (the NEEDS_CONTEXT above).
   - D1w's dot still shows with no funds (F7), where Saving hides the waiting row it points to; F7 says "Add a fund to decide where it goes".
+
+### Task 12 · Fix round 2
+- **D9d's % field reads shares as they're typed** (".5", "12.", "12.5%") and never reads money in % mode ("£50" is invalid there, as before). Amounts kept on a switch are held apart from what's typed. Cost if wrong: none.
+- **D9d · Amount → Percentage keeps amounts that aren't whole tenths of a percent**, as F6 does: £100/£200 of £300 stays £100/£200, with empty % fields and "Your amounts are kept as typed. Type a share to change one." Typing a share changes only that row. Cost if wrong: a line.
