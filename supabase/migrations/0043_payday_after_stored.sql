@@ -6,8 +6,12 @@
 -- (src/lib/calc/periods.ts, budgetPeriodContaining) now joins them to the next budget, which runs to the day before the payday after. Paid on the 1st,
 -- January paid on the 5th, December stored 1–31 Dec: the next budget is 1–31 Jan, not 1–4 Jan, a
 -- sliver renewing would give a whole income. edit_targets (0034) refused that end, as a payday (5 Jan)
--- falls inside it; this allows that one payday, and only when this budget started on a payday and the
--- payday after it comes after its end. Same signature, grants and errors. Nothing else changes.
+-- falls inside it; this allows that one payday, and only when this budget took a payday (it started
+-- on one, or began after one with no payday inside it, as R120's first budget does) and the payday
+-- after it comes after its end. Same signature, grants and errors. Nothing else changes.
+--
+-- Edited in place while local only (Task 7 fix round 1, R120's first budget): a database that ran an
+-- earlier version needs `npx supabase db reset` (or this file run again by hand).
 
 create or replace function private.edit_targets(p_period_id uuid, p_next_end date, p_scope text)
 returns uuid[]
@@ -50,12 +54,23 @@ begin
   from public.budget_periods
   where user_id = uid and start_date = current.end_date + 1;
 
-  -- When this budget started on a payday the pay settings give and the payday after it comes after
-  -- this budget's end, this budget's pay is spent: the days until that payday join the next budget,
-  -- which then runs to the payday after (budgetPeriodContaining). A budget made under another day of
-  -- the month keeps the old rule: the next one ends at the first payday.
+  -- The payday this budget took: its start when that is a payday the pay settings give, or, for one
+  -- that began between paydays with none inside it (R120's first budget, from today), the payday
+  -- before its start (periods.ts, payTaken). When the payday after that comes after this budget's
+  -- end, this budget's pay is spent: the days until that payday join the next budget, which then
+  -- runs to the payday after (budgetPeriodContaining). A budget made under another day of the month,
+  -- with a payday inside it, took none and keeps the old rule: the next one ends at the first payday.
   if private.is_payday(current.start_date, v_schedule, v_start_day, v_anchor, v_rule, v_region, v_overrides) then
     v_took := current.start_date;
+  elsif not exists (
+    select 1 from generate_series(current.start_date + 1, current.end_date, interval '1 day') d
+    where private.is_payday(d::date, v_schedule, v_start_day, v_anchor, v_rule, v_region, v_overrides)
+  ) then
+    select d::date into v_took
+    from generate_series(current.start_date - 1, current.start_date - 100, interval '-1 day') d
+    where private.is_payday(d::date, v_schedule, v_start_day, v_anchor, v_rule, v_region, v_overrides)
+    order by d desc
+    limit 1;
   end if;
   if v_took is not null then
     select d::date into v_after

@@ -242,6 +242,36 @@ describe("budgetPeriodContaining never overlaps a stored budget", () => {
     expect(budgetPeriodContaining("2027-01-24", p)).toEqual({ start: "2027-01-24", end: "2027-02-23", nextStart: "2027-02-24" });
   });
 
+  // R120's first budget starts today, between paydays, so it never starts on one: it stands in for the
+  // payday before it (Task 7 fix round 1, the reviewer's case).
+  it("R120: first budget 30 Dec – Thu 21 Jan (paid on the 24th, 'before'), then 'after': 22 Jan is in 22 Jan – 23 Feb, not a 22–24 Jan sliver", () => {
+    const p: Paydays = {
+      pay: { ...monthlyOn(24), nonworking: "after", region: "england-and-wales" },
+      holidays: ew,
+      stored: [{ start: "2026-12-30", end: "2027-01-21" }],
+    };
+    // Sun 24 Jan 2027 moves to Mon 25 Jan with 'after'.
+    expect(periodContaining("2027-01-22", p.pay, ew).nextStart).toBe("2027-01-25");
+    for (const day of ["2027-01-22", "2027-01-24", "2027-01-25", "2027-02-23"]) {
+      expect(budgetPeriodContaining(day, p), day).toEqual({ start: "2027-01-22", end: "2027-02-23", nextStart: "2027-02-24" });
+    }
+  });
+
+  it("R120: a first budget 30 Dec – 21 Jan with January moved to the 28th joins 22 Jan to the budget paid on the 28th", () => {
+    const p: Paydays = {
+      pay: { ...monthlyOn(24), nonworking: "before", region: "england-and-wales", overrides: { 1: 28 } },
+      holidays: ew,
+      stored: [{ start: "2026-12-30", end: "2027-01-21" }],
+    };
+    expect(budgetPeriodContaining("2027-01-22", p)).toEqual({ start: "2027-01-22", end: "2027-02-23", nextStart: "2027-02-24" });
+  });
+
+  it("a stored budget not on a payday with a payday inside it keeps the old rule: the days after it are their own budget", () => {
+    // Made under the 20th, now paid on the 24th: 24 Dec falls inside 20 Dec – 19 Jan.
+    const p: Paydays = { pay: monthlyOn(24), holidays: [], stored: [{ start: "2026-12-20", end: "2027-01-19" }] };
+    expect(budgetPeriodContaining("2027-01-20", p)).toEqual({ start: "2027-01-20", end: "2027-01-23", nextStart: "2027-01-24" });
+  });
+
   it("paid on the 24th, December on the 30th added after 24 Nov – 23 Dec was stored: the next budget runs 24 Dec – Thu 21 Jan", () => {
     const p: Paydays = {
       pay: { ...monthlyOn(24), nonworking: "before", region: "england-and-wales", overrides: { 12: 30 } },

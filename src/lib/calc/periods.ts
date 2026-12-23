@@ -19,6 +19,16 @@ function nearestPayday(date: IsoDate, pay: PaySettings, holidays: readonly BankH
 }
 
 /**
+ * The payday a stored budget took: its start when that is a payday, else the payday before its start
+ * when no payday falls inside it, else none. (0043's `private.edit_targets` follows the same rule.)
+ */
+function payTaken(s: StoredPeriod, around: (d: IsoDate) => Period): IsoDate | null {
+  const own = around(s.start);
+  if (own.start === s.start) return s.start;
+  return own.nextStart > s.end ? own.start : null;
+}
+
+/**
  * The computed budget containing `date`, a day no stored budget covers, fitted between the stored
  * ones around it so budgets tile the calendar. A stored budget takes the place of the payday nearest
  * its start: that payday paid for it.
@@ -26,7 +36,8 @@ function nearestPayday(date: IsoDate, pay: PaySettings, holidays: readonly BankH
  * - The days before a stored budget after `date`, from the payday it took, end the budget before (a
  *   budget stored from Sun 20 Dec when the rule says Fri 18 Dec: 20 Nov – 19 Dec, not a two-day sliver).
  * - The days after a stored budget until the next payday join the budget after when the stored one
- *   started on the payday before them: a later payday set since (a month paid on a later day, 'after')
+ *   took the payday before them (it started on it, or began after it with no payday inside, as R120's
+ *   first budget does): a later payday set since (a month paid on a later day, 'after')
  *   left them no pay of their own, and a sliver of their own would get a whole income when renewed
  *   (Task 7, deferred from Task 0b). After an earlier payday they are a budget of their own, paid for by
  *   the payday that came while the stored one ran; after a changed day of the month, the next budget
@@ -37,9 +48,11 @@ function fitted(date: IsoDate, { pay, holidays, stored }: Paydays): Period {
   const before = stored.filter((s) => s.end < date);
   const last = before.length ? before.reduce((a, b) => (a.end > b.end ? a : b)) : null;
   const next = stored.filter((s) => s.start > date).sort((a, b) => (a.start < b.start ? -1 : 1))[0] ?? null;
-  // Only a stored budget that started on a payday these settings give: one made under another day of the
-  // month keeps the rule a changed day has always had (the next budget runs short or long once).
-  const tookLast = last && around(last.start).start === last.start ? last.start : null;
+  // The payday the last stored budget took: its start when that is a payday these settings give, or,
+  // for one that began between paydays with none inside it (R120's first budget, from today), the
+  // payday before its start. One made under another day of the month, with a payday inside it, took
+  // none: it keeps the rule a changed day has always had (the next budget runs short or long once).
+  const tookLast = last ? payTaken(last, around) : null;
   const tookNext = next ? nearestPayday(next.start, pay, holidays) : null;
   const floor = last ? addDays(last.end, 1) : null;
   /** The first payday after `d` that the stored budget after didn't take. */
