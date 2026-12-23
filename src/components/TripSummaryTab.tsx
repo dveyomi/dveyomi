@@ -300,9 +300,22 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
       </Card>
     ) : null;
 
+  // The cash card: what's left and Take out cash. Beside the trip's money with a budget (H3-5); on its own,
+  // full width, without one, so cash can be taken out on any trip (David, 24 Dec).
+  const cashCard = (wide: boolean) => (
+    <MiniCard
+      wide={wide}
+      icon="banknote"
+      tone={2}
+      label={v.cash}
+      amount={fmt.money(cashHome)}
+      line={v.cashLeft(cashText ?? fmt.money(0))}
+      action={{ label: v.takeOutCash, href: `/expenses/cash/new?trip=${trip.id}` }}
+    />
+  );
   // While away with a budget: the trip's money and cash (H3-5), or with nothing spent, the empty card (H3-19).
   const money =
-    stage !== "during" || !plan || over ? null : !anySpent ? (
+    stage === "during" && !plan ? cashCard(true) : stage !== "during" || !plan || over ? null : !anySpent ? (
       <Card>
         <EmptyState
           icon="plane"
@@ -321,14 +334,7 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
     ) : pot ? (
       <div className="grid grid-cols-2 gap-2.5">
         <MiniCard icon="wallet" tone="brand" label={v.tripMoney} amount={fmt.money(Math.max(0, pot.balancePence - cashHome))} line={v.forCard} />
-        <MiniCard
-          icon="banknote"
-          tone={2}
-          label={v.cash}
-          amount={fmt.money(cashHome)}
-          line={v.cashLeft(cashText ?? fmt.money(0))}
-          action={{ label: v.takeOutCash, href: `/expenses/cash/new?trip=${trip.id}` }}
-        />
+        {cashCard(false)}
       </div>
     ) : null;
 

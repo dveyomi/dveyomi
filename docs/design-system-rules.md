@@ -144,7 +144,9 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   one bar per day up to about 6 weeks ("Each day"), per week up to about 4 months ("Each week"),
   and per month after that ("Each month"). Tapping a week or month opens its days or weeks.
   A week bar is that week's average per day, so partial first and last weeks aren't short.
-  While the trip is running, the current day or week is highlighted and future ones are dashed.
+  While the trip is running, the current day or week is highlighted and days still to come aren't drawn,
+  so the days so far fill the card (David, 24 Dec: dashed future days squeezed 22 real days into half
+  the card). The trip's length still decides day, week or month bars.
   Once it has ended, the biggest day, week or month is highlighted, with a "Biggest …" line.
   Trips of 1 to 3 days keep fixed-width bars, centred. Days with nothing spent get a grey stub.
   Every day so far is drawn, not only days that have expenses: a gap must look like a gap

@@ -100,6 +100,23 @@ describe("away, no budget (H3-5n)", () => {
     expect(paid).toHaveTextContent("Card 94% · Cash 6%");
     expect(paid).toHaveTextContent("Cash £19.23 · NT$4,215 left");
   });
+
+  it("a full-width Cash card with what's left and Take out cash, under the top card", () => {
+    show({ trip: { ...TAIWAN, budgetPence: null, fundId: null }, costs: [], pot: null });
+    const take = screen.getByRole("link", { name: "Take out cash" });
+    expect(take).toHaveAttribute("href", `/expenses/cash/new?trip=${TAIWAN.id}`);
+    const card = take.closest("[data-mini-card]")!;
+    expect(card).toHaveTextContent("Cash");
+    expect(card).toHaveTextContent("£103.18");
+    expect(card).toHaveTextContent("NT$4,215 left");
+    expect(card.parentElement).not.toHaveClass("grid-cols-2");
+    expect(card).toHaveAttribute("data-wide");
+  });
+
+  it("with no cash yet, the Cash card still offers Take out cash", () => {
+    show({ trip: { ...TAIWAN, budgetPence: null, fundId: null }, costs: [], pot: null, cash: [] });
+    expect(screen.getByRole("link", { name: "Take out cash" })).toBeInTheDocument();
+  });
 });
 
 describe("coming up (H2-1, H2-2, H2-3, FX3)", () => {
