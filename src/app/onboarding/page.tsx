@@ -23,9 +23,10 @@ export default function Page({ searchParams }: PageProps<"/onboarding">) {
 
 /** Setup is only for signed-in users without a budget; anyone with one goes to /budget. */
 async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboarding">["searchParams"] }) {
-  if (!(await getUserId())) redirect("/login?next=/onboarding");
+  const userId = await getUserId();
+  if (!userId) redirect("/login?next=/onboarding");
   const supabase = await createClient();
   if (await hasBudget(supabase)) redirect("/budget");
   const [{ from }, { pay, holidays }, today, { currency }] = await Promise.all([searchParams, loadPayContext(supabase), getToday(), getServerI18n()]);
-  return <Setup today={today} pay={pay} holidays={holidays} currency={currency} later={from === "later"} />;
+  return <Setup today={today} pay={pay} holidays={holidays} currency={currency} later={from === "later"} userId={userId} />;
 }

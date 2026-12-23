@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), back: vi.fn() }) }));
 
+import { SETUP_DRAFT_KEY } from "@/lib/setupDraft";
 import { AccountScreen } from "./AccountScreen";
 
 const fetchMock = vi.fn();
@@ -40,6 +41,20 @@ describe("Account (I3)", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
+  it("keeps the file's address until the browser has started saving it (Safari cancels one revoked at once)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fetchMock.mockResolvedValue(new Response("zip", { status: 200 }));
+      render(<AccountScreen email="you@example.com" />);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Download" })));
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTime(60_000));
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:x");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("a failed download says so, with no toast", async () => {
     fetchMock.mockResolvedValue(Response.json({ error: "We couldn't export your data. Try again in a moment." }, { status: 500 }));
     render(<AccountScreen email="you@example.com" />);
@@ -57,5 +72,15 @@ describe("Account (I3)", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete account" })));
     expect(fetchMock.mock.calls[0][0]).toBe("/api/account/delete");
     expect(assign).toHaveBeenCalledWith("http://localhost/login?deleted=1");
+  });
+
+  it("Delete account forgets an unfinished setup left on this browser", async () => {
+    vi.stubGlobal("location", { ...window.location, assign: vi.fn(), href: "http://localhost/settings/account" });
+    localStorage.setItem(SETUP_DRAFT_KEY, "{}");
+    fetchMock.mockResolvedValue({ ok: true, redirected: true, url: "http://localhost/login?deleted=1" });
+    render(<AccountScreen email="you@example.com" />);
+    fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), { target: { value: "DELETE" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete account" })));
+    expect(localStorage.getItem(SETUP_DRAFT_KEY)).toBeNull();
   });
 });

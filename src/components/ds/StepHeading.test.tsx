@@ -10,6 +10,18 @@ describe("setup's step pieces (A1b, A2, A3, A3b)", () => {
     expect(screen.getByText("Untick any you don't need.")).toHaveClass("text-row", "text-muted", "mt-1.5");
   });
 
+  it("StepHeading focus: takes focus when asked (a step change) and again when the step changes, never otherwise", () => {
+    const { rerender } = render(<StepHeading title="One" body="b" />);
+    expect(screen.getByRole("heading", { name: "One" })).not.toHaveFocus();
+    rerender(<StepHeading title="Two" body="b" focus />);
+    const two = screen.getByRole("heading", { name: "Two" });
+    expect(two).toHaveFocus();
+    expect(two).toHaveAttribute("tabindex", "-1");
+    expect(two).toHaveClass("outline-none");
+    rerender(<StepHeading title="Three" body="b" focus />);
+    expect(screen.getByRole("heading", { name: "Three" })).toHaveFocus();
+  });
+
   it("StepProgress: three 4 bars, 6 apart, brand up to the step and track after, read as Step 2 of 3", () => {
     const { container } = render(<StepProgress step={2} of={3} label="Step 2 of 3" />);
     const bar = screen.getByRole("progressbar", { name: "Step 2 of 3" });

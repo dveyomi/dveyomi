@@ -30,12 +30,19 @@ import { suggestIcon } from "@/components/categoryIcon";
 import { useI18n } from "@/i18n/client";
 import { amountToInputText, parseAmount, periodContaining, type BankHoliday, type IsoDate, type PaySettings } from "@/lib/calc";
 import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/locale";
+import {
+  clearSetupDraft,
+  readSetupDraft,
+  SETUP_DRAFT_EVENT,
+  SETUP_DRAFT_KEY,
+  setupDraftJson,
+  storeRaw,
+  type SetupDraft,
+  type SetupKind,
+} from "@/lib/setupDraft";
 import { finishSetup } from "./actions";
 
-/** Where the answers wait between visits (R117: stop any time, what's done is kept). */
-export const SETUP_DRAFT_KEY = "pocket.setup";
-
-type Kind = "need" | "want";
+type Kind = SetupKind;
 type DefaultName = "Grocery" | "Eating out & Socialising" | "Transport" | "Housing" | "Shopping" | "Subscription" | "Health and fitness" | "Gifts";
 
 /** A3's list as drawn: the seven from R15 ticked, Gifts not, each with its board icon and colour. */
@@ -52,39 +59,21 @@ const DEFAULTS: { name: DefaultName; kind: Kind; icon: IconName; tone: CircleTon
 const OWN_TONES: CircleTone[] = [8, 1, 2, 3, 4, 5, 6, 7];
 const DEFAULT_FUND_PENCE = 40000;
 
-type Draft = {
-  step: 0 | 1 | 2 | 3;
-  pay: { schedule: PaySettings["schedule"]; startDay: number; anchor: IsoDate | null };
-  currency: CurrencyCode;
-  incomeText: string;
-  ticked: string[];
-  own: { name: string; kind: Kind }[];
-  idea: number | null;
-  fundName: string;
-  fundText: string | null;
-};
+type Draft = SetupDraft;
 
 // The draft lives in localStorage and is read through useSyncExternalStore, so the server's first
 // render (no draft) and the browser's (a saved one) never disagree while hydrating.
-const DRAFT_EVENT = "pocket-setup-draft";
 function subscribeDraft(onChange: () => void) {
-  window.addEventListener(DRAFT_EVENT, onChange);
+  window.addEventListener(SETUP_DRAFT_EVENT, onChange);
   window.addEventListener("storage", onChange);
   return () => {
-    window.removeEventListener(DRAFT_EVENT, onChange);
+    window.removeEventListener(SETUP_DRAFT_EVENT, onChange);
     window.removeEventListener("storage", onChange);
   };
 }
 function draftSnapshot(): string | null {
   try {
     return localStorage.getItem(SETUP_DRAFT_KEY);
-  } catch {
-    return null;
-  }
-}
-function parseDraft(raw: string | null): Partial<Draft> | null {
-  try {
-    return raw ? (JSON.parse(raw) as Partial<Draft>) : null;
   } catch {
     return null;
   }
@@ -99,10 +88,12 @@ type Props = {
   currency: CurrencyCode;
   /** Opened from Budget or Expenses after "Set up later" (A7): step 1 at once, with ✕. */
   later: boolean;
+  /** Whose answers these are: a draft left by anyone else on this browser is ignored. */
+  userId: string;
 };
 
 /** A · Getting started: A1b's intro, then A2 (A7) when you're paid, A3 categories and A3b a savings fund. */
-export function Setup({ today, pay: profilePay, holidays, currency: startCurrency, later }: Props) {
+export function Setup({ today, pay: profilePay, holidays, currency: startCurrency, later, userId }: Props) {
   const { m, fmt } = useI18n();
   const s = m.setup;
   const raw = useSyncExternalStore(subscribeDraft, draftSnapshot, () => null);
@@ -120,23 +111,21 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
       fundName: s.fundIdeas[0],
       fundText: null,
     };
-    const saved = parseDraft(raw ?? memory);
+    const saved = readSetupDraft(raw ?? memory, userId);
     return saved ? { ...fresh, ...saved, step: Math.max(saved.step ?? 0, later ? 1 : 0) as Draft["step"] } : fresh;
-  }, [raw, memory, later, profilePay, startCurrency, s.fundIdeas]);
+  }, [raw, memory, later, profilePay, startCurrency, s.fundIdeas, userId]);
+  // Focus follows a step change (not the first screen), so the new step's question is announced.
+  const [stepped, setStepped] = useState(false);
   const [sheet, setSheet] = useState<"pay" | "date" | "currency" | "own" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const set = (patch: Partial<Draft>) => {
     setError(null);
-    const next = JSON.stringify({ ...draft, ...patch });
+    if (patch.step !== undefined && patch.step !== draft.step) setStepped(true);
+    const next = setupDraftJson({ ...draft, ...patch }, userId);
     setMemory(next);
-    try {
-      localStorage.setItem(SETUP_DRAFT_KEY, next);
-      window.dispatchEvent(new Event(DRAFT_EVENT));
-    } catch {
-      // Private browsing: kept in memory instead.
-    }
+    storeRaw(next); // in private browsing it stays in memory instead
   };
   const pay: PaySettings = { ...profilePay, ...draft.pay };
   const currency = draft.currency;
@@ -171,14 +160,17 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
       categories: categories.filter((c) => draft.ticked.includes(c.key)).map((c) => ({ name: c.name, kind: c.kind })),
       fund: withFund ? { name: draft.fundName, amountPence: fundPence ?? Number.NaN } : null,
     };
+    // Forget the answers before saving: the action ends in a redirect, which rejects its promise
+    // here, so nothing after it runs. This screen keeps showing them from memory while it saves.
+    const answers = setupDraftJson(draft, userId);
+    setMemory(answers);
+    clearSetupDraft({ quiet: true });
     start(async () => {
       setError(null);
       const res = await finishSetup(input, later);
-      if (res && "error" in res) setError(res.error);
-      else {
-        try {
-          localStorage.removeItem(SETUP_DRAFT_KEY);
-        } catch {}
+      if (res && "error" in res) {
+        storeRaw(answers); // refused: put them back for another try
+        setError(res.error);
       }
     });
   }
@@ -187,7 +179,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
     // A1b
     return (
       <div className="flex min-h-dvh flex-col gap-4 px-4 pt-16 pb-5">
-        <StepHeading title={s.title} body={s.intro} />
+        <StepHeading title={s.title} body={s.intro} focus={stepped} />
         <ListCard startsWith="row">
           {s.steps.map((step, i) => (
             <ListRow key={step.title} icon={<MarkCircle>{i + 1}</MarkCircle>} title={step.title} detail={step.detail} wrapDetail />
@@ -223,7 +215,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
         <StepProgress step={draft.step} of={3} label={s.step(draft.step)} />
         {draft.step === 1 ? (
           <>
-            <StepHeading title={s.payQuestion} body={s.payBody} />
+            <StepHeading title={s.payQuestion} body={s.payBody} focus={stepped} />
             <PickerRow look="select" label={s.payday} value={payValue} onOpen={() => setSheet("pay")} />
             <PickerRow wideLabel icon="calendar" label={s.nextPayday} value={fmt.shortDate(pay.schedule === "every_4_weeks" ? (pay.anchor ?? nextPayday) : nextPayday)} onOpen={() => setSheet("date")} />
             <PickerRow wideLabel icon="coins" label={m.prefs.homeCurrency} value={`${CURRENCIES[currency].symbol} ${m.prefs.currencyName[currency]}`} onOpen={() => setSheet("currency")} />
@@ -242,7 +234,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
           </>
         ) : draft.step === 2 ? (
           <>
-            <StepHeading title={s.pickTitle} body={s.pickBody} />
+            <StepHeading title={s.pickTitle} body={s.pickBody} focus={stepped} />
             <ListCard startsWith="row">
               {categories.map((c) => (
                 <Checkbox
@@ -265,7 +257,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
           </>
         ) : (
           <>
-            <StepHeading title={s.fundTitle} body={s.fundBody} />
+            <StepHeading title={s.fundTitle} body={s.fundBody} focus={stepped} />
             <FundIdeas label={s.fundIdeasLabel} ideas={s.fundIdeas} value={draft.idea} onChange={(i) => set({ idea: i, fundName: s.fundIdeas[i] })} />
             <TextInput size="tall" label={s.fundName} value={draft.fundName} onChange={(e) => set({ fundName: e.target.value, idea: s.fundIdeas.indexOf(e.target.value) >= 0 ? s.fundIdeas.indexOf(e.target.value) : null })} />
             <TextInput size="tall" label={s.setAside} prefix={CURRENCIES[currency].symbol} inputMode="decimal" value={fundText} onChange={(e) => set({ fundText: e.target.value })} />

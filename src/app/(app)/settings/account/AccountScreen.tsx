@@ -4,24 +4,14 @@ import { useState, type FormEvent } from "react";
 import { Button, Card, FormError, IconCircle, ListCard, ScreenHeader, TextInput, Toast } from "@/components/ds";
 import { Icon } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
+import { saveFile } from "@/lib/saveFile";
+import { clearSetupDraft } from "@/lib/setupDraft";
 import { DELETE_CONFIRMATION } from "@/lib/validation/settings";
 
 /** Success is only the route's own redirect to /login?deleted=1, never some other page (such as sign-in). */
 function isDeletedLanding(url: string): boolean {
   const landing = new URL(url, window.location.href);
   return landing.pathname === "/login" && landing.searchParams.get("deleted") === "1";
-}
-
-/** Saves a downloaded file under its name (the browser puts it in Downloads). */
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
 }
 
 /**
@@ -49,7 +39,7 @@ export function AccountScreen({ email }: { email: string | null }) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         setDownloadError(data?.error ?? m.settings.exportFailed);
       } else {
-        save(await res.blob(), "pocket-data.zip");
+        saveFile(await res.blob(), "pocket-data.zip");
         setDownloaded((n) => n + 1);
       }
     } catch {
@@ -68,6 +58,7 @@ export function AccountScreen({ email }: { email: string | null }) {
       body.set("confirm", typed);
       const res = await fetch("/api/account/delete", { method: "POST", body });
       if (res.ok && res.redirected && isDeletedLanding(res.url)) {
+        clearSetupDraft();
         window.location.assign(res.url);
         return;
       }

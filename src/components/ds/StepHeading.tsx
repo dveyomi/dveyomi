@@ -1,8 +1,21 @@
-/** Setup's step title (A1b, A2, A3, A3b): the question 24/600 (tracking -0.4), the explanation 15 Ink 2, 6 under. */
-export function StepHeading({ title, body }: { title: string; body: string }) {
+"use client";
+
+import { useEffect, useRef } from "react";
+
+/**
+ * Setup's step title (A1b, A2, A3, A3b): the question 24/600 (tracking -0.4), the explanation 15 Ink 2, 6 under.
+ * `focus` (after a step change) moves focus to the question, so a screen reader announces the new step.
+ */
+export function StepHeading({ title, body, focus = false }: { title: string; body: string; focus?: boolean }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focus) ref.current?.focus();
+  }, [focus, title]);
   return (
     <div>
-      <h2 className="text-figure font-semibold tracking-step text-balance">{title}</h2>
+      <h2 ref={ref} tabIndex={-1} className="text-figure font-semibold tracking-step text-balance outline-none">
+        {title}
+      </h2>
       <p className="mt-1.5 text-row leading-step text-muted">{body}</p>
     </div>
   );

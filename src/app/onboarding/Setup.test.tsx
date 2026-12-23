@@ -1,8 +1,10 @@
+import { Component, type ReactNode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/i18n/client";
 import { monthlyOn } from "@/lib/calc";
-import { Setup, SETUP_DRAFT_KEY } from "./Setup";
+import { SETUP_DRAFT_KEY, SETUP_DRAFT_VERSION } from "@/lib/setupDraft";
+import { Setup } from "./Setup";
 
 const { finishSetup } = vi.hoisted(() => ({ finishSetup: vi.fn() }));
 vi.mock("./actions", () => ({ finishSetup }));
@@ -11,7 +13,20 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.
 // Calendar maths on a fixed day: nothing here reaches the database.
 const TODAY = "2026-12-21";
 const pay = { ...monthlyOn(24), nonworking: "before" as const };
-const props = { today: TODAY, pay, holidays: [], currency: "GBP" as const, later: false };
+const props = { today: TODAY, pay, holidays: [], currency: "GBP" as const, later: false, userId: "user-1" };
+/** What a server action that ends in redirect() does on the client: its promise rejects. */
+const redirected = () => Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/expenses;307;" });
+
+/** Catches the redirect the way Next's router does, so the test sees what's left on screen. */
+class RedirectBoundary extends Component<{ children: ReactNode }, { gone: boolean }> {
+  state = { gone: false };
+  static getDerivedStateFromError() {
+    return { gone: true };
+  }
+  render() {
+    return this.state.gone ? <p>redirected</p> : this.props.children;
+  }
+}
 
 const continueButton = () => screen.getByRole("button", { name: "Continue" });
 
@@ -24,7 +39,7 @@ async function toStep2() {
 describe("Setup (A1b → A2 → A3 → A3b)", () => {
   beforeEach(() => {
     localStorage.clear();
-    finishSetup.mockReset().mockResolvedValue({ ok: true });
+    finishSetup.mockReset().mockRejectedValue(redirected());
   });
 
   it("A1b: three steps, Start, and Set up later to Expenses (A5)", () => {
@@ -106,7 +121,11 @@ describe("Setup (A1b → A2 → A3 → A3b)", () => {
   });
 
   it("A3b: Emergency savings at £400.00 by default; Start budgeting saves it all", async () => {
-    render(<Setup {...props} />);
+    render(
+      <RedirectBoundary>
+        <Setup {...props} />
+      </RedirectBoundary>,
+    );
     await toStep2();
     fireEvent.click(continueButton());
     expect(screen.getByRole("heading", { name: "Start a savings fund" })).toBeInTheDocument();
@@ -137,7 +156,11 @@ describe("Setup (A1b → A2 → A3 → A3b)", () => {
   });
 
   it("A3b: Skip for now saves no fund", async () => {
-    render(<Setup {...props} />);
+    render(
+      <RedirectBoundary>
+        <Setup {...props} />
+      </RedirectBoundary>,
+    );
     await toStep2();
     fireEvent.click(continueButton());
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip for now" })));
@@ -151,6 +174,57 @@ describe("Setup (A1b → A2 → A3 → A3b)", () => {
     fireEvent.click(continueButton());
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start budgeting" })));
     expect(screen.getByText("We couldn't set up your budget.")).toBeInTheDocument();
+    // Refused, so the answers are put back for another try.
+    expect(JSON.parse(localStorage.getItem(SETUP_DRAFT_KEY)!)).toMatchObject({ step: 3, user: "user-1" });
+  });
+
+  it("forgets the answers once setup is saved, before the action's redirect", async () => {
+    let finish: (e: Error) => void = () => {};
+    finishSetup.mockImplementation(() => new Promise((_, reject) => (finish = reject)));
+    render(
+      <RedirectBoundary>
+        <Setup {...props} />
+      </RedirectBoundary>,
+    );
+    await toStep2();
+    fireEvent.click(continueButton());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start budgeting" })));
+    expect(localStorage.getItem(SETUP_DRAFT_KEY)).toBeNull();
+    // Still step 3 while it saves: no flash back to A1b.
+    expect(screen.getByRole("heading", { name: "Start a savings fund" })).toBeInTheDocument();
+    await act(async () => finish(redirected()));
+    expect(localStorage.getItem(SETUP_DRAFT_KEY)).toBeNull();
+    expect(screen.getByText("redirected")).toBeInTheDocument();
+  });
+
+  it("never shows another person's answers left on this browser", () => {
+    localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify({ v: SETUP_DRAFT_VERSION, user: "someone-else", step: 3, fundName: "Their fund" }));
+    render(<Setup {...props} />);
+    expect(screen.getByRole("heading", { name: "Set up your budget" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+  });
+
+  it("a corrupt draft falls back to the defaults instead of crashing", async () => {
+    localStorage.setItem(
+      SETUP_DRAFT_KEY,
+      JSON.stringify({ v: SETUP_DRAFT_VERSION, user: "user-1", step: 7, own: null, ticked: "x", pay: { schedule: "weekly" }, currency: "XYZ" }),
+    );
+    render(<Setup {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByRole("button", { name: "Payday 24th of each month" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Home currency £ Pound sterling" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "How much comes in each payday" }), { target: { value: "100" } });
+    fireEvent.click(continueButton());
+    expect(screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked)).toHaveLength(7);
+  });
+
+  it("moves focus to each step's heading, so the new step is announced", async () => {
+    render(<Setup {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByRole("heading", { name: "When do you get paid?" })).toHaveFocus();
+    fireEvent.change(screen.getByRole("textbox", { name: "How much comes in each payday" }), { target: { value: "100" } });
+    fireEvent.click(continueButton());
+    expect(screen.getByRole("heading", { name: "Pick your categories" })).toHaveFocus();
   });
 
   it("R117: the answers are kept, so coming back carries on where it stopped", async () => {
