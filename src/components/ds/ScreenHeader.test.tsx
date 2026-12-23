@@ -29,6 +29,13 @@ describe("ScreenHeader", () => {
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/budget");
   });
 
+  it("leftDisabled (setup while it saves): Back and Close are off", () => {
+    const { rerender } = render(<ScreenHeader kind="back" title="Set up" onBack={vi.fn()} leftDisabled />);
+    expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
+    rerender(<ScreenHeader kind="close" title="Set up" onClose={vi.fn()} leftDisabled />);
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+  });
+
   it("back with onBack (setup's steps): Back calls it instead of leaving the page", () => {
     const onBack = vi.fn();
     back.mockReset();
