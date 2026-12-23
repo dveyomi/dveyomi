@@ -9,10 +9,13 @@ import { shots } from "./shots";
 // WCAG AA on the real screens, in dark (and light, and Chinese), on each reachable board's screen in the state its
 // steps reach (a step that stops short fails, unless it is in stepSkips):
 //   - every piece of text against the surface it sits on: 4.5:1, or 3:1 for large text;
-//   - every icon (its largest shape) and every chart mark, in SVG or HTML ([data-bar], [data-fill], [data-guide],
-//     [data-before]), against its track or surface: 3:1 (R89, WCAG 1.4.11);
-//   - the edge of a text field, an empty checkbox, radio ring or switch against the surface around it: 3:1.
-// A pair a board draws below the bar (src/design/drawnBelow.ts) is listed as "drawn"; a fade marked [data-faded]
+//   - every icon (its largest shape) and each slice of a chart (SVG), every HTML chart and progress mark ([data-bar],
+//     [data-fill], [data-guide], [data-before], [data-elapsed]) against its track or surface: 3:1 (R89, WCAG 1.4.11);
+//   - a switch's track (off and on) against the row: 3:1;
+//   - the edge of a text field (the input, or its wrapper marked [data-edge]), an empty checkbox or radio ring
+//     against the surface around it: 3:1. Picker rows, pills and choice boxes are named by their words and their
+//     edges aren't measured ("Borders by need").
+// A pair a board draws below the bar (src/design/drawnBelow.ts), on the component named by its data-drawn, is listed as "drawn"; a fade marked [data-faded]
 // (B8) as "faded". Neither fails. Disabled controls are exempt (WCAG 1.4.3). It also lists the colours on screen
 // that aren't a token's value, so a colour set by hand that breaks dark shows up (Task 13).
 // It needs the local stack and a running server, and takes about 15 minutes: run it before a pull request that
@@ -45,7 +48,8 @@ const variants = allVariants.filter((v) => themes.includes(v.suffix.slice(1) || 
  */
 export const stepSkips: Record<string, string> = {};
 
-export type Finding = { kind: "text" | "icon" | "mark" | "border"; text: string; ratio: number; need: number; fg: string; bg: string; path: string };
+/** `drawn`: the data-drawn of the component that drew a mark or icon, matched against src/design/drawnBelow.ts. */
+export type Finding = { kind: "text" | "icon" | "mark" | "border"; text: string; ratio: number; need: number; fg: string; bg: string; path: string; drawn?: string };
 type Measured = { findings: Finding[]; faded: Finding[]; colours: string[]; tokens: string[] };
 
 /** Runs in the page: measures every visible text and icon against its effective background. */
@@ -151,20 +155,26 @@ async function measure(page: Page): Promise<Measured> {
         if (c && c[3] > 0) colours.add(c[3] >= 1 ? toHex(c) : `${toHex(c)}@${c[3].toFixed(2)}`);
       }
       const label = () => (el.closest("[aria-label]")?.getAttribute("aria-label") ?? (el.textContent ?? "").trim()).slice(0, 60);
-      // A chart or progress mark drawn in HTML (a bar, a fill, the guide, what came before) against the track or
-      // surface it sits on: 3:1 (WCAG 1.4.11). A [data-bar] that holds a [data-fill] is the track, not a mark.
-      if (el.matches("[data-bar], [data-fill], [data-guide], [data-before]") && !el.querySelector("[data-fill]")) {
-        const under = el.parentElement ? behind(el.parentElement) : null;
+      const drawnBy = (e: Element) => e.closest("[data-drawn]")?.getAttribute("data-drawn") ?? undefined;
+      // A chart or progress mark drawn in HTML (a bar, a fill, the guide, the today marker, what came before)
+      // against the track or surface it sits on: 3:1 (WCAG 1.4.11). A [data-bar] that holds a [data-fill] is the
+      // track, not a mark. The guide and the today marker cross a progress bar, so they're measured against its
+      // track as well as the surface around it.
+      if (el.matches("[data-bar], [data-fill], [data-guide], [data-before], [data-elapsed]") && !el.querySelector("[data-fill]")) {
+        const surfaces = [el.parentElement ? behind(el.parentElement) : null];
+        const across = el.matches("[data-guide], [data-elapsed]") ? el.parentElement?.querySelector("[data-progress]") : null;
+        if (across) surfaces.push(behind(across));
         const own = fills(cs);
-        if (under && own.length) {
-          const op = opacityOf(el);
+        const op = opacityOf(el);
+        for (const under of surfaces) {
+          if (!under || !own.length) continue;
           const worst = own
             .map((c) => over([c[0], c[1], c[2], c[3] * op], under))
             .map((fg) => ({ fg, r: ratio(fg, under) }))
             .sort((a, b) => a.r - b.r)[0];
           const plain = Math.min(...own.map((c) => ratio(over(c, under), under)));
           if (worst.r < 3) {
-            const f: Finding = { kind: "mark", text: label(), ratio: +worst.r.toFixed(2), need: 3, fg: toHex(worst.fg), bg: toHex(under), path: pathOf(el) };
+            const f: Finding = { kind: "mark", text: label(), ratio: +worst.r.toFixed(2), need: 3, fg: toHex(worst.fg), bg: toHex(under), path: pathOf(el), drawn: drawnBy(el) };
             (op < 1 && plain >= 3 && el.closest("[data-faded]") ? faded : findings).push(f);
           }
         }
@@ -174,8 +184,19 @@ async function measure(page: Page): Promise<Measured> {
       // field; an empty checkbox, radio ring or switch). A pill or choice box is named by its words, so its edge
       // may be softer ("Borders by need", design-system-rules.md). An edge needn't pass when the control's own
       // fill stands out. Disabled controls are exempt.
+      // A switch's track is a fill, not an edge: off and on, it stands out from the row at 3:1.
+      if (el.matches("[role='switch']") && el.parentElement) {
+        const around = behind(el.parentElement);
+        const track = parse(cs.backgroundColor);
+        if (around && track) {
+          const fg = over(track, around);
+          const r = ratio(fg, around);
+          if (r < 3) findings.push({ kind: "mark", text: label(), ratio: +r.toFixed(2), need: 3, fg: toHex(fg), bg: toHex(around), path: pathOf(el) });
+        }
+      }
+      // A field whose border is on a wrapper (SearchField, RowInput, TextInput tall and leading) marks it data-edge.
       const edgeOnly =
-        el.matches("input, textarea, select") ||
+        el.matches("input, textarea, select, [data-edge]") ||
         (!(el.textContent ?? "").trim() && !!el.closest(`label, ${controls}`) && el.getBoundingClientRect().width <= 56);
       if (edgeOnly && parseFloat(cs.borderTopWidth) > 0 && el.parentElement) {
         const edge = parse(cs.borderTopColor);
@@ -211,15 +232,18 @@ async function measure(page: Page): Promise<Measured> {
             if (!ink) return null;
             const fg = over([ink[0], ink[1], ink[2], ink[3] * op * Number(sc.opacity)], bg);
             const plain = over([ink[0], ink[1], ink[2], ink[3]], bg);
-            return { fg, r: ratio(fg, bg), plain: ratio(plain, bg), fade: op * Number(sc.opacity), size: area(shape), marked: !!shape.closest("[data-faded]") };
+            return { fg, r: ratio(fg, bg), plain: ratio(plain, bg), fade: op * Number(sc.opacity), size: area(shape), marked: !!shape.closest("[data-faded]"), drawn: drawnBy(shape) };
           })
-          .filter((x): x is { fg: RGBA; r: number; plain: number; fade: number; size: number; marked: boolean } => x !== null)
-          .sort((a, b) => a.r - b.r);
+          .filter((x): x is { fg: RGBA; r: number; plain: number; fade: number; size: number; marked: boolean; drawn: string | undefined } => x !== null);
         if (!marks.length) continue;
-        const judged = chart ? marks[0] : [...marks].sort((a, b) => b.size - a.size)[0];
-        if (judged.r < 3) {
-          const f: Finding = { kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +judged.r.toFixed(2), need: 3, fg: toHex(judged.fg), bg: toHex(bg), path: pathOf(el) };
+        // A chart's every slice is judged on its own, so a faded slice can't hide a failing one; an icon by its
+        // largest shape.
+        const judgedAll = chart ? marks : [[...marks].sort((a, b) => b.size - a.size)[0]];
+        for (const judged of judgedAll) {
+          if (judged.r >= 3) continue;
+          const f: Finding = { kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +judged.r.toFixed(2), need: 3, fg: toHex(judged.fg), bg: toHex(bg), path: pathOf(el), drawn: judged.drawn };
           if (judged.marked && judged.fade < 1 && judged.plain >= 3) faded.push(f);
+          else if (chart) findings.push(f);
           else record(f, judged.plain, judged.fade);
         }
         continue;
@@ -293,8 +317,8 @@ for (const s of reachable) {
           (names) => names.map((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toUpperCase()),
           drawnBelow.flatMap((d) => [d.fg, d.bg]),
         );
-        const allowed = new Set(drawnBelow.flatMap((d, i) => (d.theme === v.theme ? [`${values[2 * i]} on ${values[2 * i + 1]}`] : [])));
-        const isDrawn = (f: Finding) => (f.kind === "mark" || f.kind === "icon") && allowed.has(`${f.fg} on ${f.bg}`);
+        const allowed = new Set(drawnBelow.flatMap((d, i) => (d.theme === v.theme ? [`${d.drawn} ${values[2 * i]} on ${values[2 * i + 1]}`] : [])));
+        const isDrawn = (f: Finding) => (f.kind === "mark" || f.kind === "icon") && !!f.drawn && allowed.has(`${f.drawn} ${f.fg} on ${f.bg}`);
         const drawn = m.findings.filter(isDrawn);
         const findings = m.findings.filter((f) => !isDrawn(f));
         writeFileSync(`${outDir}/${s.board}${v.suffix}.json`, JSON.stringify({ stepError: err, findings, faded: m.faded, drawn, offPalette }, null, 2));

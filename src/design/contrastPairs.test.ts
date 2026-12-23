@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { drawnBelow } from "./drawnBelow";
+import { drawnBelow, type Drawn } from "./drawnBelow";
 
 // The colour pairs the components actually draw, measured from the token values in both themes, on every
 // `npm test` (Task 13, review 1). The dark audit (`npm run audit:contrast`) measures the real screens but needs
@@ -36,10 +36,14 @@ const ratio = (theme: Map<string, string>, fg: string, bg: string) => {
   return Math.round(contrast(f, b) * 100) / 100;
 };
 
-/** "theme fg on bg" for each pair a board draws below the bar (drawnBelow.ts). A listed pair that has since come up to the bar fails, so the list stays true. */
-const below = new Map(drawnBelow.map((d) => [`${d.theme} ${d.fg} on ${d.bg}`, d.why]));
+/**
+ * "theme drawn fg on bg" for each pair drawn below the bar (drawnBelow.ts). It applies to marks only, on the
+ * component named: text is never let through. A listed pair that has since come up to the bar fails, so the list
+ * stays true.
+ */
+const below = new Map(drawnBelow.map((d) => [`${d.theme} ${d.drawn} ${d.fg} on ${d.bg}`, d.why]));
 
-type Pair = { fg: string; bg: string; need: number; what: string };
+type Pair = { fg: string; bg: string; need: number; what: string; drawn?: Drawn };
 
 /** Every class string's static text in a file: double-quoted strings and the outside of template literals. */
 function classStrings(source: string): string[] {
@@ -75,28 +79,35 @@ function textOnFill(): Pair[] {
 
 const slots = [1, 2, 3, 4, 5, 6, 7, 8];
 
-/** Marks and the track or surface they sit on, from the components that draw them. */
+/** Marks and the track or surface they sit on, from the components that draw them (`drawn`: their data-drawn). */
 const marks: Pair[] = [
   // DS7 category pairs: the icon on its circle (IconCircle, categoryInk.ts).
-  ...slots.map((n) => ({ fg: `--chart-${n}`, bg: `--cat-tint-${n}`, need: 3, what: `slot ${n}'s icon on its tint` })),
-  // ProgressBar fills on the track: the default gradient's ends, needs and wants, fast, over, a category's colour.
-  ...["--bar-from", "--bar-to", "--warning-fg", "--danger-fg", ...slots.map((n) => `--chart-${n}`)].map((fg) => ({ fg, bg: "--track", need: 3, what: "a progress fill on its track" })),
-  { fg: "--accent-soft", bg: "--track", need: 3, what: "a two-tone bar's earlier share (data-before)" },
-  { fg: "--text", bg: "--card", need: 3, what: "the needs-and-wants guide (data-guide)" },
+  ...slots.map((n) => ({ fg: `--chart-${n}`, bg: `--cat-tint-${n}`, need: 3, what: `slot ${n}'s icon on its tint`, drawn: "category" as const })),
+  // ProgressBar fills on the track: the default gradient's ends, a category's colour; needs, wants, fast and over.
+  ...["--bar-from", "--bar-to"].map((fg) => ({ fg, bg: "--track", need: 3, what: "the progress gradient on its track", drawn: "progress-gradient" as const })),
+  ...slots.map((n) => ({ fg: `--chart-${n}`, bg: "--track", need: 3, what: `slot ${n}'s progress fill`, drawn: "category" as const })),
+  ...["--warning-fg", "--danger-fg"].map((fg) => ({ fg, bg: "--track", need: 3, what: "a fast or over progress fill" })),
+  { fg: "--accent-soft", bg: "--track", need: 3, what: "a two-tone bar's earlier share (data-before)", drawn: "before-share" },
+  { fg: "--text", bg: "--card", need: 3, what: "the needs-and-wants guide (data-guide) and the summary's today marker (data-elapsed)" },
+  { fg: "--text", bg: "--track", need: 3, what: "the guide and today marker across the track" },
+  // A switch's track against the row it sits on: off is the field border's grey, on is brand.
+  { fg: "--border-field", bg: "--card", need: 3, what: "a switch's off track" },
+  { fg: "--accent", bg: "--card", need: 3, what: "a switch's on track; a trip's highlighted day bar", drawn: "trip-day-bar" },
   // Donut slices on the card.
-  ...slots.map((n) => ({ fg: `--chart-${n}`, bg: "--card", need: 3, what: `slot ${n}'s donut slice` })),
+  ...slots.map((n) => ({ fg: `--chart-${n}`, bg: "--card", need: 3, what: `slot ${n}'s donut slice`, drawn: "category" as const })),
   // Calendar day fills on the cell's track (CalendarDay).
-  { fg: "--accent-soft", bg: "--border-line", need: 3, what: "a calendar day's fill" },
-  // A trip's day bars on the card (TripDayChart): today's in brand, the others brand soft.
-  { fg: "--accent", bg: "--card", need: 3, what: "a trip's highlighted day bar" },
-  { fg: "--accent-banner-border", bg: "--card", need: 3, what: "a trip's day bar" },
+  { fg: "--accent-soft", bg: "--border-line", need: 3, what: "a calendar day's fill", drawn: "calendar-fill" },
+  // A trip's past day bars on the card (TripDayChart).
+  { fg: "--accent-banner-border", bg: "--card", need: 3, what: "a trip's day bar", drawn: "trip-day-bar" },
+  // How you paid (SplitBar, H3-5n, H4-1): brand for the card share, brand 2 for cash, on the track.
+  ...["--accent", "--accent-2"].map((fg) => ({ fg, bg: "--track", need: 3, what: "How you paid's split bar", drawn: "split-bar" as const })),
 ];
 
 describe.each(Object.entries(themes))("colour pairs the components draw (%s)", (name, theme) => {
   const check = (p: Pair) => {
     const r = ratio(theme, p.fg, p.bg);
-    const key = `${name} ${p.fg} on ${p.bg}`;
-    if (below.has(key)) expect(r, `${key} is listed as drawn below ${p.need}:1 but is ${r}:1: take it off the list`).toBeLessThan(p.need);
+    const key = `${name} ${p.drawn} ${p.fg} on ${p.bg}`;
+    if (p.need === 3 && p.drawn && below.has(key)) expect(r, `${key} is listed as drawn below ${p.need}:1 but is ${r}:1: take it off the list`).toBeLessThan(p.need);
     else expect(r, `${key} (${p.what}) is ${r}:1, needs ${p.need}:1`).toBeGreaterThanOrEqual(p.need);
   };
 
@@ -110,6 +121,20 @@ describe.each(Object.entries(themes))("colour pairs the components draw (%s)", (
 });
 
 describe("the pair check", () => {
+  it("every pair drawn below the bar is a mark this file measures, on the component it names", () => {
+    const measured = new Set(marks.map((p) => `${p.drawn} ${p.fg} on ${p.bg}`));
+    for (const d of drawnBelow) expect(measured.has(`${d.drawn} ${d.fg} on ${d.bg}`), `${d.drawn} ${d.fg} on ${d.bg}`).toBe(true);
+  });
+  it("every drawn id is set by a component as data-drawn, and each pair names its boards", () => {
+    const sources = [...tsx(path.join(ROOT, "src/components"))].map((f) => readFileSync(f, "utf8")).filter((s) => s.includes("data-drawn")).join("\n");
+    for (const d of drawnBelow) {
+      expect(sources.includes(`"${d.drawn}"`), d.drawn).toBe(true);
+      expect(d.boards.length, `${d.drawn} ${d.fg}`).toBeGreaterThan(0);
+    }
+  });
+  it("never lets text through as a drawn pair", () => {
+    expect(textOnFill().every((p) => p.drawn === undefined)).toBe(true);
+  });
   it("fails text-muted-2 on a category tint", () => {
     expect(ratio(themes.dark, "--muted-2", "--cat-tint-2")).toBeLessThan(4.5);
   });

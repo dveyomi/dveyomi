@@ -65,6 +65,7 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
         const bar = (
           <span
             data-bar
+            data-drawn={b.future ? undefined : "trip-day-bar"}
             data-highlight={b === highlight ? "" : undefined}
             data-future={b.future ? "" : undefined}
             data-break={over ? "" : undefined}
