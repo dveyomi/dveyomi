@@ -22,7 +22,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "size"> &
 };
 
 const look = "rounded-field border bg-card";
-const ring = "focus:border-accent-fg focus:border-selected";
+const ring = "focus:border-accent-selected focus:border-selected";
 const text = "text-body font-medium text-text tabular-nums placeholder:font-normal placeholder:text-muted-2 outline-none";
 
 /**
@@ -45,7 +45,7 @@ export function TextInput({ label, aside, size = "full", align = "start", leadin
           <span aria-hidden="true" className="text-label font-medium">
             {label}
           </span>
-          <span data-field className={`flex h-picker items-center gap-1.5 px-4 ${look} ${border} focus-within:border-accent-fg focus-within:border-selected`}>
+          <span data-field className={`flex h-picker items-center gap-1.5 px-4 ${look} ${border} focus-within:border-accent-selected focus-within:border-selected`}>
             {prefix ? <span className="text-body text-muted">{prefix}</span> : null}
             <input {...props} className="h-full min-w-0 flex-1 bg-transparent text-body text-text tabular-nums outline-none placeholder:text-muted-2" />
           </span>
@@ -56,7 +56,7 @@ export function TextInput({ label, aside, size = "full", align = "start", leadin
   }
 
   const field = leading ? (
-    <label className={`flex h-input w-full min-w-0 items-center gap-2 px-3.5 ${look} ${border} focus-within:border-accent-fg focus-within:border-selected`}>
+    <label className={`flex h-input w-full min-w-0 items-center gap-2 px-3.5 ${look} ${border} focus-within:border-accent-selected focus-within:border-selected`}>
       <span className="flex min-w-0 items-center gap-2 text-row text-muted">{leading}</span>
       <input {...props} className={`ml-auto w-24 min-w-0 bg-transparent ${text} ${alignment}`} />
     </label>

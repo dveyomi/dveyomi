@@ -240,7 +240,7 @@ export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWant
       {side(m.expenseForm.needs, nw.needs, "needs", true)}
       {side(m.expenseForm.wants, nw.wants, "wants", false)}
       <div className="pt-1">
-        <Tip tone="info">{o.guideTip(over)}</Tip>
+        <Tip tone="info" plain>{o.guideTip(over)}</Tip>
       </div>
     </Card>
   );

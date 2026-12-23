@@ -44,4 +44,10 @@ describe("ColourSwatches", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Blue" }));
     expect(onChange).toHaveBeenCalledWith(1);
   });
+
+  it("draws the picked one's check in --chart-ink: white on light's deep colours, dark on dark's light ones (Task 13)", () => {
+    const { container } = render(<ColourSwatches label="Colour" value={3} onChange={() => {}} names={names} />);
+    const picked = container.querySelector("[data-swatch]:has(svg)");
+    expect(picked).toHaveClass("bg-chart-3", "text-chart-ink");
+  });
 });

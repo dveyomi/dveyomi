@@ -8,7 +8,7 @@ describe("TextArea (C11 What you spent)", () => {
     render(<TextArea label="What you spent" value="" onChange={onChange} placeholder="Tesco 34.20…" />);
     const box = screen.getByRole("textbox", { name: "What you spent" });
     expect(box.tagName).toBe("TEXTAREA");
-    expect(box).toHaveClass("min-h-textarea", "rounded-md", "border", "border-border-field", "bg-card", "focus:border-accent-fg", "focus:border-selected");
+    expect(box).toHaveClass("min-h-textarea", "rounded-md", "border", "border-border-field", "bg-card", "focus:border-accent-selected", "focus:border-selected");
     expect(screen.getByText("What you spent")).toBeInTheDocument();
     fireEvent.change(box, { target: { value: "Pret 6.95" } });
     expect(onChange).toHaveBeenCalledWith("Pret 6.95");

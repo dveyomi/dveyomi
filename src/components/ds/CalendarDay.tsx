@@ -35,7 +35,7 @@ export function CalendarDay({ label, day, state, selected = false, amount, bar, 
   const look = selected
     ? "bg-inverse"
     : state === "today"
-      ? "border-2 border-accent-fg bg-accent-tint"
+      ? "border-2 border-accent-selected bg-accent-tint"
       : state === "future"
         ? "border border-border-line bg-card"
         : "bg-bg";

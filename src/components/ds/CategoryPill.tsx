@@ -55,7 +55,7 @@ export function CategoryPill({ name, icon, colour, selected, onClick, href, add 
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`${shape} ${add ? "border-dashed border-accent-fg bg-card font-semibold text-accent-fg" : selected ? "border-accent-fg bg-accent-tint font-semibold text-accent-tint-ink" : "border-border-control bg-card text-text"}`}
+      className={`${shape} ${add ? "border-dashed border-accent-fg bg-card font-semibold text-accent-fg" : selected ? "border-accent-selected bg-accent-tint font-semibold text-accent-tint-ink" : "border-border-control bg-card text-text"}`}
     >
       {content}
     </button>

@@ -27,7 +27,7 @@ describe("TextInput", () => {
     render(<TextInput label="Name" placeholder="e.g. Rent" />);
     const input = screen.getByRole("textbox", { name: "Name" });
     expect(input).toHaveClass("h-input", "border", "border-border-field", "rounded-field", "bg-card");
-    expect(input).toHaveClass("focus:border-accent-fg", "focus:border-selected");
+    expect(input).toHaveClass("focus:border-accent-selected", "focus:border-selected");
     expect(input).toHaveClass("placeholder:text-muted-2");
   });
 
@@ -57,7 +57,7 @@ describe("TextInput", () => {
     render(<TextInput label="Budget each period" leading={<span>Budget each period</span>} align="end" defaultValue="£400" />);
     const input = screen.getByRole("textbox", { name: "Budget each period" });
     const box = input.closest("label")!;
-    expect(box).toHaveClass("h-input", "rounded-field", "border", "border-border-field", "focus-within:border-accent-fg", "focus-within:border-selected");
+    expect(box).toHaveClass("h-input", "rounded-field", "border", "border-border-field", "focus-within:border-accent-selected", "focus-within:border-selected");
     expect(box).toHaveTextContent("Budget each period");
     expect(input).toHaveClass("text-right");
   });

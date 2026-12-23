@@ -37,7 +37,7 @@ export function ChoiceCards<T extends string>({ label, options, value, onChange,
               onClick={() => onChange(o.value)}
               className={`flex w-full rounded-field px-3.5 py-3 text-left disabled:cursor-not-allowed ${
                 radio ? "min-h-row items-start gap-3" : "flex-col gap-0.5"
-              } ${picked ? "border-selected border-accent-fg bg-accent-tint" : "border border-border-control bg-card"} ${focusRing}`}
+              } ${picked ? "border-selected border-accent-selected bg-accent-tint" : "border border-border-control bg-card"} ${focusRing}`}
             >
               {radio ? <RadioMark checked={picked} /> : null}
               <span className={radio ? "flex min-w-0 flex-1 flex-col gap-1" : "contents"}>

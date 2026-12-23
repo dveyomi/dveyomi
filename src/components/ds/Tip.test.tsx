@@ -51,7 +51,7 @@ describe("Tip", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it("info: brand tint with a brand-soft edge; danger: red tint", () => {
+  it("info: brand tint with the banner's brand-soft edge (the boards' brand at 20%); danger: red tint", () => {
     const { container } = render(
       <>
         <Tip tone="info">Your next budget gets £4,260.06 to spend from 24 Dec.</Tip>
@@ -59,9 +59,20 @@ describe("Tip", () => {
       </>,
     );
     const [info, danger] = [...container.children];
-    expect(info).toHaveClass("bg-accent-tint", "border-accent-soft", "text-accent-tint-ink");
+    expect(info).toHaveClass("bg-accent-tint", "border-accent-banner-border", "text-accent-tint-ink");
+    expect(info).not.toHaveClass("border-accent-soft");
     expect(danger).toHaveClass("bg-danger-tint", "text-danger-fg");
     expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("plain info: no edge and 10/12 of padding, as B7e, B7f, B7g and G3 draw it (and their DK boards)", () => {
+    const { container } = render(
+      <Tip tone="info" plain>
+        A common guide is up to 50% of income on needs, 30% on wants and 20% saved.
+      </Tip>,
+    );
+    expect(container.firstElementChild).toHaveClass("bg-accent-tint", "text-accent-tint-ink", "text-label", "px-3", "py-2.5");
+    expect(container.firstElementChild!.className).not.toMatch(/\bborder\b/);
   });
 
   it("danger reads at 14 on 12 of padding, as D10 and H3-10 draw it (not the amber tip's 13)", () => {

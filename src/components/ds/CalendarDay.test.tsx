@@ -25,7 +25,7 @@ describe("CalendarDay (B1, B2, B4)", () => {
 
   it("today: brand tint, a 2 brand border, the date in brand ink", () => {
     render(<CalendarDay {...base} state="today" />);
-    expect(screen.getByRole("button")).toHaveClass("bg-accent-tint", "border-2", "border-accent-fg");
+    expect(screen.getByRole("button")).toHaveClass("bg-accent-tint", "border-2", "border-accent-selected");
     expect(screen.getByRole("button")).toHaveAttribute("aria-current", "date");
     expect(screen.getByText("24")).toHaveClass("text-accent-tint-ink");
   });

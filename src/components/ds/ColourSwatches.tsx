@@ -25,7 +25,7 @@ export function ColourSwatches({ label, value, onChange, names }: Props) {
               aria-hidden="true"
               className={`flex size-8 items-center justify-center rounded-pill ring-offset-2 ring-offset-bg peer-checked:ring-2 peer-checked:ring-current peer-focus-visible:ring-2 peer-focus-visible:ring-accent-fg ${categoryInk(s)}`}
             >
-              <span data-swatch className={`flex size-8 items-center justify-center rounded-pill text-accent-ink ${categoryFill(s)}`}>
+              <span data-swatch className={`flex size-8 items-center justify-center rounded-pill text-chart-ink ${categoryFill(s)}`}>
                 {value === s ? <Icon name="check" size="sm" /> : null}
               </span>
             </span>

@@ -189,6 +189,7 @@
   --toast-line: rgb(169 180 255 / 0.75); /* the toast's time-left line, the time left */
   --accent-ink: #FFFFFF; /* text on accent (and on danger) */
   --accent-fg: #4A5BD9; /* periwinkle text, icons, strokes and focus rings on bg and card */
+  --accent-selected: #4A5BD9; /* DS7 Selected border: a picked box, pill or day, a focused field, a ticked box, the picked radio */
   --danger: #C8233A;
   --danger-fg: #C0262D;
   --danger-tint: #FDECEC; /* over-budget tip */
@@ -240,6 +241,7 @@
   --cat-tint-6: #E6F2E8;
   --cat-tint-7: #F9E8E3;
   --cat-tint-8: #E8ECF2;
+  --chart-ink: #FFFFFF; /* a mark on a series colour: the picked swatch's check (D4) */
 
   /* Elevation */
   --shadow-sheet: 0 -8px 32px rgb(30 31 43 / 0.12);
@@ -270,6 +272,7 @@
   --toast-line: rgb(169 180 255 / 0.75);
   --accent-ink: #FFFFFF;
   --accent-fg: #97A3FF;
+  --accent-selected: #7D89FF; /* DS7 Selected border (5.6:1 on card) */
   --danger: #C8233A;
   --danger-fg: #FF8A8E;
   --danger-tint: #45191D;
@@ -318,6 +321,7 @@
   --cat-tint-6: #16352A;
   --cat-tint-7: #40221A;
   --cat-tint-8: #252C38;
+  --chart-ink: #101116; /* dark on dark's light series colours (Task 13) */
 
   /* Elevation */
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);
@@ -352,6 +356,7 @@
     --toast-line: rgb(169 180 255 / 0.75);
     --accent-ink: #FFFFFF;
     --accent-fg: #97A3FF;
+    --accent-selected: #7D89FF; /* DS7 Selected border (5.6:1 on card) */
     --danger: #C8233A;
     --danger-fg: #FF8A8E;
     --danger-tint: #45191D;
@@ -400,6 +405,7 @@
     --cat-tint-6: #16352A;
     --cat-tint-7: #40221A;
     --cat-tint-8: #252C38;
+    --chart-ink: #101116; /* dark on dark's light series colours (Task 13) */
 
     /* Elevation */
     --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);

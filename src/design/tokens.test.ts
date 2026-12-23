@@ -345,6 +345,21 @@ describe("category pairs (DS7)", () => {
     expect(contrast(d(`--cat-tint-${slot}`), d("--card"))).toBeGreaterThan(1.1);
   });
 
+  // DS7 "Selected border": selected boxes, pills and days, a focused field, a ticked box and the picked radio.
+  it("--accent-selected is #4A5BD9 in light and #7D89FF in dark, at least 3:1 on card and on accent-tint", () => {
+    expect(themes.light.get("--accent-selected")).toBe("#4A5BD9");
+    expect(themes.dark.get("--accent-selected")).toBe("#7D89FF");
+    for (const t of [themes.light, themes.dark]) {
+      expect(contrast(hex(t, "--accent-selected"), hex(t, "--card"))).toBeGreaterThanOrEqual(3);
+      expect(contrast(hex(t, "--accent-selected"), hex(t, "--accent-tint"))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // D4's colour swatches: the picked one's check sits on the series colour itself.
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("dark: --chart-ink (the picked swatch's check) is at least 3:1 on --chart-%s", (slot) => {
+    expect(contrast(hex(themes.dark, "--chart-ink"), hex(themes.dark, `--chart-${slot}`))).toBeGreaterThanOrEqual(3);
+  });
+
   // Light keeps the boards' inks; Eating out's amber (#C98A12) on its tint is 2.6:1 on the board too (logged, Task 13).
   it.each([1, 2, 3, 4, 6, 7, 8])("light: slot %s's icon is at least 3:1 on its tint", (slot) => {
     const l = (n: string) => hex(themes.light, n);

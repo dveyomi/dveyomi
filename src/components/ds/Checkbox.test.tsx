@@ -19,11 +19,11 @@ describe("Checkbox", () => {
     expect(edge).not.toMatch(/border-(?:accent|border-line|border(?![\w-]))/);
   });
 
-  it("ticked is brand filled with a white tick", () => {
+  it("ticked is brand filled with a white tick, edged in the Selected border (DS7; dark is lighter than the fill, DK-C13)", () => {
     render(<Checkbox label="Pret A Manger" checked onChange={() => {}} />);
     const input = screen.getByRole("checkbox", { name: "Pret A Manger" });
     expect(input).toBeChecked();
-    expect(box(input)).toHaveClass("bg-accent", "border-transparent", "text-accent-ink");
+    expect(box(input)).toHaveClass("bg-accent", "border-accent-selected", "text-accent-ink");
     expect(box(input).querySelector("svg")?.getAttribute("class")).toContain("lucide-check");
   });
 

@@ -14,7 +14,7 @@ describe("CategoryPill", () => {
   it("selected is brand tint, brand border and brand-dark text", () => {
     render(<CategoryPill name="Eating out & Socialising" icon="utensils" colour={5} selected onClick={() => {}} />);
     const pill = screen.getByRole("button", { name: "Eating out & Socialising" });
-    expect(pill).toHaveClass("bg-accent-tint", "border-accent-fg", "text-accent-tint-ink", "font-semibold");
+    expect(pill).toHaveClass("bg-accent-tint", "border-accent-selected", "text-accent-tint-ink", "font-semibold");
     expect(pill).toHaveAttribute("aria-pressed", "true");
   });
 

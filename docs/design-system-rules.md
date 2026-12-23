@@ -328,6 +328,14 @@ The Add expense form is the standard for every form (audit:
 - A category's icon circle is its slot's DS7 pair: `bg-cat-tint-N` with `text-chart-N` (`categoryTint`,
   `categoryInk`), never a wash of the chart colour (`bg-chart-N/15` gave dark circles a grey cast beside DK-D1's
   deep tints). **(tested: tokens.test.ts "category pairs", IconCircle)**
+- A selected or focused edge (a picked choice box, pill or day, a focused field, a ticked box, the picked radio) is
+  `--accent-selected`, DS7's Selected border (#7D89FF dark), never `--accent-fg` (#97A3FF, for brand text,
+  icons and focus rings). The two are the same in light, so only dark shows the slip. **(tested: tokens.test.ts,
+  every ds control's test)**
+- A mark drawn on a category's own colour (the picked swatch's check) is `text-chart-ink`, never white: dark's
+  series colours are light. **(tested: tokens.test.ts, IconPicker.test.tsx)**
+- No theme chosen means System: a dark phone gets dark from the first paint (R56). **(tested: theme.test.ts,
+  e2e/theme.spec.ts)**
 - Every DK board has its dark side-by-side: `npm run boards:compare` writes `compare/<ID>-dark.png` with the DK
   board beside the app, and a DK board's screen may never be a gap. **(tested: coverage.test.ts "every dark board",
   compare.spec.ts's last test)**

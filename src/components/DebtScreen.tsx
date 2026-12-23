@@ -55,7 +55,7 @@ export function DebtScreen({ debt, today, debtCategoryId }: { debt: DebtView; to
             {debt.monthlyPence ? <span className="shrink-0 text-muted">{d.perMonth(fmt.moneyTrim(debt.monthlyPence))}</span> : null}
           </div>
           <ProgressBar valuePercent={Math.max(0, Math.min(100, debt.percent))} size="summary" colour={colour} />
-          {month && debt.monthlyPence && debt.leftPence > 0 ? <Tip tone="info">{d.plan(fmt.moneyTrim(debt.monthlyPence), fmt.monthYear(month))}</Tip> : null}
+          {month && debt.monthlyPence && debt.leftPence > 0 ? <Tip tone="info" plain>{d.plan(fmt.moneyTrim(debt.monthlyPence), fmt.monthYear(month))}</Tip> : null}
         </div>
       </Card>
 

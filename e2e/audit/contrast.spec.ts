@@ -32,7 +32,7 @@ const allVariants: Variant[] = [
 const variants = allVariants.filter((v) => themes.includes(v.suffix.slice(1) || "light"));
 
 export type Finding = { kind: "text" | "icon"; text: string; ratio: number; need: number; fg: string; bg: string; path: string };
-type Measured = { findings: Finding[]; colours: string[]; tokens: string[] };
+type Measured = { findings: Finding[]; faded: Finding[]; colours: string[]; tokens: string[] };
 
 /** Runs in the page: measures every visible text and icon against its effective background. */
 async function measure(page: Page): Promise<Measured> {
@@ -111,6 +111,7 @@ async function measure(page: Page): Promise<Measured> {
     };
     const disabled = (el: Element) => !!el.closest("[disabled], [aria-disabled='true']");
     const findings: Finding[] = [];
+    const faded: Finding[] = [];
     const colours = new Set<string>();
     for (const el of document.body.querySelectorAll("*")) {
       if (!visible(el) || disabled(el)) continue;
@@ -127,20 +128,30 @@ async function measure(page: Page): Promise<Measured> {
       const bg = behind(el);
       if (!bg) continue;
       const op = opacityOf(el);
+      // A deliberate fade (B8: tap a category and the rest fade) is reported apart: what's faded is judged as it
+      // would be shown, and listed for a look, but doesn't fail the run.
+      const record = (f: Finding, unfaded: number) => (op < 1 && unfaded >= f.need ? faded : findings).push(f);
       if (isIcon) {
         // Lucide draws with stroke=currentColor; a filled mark uses fill. Read each shape, not the <svg>; a
-        // chart's empty track (data-track) is the surface the marks sit on, not a mark.
+        // chart's empty track (data-track) is the surface the marks sit on, not a mark. An icon passes when its
+        // clearest shape does (a filled tab icon cuts its needle out in the tint); each mark of a chart must pass.
+        const chart = !!el.closest("figure");
         const shapes = [...el.querySelectorAll("path, circle, rect, line, polyline, polygon, ellipse")].filter((x) => !x.closest("[data-track]"));
-        for (const shape of shapes.length ? shapes : [el]) {
-          const sc = getComputedStyle(shape);
-          const ink = parse(sc.stroke !== "none" ? sc.stroke : sc.fill);
-          if (!ink) continue;
-          const fg = over([ink[0], ink[1], ink[2], ink[3] * op * Number(sc.opacity)], bg);
-          const r = ratio(fg, bg);
-          if (r < 3) {
-            findings.push({ kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +r.toFixed(2), need: 3, fg: toHex(fg), bg: toHex(bg), path: pathOf(el) });
-            break;
-          }
+        const marks = shapes
+          .map((shape) => {
+            const sc = getComputedStyle(shape);
+            const ink = parse(sc.stroke !== "none" ? sc.stroke : sc.fill);
+            if (!ink) return null;
+            const fg = over([ink[0], ink[1], ink[2], ink[3] * op * Number(sc.opacity)], bg);
+            const plain = over([ink[0], ink[1], ink[2], ink[3]], bg);
+            return { fg, r: ratio(fg, bg), plain: ratio(plain, bg) };
+          })
+          .filter((x): x is { fg: RGBA; r: number; plain: number } => x !== null)
+          .sort((a, b) => a.r - b.r);
+        if (!marks.length) continue;
+        const judged = chart ? marks[0] : marks[marks.length - 1];
+        if (judged.r < 3) {
+          record({ kind: "icon", text: el.closest("[aria-label]")?.getAttribute("aria-label") ?? "", ratio: +judged.r.toFixed(2), need: 3, fg: toHex(judged.fg), bg: toHex(bg), path: pathOf(el) }, judged.plain);
         }
         continue;
       }
@@ -153,7 +164,7 @@ async function measure(page: Page): Promise<Measured> {
       const need = large ? 3 : 4.5;
       const r = ratio(fg, bg);
       const text = ownText ? (el.textContent ?? "").trim().slice(0, 60) : `${tag} ${(el as HTMLInputElement).placeholder ?? ""}`;
-      if (r < need) findings.push({ kind: "text", text, ratio: +r.toFixed(2), need, fg: toHex(fg), bg: toHex(bg), path: pathOf(el) });
+      if (r < need) record({ kind: "text", text, ratio: +r.toFixed(2), need, fg: toHex(fg), bg: toHex(bg), path: pathOf(el) }, ratio(over(ink, bg), bg));
     }
     // The theme's token values, to tell which colours on screen came from somewhere else.
     const root = getComputedStyle(document.documentElement);
@@ -178,7 +189,7 @@ async function measure(page: Page): Promise<Measured> {
       };
       walk(rules);
     }
-    return { findings, colours: [...colours].sort(), tokens: [...tokens].sort() };
+    return { findings, faded, colours: [...colours].sort(), tokens: [...tokens].sort() };
   });
 }
 
@@ -207,7 +218,7 @@ for (const s of reachable) {
         await settle(page);
         const m = await measure(page);
         const offPalette = m.colours.filter((c) => !m.tokens.includes(c.split("@")[0]));
-        writeFileSync(`${outDir}/${s.board}${v.suffix}.json`, JSON.stringify({ stepError: err, findings: m.findings, offPalette }, null, 2));
+        writeFileSync(`${outDir}/${s.board}${v.suffix}.json`, JSON.stringify({ stepError: err, findings: m.findings, faded: m.faded, offPalette }, null, 2));
         for (const f of m.findings) failures.push(`${v.suffix || "light"} ${f.kind} "${f.text}" ${f.ratio}:1 (needs ${f.need}) ${f.fg} on ${f.bg} at ${f.path}`);
       } finally {
         await afterShot(audit as Audit, s);
