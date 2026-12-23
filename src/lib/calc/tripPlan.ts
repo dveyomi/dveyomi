@@ -9,7 +9,7 @@ import { addDays, daysBetween, type IsoDate } from "./dates";
 
 /** A known cost. `transactionId`: the expense it was paid with (R134), already counted in the cost. */
 export type TripCost = { plannedPence: number; paidPence: number | null; booked: boolean; transactionId?: string | null };
-export type TripStage = "before" | "during" | "after";
+type TripStage = "before" | "during" | "after";
 
 export type TripPlan = {
   stage: TripStage;
@@ -43,7 +43,7 @@ export function tripSpentPence(txns: readonly { id: string; amountPence: number 
   return txns.reduce((sum, t) => (linked.has(t.id) ? sum : sum + t.amountPence), 0);
 }
 
-export function tripStage(start: IsoDate, end: IsoDate, today: IsoDate): TripStage {
+function tripStage(start: IsoDate, end: IsoDate, today: IsoDate): TripStage {
   return today < start ? "before" : today > end ? "after" : "during";
 }
 
@@ -69,7 +69,7 @@ export function tripPlan(
 export type TripPace = "on_track" | "spending_fast" | "used_up";
 
 /** From this day of a trip, the pace so far can call it running low (R30). */
-export const TRIP_PACE_FROM_DAY = 3;
+const TRIP_PACE_FROM_DAY = 3;
 
 /**
  * How a running trip's spending money is doing (R30, decided 16 Dec). Used up (H3-10, red) once more

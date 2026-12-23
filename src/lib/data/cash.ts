@@ -19,7 +19,7 @@ export type CashWithdrawal = CashSource & {
   used: boolean;
 };
 
-export type CashSpend = { id: string; name: string; date: IsoDate; local: number; home: number };
+type CashSpend = { id: string; name: string; date: IsoDate; local: number; home: number };
 
 /** One currency's cash. `leftHome` is what the cash left cost. */
 export type CashPot = {

@@ -9,8 +9,8 @@ import { Icon } from "./Icon";
 import { leaveToastTurn, retakeToastTurn, setScreenReader, takeToastTurn, toastTurns, useScreenReader } from "./toastTurn";
 
 /** R131 rule 5: 4 s without an action, 8 s with Undo (the time-left line runs over --motion-toast-undo). */
-export const TOAST_MS = 4_000;
-export const TOAST_UNDO_MS = 8_000;
+const TOAST_MS = 4_000;
+const TOAST_UNDO_MS = 8_000;
 /** The way out (--motion-toast-out); the reduced-motion fade is shorter and ends inside it. */
 const OUT_MS = 180;
 /** Dragged further down than this, it closes; less, it springs back (TS3). */

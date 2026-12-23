@@ -7,9 +7,6 @@ export const LOCALES = ["en-GB", "zh-TW"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en-GB";
 
-/** Each language's name in that language, so anyone can find their own in the list. */
-export const LANGUAGE_NAMES: Record<Locale, string> = { "en-GB": "English (UK)", "zh-TW": "繁體中文（台灣）" };
-
 /** A stored value as a locale; anything missing or unknown is English. */
 /** Each language in its own words: the I1 row, I2's list and A1's button. */
 export const LANGUAGE_SELF: Record<Locale, string> = { "en-GB": "English", "zh-TW": "繁體中文" };

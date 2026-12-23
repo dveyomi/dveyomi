@@ -3,7 +3,7 @@
  * due day, or the person added it early with "Add it now". A manual expense later linked to a rule keeps
  * "manual".
  */
-export const SOURCE_DUE_DAY = "recurring";
+const SOURCE_DUE_DAY = "recurring";
 export const SOURCE_ADDED_EARLY = "recurring_early";
 
 /** Made by a recurring rule (due day or added early), not typed in or imported. */

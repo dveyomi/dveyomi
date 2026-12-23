@@ -29,7 +29,7 @@ type Result = { error: string; field?: TripField } | void;
 type Change = { error?: string };
 
 /** A saved trip's plan, edited in place (H4-10): its costs change at once; the rest saves with the form. */
-export type SavedPlan = {
+type SavedPlan = {
   tripId: string;
   costs: TripCostView[];
   spentPence: number;

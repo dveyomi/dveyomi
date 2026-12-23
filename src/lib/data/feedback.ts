@@ -11,7 +11,7 @@ export type FeedbackInput = { kind: FeedbackKind; message: string; context: Reco
 export type FeedbackItem = { id: string; kind: FeedbackKind; firstLine: string; status: FeedbackStatus; createdAt: string };
 
 /** How many messages a user may send in any 24 hours (enforced in the database). */
-export const FEEDBACK_DAILY_LIMIT = 20;
+const FEEDBACK_DAILY_LIMIT = 20;
 
 /** The daily limit was reached (PT429 from the database). */
 export class FeedbackLimitError extends Error {

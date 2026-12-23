@@ -14,7 +14,7 @@ export function isTimeZone(zone: string | null | undefined): zone is string {
   }
 }
 
-export type ZoneOption = { value: string; label: string };
+type ZoneOption = { value: string; label: string };
 export type ZoneGroup = { label: string; options: ZoneOption[] };
 
 /**

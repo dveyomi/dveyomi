@@ -40,7 +40,7 @@ export function dueByDay(items: DueItem[]): Map<IsoDate, number> {
 }
 
 /** How far a manual expense's date may be from a payment's due date and still be that payment (R133). */
-export const MATCH_DAYS = 2;
+const MATCH_DAYS = 2;
 
 /**
  * The recurring payment a manual expense is (C2n, R133): the same name (case and spacing aside), an amount

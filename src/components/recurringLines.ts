@@ -29,7 +29,7 @@ export function instalments(r: RecurringItem, from: IsoDate, m: Messages): strin
 }
 
 /** "23 Nov", or "1 Jan 2027" in another year. */
-export const nearDate = (fmt: Format, d: IsoDate, today: IsoDate) => (d.slice(0, 4) === today.slice(0, 4) ? fmt.dayMonth(d) : fmt.dayMonthYear(d));
+const nearDate = (fmt: Format, d: IsoDate, today: IsoDate) => (d.slice(0, 4) === today.slice(0, 4) ? fmt.dayMonth(d) : fmt.dayMonthYear(d));
 
 /** An All row's detail (E2): "18th · Wants", "23rd · 2 of 4 left", "14 Mar · Wants", "Paused until 5 Feb", "Next 23 Nov · Wants". */
 export function scheduleLine(r: RecurringItem, key: GroupKey, m: Messages, fmt: Format, today: IsoDate): string {

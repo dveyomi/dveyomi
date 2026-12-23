@@ -75,9 +75,9 @@ export function Money({ pence, tone = "auto", size = "inherit", rollFrom }: Mone
 }
 
 /** The roll's delay for the nth changed digit, from the tokens (R113). */
-export const rollDelay = (n: number) => `calc(var(--delay-short-roll) + ${n} * var(--stagger-short-roll))`;
+const rollDelay = (n: number) => `calc(var(--delay-short-roll) + ${n} * var(--stagger-short-roll))`;
 /** When the roll has landed: for what comes after it ("−£84.20", R113). */
-export const rollEnd = (changed: number) => `calc(var(--delay-short-roll) + var(--motion-short-roll) + ${Math.max(0, changed - 1)} * var(--stagger-short-roll))`;
+export const rollEnd = (changed: number) => `calc(var(--delay-short-roll) + var(--motion-short-roll) + ${ Math.max(0, changed - 1) } * var(--stagger-short-roll))`;
 
 /** How many characters change between two amounts, lined up from the right. */
 export function rolledDigits(from: string, to: string): number {

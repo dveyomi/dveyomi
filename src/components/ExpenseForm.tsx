@@ -63,7 +63,7 @@ type ActionResult = { error: string; field?: ExpenseField } | void;
 type DeleteResult = { error: string } | { deleted: DeletedExpense } | void;
 
 /** A debt still being paid, for "Which debt?". */
-export type DebtOption = { id: string; name: string; leftPence: number };
+type DebtOption = { id: string; name: string; leftPence: number };
 
 type Category = { id: string; name: string; kind: Kind; icon?: string | null; colour?: string | null };
 type TripOption = { id: string; name: string; startDate: IsoDate; endDate: IsoDate; fundId?: string | null; flag?: string | null };

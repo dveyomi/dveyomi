@@ -8,7 +8,7 @@ import { isIsoDate } from "./expense";
 
 export const MAX_PLACE_LENGTH = 100;
 /** A trip can be up to a year long (366 days with a leap day). */
-export const MAX_TRIP_DAYS = 366;
+const MAX_TRIP_DAYS = 366;
 
 /** A known cost on a planned trip (flights, a stay…): an estimate, and the real price once booked. */
 export type TripCostInput = { name: string; plannedPence: number; paidPence: number | null; booked: boolean };

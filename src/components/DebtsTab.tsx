@@ -185,7 +185,7 @@ export function DebtsTab({ view, debtCategoryId, today }: DebtsTabProps) {
 }
 
 /** "last one 5 Jan", "£100 a month" or "No date": when the debt ends. */
-export function debtWhen(
+function debtWhen(
   debt: DebtView,
   today: IsoDate,
   fmt: ReturnType<typeof useI18n>["fmt"],
@@ -198,7 +198,7 @@ export function debtWhen(
 }
 
 /** "5 Jan" for a date within the next year or so of `today`, else "October 2028". */
-export function payByLabel(
+function payByLabel(
   date: IsoDate,
   today: IsoDate,
   fmt: ReturnType<typeof useI18n>["fmt"],

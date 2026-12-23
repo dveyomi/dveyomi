@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseBankHolidays } from "@/lib/calc";
 
 /** GOV.UK's list of bank holidays in England and Wales, Scotland and Northern Ireland (R122). */
-export const GOV_UK_BANK_HOLIDAYS = "https://www.gov.uk/bank-holidays.json";
+const GOV_UK_BANK_HOLIDAYS = "https://www.gov.uk/bank-holidays.json";
 
 /** GOV.UK couldn't be read, or sent something that isn't its list: nothing was saved. */
 export class BankHolidaysUnavailableError extends Error {
