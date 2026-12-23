@@ -20,30 +20,46 @@ function nearestPayday(date: IsoDate, pay: PaySettings, holidays: readonly BankH
 
 /**
  * The computed budget containing `date`, a day no stored budget covers, fitted between the stored
- * ones around it so budgets tile the calendar:
- * - it starts no earlier than the day after the last stored budget before `date`;
- * - a stored budget after `date` takes the place of the payday nearest its start. If that is this
- *   budget's own payday (a budget stored from Sun 20 Dec when the rule says Fri 18 Dec), the days
- *   before it end the budget before (20 Nov – 19 Dec), not a two-day sliver; if it is the next
- *   payday, this budget runs to the day before the stored one, shorter or longer.
+ * ones around it so budgets tile the calendar. A stored budget takes the place of the payday nearest
+ * its start: that payday paid for it.
+ * - It starts no earlier than the day after the last stored budget before `date`.
+ * - The days before a stored budget after `date`, from the payday it took, end the budget before (a
+ *   budget stored from Sun 20 Dec when the rule says Fri 18 Dec: 20 Nov – 19 Dec, not a two-day sliver).
+ * - The days after a stored budget until the next payday join the budget after when the stored one
+ *   started on the payday before them: a later payday set since (a month paid on a later day, 'after')
+ *   left them no pay of their own, and a sliver of their own would get a whole income when renewed
+ *   (Task 7, deferred from Task 0b). After an earlier payday they are a budget of their own, paid for by
+ *   the payday that came while the stored one ran; after a changed day of the month, the next budget
+ *   runs short or long once, as it always has.
  */
 function fitted(date: IsoDate, { pay, holidays, stored }: Paydays): Period {
-  const p = periodContaining(date, pay, holidays);
-  const after = stored.filter((s) => s.end < date).map((s) => addDays(s.end, 1));
-  const floor = after.length ? after.reduce((a, b) => (a > b ? a : b)) : null;
-  const next = stored.filter((s) => s.start > date).map((s) => s.start).sort()[0];
-  let start = p.start;
-  let end = p.end;
-  if (next) {
-    const replaced = nearestPayday(next, pay, holidays);
-    if (replaced <= p.start) {
-      start = periodContaining(addDays(p.start, -1), pay, holidays).start;
-      end = addDays(next, -1);
-    } else if (next <= p.end || replaced === p.nextStart) {
-      end = addDays(next, -1);
-    }
+  const around = (d: IsoDate) => periodContaining(d, pay, holidays);
+  const before = stored.filter((s) => s.end < date);
+  const last = before.length ? before.reduce((a, b) => (a.end > b.end ? a : b)) : null;
+  const next = stored.filter((s) => s.start > date).sort((a, b) => (a.start < b.start ? -1 : 1))[0] ?? null;
+  // Only a stored budget that started on a payday these settings give: one made under another day of the
+  // month keeps the rule a changed day has always had (the next budget runs short or long once).
+  const tookLast = last && around(last.start).start === last.start ? last.start : null;
+  const tookNext = next ? nearestPayday(next.start, pay, holidays) : null;
+  const floor = last ? addDays(last.end, 1) : null;
+  /** The first payday after `d` that the stored budget after didn't take. */
+  const boundaryAfter = (d: IsoDate) => {
+    let n = around(d).nextStart;
+    while (n === tookNext) n = around(n).nextStart;
+    return n;
+  };
+
+  let start = around(date).start;
+  while (start === tookNext && (floor === null || start > floor)) start = around(addDays(start, -1)).start;
+  let nextStart = boundaryAfter(date);
+  if (floor !== null) {
+    const unpaid = around(floor).start === tookLast;
+    const first = boundaryAfter(floor);
+    if (start <= floor || (unpaid && start === first)) start = floor;
+    if (unpaid && start === floor && nextStart === first) nextStart = boundaryAfter(first);
   }
-  if (floor && floor > start) start = floor;
+  let end = addDays(nextStart, -1);
+  if (next && end >= next.start) end = addDays(next.start, -1);
   return { start, end, nextStart: addDays(end, 1) };
 }
 
