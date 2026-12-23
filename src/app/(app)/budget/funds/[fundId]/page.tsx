@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { FundScreen } from "@/components/FundScreen";
 import { loadBudgetView } from "@/lib/data/budget";
 import { createClient } from "@/lib/supabase/server";
+import { getToday } from "@/lib/today";
 import { loadFunds } from "../load";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,9 +25,11 @@ export default async function Page({ params }: PageProps<"/budget/funds/[fundId]
 }
 
 async function Fund({ fundId }: { fundId: string }) {
-  const { view, today, fund } = await loadFunds(fundId);
-  // This budget's Left to spend, for FA1 and FA2's before → after line.
-  const budget = await loadBudgetView(await createClient(), today);
+  // The fund and this budget's Left to spend (FA1 and FA2's before → after line), read together.
+  const [{ view, today, fund }, budget] = await Promise.all([
+    loadFunds(fundId),
+    Promise.all([createClient(), getToday()]).then(([supabase, day]) => loadBudgetView(supabase, day)),
+  ]);
   return (
     <FundScreen
       fund={fund!}
