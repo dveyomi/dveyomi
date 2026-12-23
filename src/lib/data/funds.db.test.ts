@@ -120,9 +120,9 @@ describe("loadSavingView", () => {
       progressPercent: 23,
     });
     expect(h.history).toEqual([
-      { date: at("2026-11-12"), direction: "out", amountPence: 12000, label: "expense", refId: txn.data.id, title: "Flights", note: null },
-      { date: at("2026-11-02"), direction: "out", amountPence: 5000, label: "withdrawal", refId: expect.any(String), title: "Withdrawn", note: null },
-      { date: at("2026-10-05"), direction: "in", amountPence: 30000, label: "contribution", refId: expect.any(String), title: "Added", note: "Birthday money" },
+      { date: at("2026-11-12"), direction: "out", amountPence: 12000, label: "expense", refId: txn.data.id, title: "Flights", note: null, source: "expense" },
+      { date: at("2026-11-02"), direction: "out", amountPence: 5000, label: "withdrawal", refId: expect.any(String), title: "Withdrawn", note: null, source: "withdrawn" },
+      { date: at("2026-10-05"), direction: "in", amountPence: 30000, label: "contribution", refId: expect.any(String), title: "Added", note: "Birthday money", source: "added" },
     ]);
     const e = view.funds.find((f) => f.name === "Emergency")!;
     expect(e).toMatchObject({ balancePence: 50000, targetPence: null, progressPercent: null, history: [] });

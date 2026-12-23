@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const cookieStore = vi.hoisted(() => ({ value: undefined as string | undefined, set: vi.fn() }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => (cookieStore.value === undefined ? undefined : { value: cookieStore.value }), set: cookieStore.set }),
+}));
+const { deleteFund } = vi.hoisted(() => ({ deleteFund: vi.fn() }));
 const { confirmSavingsSplit, createFund, updateFund, addMoneyToFund, undoAddMoneyToFund, undoFundChange, withdrawFromFund, moveBetweenFunds, redirect, getUserId, revalidatePath } = vi.hoisted(() => ({
   undoFundChange: vi.fn(),
   withdrawFromFund: vi.fn(),
@@ -29,6 +34,7 @@ vi.mock("@/lib/data/funds", async (importOriginal) => ({
   undoFundChange,
   withdrawFromFund,
   moveBetweenFunds,
+  deleteFund,
 }));
 
 import {
@@ -40,7 +46,8 @@ import {
   SavingsAlreadyMovedError,
   SplitTotalError,
 } from "@/lib/data/funds";
-import { addToFundAction, confirmSavingsAction, undoAddToFundAction, undoFundChangeAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
+import { FundNotEmptyError } from "@/lib/data/funds";
+import { addToFundAction, deleteFundAction, keepFundAction, confirmSavingsAction, undoAddToFundAction, undoFundChangeAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
 
 const PERIOD = "33333333-3333-4333-8333-333333333333";
 const FUND = "11111111-1111-4111-8111-111111111111";
@@ -254,5 +261,35 @@ describe("moveBetweenFundsAction", () => {
     expect(await moveBetweenFundsAction(FUND, OTHER, { amountPence: 100, date: "2026-11-21" })).toEqual({
       error: "That fund wasn't found. Reload the page and try again.",
     });
+  });
+});
+
+describe("deleteFundAction (F2)", () => {
+  it("deletes an empty fund and refreshes", async () => {
+    deleteFund.mockReset().mockResolvedValue(undefined);
+    expect(await deleteFundAction(FUND)).toEqual({});
+    expect(deleteFund).toHaveBeenCalledWith({}, "2026-11-21", FUND);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("says why a fund that holds money stays", async () => {
+    deleteFund.mockReset().mockRejectedValue(new FundNotEmptyError());
+    expect(await deleteFundAction(FUND)).toEqual({ error: expect.any(String) });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("keepFundAction (T1f)", () => {
+  it("adds the fund to the kept cookie, keeping the ones before", async () => {
+    cookieStore.value = "22222222-2222-4222-8222-222222222222";
+    cookieStore.set.mockReset();
+    await keepFundAction(FUND);
+    expect(cookieStore.set).toHaveBeenCalledWith("pocket-kept-funds", `22222222-2222-4222-8222-222222222222.${FUND}`, expect.any(Object));
+  });
+
+  it("ignores anything that isn't an id", async () => {
+    cookieStore.set.mockReset();
+    await keepFundAction("x; drop");
+    expect(cookieStore.set).not.toHaveBeenCalled();
   });
 });

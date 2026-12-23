@@ -161,7 +161,6 @@ const chooseBankFile = async (page: Page) => {
 };
 const trip = (key: string, view?: string) => (i: Record<string, string>) => `/expenses/trips/${i[key]}${view ? `?view=${view}` : ""}`;
 
-const setUp = "a set-up budget with";
 /** New trip (H1): the name, then a moment for its flag to follow. */
 const tripName = (name: string) => async (page: Page) => {
   await page.getByRole("textbox").first().fill(name);
