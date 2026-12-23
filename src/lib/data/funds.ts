@@ -492,11 +492,12 @@ export class FundInUseError extends Error {
  * point at (expenses paid from it, a budget it moved money into) is refused, so their history stays.
  */
 export async function deleteFund(supabase: Db, today: IsoDate, id: string): Promise<void> {
-  const fund = (await loadSavingView(supabase, today)).funds.find((f) => f.id === id);
-  if (!fund || fund.kind === "trip") throw new FundNotFoundError();
-  if (fund.balancePence !== 0) throw new FundNotEmptyError();
-  const { error, count } = await supabase.from("funds").delete({ count: "exact" }).eq("id", id);
-  if (error?.code === "23503") throw new FundInUseError();
-  if (error) throw error;
-  if (count === 0) throw new FundNotFoundError();
+  // One step: the database deletes it only while it holds nothing (delete_fund, 0042). `today` stays for callers.
+  void today;
+  const { error } = await supabase.rpc("delete_fund", { p_fund_id: id });
+  if (!error) return;
+  if (error.code === "PT404") throw new FundNotFoundError();
+  if (error.code === "PT422") throw new FundNotEmptyError();
+  if (error.code === "23503") throw new FundInUseError();
+  throw error;
 }

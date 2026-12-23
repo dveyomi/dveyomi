@@ -78,4 +78,12 @@ describe("deleteFund (F2)", () => {
     await deleteFund(db(u), TODAY, investment);
     expect((await loadSavingView(db(u), TODAY)).funds.map((f) => f.name)).toEqual(["Emergency savings"]);
   });
+
+  it("the delete itself checks the balance, in one step: money added after a check still keeps the fund", async () => {
+    const { u, emergency } = await seed();
+    // What deleteFund sends: no separate look at the balance first can let a fund holding money go.
+    const { error } = await u.client.rpc("delete_fund", { p_fund_id: emergency });
+    expect(error?.code).toBe("PT422");
+    expect((await loadSavingView(db(u), TODAY)).funds.map((f) => f.id)).toContain(emergency);
+  });
 });

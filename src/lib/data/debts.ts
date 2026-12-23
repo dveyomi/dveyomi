@@ -152,11 +152,10 @@ export async function linkRuleToDebt(supabase: Db, ruleId: string, debtId: strin
 
 /** G5's Recurring payment: links `ruleId` to the debt and unlinks any other; null unlinks them all. */
 export async function setDebtRule(supabase: Db, debtId: string, ruleId: string | null): Promise<void> {
-  let unlink = supabase.from("recurring_rules").update({ debt_id: null }).eq("debt_id", debtId);
-  if (ruleId) unlink = unlink.neq("id", ruleId);
-  const { error } = await unlink;
+  // One step (set_debt_rule, 0042): a link that fails leaves the one before.
+  const { error } = await supabase.rpc("set_debt_rule", { p_debt_id: debtId, ...(ruleId ? { p_rule_id: ruleId } : {}) });
+  if (error?.code === "PT404") throw new DebtNotFoundError();
   if (error) throw error;
-  if (ruleId) await linkRuleToDebt(supabase, ruleId, debtId);
 }
 
 /**

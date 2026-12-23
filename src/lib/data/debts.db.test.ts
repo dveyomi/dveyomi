@@ -130,6 +130,16 @@ describe("debts", () => {
     expect((await loadDebts(u.client)).debts[0].ruleIds).toEqual([]);
   });
 
+  it("G5's Recurring payment changes in one step: a link that fails keeps the one before", async () => {
+    const u = await signIn();
+    const debts = await category(u);
+    const id = await createDebt(u.client, clearpay);
+    const a = await createRule(u.client, { name: "Barclaycard", categoryId: debts, fundId: null, frequency: "monthly", anchorDate: "2027-01-05", amountPence: 6000 });
+    await setDebtRule(u.client, id, a);
+    await expect(setDebtRule(u.client, id, "00000000-0000-4000-8000-000000000000")).rejects.toThrow();
+    expect((await loadDebts(u.client)).debts[0].ruleIds).toEqual([a]);
+  });
+
   it("says which payments came from a fund", async () => {
     const u = await signIn();
     const debts = await category(u);

@@ -1330,6 +1330,8 @@ export type Database = {
       };
       undo_add_money_to_fund: { Args: { p_id: string }; Returns: undefined };
       undo_fund_change: { Args: { p_id: string }; Returns: undefined };
+      delete_fund: { Args: { p_fund_id: string }; Returns: undefined };
+      set_debt_rule: { Args: { p_debt_id: string; p_rule_id?: string }; Returns: undefined };
       undo_delete_expense: { Args: { p_snapshot: Json }; Returns: string };
       set_expense_repeat: { Args: { p_id: string; p_repeat: string | null; p_today: string }; Returns: undefined };
       remove_category_from_budget: { Args: { p_category_id: string; p_period_id: string }; Returns: Json };
