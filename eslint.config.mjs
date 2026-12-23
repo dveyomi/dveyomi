@@ -16,6 +16,13 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // An argument named with a leading _ is unused on purpose (a message whose English ignores what zh-TW
+  // needs, en-GB's tripEnd.exchanged), and a rest sibling leaves out a field on purpose (updateDebt's owed).
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", ignoreRestSiblings: true }],
+    },
+  },
   // The old component set (src/components/ui) is deleted (Task 14): every screen is built from
   // src/components/ds. Never bring it back; tokens.test.ts checks the same.
   {
