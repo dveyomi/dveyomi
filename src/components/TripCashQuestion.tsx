@@ -29,7 +29,7 @@ export function TripCashQuestion({ tripId, tripName, endDate, currency, localTex
   const [value, setValue] = useState<CashAnswer>("kept");
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  const home = (m.settings.currencyNames as Record<string, string>)[fmt.currency].replace(/\s*[（(].*[）)]$/, "");
+  const home = m.prefs.currencyName[fmt.currency];
   const back = `/expenses/trips/${tripId}`;
 
   return (

@@ -87,23 +87,12 @@ describe("a trip's Over the budget by (H3-10, H4-4)", () => {
 });
 
 describe("currency names (language.md, 16 Dec)", () => {
-  it("names all six home currencies in both languages", () => {
-    expect(enGB.settings.currencyNames).toEqual({
-      GBP: "Pound sterling (GBP)",
-      EUR: "Euro (EUR)",
-      USD: "US dollar (USD)",
-      TWD: "New Taiwan dollar (TWD)",
-      JPY: "Japanese yen (JPY)",
-      NGN: "Nigerian naira (NGN)",
-    });
-    expect(zhTW.settings.currencyNames).toEqual({
-      GBP: "英鎊（GBP）",
-      EUR: "歐元（EUR）",
-      USD: "美元（USD）",
-      TWD: "新台幣（TWD）",
-      JPY: "日圓（JPY）",
-      NGN: "奈及利亞奈拉（NGN）",
-    });
+  // One map since Task 14: prefs.currencyName (A2a, I2, H4-8's "I changed it back"). I1's short "£ Pound" is
+  // the board's own wording, prefs.shortCurrency.
+  it("names all six home currencies in both languages, in one map", () => {
+    expect(enGB.prefs.currencyName).toEqual({ GBP: "Pound sterling", EUR: "Euro", USD: "US dollar", TWD: "New Taiwan dollar", JPY: "Japanese yen", NGN: "Nigerian naira" });
+    expect(zhTW.prefs.currencyName).toEqual({ GBP: "英鎊", EUR: "歐元", USD: "美元", TWD: "新台幣", JPY: "日圓", NGN: "奈及利亞奈拉" });
+    expect("currencyNames" in enGB.settings).toBe(false);
   });
 });
 

@@ -14,7 +14,7 @@ import {
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { leftOverFromLast } from "@/lib/calc/budget";
 import { loadBudgetView } from "./budget";
-import { addToFund, createFund } from "./funds";
+import { addMoneyToFund, createFund } from "./funds";
 import type { Db } from "./types";
 
 // Fixed dates on purpose (start-day maths on fixed months; nothing here checks today). Listed in src/db/testDates.test.ts.
@@ -216,7 +216,7 @@ describe("loadBudgetEditor after money moved to savings mid-budget (D8s, to_fund
     if (carry.error) throw carry.error;
     const db = u.client as unknown as Db;
     const emergency = await createFund(db, { name: "Emergency savings", targetPence: null, targetDate: null });
-    await addToFund(db, TODAY, emergency, { amountPence: 5000, date: TODAY, note: null }, "spending");
+    await addMoneyToFund(db, TODAY, emergency, { amountPence: 5000, date: TODAY, note: null }, "spending");
 
     const editor = (await loadBudgetEditor(db, TODAY))!;
     const summary = (await loadBudgetView(db, TODAY)).summary!;

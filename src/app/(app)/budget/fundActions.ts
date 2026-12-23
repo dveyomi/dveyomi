@@ -114,7 +114,7 @@ export async function addToFundAction(fundId: unknown, raw: unknown): Promise<Fu
     return { id };
   } catch (e) {
     if (e instanceof FundNotFoundError) return { error: localizeError(e, await getServerI18n()) };
-    console.error("addToFund failed", e);
+    console.error("addMoneyToFund failed", e);
     return await FAILED();
   }
 }
