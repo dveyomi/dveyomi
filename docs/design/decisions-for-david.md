@@ -510,3 +510,10 @@ Calls made while building the redesign overnight, in the form: what was decided,
 - **G4 · Which debt? is pills, as drawn**, with the line under it in a tip; the amount left is in whole pounds when it's whole ("£880 left"). Cost if wrong: none.
 - **FundToTrip on ds.** No board of its own: it takes F4's form shape (Close and the title, cards, the button at the bottom); Which trip is a picker row with the list picker in place of a select. Cost if wrong: layout.
 - **zh-TW addMoney** stays 存入 everywhere (the fund, the trip and FA1's title 存入「…」), as language.md has it. Cost if wrong: none.
+- **Audit sample data (mid-budget) now matches F and G:** Investment £100 (no target, violet), Emergency savings teal with a £5,000 target (no board used £3,000), and the debts as G1 draws them (Clearpay £80 of £160, Credit card £220 of £1,200 in three payments, Owe Mum £200 of £500, and Phone paid off), all paid before this budget so its £1,529.25 spent stays. This budget's savings stay £300 (F1 and F6 draw £400): the D boards' £3,886.23 budget needs £300. Cost if wrong: sample data.
+- **F1 and F3 icons from the name:** Emergency savings is the umbrella and Investment the line chart, as drawn (added to ds Icon from Lucide); a fund named after a place gets the plane (F4's Taiwan). Cost if wrong: a word list.
+- **F4's swatches stay the eight category colours** (ColourSwatches, as D4), not the board's six: funds and categories share one palette so a fund's colour never clashes with a category's. Cost if wrong: two dots.
+- **F6 lists the trips still to come**, soonest first ("Japan trip"); the trip being spent now isn't offered (Saving says what's being spent on it). Cost if wrong: a row.
+- **FA1 and FA2 have no Cancel**, as drawn: the scrim, a swipe or Escape close them. Cost if wrong: a button.
+- **A trip row's chevron sits after the whole row, centred** (F1's Trips), for every ListRow with a bar. Cost if wrong: none.
+- **G4's Debts category keeps the bank icon** (the board draws a card): the category is named "Debts" and its icon comes from the D boards' list; a debt called Credit card gets the card. Cost if wrong: an icon.

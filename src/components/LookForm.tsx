@@ -7,7 +7,7 @@ import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { CATEGORY_ICONS } from "./categoryIcon";
 
 /** The fund and debt icons first, then the category ones. */
-const LOOK_ICONS: IconName[] = [...new Set<IconName>(["savings", "shield", "plane", "chart", "target", "credit-card", "hand-coins", "bank", "wallet", "home", "car", ...CATEGORY_ICONS])];
+const LOOK_ICONS: IconName[] = [...new Set<IconName>(["savings", "umbrella", "chart-line", "shield", "plane", "chart", "target", "credit-card", "hand-coins", "bank", "wallet", "home", "car", ...CATEGORY_ICONS])];
 
 type Props = {
   title: string;

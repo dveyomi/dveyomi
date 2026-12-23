@@ -67,6 +67,8 @@ import {
   Search,
   Settings,
   Shield,
+  Umbrella,
+  ChartLine,
   SlidersHorizontal,
   Shirt,
   ShoppingBag,
@@ -171,6 +173,8 @@ const icons = {
   bank: Landmark,
   globe: Globe,
   shield: Shield,
+  umbrella: Umbrella,
+  "chart-line": ChartLine,
   sliders: SlidersHorizontal,
   // Categories
   cart: ShoppingCart,

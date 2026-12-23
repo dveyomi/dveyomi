@@ -42,6 +42,10 @@ describe("suggestIcon", () => {
     ["Credit card", "credit-card"],
     ["Clearpay · Zara", "bag"],
     ["Owe Mum", "hand-coins"],
+    // F1: the funds drawn
+    ["Emergency savings", "umbrella"],
+    ["Investment", "chart-line"],
+    ["Savings", "savings"],
   ])("%s → %s", (name, icon) => {
     expect(suggestIcon(name)).toBe(icon);
   });

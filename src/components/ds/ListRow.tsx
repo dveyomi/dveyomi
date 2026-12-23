@@ -56,23 +56,26 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  */
 export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel, wrapDetail = false, strong = false, detailEnd }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
+  const chevronEl = (
+    <span data-chevron className="shrink-0 text-muted-2">
+      <Icon name="chevron-right" size="sm" />
+    </span>
+  );
   const ink = paused ? "text-muted" : "";
+  const amountPart =
+    amount !== undefined && amountDetail !== undefined ? (
+      <span className="flex shrink-0 flex-col items-end">
+        <span className={`text-row font-semibold whitespace-nowrap tabular-nums ${amountTones[amountTone]}`}>{amount}</span>
+        <span className={`text-caption whitespace-nowrap tabular-nums ${detailTones[amountDetailTone]}`}>{amountDetail}</span>
+      </span>
+    ) : amount !== undefined ? (
+      <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>
+    ) : null;
   const amountEl =
     amount !== undefined || chevron ? (
       <>
-        {amount !== undefined && amountDetail !== undefined ? (
-          <span className="flex shrink-0 flex-col items-end">
-            <span className={`text-row font-semibold whitespace-nowrap tabular-nums ${amountTones[amountTone]}`}>{amount}</span>
-            <span className={`text-caption whitespace-nowrap tabular-nums ${detailTones[amountDetailTone]}`}>{amountDetail}</span>
-          </span>
-        ) : amount !== undefined ? (
-          <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>
-        ) : null}
-        {chevron ? (
-          <span data-chevron className="shrink-0 text-muted-2">
-            <Icon name="chevron-right" size="sm" />
-          </span>
-        ) : null}
+        {amountPart}
+        {chevron ? chevronEl : null}
       </>
     ) : null;
   const tagEl = tag !== undefined ? <span className="mt-1 flex">{tag}</span> : null;
@@ -96,13 +99,14 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
   const weight = strong ? "font-semibold" : "font-medium";
   const secondEl = secondLine !== undefined ? <span className="block truncate text-caption text-muted">{secondLine}</span> : null;
 
+  // A row with a bar keeps its chevron after the whole column, centred (F1's Trips).
   const body = bar ? (
     <>
       {icon}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline justify-between gap-2">
           <span className={`min-w-0 truncate text-row ${weight}`}>{title}</span>
-          {amountEl}
+          {amountPart}
         </span>
         <span className="mt-1.5 mb-1 block">
           <ProgressBar {...bar} />
@@ -110,6 +114,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
         {detailEl}
         {secondEl}
       </span>
+      {chevron ? chevronEl : null}
     </>
   ) : (
     <>

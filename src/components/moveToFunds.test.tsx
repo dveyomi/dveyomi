@@ -102,3 +102,11 @@ describe("F6b · by amount", () => {
     expect(screen.getByRole("button", { name: "Move £400.00" })).toBeEnabled();
   });
 });
+
+describe("which trips' pots F6 lists", () => {
+  it("only trips still to come, soonest first: the one being spent is said on Saving, not filled here", async () => {
+    const { tripPotsToFill } = await import("./tripPots");
+    const trip = (id: string, startDate: string, fundId: string | null = id) => ({ id, name: id, flag: null, startDate, endDate: "2027-12-31", fundId });
+    expect(tripPotsToFill([trip("now", "2026-12-01"), trip("later", "2027-06-01"), trip("soon", "2027-04-13"), trip("nopot", "2027-05-01", null)], "2026-12-13").map((t) => t.id)).toEqual(["soon", "later"]);
+  });
+});

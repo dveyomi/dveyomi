@@ -1,3 +1,4 @@
+import { flagFor } from "@/lib/calc";
 import { iconNames, type IconName } from "@/components/ui/Icon";
 import { SERIES, type Series } from "@/components/ui/series";
 import type { CategoryRow } from "@/lib/data/types";
@@ -50,7 +51,9 @@ const HINTS: [RegExp, IconName][] = [
   [/credit card|信用卡/i, "credit-card"],
   [/clearpay|klarna|pay later|分期/i, "bag"],
   [/debt|loan|credit|bank|repay|貸|債/i, "bank"],
-  [/sav|invest|pension|emergency|儲蓄/i, "savings"],
+  [/emergency|rainy day|緊急/i, "umbrella"],
+  [/invest|shares|stocks|投資/i, "chart-line"],
+  [/sav|pension|儲蓄/i, "savings"],
   [/gift|present|birthday|christmas|禮/i, "gift"],
   [/insur|保險/i, "shield"],
   [/cloth|fashion|shoe|衣/i, "shirt"],
@@ -111,5 +114,5 @@ export function freeColour(categories: { id: string; name: string; colour: strin
 
 /** A fund's icon: the one picked, else one from its name, else the savings pot. */
 export function fundIcon(fund: { icon: string | null; name: string }): IconName {
-  return iconNames.find((n) => n === fund.icon) ?? suggestIcon(fund.name) ?? "savings";
+  return iconNames.find((n) => n === fund.icon) ?? suggestIcon(fund.name) ?? (flagFor(fund.name) ? "plane" : "savings");
 }

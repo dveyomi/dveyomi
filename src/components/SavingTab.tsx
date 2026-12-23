@@ -214,7 +214,7 @@ function WaitingRow({ prompt, today }: { prompt: WaitingPrompt; today: IsoDate }
     <div className="-mx-4 mt-1.5 flex items-center gap-3 border-t border-border px-4 pt-3">
       <IconCircle icon="download" tone="brand" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-row font-semibold">{sv.waiting(fmt.money(prompt.savingsPence))}</span>
+        <span className="text-row font-semibold">{sv.waiting(fmt.money(prompt.savingsPence))}</span>
         <span className="truncate text-caption text-muted">{current ? sv.thisBudgetsSavings : sv.savingsFor(fmt.periodRange(prompt.start, prompt.end))}</span>
       </div>
       <Link

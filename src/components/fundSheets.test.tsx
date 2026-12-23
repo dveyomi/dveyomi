@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // FA1, FA2 (R132) and Move to another fund, on ds.
@@ -93,5 +93,12 @@ describe("Move to another fund", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(actions.moveBetweenFundsAction).toHaveBeenCalledWith("e", "i", { amountPence: 5000, date: today, note: "" });
     expect(onDone).toHaveBeenCalledWith({ kind: "moved", undoId: "u-2", amountPence: 5000, from: "Emergency savings", to: "Investment" });
+  });
+});
+
+describe("FA1 and FA2's header", () => {
+  it("has no Cancel: the title alone, as drawn (the scrim, a swipe and Escape close it)", () => {
+    render(<FundMoneySheet fund={{ id: "e", name: "Emergency savings", balancePence: 190000, targetPence: 500000 }} kind="contribution" today="2026-12-13" leftToSpendPence={235698} onClose={() => {}} onDone={() => {}} />);
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 });

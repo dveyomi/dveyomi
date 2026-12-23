@@ -137,7 +137,7 @@ export function FundMoneySheet({
   const label = amountPence !== null ? (adding ? sv.addAmount(fmt.money(amountPence)) : sv.withdrawAmount(fmt.money(amountPence))) : adding ? sv.addMoney : sv.withdraw;
 
   return (
-    <BottomSheet open onClose={onClose} title={adding ? sv.addMoneyTo(fund.name) : sv.withdrawFrom(fund.name)} dismiss="cancel">
+    <BottomSheet open onClose={onClose} title={adding ? sv.addMoneyTo(fund.name) : sv.withdrawFrom(fund.name)} dismiss="none">
       <form onSubmit={(e) => void submit(e)} noValidate aria-busy={busy || undefined} className="flex flex-col gap-3.5">
         <div className="flex flex-wrap">
           <div className="basis-full">

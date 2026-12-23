@@ -61,6 +61,16 @@ describe("FundForm (F4)", () => {
     expect(router.push).toHaveBeenCalledWith("/budget?tab=saving");
   });
 
+  it("a fund named after a place gets the plane (F4's Taiwan)", async () => {
+    render(<FundForm fund={null} suggestedColour="1" today={TODAY} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Taiwan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Target Optional" }));
+    fireEvent.change(within(screen.getByRole("dialog", { name: "Target" })).getByRole("textbox"), { target: { value: "2000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add fund" })));
+    expect(actions.saveFundAction).toHaveBeenCalledWith(null, expect.objectContaining({ icon: "plane" }));
+  });
+
   it("says about how much a month gets there in a tip", () => {
     render(<FundForm fund={{ ...taiwan, balancePence: 0 }} suggestedColour="3" today={TODAY} />);
     expect(screen.getByRole("heading", { level: 1, name: "Edit fund" })).toBeInTheDocument();

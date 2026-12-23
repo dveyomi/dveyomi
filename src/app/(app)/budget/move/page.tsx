@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MoveToFunds, type MoveRow } from "@/components/MoveToFunds";
+import { tripPotsToFill } from "@/components/tripPots";
 import { categorySeries, fundIcon } from "@/components/categoryIcon";
 import { flagFor } from "@/lib/calc";
 import { loadSavingView } from "@/lib/data/funds";
@@ -20,7 +21,7 @@ type PageProps = { searchParams: Promise<{ period?: string | string[] }> };
 /** F6 Move money into funds, from Saving's Move (`?period=` picks which waiting savings). A form: no skeleton (R109). */
 export default function Page({ searchParams }: PageProps) {
   return (
-    <div className="mx-auto w-full max-w-phone px-4 pt-5">
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5">
       <Suspense fallback={null}>
         <MoveContent searchParams={searchParams} />
       </Suspense>
@@ -37,11 +38,11 @@ async function MoveContent({ searchParams }: PageProps) {
   if (!prompt) redirect("/budget?tab=saving");
   const saving = view.funds.filter((f) => f.kind === "saving");
   const colours = categorySeries(saving);
-  // A trip's pot takes savings until the trip is over (F6's "Japan trip").
-  const pots = trips.filter((t) => t.fundId && t.endDate >= today);
+  // A coming trip's pot takes savings (F6's "Japan trip").
+  const pots = tripPotsToFill(trips, today);
   const rows: MoveRow[] = [
     ...saving.map((f) => ({ id: f.id, name: f.name, icon: fundIcon(f), colour: colours.get(f.id) ?? 1 })),
-    ...pots.reverse().map((t) => ({ id: t.fundId!, name: m.saving.tripPot(t.name), flag: t.flag ?? flagFor(t.name) ?? undefined })),
+    ...pots.map((t) => ({ id: t.fundId!, name: m.saving.tripPot(t.name), flag: t.flag ?? flagFor(t.name) ?? undefined })),
   ];
   if (rows.length === 0) redirect("/budget?tab=saving");
   return <MoveToFunds prompt={prompt} rows={rows} />;

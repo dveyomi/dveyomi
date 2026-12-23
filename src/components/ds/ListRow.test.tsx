@@ -146,3 +146,11 @@ describe("ListRow for a fund or a trip on Saving (F1)", () => {
     expect(end.parentElement).toBe(screen.getByText("38% of £5,000").parentElement);
   });
 });
+
+describe("ListRow with a bar and a chevron (F1's Trips)", () => {
+  it("puts the chevron after the row's column, centred, not beside the amount", () => {
+    render(<ListRow icon={<IconCircle icon="plane" tone="brand" />} title="Taiwan" amount="£1,617.60 left" bar={{ valuePercent: 80, size: "row" }} detail="Spending now" chevron href="/t" />);
+    const chevron = document.querySelector("[data-chevron]")!;
+    expect(chevron.parentElement).toBe(screen.getByRole("link"));
+  });
+});

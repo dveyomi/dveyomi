@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { saveFundAction } from "@/app/(app)/budget/fundActions";
 import { DatePickerSheet, PickerRow, iconNames, type IconName, type Series } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
-import { monthlyToTarget, type IsoDate, type YearMonth } from "@/lib/calc";
+import { flagFor, monthlyToTarget, type IsoDate, type YearMonth } from "@/lib/calc";
 import type { FundView } from "@/lib/data/funds";
 import { isIsoDate } from "@/lib/validation/expense";
 import { parseColour, suggestIcon } from "./categoryIcon";
@@ -28,7 +28,8 @@ export function FundForm({ fund, suggestedColour, today }: { fund: FundView | nu
   const [sheet, setSheet] = useState<"target" | "by" | null>(null);
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [pending, startPending] = useTransition();
-  const icon: IconName | null = picked ?? suggestIcon(name) ?? (name.trim() ? "savings" : null);
+  // A fund named after a place is saving for a trip: the plane (F4's Taiwan).
+  const icon: IconName | null = picked ?? suggestIcon(name) ?? (flagFor(name) ? "plane" : name.trim() ? "savings" : null);
   const targetPence = target.trim() === "" ? null : fmt.parseOptional(target);
   const monthly = isIsoDate(by) ? monthlyToTarget(targetPence, fund?.balancePence ?? 0, today, by) : null;
   const backHref = fund ? `/budget/funds/${fund.id}` : "/budget?tab=saving";

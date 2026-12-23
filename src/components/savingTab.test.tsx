@@ -71,6 +71,7 @@ describe("F1 · the summary card", () => {
     render(<SavingTab {...props} />);
     const card = screen.getByRole("region", { name: "Saved in funds and trips" });
     expect(card).toHaveTextContent("£400.00 waiting to be moved");
+    expect(screen.getByText("£400.00 waiting to be moved")).not.toHaveClass("truncate");
     expect(card).toHaveTextContent("This budget's savings");
     expect(within(card).getByRole("link", { name: "Move" })).toHaveAttribute("href", "/budget/move?period=p1");
   });

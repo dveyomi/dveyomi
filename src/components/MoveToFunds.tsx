@@ -90,7 +90,7 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
     );
 
   return (
-    <div className="flex min-h-dvh flex-col gap-4 pb-6" aria-busy={pending || undefined}>
+    <div className="flex flex-1 flex-col gap-4 pb-6" aria-busy={pending || undefined}>
       <ScreenHeader kind="back" backHref="/budget?tab=saving" title={sv.moveToFunds} />
       <Card labelledBy={waitingId}>
         <div className="flex flex-col gap-1">

@@ -52,7 +52,7 @@ export type Scenario = {
  * Flows whose task has rebuilt their screens: a NEW or redesigned board of these may not be a gap.
  * Each flow task adds its letter; Task 14 checks every flow is here.
  */
-export const builtFlows: string[] = ["B", "C", "CT", "D", "E", "H1", "H2", "H3", "H4", "H5"];
+export const builtFlows: string[] = ["B", "C", "CT", "D", "E", "F", "G", "H1", "H2", "H3", "H4", "H5"];
 
 /** Boards built ahead of their flow's task (by the task named), held to the same rule as a built flow. */
 export const builtBoards: Record<string, string> = {};
@@ -65,7 +65,6 @@ export const builtBoards: Record<string, string> = {};
 export const laterBoards: Record<string, string> = {
   // Waiting on David: how a budget starts today or on another day (R123; decisions-for-david.md, Task 8c).
   D8d: "Task 8c",
-  D1w: "Task 12",
 };
 
 /** How far back the Friday on or before today is (0 on a Friday), for D8m's test clock. Plain arithmetic. */
