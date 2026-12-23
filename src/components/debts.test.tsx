@@ -133,7 +133,8 @@ describe("G5 · DebtForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByRole("button", { name: "Left to pay now £980.00" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Monthly payment £100.00" })).toBeTruthy();
-    expect(screen.getByText("At £100 a month, it's paid off by October 2027.").closest(".bg-accent-tint")).toBeTruthy();
+    // G5 (and F4) draw the plain tip: brand tint, no edge (Task 14).
+    expect(screen.getByText("At £100 a month, it's paid off by October 2027.").closest(".bg-accent-tint")).not.toHaveClass("border");
     fireEvent.click(screen.getByRole("button", { name: "Recurring payment Link one" }));
     const pick = screen.getByRole("dialog", { name: "Recurring payment" });
     fireEvent.click(within(pick).getByRole("radio", { name: /Barclaycard/ }));
@@ -162,7 +163,8 @@ describe("G3 · DebtScreen", () => {
     expect(screen.getByText("£980.00")).toHaveClass("text-hero");
     expect(screen.getByText("£220 paid of £1,200")).toBeTruthy();
     expect(document.querySelector("[data-progress]")).toHaveClass("h-bar");
-    expect(screen.getByText("At £100 a month, it's paid off by October 2027.").closest(".bg-accent-tint")).toBeTruthy();
+    // G5 (and F4) draw the plain tip: brand tint, no edge (Task 14).
+    expect(screen.getByText("At £100 a month, it's paid off by October 2027.").closest(".bg-accent-tint")).not.toHaveClass("border");
     expect(screen.getByRole("link", { name: "Log a payment" }).getAttribute("href")).toBe("/expenses/new?category=cat-debts&debt=card&returnTo=%2Fbudget%2Fdebts%2Fcard");
     expect(screen.getByRole("button", { name: "Adjust balance" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Recurring payment Link one" })).toHaveAttribute("href", "/budget/debts/card/edit");

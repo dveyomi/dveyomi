@@ -638,7 +638,8 @@ describe("Which debt? (step 4)", () => {
     expect(within(group).getByRole("button", { name: "Credit card" })).toHaveAttribute("aria-pressed", "true");
     expect(within(group).getByRole("button", { name: "Credit card" })).toHaveClass("h-pill", "bg-accent-tint");
     fill({ amount: "100", name: "Card payment" });
-    expect(screen.getByText("Counts in your Debts budget and brings Credit card down to £880 left.").closest(".bg-accent-tint")).toBeTruthy();
+    // G4 draws the plain tip: brand tint, no edge (Task 14).
+    expect(screen.getByText("Counts in your Debts budget and brings Credit card down to £880 left.").closest(".bg-accent-tint")).not.toHaveClass("border");
     pickDebt("None");
     expect(screen.getByText("Counts in your Debts budget. No debt changes.")).toBeTruthy();
     pickDebt("Owe Mum");
