@@ -307,9 +307,11 @@ describe("setup's first budget (0044)", () => {
   async function betweenPaydays() {
     const u = await unmovedUser("onboard-late");
     const today = realToday();
-    const nextPayday = addDays(today, 10);
+    // A payday 10 days on, or 14 when that would be the 29th–31st (a short month would cut those
+    // short): always a day of 28 or less, so these tests check something every day of the year.
+    const ten = addDays(today, 10);
+    const nextPayday = Number(ten.slice(8, 10)) > 28 ? addDays(today, 14) : ten;
     const day = Number(nextPayday.slice(8, 10));
-    // A day past the 28th could be cut short by a short month; those months are left to the calendar tests.
     return { u, today, nextPayday, day };
   }
 
@@ -331,7 +333,7 @@ describe("setup's first budget (0044)", () => {
   it("R120: between paydays, the first budget starts today and ends the day before the next payday", async () => {
     const { u, today, nextPayday, day } = await betweenPaydays();
     user = u;
-    if (day > 28) return;
+    expect(day).toBeLessThanOrEqual(28);
     const { error } = await u.client.rpc("complete_onboarding", { ...rpcArgs, p_start_day: day, p_start: today, p_end: addDays(nextPayday, -1) });
     expect(error).toBeNull();
     const r = await rows(u);
@@ -341,7 +343,7 @@ describe("setup's first budget (0044)", () => {
   it("refuses a late start that isn't today, or a first budget that runs past the next payday", async () => {
     const { u, today, nextPayday, day } = await betweenPaydays();
     user = u;
-    if (day > 28) return;
+    expect(day).toBeLessThanOrEqual(28);
     const early = await u.client.rpc("complete_onboarding", { ...rpcArgs, p_start_day: day, p_start: addDays(today, -5), p_end: addDays(nextPayday, -1) });
     expect(early.error?.message).toMatch(/not a period/);
     const long = await u.client.rpc("complete_onboarding", { ...rpcArgs, p_start_day: day, p_start: today, p_end: addDays(nextPayday, 3) });

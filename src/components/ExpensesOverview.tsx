@@ -194,6 +194,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
   const seeAllHref = expensesHref({ range, month: win.month, path: "/expenses/all" });
   const addHref = `/expenses/new?returnTo=${encodeURIComponent(returnTo)}`;
 
+  const invite = !openDay && inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null;
   const dayPanel = openDay ? (
     openDue.length > 0 && !inWindow.some((t) => t.date === openDay) ? (
       <DueDay key={openDay} day={openDay} items={openDue} onShowRecent={() => setOpenDay(null)} />
@@ -297,10 +298,10 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
                 onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
               />
             </Card>
-            {/* Nothing set up: Coming up stays as an invitation, above Recent (E3). */}
-            {!welcome && !openDay && inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null}
+            {/* Nothing set up: Coming up stays as an invitation, above Recent (E3), or under it on A4's welcome. */}
+            {!welcome ? invite : null}
             {dayPanel ?? recentPanel}
-            {welcome && !openDay && inProgress && upcoming && !upcoming.hasRules ? <ComingUp items={[]} hasRules={false} /> : null}
+            {welcome ? invite : null}
           </CategoryLooksProvider>
           {!openDay && inProgress && upcoming?.hasRules ? <ComingUp items={dueNow} hasRules /> : null}
         </div>

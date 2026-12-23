@@ -1,4 +1,6 @@
 // @vitest-environment node
+// Reads the zip back with Python's zipfile, an unzip independent of ours: the runner needs python3
+// (GitHub's ubuntu-latest has it).
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
