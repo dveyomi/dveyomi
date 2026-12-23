@@ -2168,7 +2168,7 @@ export const enGB = {
     incomeNeeded: "Add how much comes in each payday.",
     // A3
     pickTitle: "Pick your categories",
-    pickBody: "Untick any you don't need. You'll set how much each one gets next.",
+    pickBody: "Untick any you don't need. You'll share your money between them on the Budget tab.",
     addOwn: "Add your own",
     addOwnTitle: "Add a category",
     categoryName: "Name",

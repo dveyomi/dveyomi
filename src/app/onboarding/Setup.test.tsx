@@ -106,6 +106,8 @@ describe("Setup (A1b → A2 → A3 → A3b)", () => {
     render(<Setup {...props} />);
     await toStep2();
     expect(screen.getByRole("heading", { name: "Pick your categories" })).toBeInTheDocument();
+    // David, 23 Dec: amounts are shared out on Budget (an amounts step comes later, with its own board).
+    expect(screen.getByText("Untick any you don't need. You'll share your money between them on the Budget tab.")).toBeInTheDocument();
     const ticked = screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked);
     expect(ticked).toHaveLength(7);
     expect(screen.getByRole("checkbox", { name: "Gifts" })).not.toBeChecked();
@@ -255,5 +257,6 @@ describe("Setup (A1b → A2 → A3 → A3b)", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "每次發薪會入帳多少？" }), { target: { value: "50000" } });
     fireEvent.click(screen.getByRole("button", { name: "繼續" }));
     expect(screen.getByRole("checkbox", { name: "日常採買" })).toBeChecked();
+    expect(screen.getByText("不需要的就取消勾選。之後可以在「預算」分頁把錢分給各類別。")).toBeInTheDocument();
   });
 });

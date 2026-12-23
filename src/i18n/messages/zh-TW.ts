@@ -2101,7 +2101,7 @@ export const zhTW: Messages = {
     weekendTip: "發薪日遇到週末或國定假日，預算會提前到前一個工作日開始。可以在「設定」裡修改。",
     incomeNeeded: "請填入每次發薪入帳多少。",
     pickTitle: "選擇支出類別",
-    pickBody: "不需要的就取消勾選。下一步再決定每個類別分多少。",
+    pickBody: "不需要的就取消勾選。之後可以在「預算」分頁把錢分給各類別。",
     addOwn: "自己新增",
     addOwnTitle: "新增類別",
     categoryName: "名稱",
