@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { focusRing } from "./focus";
 
 export type ButtonSize = "bottom" | "card";
-export type ButtonVariant = "primary" | "tonal" | "text" | "danger" | "dangerText" | "dangerTint" | "outline";
+export type ButtonVariant = "primary" | "tonal" | "text" | "danger" | "dangerText" | "dangerTint" | "outline" | "outlineInk";
 
 const sizes: Record<ButtonVariant, Record<ButtonSize, string>> = {
   // 52 when it is the screen's main action at the bottom, 48 inside a card or an empty state (R68).
@@ -19,6 +19,8 @@ const sizes: Record<ButtonVariant, Record<ButtonSize, string>> = {
   dangerTint: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-5.5 text-row" },
   // An empty state's invitation inside a card, full width and 44 tall (D8e "Add a category").
   outline: { bottom: "h-icon-button w-full px-5 text-row", card: "h-icon-button w-full px-5 text-row" },
+  // A1's Continue with Google: 52, full width, with its mark.
+  outlineInk: { bottom: "h-button w-full gap-2.5 px-6 text-body", card: "h-button-card gap-2.5 px-5.5 text-row" },
 };
 
 const looks: Record<ButtonVariant, string> = {
@@ -29,6 +31,7 @@ const looks: Record<ButtonVariant, string> = {
   dangerText: "text-danger-fg font-semibold",
   dangerTint: "bg-danger-tint text-danger-fg font-semibold disabled:opacity-55 aria-disabled:opacity-55",
   outline: "border border-border-control text-accent-fg font-semibold",
+  outlineInk: "bg-card border border-border-control text-text font-semibold",
 };
 
 /** Classes for a ds button; exported for the rare control that must look like one (a file input's label). */

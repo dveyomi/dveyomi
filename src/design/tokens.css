@@ -12,11 +12,16 @@
  * (buttons, chips, tints). Text, icons, strokes, bars and focus rings use the
  * -fg tokens, which are at least 4.5:1 on bg and card in both themes. Text on a
  * fill uses --accent-ink. The accent gradient (accent to accent-2) is kept for
- * the left-to-spend bar and the + button.
+ * the left-to-spend bar, the + button and the app mark on sign-in (A1).
  */
 
 /* Shared by both themes */
 :root {
+  /* Google's G on "Continue with Google" (A1): Google's own colours, the same in both themes. */
+  --google-blue: #4285F4;
+  --google-red: #EA4335;
+  --google-yellow: #FBBC05;
+  --google-green: #34A853;
   /* Type */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --text-display: 40px; /* amounts */
@@ -172,7 +177,7 @@
   --muted: #5D5F6B;
   --muted-2: #6E7080; /* ink 3: placeholders, small captions, chevrons */
   --accent: #4A5BD9; /* fill: primary button, selected chip, + button */
-  --accent-2: #8B7BEA; /* where the accent gradient ends: left-to-spend bar and + button only */
+  --accent-2: #8B7BEA; /* where the accent gradient ends: left-to-spend bar, + button and A1's app mark only */
   --accent-inverse: #A9B4FF; /* accent text on an inverse surface: the toast's Undo (R131, TS2: 8.3:1 on ink) */
   --inverse: #1E1F2B; /* toast and tooltip background */
   --inverse-soft: #B9C0F2; /* a toast's second line (E6y), on --inverse */

@@ -1,6 +1,7 @@
 // Design system (15 Dec), written from docs/design/design-system.md and the DS boards.
 export { AddMenu } from "./AddMenu";
 export { AmountHero } from "./AmountHero";
+export { AppLogo } from "./AppLogo";
 export { AskCard } from "./AskCard";
 export { BannerCard } from "./BannerCard";
 export { BottomNav, BottomNavBar } from "./BottomNav";
@@ -21,6 +22,7 @@ export { Donut, type DonutSlice } from "./Donut";
 export { EmptyState } from "./EmptyState";
 export { FieldError, FormError } from "./FieldError";
 export { FlagCircle } from "./FlagCircle";
+export { GoogleMark } from "./GoogleMark";
 export { Emphasis } from "./Emphasis";
 export { MiniCard } from "./MiniCard";
 export { PlanRow } from "./PlanRow";

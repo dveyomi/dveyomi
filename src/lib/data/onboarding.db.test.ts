@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
+import { realToday } from "@/db/testDates";
+import { addDays } from "@/lib/calc";
 import { completeOnboarding, hasBudget, type OnboardingInput } from "./onboarding";
 
 let user: TestUser | undefined;
@@ -79,7 +81,7 @@ describe("complete_onboarding called directly", () => {
     ],
     ["21 funds", { p_funds: Array.from({ length: 21 }, (_, i) => ({ name: `F${i}`, amount_pence: 0, already_saved_pence: 0 })) }],
     ["a null category amount", { p_categories: [{ name: "Rent", kind: "need", amount_pence: null }] }],
-    ["a zero category amount", { p_categories: [{ name: "Rent", kind: "need", amount_pence: 0 }] }],
+    ["a negative category amount", { p_categories: [{ name: "Rent", kind: "need", amount_pence: -1 }] }],
     [
       "a negative fund amount",
       { p_savings_pence: 0, p_funds: [{ name: "A", amount_pence: -5, already_saved_pence: 0 }, { name: "B", amount_pence: 5, already_saved_pence: 0 }] },
@@ -295,5 +297,55 @@ describe("onboarding on a payday that moves", () => {
   it("a budget not in £ moves for weekends only: St Andrew's Day doesn't count", async () => {
     const u = await signIn({ holiday_region: "scotland", currency: "TWD" });
     expect((await attempt(u, { p_start_day: 30, p_start: "2026-11-30", p_end: "2026-12-29" })).error).toBeNull();
+  });
+});
+
+// Task 7 (0044). A3 picks categories without amounts, so a category may come with none; and R120: set
+// up between paydays, the first budget starts today and ends the day before the next payday.
+describe("setup's first budget (0044)", () => {
+  /** A user paid on the day of the month ten days from today, never moved, so today is between paydays. */
+  async function betweenPaydays() {
+    const u = await unmovedUser("onboard-late");
+    const today = realToday();
+    const nextPayday = addDays(today, 10);
+    const day = Number(nextPayday.slice(8, 10));
+    // A day past the 28th could be cut short by a short month; those months are left to the calendar tests.
+    return { u, today, nextPayday, day };
+  }
+
+  it("a category with no amount is made, with no allocation (A3: amounts come later)", async () => {
+    user = await createSignedInUser("onboard");
+    const { error } = await user.client.rpc("complete_onboarding", {
+      ...rpcArgs,
+      p_categories: [
+        { name: "Rent", kind: "need", amount_pence: 0 },
+        { name: "Gifts", kind: "want", amount_pence: 2000 },
+      ],
+    });
+    expect(error).toBeNull();
+    const r = await rows(user);
+    expect(r.categories.map((c) => c.name).sort()).toEqual(["Gifts", "Rent"]);
+    expect(r.allocations.map((a) => a.amount_pence)).toEqual([2000]);
+  });
+
+  it("R120: between paydays, the first budget starts today and ends the day before the next payday", async () => {
+    const { u, today, nextPayday, day } = await betweenPaydays();
+    user = u;
+    if (day > 28) return;
+    const { error } = await u.client.rpc("complete_onboarding", { ...rpcArgs, p_start_day: day, p_start: today, p_end: addDays(nextPayday, -1) });
+    expect(error).toBeNull();
+    const r = await rows(u);
+    expect(r.periods.map((p) => [p.start_date, p.end_date])).toEqual([[today, addDays(nextPayday, -1)]]);
+  });
+
+  it("refuses a late start that isn't today, or a first budget that runs past the next payday", async () => {
+    const { u, today, nextPayday, day } = await betweenPaydays();
+    user = u;
+    if (day > 28) return;
+    const early = await u.client.rpc("complete_onboarding", { ...rpcArgs, p_start_day: day, p_start: addDays(today, -5), p_end: addDays(nextPayday, -1) });
+    expect(early.error?.message).toMatch(/not a period/);
+    const long = await u.client.rpc("complete_onboarding", { ...rpcArgs, p_start_day: day, p_start: today, p_end: addDays(nextPayday, 3) });
+    expect(long.error?.message).toMatch(/not a period/);
+    expect((await rows(u)).periods).toEqual([]);
   });
 });

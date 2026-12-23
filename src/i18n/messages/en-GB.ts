@@ -2134,6 +2134,83 @@ export const enGB = {
     saveFailed: "We couldn't save your budget dates. Check your connection and try again.",
     badSettings: "Those budget dates don't work. Pick a day from 1 to 31 and a real payday.",
   },
+  /** Task 7 · A · Getting started (A1–A7). */
+  setup: {
+    appName: "Pocket",
+    tagline: "Plan each payday's money, see what's safe to spend, and track trips abroad.",
+    /** A1's language button: the language in its own words. */
+    languageButton: (language: string) => `Language: ${language}`,
+    // A1b
+    title: "Set up your budget",
+    intro: "3 short steps, about 2 minutes. Then Pocket shows what you can spend each day.",
+    steps: [
+      { title: "When you get paid", detail: "Payday, currency and income" },
+      { title: "Your categories", detail: "Start with ours, change them any time" },
+      { title: "Savings", detail: "Optional: put some aside each payday" },
+    ],
+    stopAnyTime: "Stop any time: what you’ve done is kept, and you carry on from Budget.",
+    start: "Start",
+    later: "Set up later",
+    // A2, A7
+    header: "Set up",
+    step: (n: number) => `Step ${n} of 3`,
+    payQuestion: "When do you get paid?",
+    payBody: "Each budget runs from one payday to the day before the next, so your money lasts until you're paid again.",
+    payday: "Payday",
+    payValue: {
+      monthly_date: (day: string) => `${day} of each month`,
+      last_working_day: "Last working day of each month",
+      every_4_weeks: (from: string) => `Every 4 weeks from ${from}`,
+    },
+    nextPayday: "Next payday",
+    income: "How much comes in each payday",
+    weekendTip: "If payday is a weekend or bank holiday, your budget starts the working day before. You can change this in Settings.",
+    incomeNeeded: "Add how much comes in each payday.",
+    // A3
+    pickTitle: "Pick your categories",
+    pickBody: "Untick any you don't need. You'll set how much each one gets next.",
+    addOwn: "Add your own",
+    addOwnTitle: "Add a category",
+    categoryName: "Name",
+    kind: "Type",
+    kinds: { need: "Need", want: "Want" },
+    add: "Add",
+    choicesSaved: "Your choices are saved, so you can leave and come back.",
+    pickOne: "Pick at least one category.",
+    nameTaken: (name: string) => `You already have ${name}.`,
+    /** The categories setup offers (R15 and Gifts), in the person's language: they're saved as named. */
+    defaults: {
+      Grocery: "Grocery",
+      "Eating out & Socialising": "Eating out & Socialising",
+      Transport: "Transport",
+      Housing: "Housing",
+      Shopping: "Shopping",
+      Subscription: "Subscription",
+      "Health and fitness": "Health and fitness",
+      Gifts: "Gifts",
+    },
+    // A3b
+    fundTitle: "Start a savings fund",
+    fundBody: "Optional. A fund keeps money for one thing apart from your spending, so it doesn't get spent by accident.",
+    fundIdeas: ["Emergency savings", "Holiday", "New phone", "House deposit"],
+    fundIdeasLabel: "Ideas",
+    fundName: "Name",
+    setAside: "Set aside each payday",
+    fundNote: "You can change this or add more funds later from the Saving tab.",
+    startBudgeting: "Start budgeting",
+    skip: "Skip for now",
+    fundNeedsName: "Give the fund a name, or skip it for now.",
+    fundTooMuch: "That's more than comes in each payday.",
+    saveFailed: "We couldn't set up your budget. Check your connection and try again.",
+    // A5, A6
+    bannerTitle: "Set up your budget",
+    bannerDetail: "See what you can spend each day",
+    bannerAction: "Set up",
+    nothingYet: "Nothing added yet",
+    noBudgetTitle: "No budget yet",
+    noBudgetBody: "Tell us when you get paid and how much comes in. We’ll split it into categories and show what you can spend each day.",
+    setUpBudget: "Set up budget",
+  },
 };
 
 export type Messages = typeof enGB;

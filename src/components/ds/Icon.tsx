@@ -246,7 +246,7 @@ export function currencyIcon(currency: CurrencyCode): IconName {
 }
 
 // setting: 22, I1's row icons (brand ink, no circle). empty: 26, only in an empty state's 56 circle (D11, D12). page: 36, in the 72 circle of an empty page (H1-1). 2xs: 10, the plane on a trip day (B4).
-const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", setting: "size-5.5", lg: "size-6", xl: "size-7", empty: "size-6.5", page: "size-9" } as const;
+const sizes = { "2xs": "size-2.5", xs: "size-3.5", sm: "size-4", md: "size-5", setting: "size-5.5", lg: "size-6", logo: "size-8", xl: "size-7", empty: "size-6.5", page: "size-9" } as const;
 
 export function Icon({ name, size = "md" }: { name: IconName; size?: keyof typeof sizes }) {
   const Glyph = icons[name];

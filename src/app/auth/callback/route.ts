@@ -1,8 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CURRENCY_COOKIE, LOCALE_COOKIE } from "@/i18n/cookies";
+import { fromPhone } from "@/i18n/phone";
+import { parseCurrency, parseLocale } from "@/lib/locale";
 import { safeNext } from "@/lib/safeNext";
 import { createClient } from "@/lib/supabase/server";
 
-/** Google sends the user back here with a one-time code; swap it for a session. */
+/**
+ * Google sends the user back here with a one-time code; swap it for a session. Someone with no budget
+ * yet goes to setup (A1b, R115), and their profile takes the language picked on sign-in (A1a) or, with
+ * none, the phone's (R114), and the phone region's currency (R116, R118), so the app doesn't switch back
+ * to English and pounds.
+ */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
@@ -10,8 +18,21 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const periods = await supabase.from("budget_periods").select("id").limit(1);
+      if (!periods.error && periods.data.length === 0 && data.user) {
+        const phone = fromPhone(request.headers.get("accept-language"));
+        const picked = request.cookies.get(LOCALE_COOKIE)?.value;
+        const money = request.cookies.get(CURRENCY_COOKIE)?.value;
+        const language = picked ? parseLocale(picked) : phone.locale;
+        const currency = money ? parseCurrency(money) : phone.currency;
+        const saved = await supabase.from("profiles").update({ language, currency }).eq("user_id", data.user.id);
+        if (saved.error) console.error("saving the sign-in language failed", saved.error);
+        return NextResponse.redirect(`${origin}/onboarding`);
+      }
+      return NextResponse.redirect(`${origin}${next}`);
+    }
   }
 
   return NextResponse.redirect(`${origin}/login?error=signin`);
