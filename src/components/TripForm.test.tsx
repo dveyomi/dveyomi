@@ -238,6 +238,14 @@ describe("New trip with a budget (H1-10 – H1-13)", () => {
     return save;
   }
 
+  it("Set a budget says what it's for while off, and just Optional once on (H1-9, H1-10)", () => {
+    show({ initial: japan });
+    expect(screen.getByText("Optional. Plan it and save for it")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Set a budget" }));
+    expect(screen.getByText("Optional")).toBeInTheDocument();
+    expect(screen.queryByText("Optional. Plan it and save for it")).toBeNull();
+  });
+
   it("the budget reads £2,000 as typed, and saves 2000 pounds (H1-10, H1-13)", async () => {
     const save = withBudget();
     expect(screen.getByRole("textbox", { name: "Trip budget, all in" })).toHaveValue("£2,000");

@@ -1361,6 +1361,7 @@ export const zhTW: Messages = {
     datesNote: "這些日期的每筆支出都會加入這段旅程，你可以隨時移除。",
     setBudget: "設定預算",
     setBudgetHint: "選填。先規劃，再為它存錢",
+    setBudgetOnHint: "選填",
     budgetLabel: "旅程總預算",
     knownCostsStep: "1. 先列出已知費用",
     knownCosts: "已知費用",

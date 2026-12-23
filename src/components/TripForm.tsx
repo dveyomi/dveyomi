@@ -302,7 +302,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
       <div className="flex min-h-picker items-center gap-3 rounded-field border border-border-field bg-card py-1.5 pr-3 pl-3.5">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-row">{t_.setBudget}</span>
-          <span className="text-caption text-muted">{saved && budgetOn ? t_.budgetOnLine : t_.setBudgetHint}</span>
+          <span className="text-caption text-muted">{saved && budgetOn ? t_.budgetOnLine : budgetOn ? t_.setBudgetOnHint : t_.setBudgetHint}</span>
         </span>
         <Switch label={t_.setBudget} checked={budgetOn} onChange={setBudgetOn} />
       </div>

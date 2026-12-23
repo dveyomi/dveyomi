@@ -1420,6 +1420,7 @@ export const enGB = {
     datesNote: "Every expense on these dates is added to the trip. You can take any out.",
     setBudget: "Set a budget",
     setBudgetHint: "Optional. Plan it and save for it",
+    setBudgetOnHint: "Optional",
     budgetLabel: "Trip budget, all in",
     knownCostsStep: "1. Known costs first",
     knownCosts: "Known costs",
