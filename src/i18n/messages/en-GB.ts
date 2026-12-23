@@ -617,6 +617,7 @@ export const enGB = {
     waitingToBeMoved: "Waiting to be moved",
     splitAcross: "Split it across funds and trips",
     splitHow: "Split by",
+    keptAmounts: "Your amounts are kept as typed. Pick a share to change one.",
     byAmount: "Amount",
     byPercent: "Percentage",
     shareFor: (name: string) => `Share for ${name}`,

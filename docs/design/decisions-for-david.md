@@ -539,3 +539,4 @@ Calls made while building the redesign overnight, in the form: what was decided,
 
 ### Task 12 · Fix round 1
 - **Undo of a withdrawal into spending refuses once that budget is reviewed or closed** (0041 edited in place, local only), as 0035's Undo does: its leftover was settled with the money in it. The person sees "That money has moved since, so this can't be undone." Cost if wrong: none.
+- **F6 · Amount → Percentage keeps amounts that aren't whole steps.** £100/£200 of £300 stays £100/£200 (no pill picked) and the card says "Your amounts are kept as typed. Pick a share to change one." Picking a pill changes only that row. A split that is all in the steps becomes those shares, as before. D9d's free percentage field still rounds to 0.1% on the switch (£100 of £300 becomes 33.3%, £99.90): that's Task 8's screen, not changed here. Cost if wrong: a line.

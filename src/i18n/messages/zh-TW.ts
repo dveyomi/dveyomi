@@ -577,6 +577,7 @@ export const zhTW: Messages = {
     waitingToBeMoved: "等待轉入",
     splitAcross: "分配到基金和旅程",
     splitHow: "分配方式",
+    keptAmounts: "保留輸入的金額。點選比例即可更改。",
     byAmount: "金額",
     byPercent: "百分比",
     shareFor: (name: string) => `「${name}」的比例`,

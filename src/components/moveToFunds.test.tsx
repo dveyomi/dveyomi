@@ -96,6 +96,37 @@ describe("F6b · by amount", () => {
     expect(screen.getByText("£50.00 more than is waiting")).toBeInTheDocument();
   });
 
+  it("Amount → Percentage keeps £100/£200 of £300 as typed, says so, and moves exactly those", async () => {
+    actions.confirmSavingsAction.mockResolvedValue({ undoId: "u1" });
+    const three = { ...prompt, savingsPence: 30000, prefill: [{ fundId: "e", amountPence: 10000 }, { fundId: "i", amountPence: 20000 }] };
+    render(<MoveToFunds prompt={three} rows={rows} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Percentage" }));
+    expect(screen.getByText("Your amounts are kept as typed. Pick a share to change one.")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Split it across funds and trips" });
+    expect(within(card).getByText("£100.00")).toBeInTheDocument();
+    expect(within(card).getByText("£200.00")).toBeInTheDocument();
+    expect(screen.getByText("All moved")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Move £300.00" }));
+    await waitFor(() =>
+      expect(actions.confirmSavingsAction).toHaveBeenCalledWith("p1", [
+        { fundId: "e", amountPence: 10000 },
+        { fundId: "i", amountPence: 20000 },
+      ]),
+    );
+  });
+
+  it("picking a share after that changes only that row", () => {
+    const three = { ...prompt, savingsPence: 30000, prefill: [{ fundId: "e", amountPence: 10000 }, { fundId: "i", amountPence: 20000 }] };
+    render(<MoveToFunds prompt={three} rows={rows} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Percentage" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Share for Japan trip" })).getByRole("radio", { name: "20%" }));
+    const card = screen.getByRole("region", { name: "Split it across funds and trips" });
+    expect(within(card).getByText("£100.00")).toBeInTheDocument();
+    expect(within(card).getByText("£200.00")).toBeInTheDocument();
+    expect(within(card).getByText("£60.00")).toBeInTheDocument();
+    expect(screen.getByText("£60.00 more than is waiting")).toBeInTheDocument();
+  });
+
   it("with nothing to go on, puts it all in the first fund", () => {
     render(<MoveToFunds prompt={{ ...prompt, prefill: [], prefillFrom: "none" }} rows={rows} />);
     expect(screen.getByRole("textbox", { name: "Amount for Emergency savings" })).toHaveValue("£400.00");

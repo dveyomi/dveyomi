@@ -53,13 +53,17 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
 
   function changeMode(next: Mode) {
     const converted: Record<string, string> = {};
-    for (const k of keys) {
-      const pence = amounts[k];
-      if (pence === null || pence === 0) continue;
-      converted[k] = next === "percent" ? String(Math.round((pence / total) * 100)) : fmt.money(pence);
+    const filled = keys.filter((k) => (amounts[k] ?? 0) > 0);
+    // To Percentage: only a split that is all in the pills' steps becomes shares. Anything else keeps its
+    // amounts as typed (rounding £100/£200 of £300 to 33%/67% would move pence between funds unasked).
+    const asShares = filled.every((k) => steps.some((step) => amounts[k]! * 100 === Number(step) * total));
+    for (const k of filled) {
+      const pence = amounts[k]!;
+      converted[k] = next === "percent" && asShares ? String((pence * 100) / total) : fmt.money(pence);
     }
     setState({ mode: next, texts: converted });
   }
+  const keptAsTyped = mode === "percent" && keys.some((k) => texts[k] !== undefined && !steps.includes(texts[k]));
 
   function submit() {
     const parts = rows.flatMap((r) => ((amounts[r.id] ?? 0) > 0 ? [{ fundId: r.id, amountPence: amounts[r.id]!, name: r.name }] : []));
@@ -114,6 +118,7 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
             { value: "percent", label: sv.byPercent },
           ]}
         />
+        {keptAsTyped ? <p className="text-caption text-muted">{sv.keptAmounts}</p> : null}
         <div>
           {rows.map((row) => (
             <div key={row.id} className="flex flex-col gap-2.5 border-b border-border py-3">
