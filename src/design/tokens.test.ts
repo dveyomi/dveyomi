@@ -309,12 +309,6 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
   it("--accent-tint-ink (selected chips) is at least 4.5:1 on --accent-tint", () => {
     expect(on("--accent-tint-ink", "--accent-tint")).toBeGreaterThanOrEqual(4.5);
   });
-
-  // Being deleted in Task 14 (replaced by --border-field). Its dark value is pinned by the token table
-  // and is 2.9:1 on the new dark --card-raised, so only --card is checked.
-  it("--border-strong (form control boundaries) is at least 3:1 on card", () => {
-    expect(on("--border-strong", "--card")).toBeGreaterThanOrEqual(3);
-  });
 });
 
 /**
@@ -495,7 +489,7 @@ describe("type sizes for phone and desktop", () => {
   const wide = wideStart === -1 ? "" : tokensCss.slice(wideStart, tokensCss.indexOf("}\n}", wideStart));
 
   it("headings and big amounts are larger from 768px wide, under the same names", () => {
-    for (const name of ["title", "heading", "total", "display", "hero", "hero-cents", "stat"]) {
+    for (const name of ["title", "heading", "total", "display", "hero", "hero-cents"]) {
       expect(px(wide, name), `--text-${name} on desktop`).toBeGreaterThan(px(phone, name));
     }
   });
@@ -554,5 +548,52 @@ describe("tab motion (R80, MX7)", () => {
     const block = utility(name);
     expect(block).toMatch(/var\(--motion-tab-|var\(--scale-tab-press\)/);
     expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*(transition|transform): none/);
+  });
+});
+
+// Task 14: the old component set is gone and stays gone. Every screen is built from src/components/ds.
+describe("the old component set (src/components/ui)", () => {
+  const ROOT = path.resolve(SRC, "..");
+  const UI_DIR = path.join(SRC, "components", "ui");
+  // This file is left out: its guard test below holds sample imports on purpose.
+  const code = [...walk(SRC), ...walk(path.join(ROOT, "e2e"))].filter((f) => /\.(tsx?|m?js)$/.test(f) && f !== path.join(SRC, "design", "tokens.test.ts"));
+
+  /** Where an import specifier points, for the alias (@/ is src) and relative paths. */
+  function target(spec: string, from: string): string | null {
+    if (spec.startsWith("@/")) return path.join(SRC, spec.slice(2));
+    if (spec.startsWith(".")) return path.resolve(path.dirname(from), spec);
+    return null;
+  }
+  const IMPORT = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|vi\.mock\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm;
+  const pointsAtUi = (f: string) =>
+    [...read(f).matchAll(IMPORT)].some((m) => {
+      const t = target(m[1], f);
+      return t !== null && (t === UI_DIR || t.startsWith(UI_DIR + path.sep));
+    });
+
+  it("nothing imports src/components/ui", () => {
+    expect(code.filter((f) => !f.startsWith(UI_DIR + path.sep) && pointsAtUi(f)).map(rel)).toEqual([]);
+  });
+
+  it("the folder itself is deleted", () => {
+    expect(walk(path.join(SRC, "components")).filter((f) => f.startsWith(UI_DIR + path.sep)).map(rel)).toEqual([]);
+  });
+
+  it("the guard catches the alias and relative imports (guards the regex)", () => {
+    const fake = path.join(SRC, "components", "ds", "X.tsx");
+    const hits = ['import { A } from "@/components/ui";', 'import { B } from "../ui/Button";', 'const c = await import("@/components/ui/Card");']
+      .map((line) => [...line.matchAll(IMPORT)].map((m) => target(m[1], fake)))
+      .flat()
+      .filter((t) => t !== null && (t === UI_DIR || t.startsWith(UI_DIR + path.sep)));
+    expect(hits).toHaveLength(3);
+  });
+});
+
+// Task 14 deleted tokens nothing used any more: --border-strong (replaced by --border-field), the + button's
+// old gradient (--fab-from, --fab-via, --fab-to; the + takes --bar-from → --bar-to) and --text-stat.
+describe("deleted tokens stay deleted", () => {
+  it.each(["--border-strong", "--fab-from", "--fab-via", "--fab-to", "--text-stat"])("%s is gone from tokens.css and globals.css", (name) => {
+    expect(tokensCss).not.toContain(`${name}:`);
+    expect(read(GLOBALS_FILE)).not.toMatch(new RegExp(`${name.replace("--", "--(?:color-)?")}\\b`));
   });
 });

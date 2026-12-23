@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { I18nProvider } from "@/i18n/client";
 import { Money } from "./Money";
 
 describe("Money", () => {
@@ -40,5 +41,17 @@ describe("Money fitRing (B7a)", () => {
     // Kept before the rest, so nothing slides sideways.
     expect(roll.firstElementChild).toBe(gone[0]);
     expect(screen.getByText("£980.00")).toHaveClass("sr-only");
+  });
+});
+
+// Moved from the old src/components/ui/currency.test.tsx with Money itself (Task 14).
+describe("Money in New Taiwan dollars", () => {
+  it("writes whole dollars", () => {
+    render(
+      <I18nProvider locale="en-GB" currency="TWD">
+        <Money pence={125000} />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("NT$1,250")).toBeInTheDocument();
   });
 });

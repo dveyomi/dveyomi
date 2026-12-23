@@ -1,6 +1,6 @@
 "use server";
 
-import { iconNames } from "@/components/ui/Icon";
+import { iconNames } from "@/components/ds/Icon";
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";

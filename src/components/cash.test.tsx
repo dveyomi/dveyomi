@@ -126,7 +126,7 @@ describe("LeftoverCashSheet", () => {
   it("spent: sends the category", async () => {
     render(<LeftoverCashSheet pot={THB} categories={categories} open onClose={() => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: /I spent it but didn't log it/ }));
-    fireEvent.change(screen.getByLabelText("Category"), { target: { value: FOOD } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Eating out" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Done" })));
     expect(actions.closeCashAction).toHaveBeenCalledWith({ currency: "THB", how: "spent", categoryId: FOOD, homeReceived: null });
   });
@@ -134,8 +134,8 @@ describe("LeftoverCashSheet", () => {
   it("exchanged: shows the loss and sends what came back", async () => {
     render(<LeftoverCashSheet pot={THB} categories={categories} open onClose={() => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: /I exchanged it back/ }));
-    fireEvent.change(screen.getByLabelText("Category"), { target: { value: FOOD } });
-    fireEvent.change(screen.getByLabelText("You got back"), { target: { value: "100" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Eating out" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "You got back" }), { target: { value: "100" } });
     expect(screen.getByText("Loss of £5.60, added as an expense.")).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Done" })));
     expect(actions.closeCashAction).toHaveBeenCalledWith({ currency: "THB", how: "exchanged", categoryId: FOOD, homeReceived: 10000 });

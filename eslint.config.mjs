@@ -16,6 +16,24 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // The old component set (src/components/ui) is deleted (Task 14): every screen is built from
+  // src/components/ds. Never bring it back; tokens.test.ts checks the same.
+  {
+    files: ["src/**/*.{ts,tsx,js,mjs}", "e2e/**/*.{ts,tsx,js,mjs}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/components/ui", "@/components/ui/*", "**/components/ui", "**/components/ui/*", "../ui", "../ui/*"],
+              message: "src/components/ui is deleted: use the ds piece from @/components/ds (docs/design-system-rules.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

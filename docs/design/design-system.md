@@ -200,7 +200,6 @@ Names on the left are the names in `src/design/tokens.css`. **Bold** = a value t
 | `--border-field` | Empty text fields, picker rows, checkboxes, the empty radio ring | **#8A8C99** (was #DEDFE7) | **#6B6D7D** |
 | **`--border-control`** | Category pills and choice boxes (labelled, so lighter) | **#C9CBD6** | **#3E4050** |
 | **`--border-line`** | Calendar day cells, card outlines | **#DEDFE7** | **#2E3040** |
-| `--border-strong` | Replaced by `--border-field`; delete once unused | #787A88 | #6E7182 |
 | `--positive-fg` | Success: “£40.00 left”, ticks | #1C6B52 | **#5FD0A3** |
 | `--positive-tint` | On-track chip, green tint | #E3F3EE | **#16352A** |
 | `--danger-fg` | Danger: “£22.00 over”, Sign out | #C0262D | **#FF8A8E** |
