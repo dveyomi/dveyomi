@@ -46,6 +46,14 @@ vi.mock("@/lib/data/trips", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/trips")>()),
   tripCovering: trips.tripCovering,
 }));
+const funds = vi.hoisted(() => ({ fundCanPay: vi.fn() }));
+vi.mock("@/lib/data/funds", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/funds")>()),
+  fundCanPay: funds.fundCanPay,
+}));
+beforeEach(() => {
+  funds.fundCanPay.mockReset().mockResolvedValue({ ok: true });
+});
 const claude = vi.hoisted(() => ({ voiceEnabled: vi.fn(), readEntriesWithClaude: vi.fn() }));
 vi.mock("@/lib/voice/claude", () => claude);
 vi.mock("@/lib/data/cash", async (importOriginal) => ({
@@ -259,6 +267,35 @@ describe("saveExpenseAction", () => {
   });
 });
 
+describe("saveExpenseAction: Paid from a pot", () => {
+  const POT = "55555555-5555-4555-8555-555555555555";
+  beforeEach(() => {
+    saveExpense.mockReset().mockResolvedValue("t1");
+    getUserId.mockResolvedValue("user-1");
+  });
+
+  it("refuses a pot that holds less than the expense, and says how much it holds", async () => {
+    funds.fundCanPay.mockResolvedValue({ ok: false, name: "Taiwan", balancePence: 0 });
+    expect(await saveExpenseAction({}, { ...valid, amountPence: 13100, fundId: POT })).toEqual({
+      error: "Taiwan holds £0.00. Choose Spending money, or add money to Taiwan first.",
+      field: "fund",
+    });
+    expect(funds.fundCanPay).toHaveBeenCalledWith({}, POT, 13100, null);
+    expect(saveExpense).not.toHaveBeenCalled();
+  });
+
+  it("checks an edit against the pot with the expense's own amount added back", async () => {
+    await expect(saveExpenseAction({ id: TXN }, { ...valid, amountPence: 13100, fundId: POT })).rejects.toThrow("NEXT_REDIRECT");
+    expect(funds.fundCanPay).toHaveBeenCalledWith({}, POT, 13100, TXN);
+    expect(saveExpense).toHaveBeenCalled();
+  });
+
+  it("doesn't check a pot for spending money", async () => {
+    await expect(saveExpenseAction({}, valid)).rejects.toThrow("NEXT_REDIRECT");
+    expect(funds.fundCanPay).not.toHaveBeenCalled();
+  });
+});
+
 describe("deleteExpenseAction (B1d: no confirm, a toast with Undo)", () => {
   const SNAPSHOT = { transaction: { id: TXN } };
   beforeEach(() => {
@@ -442,6 +479,17 @@ describe("voice entries", () => {
     expect(saveExpense).toHaveBeenNthCalledWith(2, {}, null, expect.objectContaining({ trip: "none", fundId: null }));
     // Money in a foreign currency was spent abroad: always the trip's, whatever the row says.
     expect(saveExpense).toHaveBeenNthCalledWith(3, {}, null, expect.objectContaining({ trip: TRIP }));
+  });
+
+  it("pays a Trip row from spending money when the trip's pot can't cover it", async () => {
+    const TRIP = "33333333-3333-4333-8333-333333333333";
+    const POT = "44444444-4444-4444-8444-444444444444";
+    trips.tripCovering.mockReset().mockResolvedValue({ id: TRIP, fundId: POT });
+    funds.fundCanPay.mockResolvedValue({ ok: false, name: "Taiwan", balancePence: 0 });
+    saveExpense.mockResolvedValueOnce("t1");
+    const entries = [{ name: "Camping gear", paidWith: "card", currency: "GBP", amount: 13100, categoryId: GROCERIES, date: "2026-11-21", place: "trip" }];
+    expect(await saveVoiceEntriesAction(entries)).toEqual({ ids: ["t1"], tripId: TRIP });
+    expect(saveExpense).toHaveBeenCalledWith({}, null, expect.objectContaining({ trip: TRIP, fundId: null }));
   });
 
   it("stops at an entry that can't be saved and says which, keeping those before it", async () => {

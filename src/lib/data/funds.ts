@@ -1,6 +1,7 @@
 import {
   formatGBP,
   fundBalance,
+  fundCovers,
   fundHistory,
   fundProgressPercent,
   type FundEntry,
@@ -307,6 +308,25 @@ export async function updateFund(supabase: Db, fundId: string, input: FundInput)
   if (isUniqueViolation(error)) throw new FundNameTakenError(input.name);
   if (error) throw error;
   if (data.length === 0) throw new FundNotFoundError();
+}
+
+/** Whether a fund can pay `amountPence`. Editing (`expenseId`), what that expense already took from it is added back. */
+export type FundCanPay = { ok: true } | { ok: false; name: string; balancePence: number };
+
+export async function fundCanPay(supabase: Db, fundId: string, amountPence: number, expenseId: string | null): Promise<FundCanPay> {
+  const [fund, balance, own] = await Promise.all([
+    supabase.from("funds").select("name").eq("id", fundId).maybeSingle(),
+    balanceOf(supabase, fundId),
+    expenseId
+      ? supabase.from("transactions").select("fund_id, amount_pence").eq("id", expenseId).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (fund.error) throw fund.error;
+  if (own.error) throw own.error;
+  // An unknown fund is the save's to refuse (it can't reference one); only a real pot is checked here.
+  if (!fund.data || balance === null) return { ok: true };
+  const ownPence = own.data?.fund_id === fundId ? own.data.amount_pence : 0;
+  return fundCovers(balance, amountPence, ownPence) ? { ok: true } : { ok: false, name: fund.data.name, balancePence: balance };
 }
 
 /** A fund's balance now, from calc, or null when the user has no such fund. */

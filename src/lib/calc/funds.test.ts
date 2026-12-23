@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { summarise, type PeriodBudget, type Txn } from "./budget";
-import { fundBalance, fundHistory, fundProgressPercent, splitDifference, type FundMovement } from "./funds";
+import { fundBalance, fundCovers, fundHistory, fundProgressPercent, splitDifference, type FundMovement } from "./funds";
 import type { Period } from "./periods";
 
 const mv = (over: Partial<FundMovement> = {}): FundMovement => ({
@@ -97,5 +97,26 @@ describe("splitDifference", () => {
 
   it("treats no amounts as all left to place", () => {
     expect(splitDifference(30000, [])).toEqual({ state: "left", pence: 30000 });
+  });
+});
+
+describe("fundCovers", () => {
+  it("is true when the fund holds at least the amount", () => {
+    expect(fundCovers(5000, 5000)).toBe(true);
+    expect(fundCovers(5000, 4999)).toBe(true);
+  });
+  it("is false when it holds less, including an empty or overdrawn fund", () => {
+    expect(fundCovers(0, 13100)).toBe(false);
+    expect(fundCovers(4999, 5000)).toBe(false);
+    expect(fundCovers(-100, 1)).toBe(false);
+  });
+  it("adds back what the expense already took from it (editing)", () => {
+    expect(fundCovers(0, 13100, 13100)).toBe(true);
+    expect(fundCovers(0, 13200, 13100)).toBe(false);
+  });
+  it("lets an expense keep or lower what it took from an overdrawn fund", () => {
+    expect(fundCovers(-500, 3000, 3000)).toBe(true);
+    expect(fundCovers(-500, 2000, 3000)).toBe(true);
+    expect(fundCovers(-500, 3100, 3000)).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import {
   addMoneyToFund,
   confirmSavingsSplit,
   createFund,
+  fundCanPay,
   loadSavingView,
   updateFund,
   withdrawFromFund,
@@ -445,5 +446,34 @@ describe("fund looks (0017)", () => {
   it("gave each existing fund a colour in name order", () => {
     const sql = readFileSync("supabase/migrations/0017_fund_looks.sql", "utf8");
     expect(sql).toMatch(/row_number\(\) over \(partition by user_id order by lower\(name\), id\)/);
+  });
+});
+
+describe("fundCanPay", () => {
+  it("says an empty pot can't pay, with its name and what it holds", async () => {
+    const u = await signIn();
+    const { data: fund } = await u.client.from("funds").insert({ name: "Taiwan" }).select("id").single();
+    expect(await fundCanPay(u.client, fund!.id, 13100, null)).toEqual({ ok: false, name: "Taiwan", balancePence: 0 });
+    expect(await fundCanPay(u.client, fund!.id, 0, null)).toEqual({ ok: true });
+  });
+
+  it("adds back what the expense being edited already took from the pot", async () => {
+    const u = await signIn();
+    const { data: fund } = await u.client.from("funds").insert({ name: "Taiwan", opening_pence: 13100 }).select("id").single();
+    const cat = await u.client.from("categories").insert({ name: "Shopping", kind: "want" }).select("id").single();
+    const { data: txn } = await u.client
+      .from("transactions")
+      .insert({ name: "Camping gear", amount_pence: 13100, date: at("2026-11-20"), category_id: cat.data!.id, fund_id: fund!.id })
+      .select("id")
+      .single();
+    expect(await fundCanPay(u.client, fund!.id, 13100, txn!.id)).toEqual({ ok: true });
+    expect(await fundCanPay(u.client, fund!.id, 13100, null)).toEqual({ ok: false, name: "Taiwan", balancePence: 0 });
+  });
+
+  it("can't see another user's pot", async () => {
+    const owner = await signIn();
+    const other = await signIn();
+    const { data: fund } = await owner.client.from("funds").insert({ name: "Taiwan" }).select("id").single();
+    expect(await fundCanPay(other.client, fund!.id, 13100, null)).toEqual({ ok: true });
   });
 });
