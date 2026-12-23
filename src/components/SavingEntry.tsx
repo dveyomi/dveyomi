@@ -19,6 +19,8 @@ type SavingEntryProps = {
   returnTo: string;
   /** This budget's Left to spend, for "Left to spend goes down: £A → £B" (C10s); null with no budget. */
   leftToSpendPence?: number | null;
+  /** The fund picked first: a trip's pot when its Set aside opens this (C10b). */
+  initialFundId?: string;
 };
 
 /**
@@ -30,7 +32,7 @@ type SavingEntryProps = {
  * is left: past that, the spending card says so and Money I already had is picked. Then "Set aside £X".
  * No Repeat: there are no recurring contributions. A trip's own pot is never listed as a fund.
  */
-export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPence = null }: SavingEntryProps) {
+export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPence = null, initialFundId }: SavingEntryProps) {
   const i18n = useI18n();
   const { m, fmt, currency } = i18n;
   const f = m.expenseForm;
@@ -41,7 +43,7 @@ export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPen
   const plain = funds.filter((x) => !tripFunds.has(x.id));
   const ahead = trips.filter((t) => t.fundId && t.startDate > today && funds.some((x) => x.id === t.fundId));
   const [amount, setAmount] = useState("");
-  const [fundId, setFundId] = useState<string | null>(plain[0]?.id ?? null);
+  const [fundId, setFundId] = useState<string | null>(initialFundId && funds.some((x) => x.id === initialFundId) ? initialFundId : (plain[0]?.id ?? null));
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const [picking, setPicking] = useState<"date" | null>(null);

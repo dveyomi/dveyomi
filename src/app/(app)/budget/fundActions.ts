@@ -12,7 +12,8 @@ import {
   SameFundError,
   SavingsAlreadyMovedError,
   SplitTotalError,
-  addToFund,
+  addMoneyToFund,
+  undoAddMoneyToFund,
   confirmSavingsSplit,
   createFund,
   moveBetweenFunds,
@@ -90,17 +91,31 @@ export async function saveFundAction(fundId: unknown, raw: unknown): Promise<Fun
  * which lowers Left to spend) or from money the user already had
  * ("elsewhere", fund-only).
  */
-export async function addToFundAction(fundId: unknown, raw: unknown): Promise<FundActionResult<MovementField>> {
+export async function addToFundAction(fundId: unknown, raw: unknown): Promise<FundActionResult<MovementField> & { id?: string }> {
   if (!(await getUserId())) redirect("/login");
   if (!isId(fundId)) return await UNKNOWN_FUND();
   const today = await getToday();
   const checked = validateContribution(raw, today, await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
   try {
-    await addToFund(await createClient(), today, fundId, checked.input, checked.source);
+    const id = await addMoneyToFund(await createClient(), today, fundId, checked.input, checked.source);
+    revalidatePath("/", "layout");
+    return { id };
   } catch (e) {
     if (e instanceof FundNotFoundError) return { error: localizeError(e, await getServerI18n()) };
     console.error("addToFund failed", e);
+    return await FAILED();
+  }
+}
+
+/** Undo on Add money's toast (R132, FA1): takes the money back out, and back into Left to spend if it came from there. */
+export async function undoAddToFundAction(id: unknown): Promise<FundActionResult> {
+  if (!(await getUserId())) redirect("/login");
+  if (!isId(id)) return await FAILED();
+  try {
+    await undoAddMoneyToFund(await createClient(), id);
+  } catch (e) {
+    console.error("undoAddToFund failed", e);
     return await FAILED();
   }
   revalidatePath("/", "layout");

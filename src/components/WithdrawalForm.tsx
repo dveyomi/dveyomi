@@ -1,12 +1,12 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { deleteWithdrawalAction, saveWithdrawalAction } from "@/app/(app)/expenses/cash/actions";
-import { AmountInput, ConfirmDialog, DateRow, FormActions, Notice, RowGroup, SelectRow, TextField } from "@/components/ui";
+import { AmountHero, BottomSheet, Button, CategoryPill, DatePickerSheet, FieldError, FormError, ListPickerSheet, PickerRow, RowInput, TextInput, Tip } from "@/components/ds";
 import { isIsoDate } from "@/lib/validation/expense";
 import { rateText } from "@/lib/calc";
-import { cashCurrencyOptions, localToInputText, parseLocal } from "@/lib/cashCurrency";
+import { cashCurrencyOptions, localToInputText, parseLocal, symbolOf } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
 import { MAX_NOTE_LENGTH, validateWithdrawal, type WithdrawalField } from "@/lib/validation/cash";
 
@@ -22,7 +22,7 @@ export type WithdrawalFormValues = {
 };
 
 /** A trip that has its own money, for Paid from. */
-export type TripMoney = { fundId: string; name: string; startDate: string; endDate: string };
+export type TripMoney = { fundId: string; name: string; startDate: string; endDate: string; /** What is in the trip's pot now, for "The trip's money goes to …" (H3-14). */ balancePence?: number };
 
 type WithdrawalFormProps = {
   /** null for a new withdrawal. */
@@ -60,7 +60,9 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
   const [confirming, setConfirming] = useState(false);
   const [busy, startBusy] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
-  const options = useMemo(() => cashCurrencyOptions(locale, home).map((o) => ({ value: o.code, label: `${o.name} (${o.code})` })), [locale, home]);
+  const options = useMemo(() => cashCurrencyOptions(locale, home).map((o) => ({ value: o.code, name: o.name })), [locale, home]);
+  const [sheet, setSheet] = useState<"currency" | "date" | null>(null);
+  const fromId = useId();
   const dateShown = isIsoDate(date) ? (today ? fmt.dateLabel(date, today) : fmt.dayMonthYear(date)) : "";
 
   useEffect(() => {
@@ -94,101 +96,124 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
     });
   }
 
+  const symbol = symbolOf(code, locale);
+  const fmtHome = (pence: number) => fmt.money(pence);
+  const tripLeft = paidTrip?.balancePence;
+  const moves =
+    homeAmount && homeAmount > 0
+      ? paidTrip
+        ? tripLeft !== undefined
+          ? c.movesFromTrip(fmtHome(homeAmount), paidTrip.name, fmtHome(tripLeft - homeAmount))
+          : c.fromTripNote(paidTrip.name)
+        : c.movesFromBudget(fmtHome(homeAmount))
+      : paidTrip
+        ? c.fromTripNote(paidTrip.name)
+        : c.fromBudgetNote;
+  const homeWord = c.homeWords[home] ?? home;
+
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4">
-      {error && !error.field ? (
-        <div role="alert">
-          <Notice tone="danger">{error.message}</Notice>
-        </div>
-      ) : null}
-      {used ? <Notice tone="neutral">{c.used}</Notice> : null}
-      <AmountInput
+      {error && !error.field ? <FormError>{error.message}</FormError> : null}
+      {used ? <Tip tone="info">{c.used}</Tip> : null}
+      <AmountHero
         key={code}
-        label={isHome ? c.amount : c.youGot}
-        size="hero"
-        hint={m.expenseForm.tapToType}
-        code={code}
+        label={isHome ? c.amount : c.youGotMachine}
+        size="form"
+        caption={isHome ? undefined : c.youGotMachine}
+        symbol={symbol}
+        placeholder={`${symbol}0`}
         value={localText}
         onChange={(t) => {
+          if (used) return;
           setLocalText(t);
           if (error?.field === "localAmount") setError(null);
         }}
-        error={fieldError("localAmount")}
+        error={fieldError("localAmount") ?? undefined}
         disabled={used}
-        autoFocus={!id}
       />
       {isHome ? null : (
-        <AmountInput
-          label={c.bankCharged}
-          hint={c.bankChargedHint}
-          value={homeText}
-          onChange={(t) => {
-            setHomeText(t);
-            if (error?.field === "homeAmount") setError(null);
-          }}
-          error={fieldError("homeAmount")}
-          disabled={used}
-        />
+        <div className="flex flex-col gap-1.5">
+          <RowInput
+            label={c.bankTook}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={fmt.money(0)}
+            value={homeText}
+            onChange={(e) => {
+              setHomeText(e.target.value);
+              if (error?.field === "homeAmount") setError(null);
+            }}
+            error={fieldError("homeAmount") ?? undefined}
+            disabled={used}
+          />
+          {localAmount && homeAmount ? (
+            <p aria-live="polite" className="px-1 text-caption text-muted">
+              {c.rateFees(`${CURRENCIES[home].symbol}1 = ${symbol}${rateText(localAmount, homeAmount)}`, homeWord)}
+            </p>
+          ) : null}
+        </div>
       )}
-      {!isHome && localAmount && homeAmount ? (
-        <p aria-live="polite" className="rounded-md border border-accent-fg/20 bg-accent-tint px-3.5 py-3 text-label text-accent-tint-ink">
-          {c.rateLine(c.rate(`${CURRENCIES[home].symbol}1`, rateText(localAmount, homeAmount), code))}
-        </p>
-      ) : null}
-      <DateRow label={c.date} shown={dateShown} value={date} max={today} onChange={setDate} error={fieldError("date")} disabled={used} />
-      <TextField
-        label={c.note}
-        hideLabel
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        error={fieldError("note")}
-        maxLength={MAX_NOTE_LENGTH}
-        autoComplete="off"
-        placeholder={c.notePlaceholder}
-      />
-      <RowGroup>
-        <SelectRow
-          label={c.currency}
-          value={code}
-          options={options}
-          onChange={(v) => {
-            setCode(v);
-            if (error?.field) setError(null);
-          }}
-          error={fieldError("currency")}
-          disabled={used}
-        />
-      </RowGroup>
+      {used ? null : <PickerRow label={c.currency} value={`${code} · ${options.find((o) => o.value === code)?.name ?? code}`} onOpen={() => setSheet("currency")} />}
       {tripMoney.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <RowGroup>
-            <SelectRow
-              label={c.paidFrom}
-              icon="wallet"
-              value={fundId}
-              options={[...tripMoney.map((t) => ({ value: t.fundId, label: c.tripMoney(t.name) })), { value: "", label: c.monthlyBudget }]}
-              onChange={setPaidFrom}
-              disabled={used}
-            />
-          </RowGroup>
-          <p className="text-caption text-muted">{paidTrip ? c.fromTripNote(paidTrip.name) : c.fromBudgetNote}</p>
+        <div role="group" aria-labelledby={fromId} className="flex flex-col gap-2">
+          <span id={fromId} className="text-label font-semibold text-muted">
+            {c.paidFrom}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {tripMoney.map((t) => (
+              <CategoryPill key={t.fundId} name={c.tripChip(t.name)} colour="brand" selected={fundId === t.fundId} onClick={() => !used && setPaidFrom(t.fundId)} />
+            ))}
+            <CategoryPill name={c.monthlyBudget} colour="brand" selected={fundId === ""} onClick={() => !used && setPaidFrom("")} />
+          </div>
         </div>
       ) : null}
-      <FormActions
-        primary={{ label: c.save, busy, busyLabel: c.saving }}
-        secondary={{ label: c.cancel, href: "/expenses/cash", wideOnly: true }}
-        remove={id && !used ? { label: c.delete, onClick: () => setConfirming(true), disabled: busy } : undefined}
+      {used ? null : <PickerRow label={c.date} value={dateShown || m.trips.choose} onOpen={() => setSheet("date")} />}
+      {fieldError("date") ? <FieldError>{fieldError("date")}</FieldError> : null}
+      <TextInput
+        label={c.noteOptional}
+        placeholder={c.noteOptional}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        error={fieldError("note") ?? undefined}
+        maxLength={MAX_NOTE_LENGTH}
+        autoComplete="off"
       />
-      <ConfirmDialog
-        open={confirming}
-        title={c.deleteTitle}
-        body={c.deleteBody}
-        confirmLabel={c.delete}
-        cancelLabel={c.keep}
-        tone="danger"
-        onConfirm={remove}
-        onCancel={() => setConfirming(false)}
+      {used ? null : <Tip tone="info">{moves}</Tip>}
+      <div className="mt-auto flex flex-col gap-2 pt-4">
+        <Button size="bottom" variant="primary" type="submit" disabled={busy}>
+          {busy ? c.saving : id ? c.save : c.newTitle}
+        </Button>
+        {id && !used ? (
+          <Button size="bottom" variant="text" onClick={() => setConfirming(true)} disabled={busy}>
+            {c.delete}
+          </Button>
+        ) : null}
+      </div>
+      <ListPickerSheet
+        title={c.currency}
+        open={sheet === "currency"}
+        onClose={() => setSheet(null)}
+        options={options.map((o) => ({ value: o.value, name: o.name, detail: o.value }))}
+        value={code}
+        pickCloses
+        onChange={(v) => {
+          setCode(v);
+          if (error?.field) setError(null);
+        }}
       />
+      {today ? (
+        <DatePickerSheet title={c.date} open={sheet === "date"} onClose={() => setSheet(null)} today={today} value={isIsoDate(date) ? date : today} max={today} onChange={setDate} />
+      ) : null}
+      <BottomSheet open={confirming} onClose={() => setConfirming(false)} title={c.deleteTitle} role="alertdialog" dismiss="none" description={c.deleteBody}>
+        <div className="flex flex-col gap-2">
+          <Button size="bottom" variant="danger" onClick={remove}>
+            {c.delete}
+          </Button>
+          <Button size="bottom" variant="text" onClick={() => setConfirming(false)}>
+            {c.keep}
+          </Button>
+        </div>
+      </BottomSheet>
     </form>
   );
 }

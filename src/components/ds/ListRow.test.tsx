@@ -115,3 +115,13 @@ describe("ListRow actionLabel (C16)", () => {
     expect(screen.getByText("Same")).toHaveClass("text-muted");
   });
 });
+
+describe("ListRow with a detail that may wrap (H1-2)", () => {
+  it("lets the detail take two lines instead of cutting it, and the row grows to fit", () => {
+    render(<ListRow icon={<span />} title="Taiwan" detail="Day 10 of 43 · £312.40 spent" amount="£23.17 today" wrapDetail />);
+    const detail = screen.getByText("Day 10 of 43 · £312.40 spent");
+    expect(detail).toHaveClass("line-clamp-2");
+    expect(detail).not.toHaveClass("truncate");
+    expect(detail.closest(".min-h-row")).not.toBeNull();
+  });
+});

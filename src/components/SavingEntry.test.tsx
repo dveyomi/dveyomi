@@ -127,3 +127,20 @@ describe("AddEntryTabs", () => {
     expect(push).toHaveBeenCalledWith("/expenses");
   });
 });
+
+describe("Set aside from a trip (C10b, H2-3)", () => {
+  const JAPAN = { id: "t2", name: "Japan", flag: "🇯🇵", startDate: "2027-03-01", endDate: "2027-03-14", fundId: "f3" };
+  it("opens on Saving with the trip picked under Or towards a trip", () => {
+    render(
+      <AddEntryTabs
+        initial="saving"
+        returnTo="/expenses/trips/t2"
+        expense={<p>expense form</p>}
+        saving={<SavingEntry funds={[...funds, { id: "f3", name: "Japan trip" }]} trips={[JAPAN]} initialFundId="f3" today="2026-12-12" returnTo="/expenses/trips/t2" />}
+      />,
+    );
+    expect(screen.getByRole("tabpanel", { name: "Saving" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Or towards a trip" })).getByRole("button", { name: "Japan" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "Into which fund?" })).getByRole("button", { name: "Taiwan" })).toHaveAttribute("aria-pressed", "false");
+  });
+});

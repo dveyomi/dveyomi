@@ -14,7 +14,7 @@ export const accounts = {
   "ended-budget": "payday: the last budget ended yesterday with £373.83 left over, not reviewed",
   "reviewed-budget": "ended-budget with its £373.83 carried into the new budget",
   "over-budget": "Eating out & Socialising £84.20 over, Grocery and Transport with a little left, £1,900 in savings",
-  "trip-ended": "mid-budget, but Taiwan ended yesterday with trip money and NT$415 cash left",
+  "trip-ended": "mid-budget, but Taiwan ended yesterday with £158.20 of its money and NT$415 cash left",
   "repeat-payer": "skipped-setup, plus Netflix £10.99 paid by hand three months running: Expenses asks if it repeats",
   "grid-edges": "mid-budget, plus a £1.2k day and an unchecked Gym payment the day before Taiwan (B4)",
   "auto-added": "mid-budget, plus Spotify £11.99 added by the app on its due day, today (B1q, B10q)",
@@ -25,6 +25,14 @@ export const accounts = {
   "saved-last-budget": "reviewed-budget, but £50 went to Emergency savings from the last budget's spending money (D8s)",
   "nothing-entered": "a budget starting today with no income and no categories (D8z)",
   "moved-payday": "paid on a Sunday's date, moved to the Friday before: day 1 of that budget, on the test clock (D8m)",
+  "trip-shapes": "skipped-setup, plus four finished trips of 181, 91, 10 and 2 days (H5) and NT$200 cash logged today outside any trip (H3-4)",
+  "trip-stops": "skipped-setup, plus Thailand on day 9 of 28 with three stops, its only trip (H3-16 – H3-18, H4-9)",
+  "trip-long": "skipped-setup, plus Southeast Asia on day 56 of 91 with no budget (H5-3)",
+  "trip-tracking": "skipped-setup, plus Taiwan on day 10 of 43 with no budget and the boards' £312.40 spent (H3-5n)",
+  "trip-coming": "skipped-setup, plus Lisbon (no budget) and Japan (behind, flights paid and linked) coming up, and Taiwan on its first day (H2, FX3, H3-19)",
+  "trip-low": "trip-ended with £525.86 more spent on day 20: £140 left on day 30, on the test clock (H3-9)",
+  "trip-over": "trip-ended with £244.60 more spent on day 35: £86.40 over (H4-4; H3-10 on its last day, on the test clock)",
+  "trip-answered": "trip-ended with its money moved to Emergency savings and its cash kept (H4-3c, H4-5b)",
 } as const;
 
 export type AccountName = keyof typeof accounts;
@@ -44,7 +52,7 @@ export type Scenario = {
  * Flows whose task has rebuilt their screens: a NEW or redesigned board of these may not be a gap.
  * Each flow task adds its letter; Task 14 checks every flow is here.
  */
-export const builtFlows: string[] = ["B", "C", "CT", "D", "E"];
+export const builtFlows: string[] = ["B", "C", "CT", "D", "E", "H1", "H2", "H3", "H4", "H5"];
 
 /** Boards built ahead of their flow's task (by the task named), held to the same rule as a built flow. */
 export const builtBoards: Record<string, string> = {};
@@ -95,7 +103,17 @@ export const scenarios: Record<string, Scenario> = {
   // Add at home (C1–C10) and by voice at home (C11–C17): two days before Taiwan, so today and yesterday are
   // days at home. C9's save goes through save_expense, which doesn't check today.
   ...on("mid-budget", ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C17"], { clock: -11 }),
-  ...on("trip-ended", ["H4-2", "H4-3", "H4-3c", "H4-4", "H4-5b", "H4-8"]),
+  ...on("trip-ended", ["H4-2", "H4-3", "H4-8"]),
+  ...on("trip-answered", ["H4-3c", "H4-5b"]),
+  ...on("trip-over", ["H4-4"]),
+  // Taiwan ended yesterday (day 43): a day back is its last day, fourteen is day 30. Nothing is saved.
+  ...on("trip-over", ["H3-10"], { clock: -1 }),
+  ...on("trip-low", ["H3-9"], { clock: -14 }),
+  ...on("trip-shapes", ["H5-1", "H5-2", "H5-4", "H5-5", "H5-6", "H3-4"]),
+  ...on("trip-stops", ["H3-16", "H3-17", "H3-18", "H4-9"]),
+  ...on("trip-long", ["H5-3"]),
+  ...on("trip-tracking", ["H3-5n"]),
+  ...on("trip-coming", ["H2-1", "H2-3", "FX3", "H3-7", "H3-8", "H3-19"]),
   ...on("mid-budget", [
     // B · Expenses
     "B1", "B2", "B3", "B5", "B6", "B8", "B9", "B10", "B13", "B1s", "FX4", "FX4s", "B1d", "B7e", "B7f", "B7g", "MX7",
@@ -110,11 +128,10 @@ export const scenarios: Record<string, Scenario> = {
     "F1", "F2", "F3", "F4", "F6", "F6b", "FA1", "FA2", "G1", "G2", "G3", "G4", "G5",
     // H · Trips
     "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-8", "H1-9", "H1-10", "H1-11", "H1-12", "H1-13",
-    "H2-1", "H2-2", "H2-3", "H2-4", "FX3",
-    "H3-1", "H3-2", "H3-3", "H3-4", "H3-5", "H3-5n", "H3-6", "H3-7", "H3-8", "H3-9", "H3-10",
-    "H3-11", "H3-11b", "H3-11s", "H3-12", "H3-13", "H3-14", "H3-15", "H3-16", "H3-17", "H3-18", "H3-19",
-    "H4-1", "H4-5", "H4-6", "H4-6b", "H4-7", "H4-9", "H4-10", "H4-10b",
-    "H5-1", "H5-2", "H5-3", "H5-4", "H5-5", "H5-6",
+    "H2-2", "H2-4",
+    "H3-1", "H3-2", "H3-3", "H3-5", "H3-6",
+    "H3-11", "H3-11b", "H3-11s", "H3-12", "H3-13", "H3-14", "H3-15",
+    "H4-1", "H4-5", "H4-6", "H4-6b", "H4-7", "H4-10", "H4-10b",
     // I · Settings, the skeletons and the shared sheets
     "I1", "I2", "I3", "I5", "I6", "I8", "I6s", "I9", "I3d", "SL1", "SL2", "SL3", "PK1", "PK2",
   ]),

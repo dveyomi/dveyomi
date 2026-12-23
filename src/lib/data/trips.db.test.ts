@@ -88,7 +88,7 @@ describe("createTrip and tripTransactions", () => {
   it("expenses dated 3 and 10 Dec join Taiwan 1–15 Dec; 20 Dec and 28 Nov do not", async () => {
     const { u } = await seed();
     const id = await createTrip(db(u), TAIWAN);
-    expect(await loadTrip(db(u), id)).toEqual({ id, ...TAIWAN, flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null });
+    expect(await loadTrip(db(u), id)).toEqual({ id, ...TAIWAN, flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null, budgetSetOn: null });
     expect(await names(u, id)).toEqual(["Hotel", "Night market"]);
   });
 

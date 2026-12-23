@@ -1,4 +1,4 @@
-import { daysBetween, type IsoDate } from "./dates";
+import { addDays, daysBetween, type IsoDate } from "./dates";
 
 /**
  * A planned trip's figures (spec 2026-12-13, step 5): a budget, all in, minus the known costs
@@ -91,15 +91,47 @@ export function chartBuckets(start: IsoDate, end: IsoDate): "day" | "week" | "mo
   return days <= 45 ? "day" : days <= 120 ? "week" : "month";
 }
 
+/** Whole months from today's month to the start's, at least 1 ("in 2 months", H2-3). */
+export function monthsToSave(today: IsoDate, by: IsoDate): number {
+  const month = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  return Math.max(1, month(by) - month(today));
+}
+
 /**
  * Before a trip: what to set aside each month to have `neededPence` by `by` (the trip's start),
  * one payment for each month that starts before it (at least one), rounded up to the penny.
  */
 export function monthlyToSave(neededPence: number, today: IsoDate, by: IsoDate): number {
   if (neededPence <= 0) return 0;
-  const month = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
-  const months = Math.max(1, month(by) - month(today));
-  return Math.ceil(neededPence / months);
+  return Math.ceil(neededPence / monthsToSave(today, by));
+}
+
+/**
+ * A coming trip's saving (H2-2, H2-3, flows "saving is behind"): behind when its pot holds less than an
+ * even pace from the day the budget was set (what was saved then, up to the budget by the start) would
+ * have it hold today. On track with no such day, or once it's all saved.
+ */
+export function tripSavingPace(p: {
+  savedPence: number;
+  budgetPence: number;
+  openingPence: number;
+  setOn: IsoDate | null;
+  start: IsoDate;
+  today: IsoDate;
+}): "on_track" | "behind" {
+  if (p.setOn === null || p.savedPence >= p.budgetPence) return "on_track";
+  const span = daysBetween(p.setOn, p.start);
+  if (span <= 0) return "on_track";
+  const gone = Math.min(span, Math.max(0, daysBetween(p.setOn, p.today)));
+  const from = Math.min(p.openingPence, p.budgetPence);
+  const expected = from + ((p.budgetPence - from) * gone) / span;
+  return p.savedPence < Math.floor(expected) ? "behind" : "on_track";
+}
+
+/** The day the spending money left runs out at the average a day so far (H3-9), or null. */
+export function runOutDate(p: { leftPence: number; spentPence: number; daysSoFar: number; today: IsoDate }): IsoDate | null {
+  if (p.leftPence <= 0 || p.spentPence <= 0 || p.daysSoFar <= 0) return null;
+  return addDays(p.today, Math.floor((p.leftPence * p.daysSoFar) / p.spentPence));
 }
 
 export type StopSpending = { id: string; spentPence: number; days: number; perDayPence: number | null; now: boolean };
@@ -125,4 +157,41 @@ export function stopSpending(
     const spentPence = spent.get(s.id) ?? 0;
     return { id: s.id, spentPence, days, perDayPence: days > 0 ? Math.round(spentPence / days) : null, now: s.startDate <= today && today <= s.endDate };
   });
+}
+
+/**
+ * Adding a stop that starts inside an earlier one and runs past its end ends that one the day before
+ * (H3-17: "Chiang Mai now ends on 19 Mar"). Any other overlap is a clash (`stopClash`), never a trim.
+ */
+export function stopTrimmedBy<S extends { id: string; place: string; startDate: IsoDate; endDate: IsoDate }>(
+  stops: S[],
+  start: IsoDate,
+  end: IsoDate,
+): { id: string; place: string; endDate: IsoDate } | null {
+  const hit = stops.find((s) => s.startDate < start && start <= s.endDate && s.endDate <= end);
+  return hit ? { id: hit.id, place: hit.place, endDate: addDays(start, -1) } : null;
+}
+
+/**
+ * A new trip's draft stops after its dates change (H3-15): each cut to the new dates, and those wholly
+ * outside them dropped, so Create never makes the trip longer than the dates shown.
+ */
+export function clipStops<S extends { startDate: IsoDate; endDate: IsoDate }>(stops: S[], start: IsoDate, end: IsoDate): { kept: S[]; dropped: S[] } {
+  const inside = (s: S) => s.startDate <= end && s.endDate >= start;
+  return {
+    kept: stops.filter(inside).map((s) => ({ ...s, startDate: s.startDate < start ? start : s.startDate, endDate: s.endDate > end ? end : s.endDate })),
+    dropped: stops.filter((s) => !inside(s)),
+  };
+}
+
+/**
+ * The first stop a new one would share days with that trimming can't fix: one it covers, one it ends
+ * inside, one it sits inside, or one starting the same day. Null when it fits (`add_trip_stop`, 0040).
+ */
+export function stopClash<S extends { startDate: IsoDate; endDate: IsoDate }>(stops: S[], start: IsoDate, end: IsoDate): S | null {
+  return (
+    [...stops]
+      .sort((a, b) => (a.startDate < b.startDate ? -1 : 1))
+      .find((s) => s.startDate <= end && s.endDate >= start && !(s.startDate < start && s.endDate <= end)) ?? null
+  );
 }

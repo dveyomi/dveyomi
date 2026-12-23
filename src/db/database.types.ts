@@ -363,6 +363,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      fund_additions: {
+        Row: {
+          amount_pence: number;
+          created_at: string;
+          fund_id: string;
+          id: string;
+          movement_id: string;
+          period_id: string | null;
+          undone_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_pence: number;
+          created_at?: string;
+          fund_id: string;
+          id?: string;
+          movement_id: string;
+          period_id?: string | null;
+          undone_at?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          amount_pence?: number;
+          created_at?: string;
+          fund_id?: string;
+          id?: string;
+          movement_id?: string;
+          period_id?: string | null;
+          undone_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fund_additions_fund_id_user_id_fkey";
+            columns: ["fund_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       fund_movements: {
         Row: {
           amount_pence: number;
@@ -780,6 +822,58 @@ export type Database = {
           },
         ];
       };
+      trip_cash_answers: {
+        Row: {
+          answer: string;
+          created_at: string;
+          currency: string;
+          home_amount: number;
+          local_amount: number;
+          transaction_id: string | null;
+          trip_id: string;
+          user_id: string;
+          written_off: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer: string;
+          created_at?: string;
+          currency: string;
+          home_amount: number;
+          local_amount: number;
+          transaction_id?: string | null;
+          trip_id: string;
+          user_id?: string;
+          written_off?: NonNullable<Json>;
+        };
+        Update: {
+          answer?: string;
+          created_at?: string;
+          currency?: string;
+          home_amount?: number;
+          local_amount?: number;
+          transaction_id?: string | null;
+          trip_id?: string;
+          user_id?: string;
+          written_off?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_cash_answers_transaction_id_user_id_fkey";
+            columns: ["transaction_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "trip_cash_answers_trip_id_user_id_fkey";
+            columns: ["trip_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       trip_costs: {
         Row: {
           booked: boolean;
@@ -824,6 +918,58 @@ export type Database = {
             columns: ["transaction_id", "user_id"];
             isOneToOne: true;
             referencedRelation: "transactions";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      trip_leftovers: {
+        Row: {
+          adjustment_id: string | null;
+          amount_pence: number;
+          contribution_id: string | null;
+          created_at: string;
+          fund_id: string | null;
+          period_id: string | null;
+          trip_id: string;
+          user_id: string;
+          withdrawal_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adjustment_id?: string | null;
+          amount_pence: number;
+          contribution_id?: string | null;
+          created_at?: string;
+          fund_id?: string | null;
+          period_id?: string | null;
+          trip_id: string;
+          user_id?: string;
+          withdrawal_id: string;
+        };
+        Update: {
+          adjustment_id?: string | null;
+          amount_pence?: number;
+          contribution_id?: string | null;
+          created_at?: string;
+          fund_id?: string | null;
+          period_id?: string | null;
+          trip_id?: string;
+          user_id?: string;
+          withdrawal_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_leftovers_fund_id_user_id_fkey";
+            columns: ["fund_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "trip_leftovers_trip_id_user_id_fkey";
+            columns: ["trip_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
             referencedColumns: ["id", "user_id"];
           },
         ];
@@ -971,6 +1117,7 @@ export type Database = {
           fund_id: string | null;
           flag: string | null;
           budget_pence: number | null;
+          budget_set_on: string | null;
           end_date: string;
           id: string;
           name: string;
@@ -984,6 +1131,7 @@ export type Database = {
           fund_id?: string | null;
           flag?: string | null;
           budget_pence?: number | null;
+          budget_set_on?: string | null;
           end_date: string;
           id?: string;
           name: string;
@@ -996,6 +1144,7 @@ export type Database = {
           fund_id?: string | null;
           flag?: string | null;
           budget_pence?: number | null;
+          budget_set_on?: string | null;
           end_date?: string;
           id?: string;
           name?: string;
@@ -1010,8 +1159,33 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_money_to_fund: {
+        Args: {
+          p_amount_pence: number;
+          p_date: string;
+          p_from_period_id?: string;
+          p_fund_id: string;
+          p_note?: string;
+        };
+        Returns: string;
+      };
       add_to_fund: {
         Args: { p_amount_pence: number; p_date: string; p_from_period_id?: string; p_fund_id: string; p_note?: string };
+        Returns: undefined;
+      };
+      add_trip_stop: {
+        Args: { p_end: string; p_flag: string; p_place: string; p_start: string; p_trip_id: string };
+        Returns: string;
+      };
+      answer_trip_cash: {
+        Args: {
+          p_answer: string;
+          p_category_id: string;
+          p_currency: string;
+          p_name: string;
+          p_today: string;
+          p_trip_id: string;
+        };
         Returns: undefined;
       };
       apply_recurring_price: {
@@ -1082,6 +1256,10 @@ export type Database = {
         Args: { p_amount_pence: number; p_date: string; p_from_id: string; p_note?: string; p_to_id: string };
         Returns: undefined;
       };
+      move_trip_leftover: {
+        Args: { p_to_fund_id: string; p_today: string; p_trip_id: string };
+        Returns: number;
+      };
       raise_allocation: {
         Args: { p_amount_pence: number; p_category_id: string; p_next_end: string; p_period_id: string };
         Returns: undefined;
@@ -1104,6 +1282,11 @@ export type Database = {
       move_money_to_category: { Args: { p_category_id: string; p_parts: Json; p_period_id: string; p_today: string }; Returns: string };
       count_as_recurring_payment: { Args: { p_due_date: string; p_rule_id: string; p_transaction_id: string }; Returns: undefined };
       delete_expense: { Args: { p_id: string }; Returns: Json };
+      trip_cash: {
+        Args: { p_trip_id: string };
+        Returns: { currency: string; left_home: number; left_local: number }[];
+      };
+      undo_add_money_to_fund: { Args: { p_id: string }; Returns: undefined };
       undo_delete_expense: { Args: { p_snapshot: Json }; Returns: string };
       set_expense_repeat: { Args: { p_id: string; p_repeat: string | null; p_today: string }; Returns: undefined };
       remove_category_from_budget: { Args: { p_category_id: string; p_period_id: string }; Returns: Json };
@@ -1212,6 +1395,11 @@ export type Database = {
         Args: { p_period_id: string; p_today: string };
         Returns: undefined;
       };
+      undo_trip_cash_answer: {
+        Args: { p_currency: string; p_trip_id: string };
+        Returns: undefined;
+      };
+      undo_trip_leftover: { Args: { p_trip_id: string }; Returns: undefined };
       withdraw_from_fund: {
         Args: { p_amount_pence: number; p_date: string; p_fund_id: string; p_note?: string; p_to_period_id?: string };
         Returns: undefined;

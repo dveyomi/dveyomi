@@ -79,6 +79,13 @@ describe("16 Dec terms (language.md)", () => {
   });
 });
 
+describe("a trip's Over the budget by (H3-10, H4-4)", () => {
+  it("is 超支, so it doesn't repeat the 超出預算 pill beside it (language.md: 超支 £12.40)", () => {
+    expect(zhTW.tripView.overTheBudgetBy).toBe("超支");
+    expect(zhTW.trips.overBudget).toBe("超出預算");
+  });
+});
+
 describe("currency names (language.md, 16 Dec)", () => {
   it("names all six home currencies in both languages", () => {
     expect(enGB.settings.currencyNames).toEqual({

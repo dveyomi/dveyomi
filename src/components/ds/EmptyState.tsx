@@ -12,9 +12,10 @@ type Props = {
   action?: { label: string; href: string };
   /**
    * "card" (the default) sits inside the card that would hold the list (D11, E3). "screen" is the whole
-   * screen's content (E5): its own card, a 20 title, and a full-width 52 action.
+   * screen's content (E5): its own card, a 20 title, and a full-width 52 action. "page" is a page with
+   * nothing else on it (H1-1): no card, a 72 circle, a 20 title and a 48 button that hugs its label.
    */
-  size?: "card" | "screen";
+  size?: "card" | "screen" | "page";
   /** Shown between the line and the action: E5's suggestion pills. */
   children?: ReactNode;
 };
@@ -24,6 +25,21 @@ type Props = {
  * one line and one action (D11, D12). It sits inside the card that would hold the list.
  */
 export function EmptyState({ icon, title, body, action, size = "card", children }: Props) {
+  if (size === "page") {
+    return (
+      <div className="flex flex-col items-center gap-3 px-2 pt-15 text-center">
+        <IconCircle icon={icon} tone="brand" size="2xl" />
+        <h2 className="text-title font-semibold">{title}</h2>
+        <p className="max-w-75 text-row text-muted">{body}</p>
+        {children}
+        {action ? (
+          <Button size="card" variant="primary" href={action.href} className="mt-1.5">
+            {action.label}
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
   if (size === "screen") {
     return (
       <section className="flex flex-col items-center gap-2.5 rounded-lg bg-card px-5 py-6 text-center shadow-card">

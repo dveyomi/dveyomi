@@ -103,4 +103,10 @@ describe("QuestionCard", () => {
     card({ onDecideLater: undefined });
     expect(screen.queryByRole("button", { name: "Decide later" })).toBeNull();
   });
+
+  it("with an icon, sets it beside the label and amount (H4-8)", () => {
+    card({ icon: <span data-testid="cash-icon" /> });
+    const icon = screen.getByTestId("cash-icon");
+    expect(icon.parentElement!.parentElement).toHaveTextContent("£373.83");
+  });
 });

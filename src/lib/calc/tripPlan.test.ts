@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripSpentPence } from "./tripPlan";
+import { chartBuckets, clipStops, knownCostsPence, monthsToSave, runOutDate, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -148,5 +148,72 @@ describe("a booked cost paid with a linked expense counts once (R134, FX3)", () 
     const plan = tripPlan(trip, tripSpentPence(txns, trip.costs), "2027-04-05")!;
     expect(plan.knownPence).toBe(50000);
     expect(plan.leftPence).toBe(200000 - 50000 - 1200);
+  });
+});
+
+describe("a coming trip's saving pace (H2-2, H2-3)", () => {
+  const base = { budgetPence: 200000, openingPence: 80000, setOn: "2026-12-13" as const, start: "2027-04-04" as const };
+  it("is on track the day the budget is set, and while the pot keeps up with an even pace to the start", () => {
+    expect(tripSavingPace({ ...base, savedPence: 80000, today: "2026-12-13" })).toBe("on_track");
+    // 2 Feb is 51 of 112 days: an even pace has £800 + £1,200 × 51/112 = £1,346.43.
+    expect(tripSavingPace({ ...base, savedPence: 135000, today: "2027-02-02" })).toBe("on_track");
+  });
+  it("is behind when the pot holds less than that pace", () => {
+    expect(tripSavingPace({ ...base, savedPence: 110000, today: "2027-02-23" })).toBe("behind");
+  });
+  it("with no day the budget was set, or all of it saved, it's on track", () => {
+    expect(tripSavingPace({ ...base, setOn: null, savedPence: 0, today: "2027-02-23" })).toBe("on_track");
+    expect(tripSavingPace({ ...base, savedPence: 200000, today: "2027-04-03" })).toBe("on_track");
+  });
+  it("counts whole months to the start, as the monthly figure does", () => {
+    expect(monthsToSave("2026-12-13", "2027-04-04")).toBe(4);
+    expect(monthsToSave("2027-02-23", "2027-04-04")).toBe(2);
+    expect(monthsToSave("2027-04-01", "2027-04-04")).toBe(1);
+  });
+});
+
+describe("when the spending money runs out at the pace so far (H3-9)", () => {
+  it("is today plus the whole days the money left lasts at the average a day so far", () => {
+    // £1,790 over 30 days is £59.67 a day; £140 lasts 2 more days.
+    expect(runOutDate({ leftPence: 14000, spentPence: 179000, daysSoFar: 30, today: "2027-01-02" })).toBe("2027-01-04");
+  });
+  it("is null with nothing spent yet or nothing left", () => {
+    expect(runOutDate({ leftPence: 14000, spentPence: 0, daysSoFar: 3, today: "2027-01-02" })).toBeNull();
+    expect(runOutDate({ leftPence: 0, spentPence: 100, daysSoFar: 3, today: "2027-01-02" })).toBeNull();
+  });
+});
+
+describe("stopTrimmedBy and stopClash (H3-17): no two stops share a day", () => {
+  const stops = [
+    { id: "a", place: "Bangkok", startDate: "2027-03-01" as const, endDate: "2027-03-06" as const },
+    { id: "b", place: "Chiang Mai", startDate: "2027-03-07" as const, endDate: "2027-03-28" as const },
+  ];
+  it("a new stop starting inside an earlier one and running past its end ends that one the day before", () => {
+    expect(stopTrimmedBy(stops, "2027-03-20", "2027-04-02")).toEqual({ id: "b", place: "Chiang Mai", endDate: "2027-03-19" });
+    expect(stopTrimmedBy(stops, "2027-03-20", "2027-03-28")).toEqual({ id: "b", place: "Chiang Mai", endDate: "2027-03-19" });
+    expect(stopClash(stops, "2027-03-20", "2027-04-02")).toBeNull();
+  });
+  it("nothing to trim when it starts after every stop", () => {
+    expect(stopTrimmedBy(stops, "2027-03-29", "2027-04-02")).toBeNull();
+    expect(stopClash(stops, "2027-03-29", "2027-04-02")).toBeNull();
+  });
+  it("a side trip inside a stop would lose its last days: a clash, not a trim", () => {
+    expect(stopTrimmedBy(stops, "2027-03-10", "2027-03-12")).toBeNull();
+    expect(stopClash(stops, "2027-03-10", "2027-03-12")).toEqual(stops[1]);
+  });
+  it("covering a whole stop, ending inside a later one, or starting on a stop's first day clashes", () => {
+    expect(stopClash(stops, "2027-02-27", "2027-03-06")).toEqual(stops[0]);
+    expect(stopClash(stops, "2027-02-27", "2027-03-02")).toEqual(stops[0]);
+    expect(stopClash(stops, "2027-03-07", "2027-04-02")).toEqual(stops[1]);
+  });
+});
+
+describe("clipStops (H3-15): a new trip's stops follow its dates", () => {
+  const bangkok = { place: "Bangkok", startDate: "2027-03-01", endDate: "2027-03-06" };
+  const chiangMai = { place: "Chiang Mai", startDate: "2027-03-07", endDate: "2027-03-28" };
+  it("cuts a stop to the dates and takes off one wholly outside them", () => {
+    expect(clipStops([bangkok, chiangMai], "2027-03-01", "2027-03-20")).toEqual({ kept: [bangkok, { ...chiangMai, endDate: "2027-03-20" }], dropped: [] });
+    expect(clipStops([bangkok, chiangMai], "2027-03-10", "2027-03-20")).toEqual({ kept: [{ ...chiangMai, startDate: "2027-03-10", endDate: "2027-03-20" }], dropped: [bangkok] });
+    expect(clipStops([bangkok, chiangMai], "2027-04-01", "2027-04-10")).toEqual({ kept: [], dropped: [bangkok, chiangMai] });
   });
 });

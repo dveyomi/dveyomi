@@ -162,6 +162,24 @@ const chooseBankFile = async (page: Page) => {
 const trip = (key: string, view?: string) => (i: Record<string, string>) => `/expenses/trips/${i[key]}${view ? `?view=${view}` : ""}`;
 
 const setUp = "a set-up budget with";
+/** New trip (H1): the name, then a moment for its flag to follow. */
+const tripName = (name: string) => async (page: Page) => {
+  await page.getByRole("textbox").first().fill(name);
+  await page.waitForTimeout(400);
+};
+const chooseFlag = async (page: Page) => page.getByRole("button", { name: /Choose a flag|選擇旗幟/ }).click();
+/** New trip with Japan's dates, a £2,000 budget and its flights at £600, estimated (H1-10 – H1-13). */
+const withBudget = async (page: Page) => {
+  await tripName("Japan")(page);
+  await page.getByRole("switch").click();
+  await page.getByRole("textbox").nth(1).fill("2000");
+  await page.getByRole("button", { name: /^Add a cost$|^新增費用$/ }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("textbox").first().fill("Flights");
+  await sheet.getByRole("textbox").nth(1).fill("600");
+  await sheet.getByRole("button").last().click();
+  await page.waitForTimeout(400);
+};
 
 /** The suggestion card on Expenses (E6): Yes first, No second, in any language. */
 const askCard = (page: Page) => page.getByRole("region", { name: /Netflix/ });
@@ -335,70 +353,144 @@ export const shots: Shot[] = [
   { flow: "G", board: "G5", title: "Add debt", path: "/budget/debts/new" },
   { flow: "G", board: "G6", title: "No debts yet", needs: `${setUp} no debts` },
   // H1 · Trips: find and create
-  { flow: "H1", board: "H1-1", title: "Trips: none yet", needs: `${setUp} no trips` },
+  { flow: "H1", board: "H1-1", title: "Trips: none yet", path: "/expenses/trips" },
   { flow: "H1", board: "H1-2", title: "Trips list: now, coming up, past", path: "/expenses/trips" },
   { flow: "H1", board: "H1-3", title: "New trip: empty", path: "/expenses/trips/new" },
-  { flow: "H1", board: "H1-4", title: "Flag: tap to change", path: "/expenses/trips/new", steps: async (p) => { await typeName("Japan")(p); await click(/flag/i)(p); } },
-  { flow: "H1", board: "H1-5", title: "Flag: searching", path: "/expenses/trips/new", steps: async (p) => { await click(/flag/i)(p); await p.getByRole("searchbox").fill("tai"); } },
-  { flow: "H1", board: "H1-6", title: "Flag: no match in the name", path: "/expenses/trips/new", steps: typeName("Summer holiday") },
-  { flow: "H1", board: "H1-7", title: "Flag: several countries", path: "/expenses/trips/new", steps: typeName("Europe") },
-  { flow: "H1", board: "H1-8", title: "Choose dates", path: "/expenses/trips/new", steps: async (p) => p.getByLabel(/start/i).first().click() },
-  { flow: "H1", board: "H1-9", title: "Just track it (no budget)", path: "/expenses/trips/new", steps: typeName("Japan") },
-  { flow: "H1", board: "H1-10", title: "With a budget: total, then known costs", path: "/expenses/trips/new", steps: clickText(/set a budget/i) },
-  { flow: "H1", board: "H1-11", title: "Add a cost", path: "/expenses/trips/new", steps: async (p) => { await clickText(/set a budget/i)(p); await clickText(/add cost/i)(p); } },
-  { flow: "H1", board: "H1-12", title: "Booked: the real price", needs: "a new trip with a booked cost being edited" },
-  { flow: "H1", board: "H1-13", title: "Booked for less", needs: "a new trip with a cost booked below its estimate" },
+  { flow: "H1", board: "H1-4", title: "Flag: tap to change", path: "/expenses/trips/new", steps: async (p) => { await tripName("Japan")(p); await chooseFlag(p); } },
+  { flow: "H1", board: "H1-5", title: "Flag: searching", path: "/expenses/trips/new", steps: async (p) => { await tripName("Portugal")(p); await chooseFlag(p); await p.getByRole("searchbox").fill("por"); } },
+  { flow: "H1", board: "H1-6", title: "Flag: no match in the name", path: "/expenses/trips/new", steps: tripName("Summer holiday") },
+  { flow: "H1", board: "H1-7", title: "Flag: several countries", path: "/expenses/trips/new", steps: tripName("Europe") },
+  { flow: "H1", board: "H1-8", title: "Choose dates", path: "/expenses/trips/new", steps: async (p) => { await tripName("Japan")(p); await click(/^Dates/)(p); } },
+  { flow: "H1", board: "H1-9", title: "Just track it (no budget)", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: tripName("Japan") },
+  {
+    flow: "H1",
+    board: "H1-10",
+    title: "With a budget: total, then known costs",
+    path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18",
+    steps: async (p) => {
+      await withBudget(p);
+      // The full-page shot draws the fixed footer where the window ends: scrolled to the end, that's the page's end.
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await p.waitForTimeout(200);
+    },
+  },
+  { flow: "H1", board: "H1-11", title: "Add a cost", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click("Add a cost")(p); await p.getByRole("dialog").getByRole("textbox", { name: /Name|名稱/ }).fill("Stay"); await p.getByRole("dialog").getByRole("textbox", { name: /Amount|金額/ }).fill("450"); } },
+  { flow: "H1", board: "H1-12", title: "Booked: the real price", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click(/Flights/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("500"); } },
+  { flow: "H1", board: "H1-13", title: "Booked for less", path: "/expenses/trips/new?start=2027-04-04&end=2027-04-18", steps: async (p) => { await withBudget(p); await click(/Flights/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("500"); await p.getByRole("dialog").getByRole("button").last().click(); await p.getByRole("status").filter({ visible: true }).first().waitFor();
+      // The full-page shot draws the fixed footer where the window ends: scrolled to the end, that's the page's end.
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      // The capture replays the toast's spring-in (a faded toast over Create trip): once it has finished,
+      // the toast is pinned where it settled. Its end state is no transform, so nothing else changes.
+      // (Only the spring-in: the time-left line runs for the toast's whole life.)
+      const springs = '[role=status][class*="animate-toast-in"], [role=status] [class*="animate-toast-in"]';
+      await p.waitForFunction((sel) => [...document.querySelectorAll(sel)].every((el) => el.getAnimations().every((a) => a.playState === "finished")), springs);
+      await p.evaluate((sel) => document.querySelectorAll<HTMLElement>(sel).forEach((el) => (el.style.animation = "none")), springs);
+      await p.waitForTimeout(200);
+    } },
   // H2 · Before the trip
-  { flow: "H2", board: "H2-1", title: "Coming up, no budget", needs: "a coming trip without a budget" },
+  { flow: "H2", board: "H2-1", title: "Coming up, no budget", path: trip("tripLisbon") },
   { flow: "H2", board: "H2-2", title: "Coming up, saving on track", path: trip("tripJapan") },
-  { flow: "H2", board: "H2-3", title: "Coming up, saving behind", needs: "a coming trip whose fund is behind its plan" },
+  { flow: "H2", board: "H2-3", title: "Coming up, saving behind", path: trip("tripJapan") },
   { flow: "H2", board: "H2-4", title: "Expenses tab: nothing yet", path: trip("tripJapan", "expenses") },
   // H3 · During the trip
   { flow: "H3", board: "H3-1", title: "Banner on Expenses", path: "/expenses" },
   { flow: "H3", board: "H3-2", title: "Banner on Budget", path: "/budget" },
   { flow: "H3", board: "H3-3", title: "+ menu during a trip", path: "/expenses", steps: click(/add/i) },
-  { flow: "H3", board: "H3-4", title: "First expense abroad: make a trip?", needs: "a foreign cash expense outside any trip" },
+  { flow: "H3", board: "H3-4", title: "First expense abroad: make a trip?", path: "/expenses" },
   { flow: "H3", board: "H3-5", title: "Taiwan with its pot: spending money left", path: trip("tripTaiwan") },
-  { flow: "H3", board: "H3-5n", title: "A trip with no budget, just tracking", needs: "a running trip with no budget" },
+  { flow: "H3", board: "H3-5n", title: "A trip with no budget, just tracking", path: trip("tripTaiwan") },
   { flow: "H3", board: "H3-6", title: "With a budget: spending money left", path: trip("tripTaiwan") },
-  { flow: "H3", board: "H3-7", title: "Add a cost while away", needs: "a running trip with a budget, adding a cost" },
-  { flow: "H3", board: "H3-8", title: "Plans changed: new daily figure", needs: "a running trip whose plan changed" },
-  { flow: "H3", board: "H3-9", title: "Running low", needs: "a running trip nearly out of money" },
-  { flow: "H3", board: "H3-10", title: "Trip money used up", needs: "a running trip over its budget" },
+  { flow: "H3", board: "H3-7", title: "Add a cost while away", path: trip("tripTaiwan"), steps: async (p) => { await click(/Add a cost|新增費用/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("Kyoto ryokan"); await p.getByRole("dialog").getByRole("textbox").nth(1).fill("180"); } },
+  {
+    flow: "H3",
+    board: "H3-8",
+    title: "Plans changed: new daily figure",
+    path: trip("tripTaiwan"),
+    steps: async (p) => {
+      await click(/Add a cost|新增費用/)(p);
+      await p.getByRole("dialog").getByRole("textbox").first().fill("Kyoto ryokan");
+      await p.getByRole("dialog").getByRole("textbox").nth(1).fill("180");
+      await p.getByRole("dialog").getByRole("button").last().click();
+      await p.waitForTimeout(1_500);
+    },
+    after: async ({ admin, userId }) => {
+      await admin.from("trip_costs").delete().eq("user_id", userId).eq("name", "Kyoto ryokan");
+    },
+  },
+  { flow: "H3", board: "H3-9", title: "Running low", path: trip("tripTaiwan") },
+  { flow: "H3", board: "H3-10", title: "Trip money used up", path: trip("tripTaiwan") },
   { flow: "H3", board: "H3-11", title: "Expenses tab: where it went", path: trip("tripTaiwan", "expenses") },
   { flow: "H3", board: "H3-11b", title: "Japan: Expenses tab", path: trip("tripJapan", "expenses") },
-  // The toast a voice save on a trip leaves (the save itself is CT13's Save), on the trip's Expenses tab.
   { flow: "CT", board: "H3-11s", title: "Saved by voice on a trip: Expenses tab with the saved toast", path: (i) => `${trip("tripTaiwan", "expenses")(i)}&saved=9&total=4421&toTrip=8&toBudget=1` },
   { flow: "H3", board: "H3-12", title: "Add an expense while away", path: "/expenses/new" },
   { flow: "H3", board: "H3-13", title: "Edit an expense on a trip", path: (i) => `/expenses/${i.txnTrip}` },
   { flow: "H3", board: "H3-14", title: "Take out cash", path: "/expenses/cash/new" },
-  { flow: "H3", board: "H3-15", title: "New trip: add stops as you go", path: "/expenses/trips/new" },
-  { flow: "H3", board: "H3-16", title: "One trip, with stops inside it", needs: "a trip with stops" },
-  { flow: "H3", board: "H3-17", title: "Add a stop", needs: "a trip with stops" },
-  { flow: "H3", board: "H3-18", title: "Tap a stop: that place's spending", needs: "a trip with stops" },
-  { flow: "H3", board: "H3-19", title: "During a trip, nothing spent yet", needs: "a running trip with nothing spent" },
+  {
+    flow: "H3",
+    board: "H3-15",
+    title: "New trip: add stops as you go",
+    path: "/expenses/trips/new?start=2027-03-01&end=2027-03-28",
+    steps: async (p) => {
+      await p.getByRole("textbox", { name: /^Name$|^名稱$/ }).fill("Thailand");
+      await click(/Add stops, for a trip to several places/)(p);
+      for (const [place, from, to] of [["Bangkok", "Monday 1 March", "Saturday 6 March"], ["Chiang Mai", "Sunday 7 March", "Sunday 28 March"]]) {
+        await click(/^\+? ?Add a stop$/)(p);
+        const sheet = p.getByRole("dialog").last();
+        await sheet.getByRole("textbox").first().fill(place);
+        await sheet.getByRole("button", { name: /Dates|Choose/ }).first().click();
+        const range = p.getByRole("dialog").last();
+        await range.getByRole("button", { name: from, exact: true }).click();
+        await range.getByRole("button", { name: to, exact: true }).click();
+        await range.getByRole("button", { name: /^Done$/ }).click();
+        await p.getByRole("dialog").last().getByRole("button", { name: /^Add stop$/ }).click();
+        await p.getByText(place).filter({ visible: true }).first().waitFor();
+      }
+    },
+  },
+  { flow: "H3", board: "H3-16", title: "One trip, with stops inside it", path: trip("tripThailand") },
+  { flow: "H3", board: "H3-17", title: "Add a stop", path: trip("tripThailand"), steps: async (p) => { await click(/^Add a stop$|^新增停留地點$/)(p); await p.getByRole("dialog").getByRole("textbox").first().fill("Pai"); } },
+  { flow: "H3", board: "H3-18", title: "Tap a stop: that place's spending", path: (i) => `/expenses/trips/${i.tripThailand}/stops/${i.stopChiangMai}` },
+  { flow: "H3", board: "H3-19", title: "During a trip, nothing spent yet", path: trip("tripTaiwan") },
   // H4 · After the trip
   { flow: "H4", board: "H4-1", title: "Ended, no budget", path: trip("tripParis") },
-  { flow: "H4", board: "H4-2", title: "Trip ended with money left", needs: "a finished trip with its own money left" },
-  { flow: "H4", board: "H4-3", title: "Moved: confirmation", needs: "a finished trip whose money was moved" },
-  { flow: "H4", board: "H4-3c", title: "Cash kept", needs: "a finished trip whose cash was kept" },
-  { flow: "H4", board: "H4-4", title: "Ended over budget", needs: "a finished trip over its budget" },
+  { flow: "H4", board: "H4-2", title: "Trip ended with money left", path: trip("tripTaiwan") },
+  {
+    flow: "H4",
+    board: "H4-3",
+    title: "Moved: confirmation",
+    path: trip("tripTaiwan"),
+    steps: async (p) => {
+      await click(/^Move |^移/)(p);
+      await p.waitForTimeout(1_500);
+    },
+    // Puts the money back as undo_trip_leftover would, so the next variant asks again.
+    after: async ({ admin, userId }) => {
+      const left = (await admin.from("trip_leftovers").select("trip_id, withdrawal_id, contribution_id").eq("user_id", userId).maybeSingle()).data;
+      if (!left) return;
+      const ids = [left.withdrawal_id, left.contribution_id].filter(Boolean);
+      await admin.from("trip_leftovers").delete().eq("trip_id", left.trip_id);
+      if (ids.length) await admin.from("fund_movements").delete().in("id", ids);
+      await admin.from("trips").update({ leftover_handled_at: null }).eq("id", left.trip_id);
+    },
+  },
+  { flow: "H4", board: "H4-3c", title: "Cash kept", path: (i) => `/expenses/trips/${i.tripTaiwan}?cash=TWD` },
+  { flow: "H4", board: "H4-4", title: "Ended over budget", path: trip("tripTaiwan") },
   { flow: "H4", board: "H4-5", title: "A past trip", path: trip("tripParis") },
-  { flow: "H4", board: "H4-5b", title: "Taiwan, coming back later", needs: "a finished trip answered with Decide later" },
+  { flow: "H4", board: "H4-5b", title: "Taiwan, coming back later", path: trip("tripTaiwan") },
   { flow: "H4", board: "H4-6", title: "Trip ⋯ menu", path: trip("tripParis"), steps: async (p) => more(p).click() },
   { flow: "H4", board: "H4-6b", title: "Japan: trip ⋯ menu", path: trip("tripJapan"), steps: async (p) => more(p).click() },
-  { flow: "H4", board: "H4-7", title: "Delete trip?", path: trip("tripParis"), steps: async (p) => { await more(p).click(); await click(/delete/i)(p); } },
-  { flow: "H4", board: "H4-8", title: "Leftover cash", needs: "a finished trip with cash left over" },
-  { flow: "H4", board: "H4-9", title: "No past trips yet", needs: "a set-up budget with only a running trip" },
-  { flow: "H4", board: "H4-10", title: "Edit trip: Taiwan", path: trip("tripTaiwan"), steps: async (p) => { await more(p).click(); await click(/edit/i)(p); } },
-  { flow: "H4", board: "H4-10b", title: "Edit trip: Japan", path: trip("tripJapan"), steps: async (p) => { await more(p).click(); await click(/edit/i)(p); } },
+  { flow: "H4", board: "H4-7", title: "Delete trip?", path: trip("tripParis"), steps: async (p) => { await more(p).click(); await p.getByRole("dialog").getByRole("button", { name: /delete|刪除/i }).click(); } },
+  { flow: "H4", board: "H4-8", title: "Leftover cash", path: (i) => `/expenses/trips/${i.tripTaiwan}/cash` },
+  { flow: "H4", board: "H4-9", title: "No past trips yet", path: "/expenses/trips" },
+  { flow: "H4", board: "H4-10", title: "Edit trip: Taiwan", path: (i) => `/expenses/trips/${i.tripTaiwan}/edit` },
+  { flow: "H4", board: "H4-10b", title: "Edit trip: Japan", path: (i) => `/expenses/trips/${i.tripJapan}/edit` },
   // H5 · The spending chart
-  { flow: "H5", board: "H5-1", title: "Long trip: bars per week", needs: "a 13-week trip" },
-  { flow: "H5", board: "H5-2", title: "Tap a week", needs: "a 13-week trip" },
-  { flow: "H5", board: "H5-3", title: "During a long trip", needs: "a running 13-week trip" },
-  { flow: "H5", board: "H5-4", title: "Very long trip: bars per month", needs: "a 6-month trip" },
-  { flow: "H5", board: "H5-5", title: "Short trip", needs: "a 2-day trip" },
-  { flow: "H5", board: "H5-6", title: "One huge day, empty days, a refund", needs: "a trip with one huge day and a refund" },
+  { flow: "H5", board: "H5-1", title: "Long trip: bars per week", path: trip("tripSEA") },
+  { flow: "H5", board: "H5-2", title: "Tap a week", path: trip("tripSEA"), steps: async (p) => { await p.locator("button:has([data-highlight])").filter({ visible: true }).first().click(); await p.waitForTimeout(400); } },
+  { flow: "H5", board: "H5-3", title: "During a long trip", path: trip("tripSEA") },
+  { flow: "H5", board: "H5-4", title: "Very long trip: bars per month", path: trip("tripGap") },
+  { flow: "H5", board: "H5-5", title: "Short trip", path: trip("tripAmsterdam") },
+  { flow: "H5", board: "H5-6", title: "One huge day, empty days, a refund", path: trip("tripBali") },
   // I · Settings
   { flow: "I", board: "I1", title: "Settings", path: "/settings" },
   { flow: "I", board: "I2", title: "Language and currency", path: "/settings", steps: clickText(/language/i) },
@@ -540,13 +632,29 @@ export const shots: Shot[] = [
   { flow: "A", board: "A7", title: "Set up later: step 1 again, ✕ to close", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "F", board: "FA1", title: "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
   { flow: "F", board: "FA2", title: "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
-  { flow: "H2", board: "FX3", title: "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once", needs: "Task 11 builds it (new on the 21 Dec snapshot)" },
+  { flow: "H2", board: "FX3", title: "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once", path: trip("tripJapan") },
   { flow: "I", board: "I6s", title: "If payday isn’t a working day: day before / after / don’t move", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "I", board: "I9", title: "Home time zone picker (from I1)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "I", board: "I3d", title: "Data downloaded: toast, no Undo (from I3)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "B", board: "SL1", title: "Skeleton: Expenses loading", path: "/budget", steps: whileLoading("/expenses", "Expenses") },
   { flow: "D", board: "SL2", title: "Skeleton: Budget loading", path: "/expenses", steps: whileLoading("/budget", "Budget") },
-  { flow: "H3", board: "SL3", title: "Skeleton: a trip loading", needs: "a trip caught while its data loads (the H flow builds its skeleton)" },
+  {
+    flow: "H3",
+    board: "SL3",
+    title: "Skeleton: a trip loading",
+    path: "/expenses/trips",
+    // Taps Taiwan and holds the trip's data (every request for it but the prefetch), so its loading screen stays up.
+    steps: async (p) => {
+      await p.route(
+        (url) => /^\/expenses\/trips\/[0-9a-f-]{36}$/.test(url.pathname),
+        async (route) => {
+          if (route.request().headers()["next-router-prefetch"]) await route.continue();
+        },
+      );
+      await p.getByRole("link", { name: /Taiwan/ }).first().click();
+      await p.waitForTimeout(1_000);
+    },
+  },
   // Shared sheets
   { flow: "PK", board: "PK1", title: "Date picker sheet", path: "/expenses/new", steps: clickText(/date/i) },
   { flow: "PK", board: "PK2", title: "List picker sheet", path: "/expenses/new", steps: clickText(/^paid from/i) },

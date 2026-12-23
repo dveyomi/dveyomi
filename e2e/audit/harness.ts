@@ -19,6 +19,13 @@ import {
   seedRepeatPayer,
   seedSkippedSetup,
   seedTripEnded,
+  seedTripAnswered,
+  seedTripComing,
+  seedTripLong,
+  seedTripShapes,
+  seedTripSpentMore,
+  seedTripStops,
+  seedTripTracking,
   type Seeded,
 } from "./seed";
 import type { Shot } from "./shots";
@@ -50,6 +57,14 @@ const seeds: Record<AccountName, ((stack: Stack, admin: SupabaseClient) => Promi
   "repeat-payer": seedRepeatPayer,
   "grid-edges": seedGridEdges,
   "auto-added": seedAutoAdded,
+  "trip-shapes": seedTripShapes,
+  "trip-stops": seedTripStops,
+  "trip-long": seedTripLong,
+  "trip-tracking": seedTripTracking,
+  "trip-coming": seedTripComing,
+  "trip-low": (stack, admin) => seedTripSpentMore(stack, admin, "low"),
+  "trip-over": (stack, admin) => seedTripSpentMore(stack, admin, "over"),
+  "trip-answered": seedTripAnswered,
 };
 
 /** The accounts these shots are shown as. */

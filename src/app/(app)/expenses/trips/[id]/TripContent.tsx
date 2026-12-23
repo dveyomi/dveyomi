@@ -3,48 +3,55 @@ import { getServerI18n } from "@/i18n/server";
 import { notFound, redirect } from "next/navigation";
 import { TripMenu } from "@/components/TripEditor";
 import { TripExpensesTab } from "@/components/TripExpensesTab";
-import { TripPlanCard } from "@/components/TripPlanCard";
+import { TripScreen, type TripView } from "@/components/TripScreen";
 import { TripStops } from "@/components/TripStops";
-import { TripSummaryTab } from "@/components/TripSummaryTab";
-import { TripTabs, type TripView } from "@/components/TripTabs";
-import { ScreenHeader } from "@/components/ui";
 import { daysBetween, flagFor, formatTripRange, tripLength, tripSpentPence } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
-import { loadCashView } from "@/lib/data/cash";
 import { loadSavingView } from "@/lib/data/funds";
-import { listTrips, loadTrip, loadTripPlan, removedFromTrip, tripTransactions } from "@/lib/data/trips";
+import { listTrips, loadTrip, loadTripCash, loadTripEnding, loadTripPlan, removedFromTrip, tripTransactions } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
-import { addTripCostAction, addTripStopAction, handleLeftoverAction, removeTripCostAction, removeTripStopAction, resetToAutomaticAction } from "../actions";
-import { averageOf, startedTripTotals } from "../totals";
+import { undoAddToFundAction } from "../../../budget/fundActions";
+import {
+  addTripCostAction,
+  addTripStopAction,
+  moveTripLeftoverAction,
+  removeTripCostAction,
+  resetToAutomaticAction,
+  undoTripCashAnswerAction,
+  undoTripLeftoverAction,
+} from "../actions";
+import { averageOf, leftoverTargets, startedTripTotals } from "../totals";
+
+type Query = { view?: string | string[]; cash?: string | string[] };
+const CURRENCY = /^[A-Z]{3}$/;
 
 /**
- * One trip (boards J08, J11, J13, J16, J20, E4–E7): a round Back, the flag and name centred, ⋯
- * options; the dates and where the trip is up to; then Summary / Expenses. The user's own only
- * (another user's or an unknown id is a 404).
+ * One trip (H2-*, H3-*, H4-*): a round Back, the flag and name centred with the date line, ⋯ options;
+ * then Summary / Expenses. The user's own only (another user's or an unknown id is a 404).
  */
-export async function TripContent({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
+export async function TripContent({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, { id }, query] = await Promise.all([createClient(), getToday(), params, searchParams]);
   const trip = await loadTrip(supabase, id);
   if (!trip) notFound();
-  const [txns, removed, categories, cash, plan, saving, trips] = await Promise.all([
+  const [txns, removed, categories, cash, plan, saving, trips, ending] = await Promise.all([
     tripTransactions(supabase, trip.id),
     removedFromTrip(supabase, trip.id),
     supabase.from("categories").select("id, name, kind, colour, icon").order("name"),
-    loadCashView(supabase),
+    loadTripCash(supabase, trip.id),
     loadTripPlan(supabase, trip.id),
-    trip.budgetPence !== null ? loadSavingView(supabase, today) : Promise.resolve(null),
+    trip.fundId !== null ? loadSavingView(supabase, today) : Promise.resolve(null),
     listTrips(supabase),
+    today > trip.endDate ? loadTripEnding(supabase, trip.id) : Promise.resolve({ leftover: null, cash: [] }),
   ]);
   if (categories.error) throw categories.error;
   const others = await startedTripTotals(supabase, trips.filter((t) => t.id !== trip.id), today);
-  const tripFund = saving?.funds.find((f) => f.id === trip.fundId) ?? null;
-  const savingFunds = (saving?.funds ?? []).filter((f) => f.kind === "saving").map((f) => ({ id: f.id, name: f.name }));
+  const fund = saving?.funds.find((f) => f.id === trip.fundId) ?? null;
+  // Where the leftover can go (H4-2): Emergency savings suggested when there is one, never another trip's pot.
+  const funds = leftoverTargets(saving?.funds ?? [], trip.fundId);
   // A booked cost's linked expense is in the plan's known costs already: counted once (R134).
   const spentPence = tripSpentPence(txns, plan.costs);
-  const tripCurrencies = new Set(txns.flatMap((t) => (t.cash ? [t.cash.currency] : [])));
-  const cashLeft = cash.pots.filter((p) => tripCurrencies.has(p.currency)).map((p) => ({ currency: p.currency, leftLocal: p.leftLocal }));
   const days = tripLength({ start: trip.startDate, end: trip.endDate });
   const { m, locale } = await getServerI18n();
   const t_ = m.trips;
@@ -59,44 +66,35 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
 
   return (
     <>
-      <ScreenHeader kind="back" centred title={flag ? `${flag} ${trip.name}` : trip.name} closeLabel={t_.title} closeHref="/expenses/trips" action={<TripMenu trip={trip} />} />
-      <p className="-mt-2 text-center text-caption text-muted">
-        {formatTripRange(trip.startDate, trip.endDate, locale)} · {where}
-      </p>
-      <TripTabs
+      <TripScreen
+        trip={{ ...trip, flag }}
+        today={today}
+        subtitle={`${formatTripRange(trip.startDate, trip.endDate, locale)} · ${where}`}
         initial={view}
-        summary={
-          <TripSummaryTab
+        menu={<TripMenu trip={trip} expenseCount={txns.length} pot={fund ? { balancePence: fund.balancePence, name: fund.name } : null} />}
+        txns={txns}
+        costs={plan.costs}
+        spentPence={spentPence}
+        pot={fund ? { balancePence: fund.balancePence, openingPence: fund.openingPence } : null}
+        cash={cash}
+        othersAveragePence={averageOf(others)}
+        ending={ending}
+        funds={funds}
+        answeredCash={typeof query.cash === "string" && CURRENCY.test(query.cash) ? query.cash : undefined}
+        fund={fund}
+        addCost={addTripCostAction}
+        removeCost={removeTripCostAction}
+        moveLeftover={moveTripLeftoverAction}
+        undoLeftover={undoTripLeftoverAction}
+        undoCash={undoTripCashAnswerAction}
+        undoTopUp={undoAddToFundAction}
+        stops={
+          <TripStops
             trip={trip}
-            txns={txns}
+            stops={plan.stops}
+            txns={txns.map((t) => ({ date: t.date, amountPence: t.amountPence }))}
             today={today}
-            othersAveragePence={averageOf(others)}
-            cashLeft={cashLeft}
-            plan={
-              trip.budgetPence !== null ? (
-                <TripPlanCard
-                  trip={trip}
-                  costs={plan.costs}
-                  fundBalancePence={tripFund?.balancePence ?? null}
-                  funds={savingFunds}
-                  spentPence={spentPence}
-                  today={today}
-                  addCost={addTripCostAction}
-                  removeCost={removeTripCostAction}
-                  handleLeftover={handleLeftoverAction}
-                />
-              ) : null
-            }
-            stops={
-              <TripStops
-                trip={trip}
-                stops={plan.stops}
-                txns={txns.map((t) => ({ date: t.date, amountPence: t.amountPence }))}
-                today={today}
-                addStop={addTripStopAction}
-                removeStop={removeTripStopAction}
-              />
-            }
+            addStop={addTripStopAction}
           />
         }
         expenses={

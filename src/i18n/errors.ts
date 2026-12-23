@@ -11,6 +11,7 @@ type Details = {
   other?: { name: string; startDate: IsoDate; endDate: IsoDate } | null;
   left?: number;
   currency?: string;
+  place?: string;
 };
 
 /**
@@ -92,6 +93,8 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return x.duplicateOccurrence;
     case "TripOverlapError":
       return d.other ? x.tripOverlap(d.other.name, formatTripRange(d.other.startDate, d.other.endDate, locale)) : x.tripOverlapAny;
+    case "StopOverlapError":
+      return x.stopOverlap(d.place ?? "");
     case "TripNotFoundError":
       return x.tripNotFound;
     case "TripCostLinkedError":

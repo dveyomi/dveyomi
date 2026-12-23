@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TripDayChart } from "./TripDayChart";
 
@@ -19,7 +19,7 @@ describe("TripDayChart", () => {
     render(<TripDayChart start="2027-02-05" end="2027-05-05" days={days("2027-02-05", 90, () => 1000)} />);
     const chart = screen.getByRole("img", { name: /Each week/ });
     expect(chart.querySelectorAll("[data-bar]").length).toBe(14);
-    expect(screen.getByText(/Biggest week:/)).toBeInTheDocument();
+    expect(screen.getByText(/^Biggest week: .* – .*, £.*\. Tap a week to see its days\.$/)).toBeInTheDocument();
   });
 
   it("says so when nothing was spent", () => {
@@ -27,22 +27,50 @@ describe("TripDayChart", () => {
     expect(screen.queryByText(/Biggest/)).not.toBeInTheDocument();
   });
 
-  it("draws every day of the trip so far, including days with nothing logged", () => {
+  it("draws every day of the trip, nothing logged as a stub and the days still to come dashed (§3)", () => {
     render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[{ date: "2026-12-12", pence: 850 }, { date: "2026-12-13", pence: 29850 }]} />);
-    // 4–13 Dec: 10 days so far, of a 43-day trip.
-    expect(screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]")).toHaveLength(10);
+    const bars = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
+    // 4–13 Dec so far, then 14 Dec – 15 Jan to come: all 43 days.
+    expect(bars).toHaveLength(43);
+    expect(Array.from(bars).filter((b) => b.hasAttribute("data-future"))).toHaveLength(33);
   });
 
   it("while the trip runs, highlights today's bar and names no biggest day (board J11)", () => {
     render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[{ date: "2026-12-05", pence: 5830 }, { date: "2026-12-13", pence: 2317 }]} />);
     const bars = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
-    expect(bars[bars.length - 1]).toHaveAttribute("data-highlight");
+    // 13 Dec is the 10th day; the days after it are still to come.
+    expect(bars[9]).toHaveAttribute("data-highlight");
     expect(bars[1]).not.toHaveAttribute("data-highlight");
     expect(screen.queryByText(/Biggest/)).not.toBeInTheDocument();
   });
 
+  it("a trip of 1 to 3 days keeps its bars a fixed width, centred (H5-5)", () => {
+    render(<TripDayChart start="2026-06-06" end="2026-06-07" days={[{ date: "2026-06-06", pence: 14670 }, { date: "2026-06-07", pence: 9080 }]} />);
+    expect(screen.getByRole("img", { name: /Each day/ })).toHaveAttribute("data-fixed");
+    expect(screen.getByText("Biggest day: Sat 6 Jun, £146.70")).toBeInTheDocument();
+  });
+
+  it("stops the scale at about 3× the average: the tall day gets a break mark and its amount (H5-6)", () => {
+    render(<TripDayChart start="2026-07-03" end="2026-07-12" days={days("2026-07-03", 10, (i) => (i === 2 ? 91200 : 3800))} />);
+    const bars = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
+    expect(bars[2]).toHaveAttribute("data-break");
+    expect(screen.getByText("£912")).toBeInTheDocument();
+    expect(Array.from(bars).filter((b) => b.hasAttribute("data-break"))).toHaveLength(1);
+  });
+
+  it("tapping a week opens its days: spent, a day, each day and the biggest (H5-1, H5-2)", () => {
+    // 91 days from Thu 4 Feb; the week of Mon 15 Mar is the big one.
+    render(<TripDayChart start="2027-02-04" end="2027-05-05" days={days("2027-02-04", 91, (i) => (i === 40 ? 15293 : i >= 39 && i <= 45 ? 8500 : 2000))} />);
+    fireEvent.click(screen.getByRole("button", { name: /15 Mar – 21 Mar/ }));
+    const sheet = screen.getByRole("dialog", { name: "15 Mar – 21 Mar" });
+    expect(sheet).toHaveTextContent("Spent this week£662.93");
+    expect(sheet).toHaveTextContent("A day£94.70");
+    expect(within(sheet).getByText("Biggest day: Tue 16 Mar, £152.93")).toBeInTheDocument();
+    expect(within(sheet).getAllByText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+$/)).toHaveLength(7);
+  });
+
   it("labels each bar with its day for up to 2 weeks, and the start, middle and end after that (boards J11, J16)", () => {
-    const { container, unmount } = render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[]} />);
+    const { container, unmount } = render(<TripDayChart start="2026-12-04" end="2026-12-13" today="2026-12-13" days={[]} />);
     expect(Array.from(container.querySelectorAll("[data-labels] span")).map((s) => s.textContent)).toEqual(["4", "5", "6", "7", "8", "9", "10", "11", "12", "13"]);
     unmount();
     const long = render(<TripDayChart start="2026-12-04" end="2027-01-15" days={[]} />);

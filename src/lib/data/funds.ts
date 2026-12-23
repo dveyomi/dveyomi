@@ -331,6 +331,37 @@ export async function addToFund(
   throw error;
 }
 
+/**
+ * addToFund that can be undone (`add_money_to_fund`, 0040): the same writes, returning the addition's id
+ * for the toast's Undo (FA1).
+ */
+export async function addMoneyToFund(
+  supabase: Db,
+  today: IsoDate,
+  fundId: string,
+  input: Pick<MovementInput, "amountPence" | "date" | "note">,
+  source: ContributionSource,
+): Promise<string> {
+  const period = source === "spending" ? await ensureCurrentPeriod(supabase, today) : null;
+  if (source === "spending" && !period) throw new Error("addMoneyToFund: no budget to take the money from");
+  const { data, error } = await supabase.rpc("add_money_to_fund", {
+    p_fund_id: fundId,
+    p_date: input.date,
+    p_amount_pence: input.amountPence,
+    ...(input.note ? { p_note: input.note } : {}),
+    ...(period ? { p_from_period_id: period.id } : {}),
+  });
+  if (!error) return data as string;
+  if (error.code === "PT404") throw new FundNotFoundError();
+  throw error;
+}
+
+/** Undo of addMoneyToFund: the money leaves the fund, and goes back to this month's spending money when it came from there. */
+export async function undoAddMoneyToFund(supabase: Db, id: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_add_money_to_fund", { p_id: id });
+  if (error) throw error;
+}
+
 export type { ContributionSource, WithdrawDestination } from "@/lib/validation/funds";
 
 /** A withdrawal refused for the balance: the fund's balance now, for the message. */

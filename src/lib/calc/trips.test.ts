@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Txn } from "./budget";
-import { formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
+import { formatStopRange, formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
 
 const taiwan = { start: "2026-12-01", end: "2026-12-15" };
 const txn = (id: string, date: string, amountPence: number, categoryId = "food", fundId: string | null = null): Txn => ({
@@ -103,5 +103,13 @@ describe("trip dates in Traditional Chinese", () => {
     expect(formatTripRange("2026-12-01", "2026-12-15", "zh-TW")).toBe("2026年12月1日 – 12月15日");
     expect(formatTripRange("2026-12-01", "2026-12-01", "zh-TW")).toBe("2026年12月1日");
     expect(formatTripRange("2026-12-28", "2027-01-03", "zh-TW")).toBe("2026年12月28日 – 2027年1月3日");
+  });
+});
+
+describe("formatStopRange (H3-16)", () => {
+  it("drops the year and shares the month", () => {
+    expect(formatStopRange("2027-03-01", "2027-03-06")).toBe("1–6 Mar");
+    expect(formatStopRange("2027-02-28", "2027-03-03")).toBe("28 Feb – 3 Mar");
+    expect(formatStopRange("2027-03-07", "2027-03-07")).toBe("7 Mar");
   });
 });

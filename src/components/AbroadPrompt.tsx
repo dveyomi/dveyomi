@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useI18n } from "@/i18n/client";
 import { useId, useState, useSyncExternalStore } from "react";
-import { Card, Icon } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
+import { Button, Card, IconButton, IconCircle } from "@/components/ds";
 import { daysBetween, type IsoDate } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
 
@@ -59,27 +57,25 @@ export function AbroadPrompt({ txns, trips, today }: { txns: CashTxn[]; trips: {
     setQuiet((q) => new Set([...q, currency]));
   }
 
-  const button = `flex h-12 items-center justify-center rounded-pill px-3.5 text-row font-semibold whitespace-nowrap ${focusRing}`;
   return (
-    <Card as="section" className="flex flex-col gap-3">
-      <div role="region" aria-labelledby={headingId} className="flex flex-col gap-3">
-        <div className="flex flex-col items-center gap-1.5 px-2 pt-1 text-center">
-          <span aria-hidden className="flex size-12 items-center justify-center rounded-pill bg-accent-tint text-accent-tint-ink">
-            <Icon name="plane" />
-          </span>
-          <h2 id={headingId} className="text-heading font-semibold text-text">
-            {t_.abroadTitle}
-          </h2>
-          <p className="text-body text-muted">{t_.abroadBody(formatLocal(latest.cash.amount, currency, locale))}</p>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={notNow} className={`${button} bg-card-raised text-text`}>
-            {t_.notNowShort}
-          </button>
-          <Link href={`/expenses/trips/new?start=${latest.date}`} className={`${button} bg-accent text-accent-ink`}>
-            {t_.addTrip}
-          </Link>
-        </div>
+    <Card labelledBy={headingId} layout="relative flex flex-col gap-3">
+      <span className="absolute -top-2 -right-2">
+        <IconButton icon="close" label={m.common.close} tone="plain" onClick={notNow} />
+      </span>
+      <div className="flex flex-col items-center gap-1.5 px-6 pt-1 text-center">
+        <IconCircle icon="plane" tone="brand" size="lg" />
+        <h2 id={headingId} className="text-heading font-semibold text-text">
+          {t_.abroadTitle}
+        </h2>
+        <p className="text-body text-muted">{t_.abroadBody(formatLocal(latest.cash.amount, currency, locale))}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button size="card" variant="tonal" onClick={notNow}>
+          {t_.notNowShort}
+        </Button>
+        <Button size="card" variant="primary" href={`/expenses/trips/new?start=${latest.date}`}>
+          {t_.addTrip}
+        </Button>
       </div>
     </Card>
   );

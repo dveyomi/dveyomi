@@ -46,3 +46,17 @@ describe("EmptyState on its own screen (E5)", () => {
     expect(screen.getByText("Rent").compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe("EmptyState on a page with nothing else (H1-1)", () => {
+  it("has no card: a 72 circle with a 36 icon, a 20 title, a 15 line up to 300 wide, and a 48 button that hugs its label", () => {
+    const { container } = render(<EmptyState icon="plane" size="page" title="No trips yet" body="Add a trip." action={{ label: "Add a trip", href: "/expenses/trips/new" }} />);
+    expect(container.querySelector(".shadow-card")).toBeNull();
+    expect(container.querySelector("[aria-hidden]")).toHaveClass("size-18");
+    expect(container.querySelector("svg")).toHaveClass("size-9");
+    expect(screen.getByRole("heading", { name: "No trips yet" })).toHaveClass("text-title", "font-semibold");
+    expect(screen.getByText("Add a trip.")).toHaveClass("text-row", "text-muted", "max-w-75");
+    const link = screen.getByRole("link", { name: "Add a trip" });
+    expect(link).toHaveClass("h-button-card");
+    expect(link).not.toHaveClass("w-full");
+  });
+});

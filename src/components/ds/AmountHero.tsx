@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { CURRENCIES } from "@/lib/locale";
 import { FieldError } from "./FieldError";
@@ -22,6 +22,8 @@ type Props = {
   typingCaption?: string;
   /** The symbol before the amount: the home currency's by default ("£12.50", "NT$350"); a cash currency's when paying cash. */
   symbol?: string;
+  /** An amount that can't change any more (a withdrawal whose cash is partly spent). */
+  disabled?: boolean;
 };
 
 const sizes = {
@@ -36,14 +38,32 @@ const sizes = {
  * is the brand caret, a brand line under the amount and, where given, the typing caption (C3); never a box
  * round the amount.
  */
-export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption, symbol }: Props) {
+export function AmountHero({ label, value, onChange, size, caption, error, placeholder, typingCaption, symbol, disabled }: Props) {
   const { currency } = useI18n();
   const sign = symbol ?? CURRENCIES[currency].symbol;
   // The symbol is shown, never handed back: the caller keeps just the number ("12.50"). Everything but
   // digits and separators goes, wherever it is: a digit typed before the symbol ("5£12.50") or a pasted
   // symbol would otherwise stay in the value, show twice and fail to parse.
-  const bare = (text: string) => text.replace(/[^\d.,]/g, "");
-  const shown = bare(value) ? `${sign}${bare(value)}` : "";
+  // Thousands are grouped as the boards show them ("£2,000", "NT$1,000,000"), as you type; the caller gets
+  // the number without them ("2000"). Every currency here groups with "," and has "." for its pence.
+  const bare = (text: string) => text.replace(/[^\d.]/g, "");
+  const grouped = (text: string) => {
+    const [whole, ...rest] = text.split(".");
+    return [whole.replace(/\B(?=(\d{3})+(?!\d))/g, ","), ...rest].join(".");
+  };
+  const shown = bare(value) ? `${sign}${grouped(bare(value))}` : "";
+  // Grouping moves the text under the caret: it goes back after the same number of digits.
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretAfter = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    const keep = caretAfter.current;
+    caretAfter.current = null;
+    if (!el || keep === null || document.activeElement !== el) return;
+    let at = sign.length;
+    for (let seen = 0; at < shown.length && seen < keep; at++) if (/[\d.]/.test(shown[at])) seen++;
+    el.setSelectionRange(at, at);
+  }, [shown, sign]);
   const [typing, setTyping] = useState(false);
   const shownCaption = typing && typingCaption ? typingCaption : caption;
   const captionId = useId();
@@ -52,6 +72,7 @@ export function AmountHero({ label, value, onChange, size, caption, error, place
   return (
     <div className="flex flex-col items-center text-center">
       <input
+        ref={inputRef}
         aria-label={label}
         aria-describedby={described}
         aria-invalid={error ? true : undefined}
@@ -59,7 +80,12 @@ export function AmountHero({ label, value, onChange, size, caption, error, place
         autoComplete="off"
         value={shown}
         placeholder={placeholder}
-        onChange={(e) => onChange(bare(e.target.value))}
+        disabled={disabled}
+        onChange={(e) => {
+          const caret = e.target.selectionStart;
+          caretAfter.current = caret === null ? null : bare(e.target.value.slice(0, caret)).length;
+          onChange(bare(e.target.value));
+        }}
         onFocus={() => setTyping(true)}
         onBlur={() => setTyping(false)}
         className={`peer w-full min-w-0 bg-transparent text-center font-semibold text-text caret-accent-fg tabular-nums outline-none placeholder:text-muted-2 ${sizes[size].input}`}

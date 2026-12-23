@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { confirmSavingsSplit, createFund, updateFund, addToFund, withdrawFromFund, moveBetweenFunds, redirect, getUserId, revalidatePath } = vi.hoisted(() => ({
+const { confirmSavingsSplit, createFund, updateFund, addMoneyToFund, undoAddMoneyToFund, withdrawFromFund, moveBetweenFunds, redirect, getUserId, revalidatePath } = vi.hoisted(() => ({
   withdrawFromFund: vi.fn(),
   moveBetweenFunds: vi.fn(),
   confirmSavingsSplit: vi.fn(),
   createFund: vi.fn(),
   updateFund: vi.fn(),
-  addToFund: vi.fn(),
+  addMoneyToFund: vi.fn(),
+  undoAddMoneyToFund: vi.fn(),
   getUserId: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn((url: string) => {
@@ -22,7 +23,8 @@ vi.mock("@/lib/data/funds", async (importOriginal) => ({
   confirmSavingsSplit,
   createFund,
   updateFund,
-  addToFund,
+  addMoneyToFund,
+  undoAddMoneyToFund,
   withdrawFromFund,
   moveBetweenFunds,
 }));
@@ -35,13 +37,13 @@ import {
   SavingsAlreadyMovedError,
   SplitTotalError,
 } from "@/lib/data/funds";
-import { addToFundAction, confirmSavingsAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
+import { addToFundAction, confirmSavingsAction, undoAddToFundAction, moveBetweenFundsAction, saveFundAction, withdrawFromFundAction } from "./fundActions";
 
 const PERIOD = "33333333-3333-4333-8333-333333333333";
 const FUND = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(() => {
-  for (const f of [confirmSavingsSplit, createFund, updateFund, addToFund, withdrawFromFund, moveBetweenFunds, revalidatePath]) f.mockReset();
+  for (const f of [confirmSavingsSplit, createFund, updateFund, addMoneyToFund, undoAddMoneyToFund, withdrawFromFund, moveBetweenFunds, revalidatePath]) f.mockReset();
   getUserId.mockReset().mockResolvedValue("user-1");
 });
 
@@ -108,19 +110,21 @@ describe("saveFundAction", () => {
 describe("addToFundAction", () => {
   it("takes the money from this month's spending money, dated as checked, and refreshes", async () => {
     const raw = { amountPence: 5000, date: "2026-11-21", note: " Gift ", source: "spending" };
-    expect(await addToFundAction(FUND, raw)).toEqual({});
-    expect(addToFund).toHaveBeenCalledWith({}, "2026-11-21", FUND, { kind: "contribution", amountPence: 5000, date: "2026-11-21", note: "Gift" }, "spending");
+    addMoneyToFund.mockResolvedValue("add-1");
+    expect(await addToFundAction(FUND, raw)).toEqual({ id: "add-1" });
+    expect(addMoneyToFund).toHaveBeenCalledWith({}, "2026-11-21", FUND, { kind: "contribution", amountPence: 5000, date: "2026-11-21", note: "Gift" }, "spending");
     expect(revalidatePath).toHaveBeenCalled();
   });
 
   it("records money you already had as fund-only", async () => {
-    expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-20", source: "elsewhere" })).toEqual({});
-    expect(addToFund).toHaveBeenCalledWith({}, "2026-11-21", FUND, { kind: "contribution", amountPence: 5000, date: "2026-11-20", note: null }, "elsewhere");
+    addMoneyToFund.mockResolvedValue("add-2");
+    expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-20", source: "elsewhere" })).toEqual({ id: "add-2" });
+    expect(addMoneyToFund).toHaveBeenCalledWith({}, "2026-11-21", FUND, { kind: "contribution", amountPence: 5000, date: "2026-11-20", note: null }, "elsewhere");
   });
 
   it("asks where the money comes from when that is missing", async () => {
     expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-21" })).toEqual({ error: "Choose where the money comes from." });
-    expect(addToFund).not.toHaveBeenCalled();
+    expect(addMoneyToFund).not.toHaveBeenCalled();
   });
 
   it("refuses a future date with its field", async () => {
@@ -131,8 +135,21 @@ describe("addToFundAction", () => {
   });
 
   it("says when the fund isn't the user's", async () => {
-    addToFund.mockRejectedValue(new FundNotFoundError());
+    addMoneyToFund.mockRejectedValue(new FundNotFoundError());
     expect(await addToFundAction(FUND, { amountPence: 5000, date: "2026-11-21", source: "spending" })).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe("undoAddToFundAction (R132's Undo)", () => {
+  it("takes the addition back out and refreshes", async () => {
+    expect(await undoAddToFundAction("33333333-3333-4333-8333-333333333333")).toEqual({});
+    expect(undoAddMoneyToFund).toHaveBeenCalledWith({}, "33333333-3333-4333-8333-333333333333");
+    expect(revalidatePath).toHaveBeenCalled();
+  });
+
+  it("refuses an id that isn't one", async () => {
+    expect(await undoAddToFundAction("nope")).toEqual({ error: expect.any(String) });
+    expect(undoAddMoneyToFund).not.toHaveBeenCalled();
   });
 });
 

@@ -252,11 +252,21 @@ The Add expense form is the standard for every form (audit:
   (suggestion first, then most-used), and put More last on line 2. Everything that
   doesn't fit is in More. Never let the chips wrap to a third line, at any width or
   in any language.
+- An amount field groups thousands as you type, as the boards show them ("£2,000", "NT$1,000,000"),
+  and hands back the number without them: `AmountHero` does it for every form. New trip's budget read
+  "£2000" against H1-10 and H1-13's "£2,000". **(tested: `AmountHero.test.tsx`, `TripForm.test.tsx`)**
 - An amount field that starts filled shows the amount as the boards do, with the currency and
   separators (`fmt.money`: "£4,286.23", or `fmt.moneyTrim`: "£400"), and reads either form back.
   A typed £0 is an amount, not a mistake: optional amounts parse with `fmt.parseOptional`
   (`fmt.parse` refuses 0, which made "Savings £0" block Save budget). **(tested:
   `budgetPlan.test.tsx`, `coverOverspend.test.tsx`, `CategoryForm.test.tsx`)**
+- A form with a fixed footer (its button, and a toast above it) keeps room at its end that follows the
+  footer's real height, measured, never a fixed `pb-*`: New trip's toast made the footer taller than its
+  `pb-28` and covered the Spending money card H1-13 is about. **(tested: `TripForm.test.tsx`, e2e layout
+  "New trip's toast never hides the form")**
+- A draft list that changes the dates it sits in follows them: New trip's draft stops are cut to new
+  dates and those wholly outside go, with a line saying so, so Create never saves dates the form didn't
+  show. **(tested: `TripForm.test.tsx`)**
 
 ## 4. Tokens only
 
@@ -350,6 +360,10 @@ The Add expense form is the standard for every form (audit:
 - A chart that a design shows as tappable is built tappable: tapping a slice or
   its row focuses that category (the slice thickens, the rest fade, the centre
   shows its name, amount and share); tapping again goes back. **(tested)**
+- A label that sits above a bar (a trip chart's capped day, "£214") belongs to the chart's box, not
+  the bar: the box leaves room for it at the top (`pt-4`), so the tallest bar's label never leaves the
+  card. It once sat inside the capped bar and stuck out above the card on a cold server.
+  **(tested: layout check, "nothing spills out of a trip's screen while away")**
 
 ## 7. Sheets and dialogs
 

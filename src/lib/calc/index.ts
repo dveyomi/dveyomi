@@ -59,6 +59,7 @@ export {
   foldCategories,
   formatMonth,
   formatMonthYear,
+  formatShortMonthYear,
   isYearMonth,
   needsWants,
   shiftYearMonth,
@@ -83,7 +84,7 @@ export type {
   SpendSource,
   YearMonth,
 } from "./expenses";
-export { formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
+export { formatStopRange, formatTripRange, summariseTrip, tripLength, tripOn } from "./trips";
 export type { TripRange, TripSummary } from "./trips";
 export { averagePerDay, comparePerDay, paidSplit, shortTripRange, tripDaysSoFar } from "./tripFacts";
 export { allocateCash, rateText } from "./cash";
@@ -94,7 +95,8 @@ export { suggestCategory, suggestionFor } from "./suggestCategory";
 export type { Suggestion } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
 export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
-export { chartBuckets, knownCostsPence, monthlyToSave, stopSpending, tripPace, tripPlan, tripSpentPence, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";
+export { chartBuckets, clipStops, knownCostsPence, monthlyToSave, monthsToSave, runOutDate, tripSavingPace, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSpentPence, tripStage, TRIP_PACE_FROM_DAY } from "./tripPlan";
 export type { StopSpending, TripCost, TripPace, TripPlan, TripStage } from "./tripPlan";
 export { flagEmoji, flagFor, searchFlags } from "./flags";
 export type { Country } from "./flags";
+export { costKind } from "./costKind";

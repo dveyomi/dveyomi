@@ -66,61 +66,59 @@ describe("CashPots", () => {
   });
 });
 
-describe("WithdrawalForm", () => {
+describe("WithdrawalForm (H3-14)", () => {
   const initial = { date: "2026-12-10", currency: "THB", localAmount: null, homeAmount: null, note: "" };
+  const TRIP = { fundId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Taiwan", startDate: "2026-12-04", endDate: "2027-01-15", balancePence: 161760 };
 
-  it("during a trip with its own money, cash is paid from the trip's money by default", async () => {
-    const TRIP = { fundId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Taiwan", startDate: "2026-12-04", endDate: "2027-01-15" };
-    render(<WithdrawalForm id={null} initial={{ ...initial, currency: "TWD" }} used={false} tripMoney={[TRIP]} />);
-    expect(screen.getByLabelText("Paid from")).toHaveValue(TRIP.fundId);
-    expect(screen.getByText("Cash you spend from it comes out of the Taiwan trip's money.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("You got"), { target: { value: "5,000" } });
-    fireEvent.change(screen.getByLabelText("Your bank charged"), { target: { value: "122.40" } });
-    await act(async () => {
-      fireEvent.submit(screen.getByLabelText("You got").closest("form")!);
-    });
-    expect(actions.saveWithdrawalAction).toHaveBeenLastCalledWith(null, expect.objectContaining({ fundId: TRIP.fundId }));
-    fireEvent.change(screen.getByLabelText("Paid from"), { target: { value: "" } });
-    expect(screen.getByText("Cash you spend from it counts in your monthly budget.")).toBeInTheDocument();
+  it("during a trip with its own money: what you got, what your bank took, the rate, Paid from the trip, and what moves", async () => {
+    render(<WithdrawalForm id={null} initial={{ ...initial, date: "2026-12-13", currency: "TWD" }} today="2026-12-13" used={false} tripMoney={[TRIP]} />);
+    expect(screen.getByText("What you got from the machine")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "What you got from the machine" }), { target: { value: "5000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Your bank took" }), { target: { value: "122.40" } });
+    expect(screen.getByText("£1 = NT$40.85 · fees included. Cash you spend from this is counted in pounds at this rate.")).toBeInTheDocument();
+    const from = screen.getByRole("group", { name: "Paid from" });
+    expect(within(from).getByRole("button", { name: "Taiwan trip" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(from).getByRole("button", { name: "My monthly budget" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Date Today, 13 Dec" })).toBeInTheDocument();
+    expect(screen.getByText("£122.40 moves from your Taiwan trip's money into your cash. The trip's money goes to £1,495.20. Your monthly budget stays as it is.")).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Take out cash" })));
+    expect(actions.saveWithdrawalAction).toHaveBeenLastCalledWith(null, expect.objectContaining({ localAmount: 500000, homeAmount: 12240, fundId: TRIP.fundId }));
+    fireEvent.click(within(from).getByRole("button", { name: "My monthly budget" }));
+    expect(screen.getByText("£122.40 moves from your monthly budget into your cash.")).toBeInTheDocument();
   });
 
   it("outside any trip with money, it's paid from the monthly budget", () => {
-    const TRIP = { fundId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Japan", startDate: "2027-04-04", endDate: "2027-04-18" };
-    render(<WithdrawalForm id={null} initial={initial} used={false} tripMoney={[TRIP]} />);
-    expect(screen.getByLabelText("Paid from")).toHaveValue("");
+    render(<WithdrawalForm id={null} initial={initial} used={false} tripMoney={[{ ...TRIP, startDate: "2027-04-04", endDate: "2027-04-18" }]} />);
+    expect(screen.getByRole("button", { name: "My monthly budget" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("shows the rate as you type, and sends hundredths", async () => {
+  it("the currency is a row that opens a list", () => {
     render(<WithdrawalForm id={null} initial={initial} used={false} />);
-    fireEvent.change(screen.getByLabelText("You got"), { target: { value: "5,000" } });
-    fireEvent.change(screen.getByLabelText("Your bank charged"), { target: { value: "110" } });
-    expect(screen.getByText("Rate: £1 = 45.45 THB")).toBeInTheDocument();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
-    expect(actions.saveWithdrawalAction).toHaveBeenCalledWith(null, { date: "2026-12-10", currency: "THB", localAmount: 500000, homeAmount: 11000, note: "" });
+    fireEvent.click(screen.getByRole("button", { name: /^Currency/ }));
+    expect(screen.getByRole("dialog", { name: "Currency" })).toBeInTheDocument();
   });
 
   it("in the home currency asks for one amount", () => {
     render(<WithdrawalForm id={null} initial={{ ...initial, currency: "GBP" }} used={false} />);
-    expect(screen.getByLabelText("Amount")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Your bank charged")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Amount" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Your bank took" })).not.toBeInTheDocument();
   });
 
   it("once used, only the note can change and it can't be deleted", () => {
     render(<WithdrawalForm id={W1} initial={{ ...initial, localAmount: 500000, homeAmount: 11000 }} used />);
     expect(screen.getByText("Some of this cash is already spent, so only the note can change.")).toBeInTheDocument();
-    expect(screen.getByLabelText("You got")).toBeDisabled();
-    expect(screen.getByLabelText("Your bank charged")).toBeDisabled();
-    expect(screen.getByLabelText("Currency")).toBeDisabled();
-    expect(screen.getByLabelText("Date")).toBeDisabled();
-    expect(screen.getByLabelText("Note")).toBeEnabled();
+    expect(screen.getByRole("textbox", { name: "What you got from the machine" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Your bank took" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Date/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Note (optional)" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Delete withdrawal" })).not.toBeInTheDocument();
   });
 
   it("shows a server problem on its field", async () => {
     actions.saveWithdrawalAction.mockResolvedValueOnce({ error: "Enter what your bank charged.", field: "homeAmount" });
     render(<WithdrawalForm id={null} initial={{ ...initial, localAmount: 500000, homeAmount: 11000 }} used={false} />);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
-    expect(screen.getByLabelText("Your bank charged")).toHaveAttribute("aria-invalid", "true");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Take out cash" })));
+    expect(screen.getByRole("textbox", { name: "Your bank took" })).toHaveAttribute("aria-invalid", "true");
   });
 });
 

@@ -37,6 +37,8 @@ type Props = {
   faded?: boolean;
   /** The button's name when tapping does more than the row shows (C16: "Category for Tesco: Groceries. Change"). */
   actionLabel?: string;
+  /** A detail that may take two lines rather than be cut ("Day 10 of 43 · £312.40 spent", H1-2); the row grows to fit. */
+  wrapDetail?: boolean;
 };
 
 // "due": still to pay, in brand dark (Coming up, B1, E3).
@@ -48,7 +50,7 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
-export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel }: Props) {
+export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel, wrapDetail = false }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
   const ink = paused ? "text-muted" : "";
   const amountEl =
@@ -77,7 +79,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
   ) : (
     icon
   );
-  const detailEl = detail !== undefined ? <span className="block truncate text-caption text-muted">{detail}</span> : null;
+  const detailEl = detail !== undefined ? <span className={`block text-caption text-muted ${wrapDetail ? "line-clamp-2" : "truncate"}`}>{detail}</span> : null;
   const secondEl = secondLine !== undefined ? <span className="block truncate text-caption text-muted">{secondLine}</span> : null;
 
   const body = bar ? (
@@ -123,7 +125,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
     );
 
   return (
-    <div className={`flex items-center gap-2 border-b border-border last:border-b-0 transition-opacity duration-200 motion-reduce:transition-none ${faded ? "opacity-45" : ""} ${tag !== undefined ? "min-h-row py-2" : tall ? "h-row-tall" : "h-row"}`}>
+    <div className={`flex items-center gap-2 border-b border-border last:border-b-0 transition-opacity duration-200 motion-reduce:transition-none ${faded ? "opacity-45" : ""} ${tag !== undefined || wrapDetail ? "min-h-row py-2" : tall ? "h-row-tall" : "h-row"}`}>
       {main}
       {trailing}
     </div>
