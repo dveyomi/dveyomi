@@ -14,7 +14,13 @@ const geistSans = Geist({
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getServerI18n();
-  return { title: "Personal Finance OS", description: m.shell.tagline };
+  // appleWebApp: opened from an iPhone's home screen it runs as an app, named as in the manifest. The status
+  // bar keeps iOS's default style, which the screens already leave room for.
+  return {
+    title: "Personal Finance OS",
+    description: m.shell.tagline,
+    appleWebApp: { capable: true, title: "Finance OS" },
+  };
 }
 
 /**
