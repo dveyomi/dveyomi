@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { enGB as en } from "../src/i18n/messages";
 import { dropAudit, openShot, seedAudit, type Audit } from "./audit/harness";
+import { ANY, anyNumber, rx } from "./audit/say";
 import { adminClient, localStack, STACK_MISSING } from "./session";
 
 // Structure checks for the 15 Dec boards, one describe per flow. Each flow task of the redesign plan
@@ -47,79 +49,79 @@ test.describe("D · Budget and review", () => {
 
   test("D1: title, tabs, the card's daily line and bills row, the categories", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget");
-    await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible();
-    await expect(page.getByRole("radio", { name: "Spending" })).toBeChecked();
-    await expect(page.getByText("Left to spend", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^How £[\d,.]+ a day is worked out$/ })).toHaveText(/^£[\d,.]+ a day · \d+ days? left/);
-    await expect(page.getByRole("link", { name: /in bills by .* payments?/ })).toHaveAttribute("href", "/expenses/recurring");
-    await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Add category" })).toHaveAttribute("href", "/budget/categories/new");
+    await expect(page.getByRole("heading", { level: 1, name: en.budget.title })).toBeVisible();
+    await expect(page.getByRole("radio", { name: en.budget.tabs.spending })).toBeChecked();
+    await expect(page.getByText(en.budget.leftToSpend, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: rx(en.budget.perDayHow(ANY)) })).toHaveText(rx(en.budget.perDayLine(ANY, ANY), "start"));
+    await expect(page.getByRole("link", { name: rx(en.ds.billsBy(ANY, ANY), "within") })).toHaveAttribute("href", "/expenses/recurring");
+    await expect(page.getByRole("heading", { name: en.budget.categoriesHeading })).toBeVisible();
+    await expect(page.getByRole("link", { name: en.budget.addCategory })).toHaveAttribute("href", "/budget/categories/new");
   });
 
   test("D1t: tapping the bar shows what was spent", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget");
-    await page.getByRole("button", { name: "Show amount spent" }).click();
-    await expect(page.getByText(/^£[\d,.]+ of £[\d,.]+ spent from your budget$/)).toBeVisible();
+    await page.getByRole("button", { name: en.ds.showSpent }).click();
+    await expect(page.getByText(rx(en.ds.spentFromBudget(ANY, ANY)))).toBeVisible();
   });
 
   test("D1i: the daily line opens how it is worked out, with five rows and Done", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget");
-    await page.getByRole("button", { name: /a day is worked out$/ }).click();
-    const sheet = page.getByRole("dialog", { name: /^£[\d,.]+ a day$/ });
+    await page.getByRole("button", { name: rx(en.budget.perDayHow(ANY)) }).click();
+    const sheet = page.getByRole("dialog", { name: rx(en.budget.perDay(ANY)) });
     await expect(sheet.getByRole("listitem")).toHaveCount(5);
-    await sheet.getByRole("button", { name: "Done" }).click();
+    await sheet.getByRole("button", { name: en.common.done }).click();
     await expect(sheet).toBeHidden();
   });
 
   test("D2: a category in use's ⋯ offers Edit, Move money and Remove from budget, never Delete (R138)", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget");
-    await page.getByRole("button", { name: "More for Grocery" }).click();
-    await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Move money" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Remove from budget" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Delete category" })).toHaveCount(0);
+    await page.getByRole("button", { name: en.budget.moreFor("Grocery") }).click();
+    await expect(page.getByRole("menuitem", { name: en.category.edit })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: en.budget.moveMoney })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: en.category.removeFromBudget })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: en.category.deleteCategory })).toHaveCount(0);
   });
 
   test("D3 and D3e: a category's own screen shows five expenses, then all of them in place", async ({ page, baseURL }) => {
     await open(page, baseURL!, (i) => `/budget/${i.catEating}`);
     await expect(page.getByRole("heading", { level: 1, name: "Eating out & Socialising" })).toBeVisible();
-    const list = page.getByRole("region", { name: "Expenses" }).getByRole("listitem");
+    const list = page.getByRole("region", { name: en.category.expenses }).getByRole("listitem");
     await expect(list).toHaveCount(5);
-    const seeAll = page.getByRole("button", { name: /^See all \d+ expenses$/ });
+    const seeAll = page.getByRole("button", { name: rx(en.category.seeAllExpenses(anyNumber)) });
     const total = Number((await seeAll.textContent())!.match(/\d+/)![0]);
     await seeAll.click();
     await expect(list).toHaveCount(total);
-    await expect(page.getByRole("button", { name: "Show less" })).toBeVisible();
+    await expect(page.getByRole("button", { name: en.ds.showLess })).toBeVisible();
   });
 
   test("D4 and D5: a new category picks its icon from the name", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget/categories/new");
-    await expect(page.getByRole("heading", { level: 1, name: "New category" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Create category" })).toBeDisabled();
-    await page.getByLabel("Name", { exact: true }).fill("Pets");
-    await expect(page.getByText("Picked from the name. Tap to change.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Create category" })).toBeEnabled();
+    await expect(page.getByRole("heading", { level: 1, name: en.category.newTitle })).toBeVisible();
+    await expect(page.getByRole("button", { name: en.category.createCategory })).toBeDisabled();
+    await page.getByLabel(en.category.name, { exact: true }).fill("Pets");
+    await expect(page.getByText(en.category.iconHint)).toBeVisible();
+    await expect(page.getByRole("button", { name: en.category.createCategory })).toBeEnabled();
   });
 
   test("D8: the total first, split into categories and anything, then where it comes from (R124)", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget/edit");
-    await expect(page.getByRole("heading", { level: 1, name: "Edit budget" })).toBeVisible();
-    await expect(page.getByText("Spending money for this budget")).toBeVisible();
-    await expect(page.getByText(/^£[\d,.]+ in categories$/)).toBeVisible();
-    await expect(page.getByText(/^£[\d,.]+ for anything$/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Where it comes from" })).toBeVisible();
-    await expect(page.getByLabel("Income")).toHaveValue(/^£[\d,.]+$/);
-    await expect(page.getByLabel("Budget for Grocery")).toHaveValue(/^£[\d,.]+$/);
+    await expect(page.getByRole("heading", { level: 1, name: en.budget.editTitle })).toBeVisible();
+    await expect(page.getByText(en.editor.spendingForBudget)).toBeVisible();
+    await expect(page.getByText(rx(en.editor.inCategories(ANY)))).toBeVisible();
+    await expect(page.getByText(rx(en.editor.forAnything(ANY)))).toBeVisible();
+    await expect(page.getByRole("heading", { name: en.editor.whereFrom })).toBeVisible();
+    await expect(page.getByLabel(en.editor.income)).toHaveValue(/^£[\d,.]+$/);
+    await expect(page.getByLabel(en.editor.amountFor("Grocery"))).toHaveValue(/^£[\d,.]+$/);
   });
 
   test("D13: with a category over, Cover the overspend offers categories with money left and funds", async ({ page, baseURL }) => {
     await open(page, baseURL!, "/budget/cover");
     await expect(page).toHaveURL(/\/budget\/cover$/);
-    await expect(page.getByRole("heading", { name: "Cover the overspend" })).toBeVisible();
-    await expect(page.getByText(/Eating out & Socialising £[\d,.]+ over/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Take it from" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: en.budget.coverTitle })).toBeVisible();
+    await expect(page.getByText(rx(`Eating out & Socialising ${en.budget.over(ANY)}`, "within"))).toBeVisible();
+    await expect(page.getByRole("heading", { name: en.budget.takeItFrom })).toBeVisible();
     await expect(page.getByLabel("Grocery")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Move £[\d,.]+$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: rx(en.budget.moveAmount(ANY)) })).toBeVisible();
   });
 });
 
@@ -144,41 +146,41 @@ test.describe("E · Recurring payments", () => {
 
   test("E1: Back, the title and +, Left to pay and Paid, every row opening its payment", async ({ page, baseURL }) => {
     await openAs(page, baseURL!, "E1", "/expenses/recurring");
-    await expect(page.getByRole("heading", { level: 1, name: "Recurring payments" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Add a recurring payment" })).toHaveAttribute("href", "/expenses/recurring/new");
-    await expect(page.getByRole("radio", { name: "Upcoming" })).toBeChecked();
-    await expect(page.getByRole("term")).toHaveText(["Left to pay", "Paid"]);
-    await expect(page.getByRole("heading", { name: /^Left to pay · by / })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: en.recurring.title })).toBeVisible();
+    await expect(page.getByRole("link", { name: en.recurring.addLabel })).toHaveAttribute("href", "/expenses/recurring/new");
+    await expect(page.getByRole("radio", { name: en.recurring.upcoming.tabs.upcoming })).toBeChecked();
+    await expect(page.getByRole("term")).toHaveText([en.recurring.upcoming.leftToPay, en.recurring.upcoming.paid]);
+    await expect(page.getByRole("heading", { name: rx(en.recurring.upcoming.leftToPayHeading(ANY)) })).toBeVisible();
     await expect(page.getByRole("link", { name: /^Netflix/ }).first()).toHaveAttribute("href", /^\/expenses\/recurring\/[0-9a-f-]{36}$/);
   });
 
   test("E2: All groups by how often, with what they cost a month", async ({ page, baseURL }) => {
     await openAs(page, baseURL!, "E2", "/expenses/recurring?tab=all");
-    await expect(page.getByRole("radio", { name: "All" })).toBeChecked();
-    await expect(page.getByRole("heading", { name: "Every month" })).toBeVisible();
-    await expect(page.getByText(/^£[\d,.]+ a month/)).toBeVisible();
+    await expect(page.getByRole("radio", { name: en.recurring.upcoming.tabs.all })).toBeChecked();
+    await expect(page.getByRole("heading", { name: en.recurring.upcoming.groups.monthly })).toBeVisible();
+    await expect(page.getByText(rx(en.recurring.upcoming.totals(ANY, null), "start"))).toBeVisible();
   });
 
   test("E3 and E5: with nothing set up, Coming up invites you, and Recurring offers suggestions", async ({ page, baseURL }) => {
     await openAs(page, baseURL!, "E3", "/expenses");
-    const coming = page.getByRole("region", { name: "Coming up" });
-    await expect(coming.getByRole("heading", { name: "Nothing coming up yet" })).toBeVisible();
-    await coming.getByRole("link", { name: "Add a recurring payment" }).click();
+    const coming = page.getByRole("region", { name: en.recurring.upcoming.comingUp });
+    await expect(coming.getByRole("heading", { name: en.recurring.upcoming.nothingComing })).toBeVisible();
+    await coming.getByRole("link", { name: en.recurring.upcoming.addRecurring }).click();
     await expect(page).toHaveURL(/\/expenses\/recurring$/);
-    await expect(page.getByRole("heading", { name: "Add what you pay regularly" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: en.recurring.upcoming.firstTitle })).toBeVisible();
     await expect(page.getByRole("link", { name: "Council tax" })).toHaveAttribute("href", "/expenses/recurring/new?name=Council%20tax");
   });
 
   test("E6, E6y: Yes, add it makes it recurring and stays here; Undo brings the card back", async ({ page, baseURL }) => {
     await openAs(page, baseURL!, "E6y", "/expenses");
-    const card = page.getByRole("region", { name: "Is Netflix a monthly payment?" });
-    await expect(card).toContainText(/You paid £10\.99 on \d+ \w+, \d+ \w+ and \d+ \w+\./);
-    await card.getByRole("button", { name: "Yes, add it" }).click();
-    const toast = page.getByRole("status").filter({ hasText: "Netflix is now a recurring payment" });
-    await expect(toast).toContainText(/£10\.99 a month · next on/);
+    const card = page.getByRole("region", { name: en.recurring.ask.question("Netflix", "monthly") });
+    await expect(card).toContainText(rx(en.recurring.ask.paidOn("£10.99", [ANY, ANY, ANY]), "within"));
+    await card.getByRole("button", { name: en.recurring.ask.yes }).click();
+    const toast = page.getByRole("status").filter({ hasText: en.recurring.ask.added("Netflix") });
+    await expect(toast).toContainText(en.recurring.ask.addedLine("£10.99", "monthly", ANY).split(ANY)[0]);
     await expect(card).toHaveCount(0);
     await expect(page).toHaveURL(/\/expenses$/);
-    await toast.getByRole("button", { name: "Undo" }).click();
+    await toast.getByRole("button", { name: en.ds.undo }).click();
     await expect(card).toBeVisible();
     await page.reload();
     await expect(card, "the card is back after a reload too: nothing was kept").toBeVisible();
@@ -186,12 +188,12 @@ test.describe("E · Recurring payments", () => {
 
   test("E6n: No says we won't ask again; Undo brings the card back", async ({ page, baseURL }) => {
     await openAs(page, baseURL!, "E6n", "/expenses");
-    const card = page.getByRole("region", { name: "Is Netflix a monthly payment?" });
-    await card.getByRole("button", { name: "No" }).click();
-    const toast = page.getByRole("status").filter({ hasText: "Okay, we won't ask about Netflix again" });
-    await expect(toast).toContainText("It stays a one-off expense");
+    const card = page.getByRole("region", { name: en.recurring.ask.question("Netflix", "monthly") });
+    await card.getByRole("button", { name: en.recurring.ask.no }).click();
+    const toast = page.getByRole("status").filter({ hasText: en.recurring.ask.dismissed("Netflix") });
+    await expect(toast).toContainText(en.recurring.ask.dismissedLine);
     await expect(card).toHaveCount(0);
-    await toast.getByRole("button", { name: "Undo" }).click();
+    await toast.getByRole("button", { name: en.ds.undo }).click();
     await expect(card).toBeVisible();
     await page.reload();
     await expect(card).toBeVisible();
@@ -199,24 +201,24 @@ test.describe("E · Recurring payments", () => {
 
   test("E7: a payment shows its amount, name and five rows; Save goes back to Upcoming", async ({ page, baseURL }) => {
     await openAs(page, baseURL!, "E7", (i) => `/expenses/recurring/${i.ruleNetflix}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Recurring payment" })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Amount" })).toHaveValue("£10.99");
-    await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Netflix");
-    for (const row of [/^How often/, /^Next payment/, /^Category/, /^Paid from/, /^Pays off a debt/]) await expect(page.getByRole("button", { name: row })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Pause this payment" })).toBeVisible();
-    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: en.recurring.form.detailTitle })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: en.recurring.form.amount })).toHaveValue("£10.99");
+    await expect(page.getByRole("textbox", { name: en.recurring.form.name })).toHaveValue("Netflix");
+    for (const row of [en.recurring.form.howOften, en.recurring.form.nextPayment, en.recurring.form.category, en.recurring.form.paidFrom, en.recurring.form.paysOffDebt].map((w) => rx(w, "start"))) await expect(page.getByRole("button", { name: row })).toBeVisible();
+    await expect(page.getByRole("button", { name: en.recurring.form.pause })).toBeVisible();
+    await page.getByRole("button", { name: en.recurring.form.save }).click();
     await expect(page).toHaveURL(/\/expenses\/recurring$/);
   });
 
   test("E8: a suggestion opens the form with its name and category; Add payment adds it", async ({ page, baseURL }) => {
     await openAs(page, baseURL!, "E8", `/expenses/recurring/new?name=${encodeURIComponent("Council tax")}`);
-    await expect(page.getByRole("heading", { level: 1, name: "New recurring payment" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: en.recurring.form.newTitle })).toBeVisible();
     await expect(page.getByRole("button", { name: "Housing", pressed: true })).toBeVisible();
-    await expect(page.getByText("Suggested because it says council tax")).toBeVisible();
-    await page.getByRole("textbox", { name: "Amount" }).fill("150");
-    await page.getByRole("button", { name: "Add payment" }).click();
+    await expect(page.getByText(en.recurring.form.suggested("Council tax"))).toBeVisible();
+    await page.getByRole("textbox", { name: en.recurring.form.amount }).fill("150");
+    await page.getByRole("button", { name: en.recurring.form.add }).click();
     await expect(page).toHaveURL(/\/expenses\/recurring$/);
-    await page.getByRole("radio", { name: "All" }).click();
+    await page.getByRole("radio", { name: en.recurring.upcoming.tabs.all }).click();
     await expect(page.getByRole("link", { name: /^Council tax/ })).toContainText("£150.00");
   });
 });

@@ -48,6 +48,10 @@ test if it can be checked automatically) so it doesn't happen again.
   `.filter({ visible: true })`, or use `getByRole`, which skips hidden elements
   (`node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`, "end-to-end testing").
   `src/design/e2eLocators.test.ts` checks every spec.
+- **e2e steps never copy the app's words.** Find a button or heading by role, or by the active locale's
+  own messages (`enGB.x.y` in an English-only test, `words(page)` from `e2e/audit/say.ts` in one that runs in
+  both languages): a typed "Add money" goes stale when the string changes and isn't on the Chinese screen.
+  `src/design/e2eWords.test.ts` fails on a locator given a copy of an app string, or any Chinese.
 - **GitHub runs every check** (types, lint, unit and database tests) on each pull request and once
   a day (`.github/workflows/checks.yml`). Don't merge with a red check, and don't call a failing
   test "already failing on main": find out why.

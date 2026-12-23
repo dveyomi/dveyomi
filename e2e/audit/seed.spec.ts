@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TEST_TODAY_COOKIE } from "../../src/lib/clock";
+import { enGB as en } from "../../src/i18n/messages";
+import { ANY, rx } from "./say";
 import { adminClient, localStack, STACK_MISSING, type SeededUser } from "../session";
 import { dropAudit, seedAudit, type Audit } from "./harness";
 import { accounts, type AccountName } from "./scenarios";
@@ -39,7 +41,7 @@ const q = async (r: PromiseLike<{ data: any; error: unknown }>) => {
 test("mid-budget: the Trips list shows Taiwan on day 10 of 43", async ({ page, baseURL }) => {
   await signIn(page, baseURL!, "mid-budget");
   await page.goto("/expenses/trips");
-  await expect(page.getByText("Day 10 of 43").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(en.trips.dayOf(10, 43)).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("the test clock moves the app's today: a day later Taiwan is on day 11", async ({ page, baseURL }) => {
@@ -50,7 +52,7 @@ test("the test clock moves the app's today: a day later Taiwan is on day 11", as
   await signIn(page, baseURL!, "mid-budget");
   await page.context().addCookies([{ name: TEST_TODAY_COOKIE, value: iso(1), url: baseURL! }]);
   await page.goto("/expenses/trips");
-  await expect(page.getByText("Day 11 of 43").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(en.trips.dayOf(11, 43)).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("mid-budget: Taiwan spending adds up to the board's £312.40, £112.24 of it cash", async () => {
@@ -106,9 +108,9 @@ test("mid-budget: the budget, bills, categories and Taiwan plan are the boards' 
 test("new-user: signed up, no budget: Budget says so and setup is open (A6, A1b)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!, "new-user");
   await page.goto("/budget");
-  await expect(page.getByRole("heading", { name: "No budget yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.setup.noBudgetTitle })).toBeVisible();
   await page.goto("/onboarding");
-  await expect(page.getByRole("heading", { name: "Set up your budget" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.setup.title })).toBeVisible();
 });
 
 test("skipped-setup: a budget from today with the seven categories and nothing else", async () => {
@@ -137,12 +139,12 @@ test("ended-budget: the last budget ended yesterday, unreviewed, with £373.83 l
   await signIn(page, baseURL!, "ended-budget");
   await page.goto("/budget");
   // Scoped to the tab panel: while the page streams in, a hidden copy of it can sit beside it.
-  const spending = page.getByRole("tabpanel", { name: "Spending" });
-  await expect(spending.getByText("Action required")).toBeVisible();
-  await expect(spending.getByText("£373.83 left over")).toBeVisible();
+  const spending = page.getByRole("tabpanel", { name: en.budget.tabs.spending });
+  await expect(spending.getByText(en.budget.actionRequired)).toBeVisible();
+  await expect(spending.getByText(en.budget.leftOver("£373.83"))).toBeVisible();
   await page.goto("/review");
-  await expect(page.getByRole("button", { name: "Carry over £373.83" })).toBeVisible();
-  await expect(page.getByText(/Plan £180 next time/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: en.review.carryOver("£373.83") })).toBeVisible();
+  await expect(page.getByText(rx(en.review.tipOver(ANY, ANY, "£180"), "within")).filter({ visible: true })).toBeVisible();
 });
 
 test("reviewed-budget: the £373.83 was carried into the new budget (D9c, D9r, D8, D1c)", async () => {
@@ -159,8 +161,8 @@ test("over-budget: Eating out & Socialising is £84.20 over, and so is the budge
   expect(spent.reduce((n: number, t: { amount_pence: number }) => n + t.amount_pence, 0) - budget.amount_pence).toBe(8420);
   await signIn(page, baseURL!, "over-budget");
   await page.goto("/budget");
-  const spending = page.getByRole("tabpanel", { name: "Spending" });
-  await expect(spending.getByText("Over budget by")).toBeVisible();
+  const spending = page.getByRole("tabpanel", { name: en.budget.tabs.spending });
+  await expect(spending.getByText(en.budget.overByTitle)).toBeVisible();
   await expect(spending.getByText("£84.20").first()).toBeVisible();
 });
 
@@ -173,8 +175,8 @@ test("trip-ended: Taiwan ended yesterday", async () => {
 test("category-over: Eating out & Socialising is £12.40 over (£172.40 of £160), the budget not (D1o)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!, "category-over");
   await page.goto("/budget");
-  await expect(page.getByText("£12.40 over").filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByText("1 category over").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(en.budget.over("£12.40")).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(en.budget.categoriesOver(1)).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("part-cover and nothing-to-cover have no savings; nothing-to-cover has nothing left in any category (D13p, D10n)", async () => {
@@ -186,8 +188,8 @@ test("part-cover and nothing-to-cover have no savings; nothing-to-cover has noth
 test("nothing-to-cover: D10n says it comes off the next budget, with no Move money", async ({ page, baseURL }) => {
   await signIn(page, baseURL!, "nothing-to-cover");
   await page.goto("/budget");
-  await expect(page.getByText("Nothing left to move. The £84.20 comes off your next budget.").filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Move money" })).toHaveCount(0);
+  await expect(page.getByText(en.budget.nothingToMove("£84.20")).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: en.budget.moveMoney })).toHaveCount(0);
 });
 
 test("starts-short: the last budget's £84.20 overspend comes off this one (ST1c)", async () => {

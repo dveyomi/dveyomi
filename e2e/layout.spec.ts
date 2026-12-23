@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { enGB as en, zhTW, type Messages } from "../src/i18n/messages";
+import { ANY, rx } from "./audit/say";
 import { adminClient, localStack, seedSignedInUser, STACK_MISSING, type SeededUser } from "./session";
 
 // Layout check at phone width (390px): on every main screen, and with the common
@@ -279,8 +281,8 @@ for (const path of screens) {
 test("nothing spills out of a day ahead with a payment due", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses");
-  await page.getByRole("button", { name: /: £[\d.,]+ due/ }).first().click();
-  await expect(page.getByRole("button", { name: "Add it now" })).toBeVisible();
+  await page.getByRole("button", { name: rx(en.calendar.due(ANY, ANY), "within") }).first().click();
+  await expect(page.getByRole("button", { name: en.recurring.upcoming.addItNow })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/expenses-day-ahead.png`, fullPage: true });
@@ -289,9 +291,9 @@ test("nothing spills out of a day ahead with a payment due", async ({ page, base
 test("typing a shop name suggests a category, and nothing spills out", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
-  await page.getByPlaceholder("What was it? e.g. Tesco").fill("Tesco Metro");
-  await expect(page.getByText(/^Suggested/)).toBeVisible();
-  await expect(page.getByRole("group", { name: "Category" }).getByRole("button", { name: /Grocery/, pressed: true })).toBeVisible();
+  await page.getByPlaceholder(en.expenseForm.whatWasIt).fill("Tesco Metro");
+  await expect(page.getByText(rx([en.expenseForm.suggestedHistory(ANY, ANY), en.expenseForm.suggestedWord(ANY)]))).toBeVisible();
+  await expect(page.getByRole("group", { name: en.expenseForm.category }).getByRole("button", { name: /Grocery/, pressed: true })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-suggested.png`, fullPage: true });
@@ -320,7 +322,7 @@ for (const locale of ["en-GB", "zh-TW"] as const) {
  */
 async function openSavingTab(page: Page) {
   await page.goto("/budget?tab=saving");
-  await expect(page.getByRole("region", { name: "Is Taiwan trip a trip?" })).toBeVisible();
+  await expect(page.getByRole("region", { name: en.trips.fundIsTrip("Taiwan trip") })).toBeVisible();
 }
 
 test("T1f is in the first paint: the Saving list doesn't move under a finger", async ({ page, baseURL }) => {
@@ -338,31 +340,31 @@ test("nothing spills out of a fund's screen or its edit form", async ({ page, ba
   await signIn(page, baseURL!);
   await openSavingTab(page);
   await page.getByRole("link", { name: /Taiwan trip/ }).first().click();
-  await expect(page.getByText("Money in and out")).toBeVisible();
+  await expect(page.getByText(en.saving.moneyInOut)).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/fund-screen.png`, fullPage: true });
-  await page.getByRole("button", { name: "More for Taiwan trip" }).click();
-  await page.getByRole("menuitem", { name: "Edit" }).click();
-  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Taiwan trip");
+  await page.getByRole("button", { name: en.saving.moreFor("Taiwan trip") }).click();
+  await page.getByRole("menuitem", { name: en.saving.editShort }).click();
+  await expect(page.getByRole("textbox", { name: en.saving.name })).toHaveValue("Taiwan trip");
   expect(await overflowing(page)).toEqual([]);
 });
 
 test("nothing spills out of Add money, with where the money comes from", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await openSavingTab(page);
-  await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
-  await page.getByRole("menuitem", { name: "Add money" }).click();
-  const sheet = page.getByRole("dialog", { name: /^Add money to/ });
-  await expect(sheet.getByRole("radio", { name: /^From this month’s spending money/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: rx(en.saving.moreFor("Taiwan trip"), "start") }).first().click();
+  await page.getByRole("menuitem", { name: en.saving.addMoney }).click();
+  const sheet = page.getByRole("dialog", { name: rx(en.saving.addMoneyTo(ANY)) });
+  await expect(sheet.getByRole("radio", { name: rx(en.expenseForm.fromSpendingCard, "start") })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) {
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet.png`, fullPage: true });
     await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
     await openSavingTab(page);
-    await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
-    await page.getByRole("menuitem", { name: "Add money" }).click();
+    await page.getByRole("button", { name: rx(en.saving.moreFor("Taiwan trip"), "start") }).first().click();
+    await page.getByRole("menuitem", { name: en.saving.addMoney }).click();
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet-dark.png`, fullPage: true });
   }
 });
@@ -370,25 +372,25 @@ test("nothing spills out of Add money, with where the money comes from", async (
 test("nothing spills out of the Add screen's Saving tab, with Where is it from? (C10s)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
-  await page.getByRole("radio", { name: "Saving" }).click();
+  await page.getByRole("radio", { name: en.expenseForm.entryTypes.saving }).click();
   // Where is it from? shows once there is an amount.
-  await page.getByRole("tabpanel", { name: "Saving" }).getByRole("textbox", { name: "Amount" }).fill("50");
-  const whereFrom = page.getByRole("radiogroup", { name: "Where is it from?" });
-  await expect(whereFrom.getByRole("radio", { name: /^From this month’s spending money/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("tabpanel", { name: en.expenseForm.entryTypes.saving }).getByRole("textbox", { name: en.expenseForm.amount }).fill("50");
+  const whereFrom = page.getByRole("radiogroup", { name: en.expenseForm.whereFrom });
+  await expect(whereFrom.getByRole("radio", { name: rx(en.expenseForm.fromSpendingCard, "start") })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   expect(await navOverForm(page), "a form screen hides the floating nav").toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab.png`, fullPage: true });
-  await whereFrom.getByRole("radio", { name: /^Money I already had/ }).click();
-  await expect(whereFrom.getByRole("radio", { name: /^Money I already had/ })).toHaveAttribute("aria-checked", "true");
+  await whereFrom.getByRole("radio", { name: rx(en.expenseForm.alreadyHad, "start") }).click();
+  await expect(whereFrom.getByRole("radio", { name: rx(en.expenseForm.alreadyHad, "start") })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
   if (process.env.E2E_SHOTS) {
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-source.png`, fullPage: true });
     await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
     await page.reload();
     await page.waitForLoadState("networkidle");
-    await page.getByRole("radio", { name: "Saving" }).click();
-    await page.getByRole("tabpanel", { name: "Saving" }).getByRole("textbox", { name: "Amount" }).fill("50");
+    await page.getByRole("radio", { name: en.expenseForm.entryTypes.saving }).click();
+    await page.getByRole("tabpanel", { name: en.expenseForm.entryTypes.saving }).getByRole("textbox", { name: en.expenseForm.amount }).fill("50");
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-dark.png`, fullPage: true });
   }
 });
@@ -397,12 +399,12 @@ test("nothing spills out of a debt's screen, or Log a payment with Which debt?",
   await signIn(page, baseURL!);
   await page.goto("/budget?tab=debts");
   await page.getByRole("link", { name: /Credit card with a long name/ }).first().click();
-  await expect(page.getByRole("heading", { name: "Payments" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.debts.payments })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-screen.png`, fullPage: true });
-  await page.getByRole("link", { name: "Log a payment" }).click();
-  await expect(page.getByRole("group", { name: "Which debt?" }).getByRole("button", { name: "Credit card with a long name" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: en.debts.logPayment }).click();
+  await expect(page.getByRole("group", { name: en.debts.whichDebt }).getByRole("button", { name: "Credit card with a long name" })).toHaveAttribute("aria-pressed", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-payment.png`, fullPage: true });
@@ -414,7 +416,7 @@ test("nothing spills out of a trip's screen while away", async ({ page, baseURL 
   await page.getByRole("link", { name: /Japan and the Kansai region/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
-  await expect(page.getByText("Spending money left").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(en.trips.spendingLeft).filter({ visible: true }).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-screen.png`, fullPage: true });
@@ -427,12 +429,12 @@ test("nothing spills out of a trip's Expenses tab or its ⋯ options", async ({ 
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
   // Once the screen is ready (a tap before hydration does nothing).
   await page.waitForLoadState("networkidle");
-  await page.getByRole("radio", { name: "Expenses" }).click();
-  await expect(page.getByRole("heading", { name: "Where it went" })).toBeVisible();
+  await page.getByRole("radio", { name: en.trips.expenses }).click();
+  await expect(page.getByRole("heading", { name: en.trips.whereItWent })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-expenses.png`, fullPage: true });
-  await page.getByRole("button", { name: "Trip options" }).click();
+  await page.getByRole("button", { name: en.trips.tripOptions }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-options.png` });
@@ -443,7 +445,7 @@ test("nothing spills out of a finished trip without a budget", async ({ page, ba
   await page.goto("/expenses/trips");
   await page.getByRole("link", { name: /Paris/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("You spent").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(en.trips.youSpent).filter({ visible: true }).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-past.png`, fullPage: true });
@@ -453,15 +455,15 @@ test("nothing spills out of New trip with a budget and a known cost", async ({ p
   await signIn(page, baseURL!);
   // With dates, so the spending money and a day show (H1-10).
   await page.goto("/expenses/trips/new?start=2027-04-04&end=2027-04-18");
-  await page.getByRole("textbox", { name: "Name" }).fill("Portugal");
-  await page.getByRole("switch", { name: "Set a budget" }).click();
-  await page.getByRole("textbox", { name: "Trip budget, all in" }).fill("2000");
-  await page.getByRole("button", { name: "Add a cost" }).click();
+  await page.getByRole("textbox", { name: en.trips.name }).fill("Portugal");
+  await page.getByRole("switch", { name: en.trips.setBudget }).click();
+  await page.getByRole("textbox", { name: en.trips.budgetLabel }).fill("2000");
+  await page.getByRole("button", { name: en.trips.addCost }).click();
   const sheet = page.getByRole("dialog");
-  await sheet.getByRole("textbox", { name: "Name" }).fill("Flights");
-  await sheet.getByRole("textbox", { name: "Amount" }).fill("600");
-  await sheet.getByRole("button", { name: "Add cost" }).click();
-  await expect(page.getByText("Spending money").first()).toBeVisible();
+  await sheet.getByRole("textbox", { name: en.trips.name }).fill("Flights");
+  await sheet.getByRole("textbox", { name: en.trips.costAmount }).fill("600");
+  await sheet.getByRole("button", { name: en.trips.saveCost }).click();
+  await expect(page.getByText(en.trips.spendingMoney).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/new-trip-budget.png`, fullPage: true });
@@ -470,7 +472,7 @@ test("nothing spills out of New trip with a budget and a known cost", async ({ p
 test("nothing spills out of the daily amount sheet (D1i)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/budget");
-  await page.getByRole("button", { name: /a day is worked out$/ }).click();
+  await page.getByRole("button", { name: rx(en.budget.perDayHow(ANY)) }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
 });
@@ -480,8 +482,8 @@ test("nothing spills out of the + menu or a tapped day", async ({ page, baseURL 
   await page.goto("/expenses");
   await page.locator('[aria-current="date"]').filter({ visible: true }).click();
   expect(await overflowing(page)).toEqual([]);
-  await page.getByRole("button", { name: "Add expense" }).click();
-  await expect(page.getByRole("link", { name: "Add by voice" })).toBeVisible();
+  await page.getByRole("button", { name: en.shell.addExpense }).click();
+  await expect(page.getByRole("link", { name: en.voice.byVoice })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
 });
 
@@ -513,7 +515,7 @@ test("the ring's centre text stays inside the hole, also with a category in focu
   await page.goto("/expenses?view=analytics");
   await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
   expect(await centreOutsideHole(page)).toEqual([]);
-  await page.getByRole("list", { name: "Categories" }).getByRole("button").first().click();
+  await page.getByRole("list", { name: en.overview.categories }).getByRole("button").first().click();
   expect(await centreOutsideHole(page)).toEqual([]);
   expect(await overflowing(page)).toEqual([]);
 });
@@ -540,21 +542,21 @@ test("nothing spills out of Saving and Debts: long names and big amounts, Englis
   await admin.from("budget_periods").update({ savings_pence: 1234567 }).eq("id", period.id);
   await admin.from("savings_prompts").upsert({ user_id: user!.id, period_id: period.id, status: "waiting", split: [] });
   const fundScreen = `/budget/funds/${fund.id}`;
-  const sheet = (button: RegExp) => async (p: Page) => {
-    await p.getByRole("button", { name: button }).first().click();
-    await p.getByRole("dialog").getByRole("textbox", { name: /Amount|金額/ }).fill("123456.78");
+  const sheet = (button: (m: Messages) => string) => async (p: Page, m: Messages) => {
+    await p.getByRole("button", { name: button(m), exact: true }).first().click();
+    await p.getByRole("dialog").getByRole("textbox", { name: m.saving.amount }).fill("123456.78");
     return p.getByRole("dialog");
   };
-  const screensToCheck: [string, string, (p: Page) => Promise<ReturnType<Page["getByRole"]>>][] = [
+  const screensToCheck: [string, string, (p: Page, m: Messages) => Promise<ReturnType<Page["getByRole"]>>][] = [
     ["saving", "/budget?tab=saving", async (p) => p.getByRole("link", { name: new RegExp(longFund) }).first()],
     ["fund", fundScreen, async (p) => p.getByRole("heading", { level: 1 })],
-    ["add-money", fundScreen, sheet(/^Add money$|^存入$/)],
-    ["withdraw", fundScreen, sheet(/^Withdraw$|^領出$/)],
-    ["new-fund", "/budget/funds/new", async (p) => p.getByRole("textbox", { name: /Name|名稱/ })],
-    ["move", `/budget/move?period=${period.id}`, async (p) => p.getByRole("radio", { name: /Percentage|百分比|比例/ })],
+    ["add-money", fundScreen, sheet((m) => m.saving.addMoney)],
+    ["withdraw", fundScreen, sheet((m) => m.saving.withdraw)],
+    ["new-fund", "/budget/funds/new", async (p, m) => p.getByRole("textbox", { name: m.saving.name })],
+    ["move", `/budget/move?period=${period.id}`, async (p, m) => p.getByRole("radio", { name: m.saving.byPercent })],
     ["debts", "/budget?tab=debts", async (p) => p.getByRole("link", { name: new RegExp(longDebt) }).first()],
     ["debt", `/budget/debts/${debt.id}`, async (p) => p.getByRole("heading", { level: 1 })],
-    ["new-debt", "/budget/debts/new", async (p) => p.getByRole("textbox", { name: /Name|名稱/ })],
+    ["new-debt", "/budget/debts/new", async (p, m) => p.getByRole("textbox", { name: m.debts.name })],
     ["paid-off", "/budget/debts/paid-off", async (p) => p.getByRole("link", { name: /Student loan/ })],
   ];
   try {
@@ -566,7 +568,7 @@ test("nothing spills out of Saving and Debts: long names and big amounts, Englis
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await page.waitForLoadState("networkidle");
-        await expect(await ready(page)).toBeVisible();
+        await expect(await ready(page, locale === "zh-TW" ? zhTW : en)).toBeVisible();
         expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/saving-${name}-${locale}.png`, fullPage: true });
@@ -627,7 +629,7 @@ test("New trip's toast never hides the form: Spending money shows above the foot
       await page.getByRole("textbox").first().fill("Japan and the Kansai region, with a week in Hokkaido");
       await page.getByRole("switch").click();
       await page.getByRole("textbox").nth(1).fill("1234567");
-      await page.getByRole("button", { name: /^Add a cost$|^新增費用$/ }).click();
+      await page.getByRole("button", { name: (locale === "zh-TW" ? zhTW : en).trips.addCost }).click();
       let sheet = page.getByRole("dialog");
       await sheet.getByRole("textbox").first().fill("Flights");
       await sheet.getByRole("textbox").nth(1).fill("600");
@@ -675,12 +677,12 @@ test("nothing spills out of a trip's ending, its cash, a stop, Edit trip or Take
   // A stop with a long name on the trip running now (H3-18).
   const japan = must(await client.from("trips").select("id").eq("name", "Japan and the Kansai region").single());
   const stop = must(await client.from("trip_stops").insert({ trip_id: japan.id, place: "Kyoto and the temples of the Higashiyama district", flag: "🇯🇵", start_date: iso(-9), end_date: iso(33) }).select("id").single());
-  const screensToCheck: [string, string, RegExp | ((p: Page) => ReturnType<Page["getByRole"]>)][] = [
-    ["ending", `/expenses/trips/${ended.id}`, /Where should the rest go\?|剩下的錢要怎麼處理？/],
-    ["cash", `/expenses/trips/${ended.id}/cash?currency=TWD`, /What happened to it\?|後來呢？/],
-    ["stop", `/expenses/trips/${japan.id}/stops/${stop.id}`, /Kyoto and the temples/],
-    ["edit", `/expenses/trips/${ended.id}/edit`, (p) => p.getByRole("textbox", { name: /Name|名稱/ })],
-    ["take-out-cash", `/expenses/cash/new?trip=${japan.id}`, /Take out cash|提領現金/],
+  const screensToCheck: [string, string, (p: Page, m: Messages) => ReturnType<Page["getByRole"]>][] = [
+    ["ending", `/expenses/trips/${ended.id}`, (p, m) => p.getByText(m.tripEnd.whereRest)],
+    ["cash", `/expenses/trips/${ended.id}/cash?currency=TWD`, (p, m) => p.getByText(m.tripEnd.whatHappened)],
+    ["stop", `/expenses/trips/${japan.id}/stops/${stop.id}`, (p) => p.getByText(/Kyoto and the temples/)],
+    ["edit", `/expenses/trips/${ended.id}/edit`, (p, m) => p.getByRole("textbox", { name: m.trips.name })],
+    ["take-out-cash", `/expenses/cash/new?trip=${japan.id}`, (p, m) => p.getByText(m.cash.newTitle)],
   ];
   try {
     await signIn(page, baseURL!);
@@ -690,7 +692,7 @@ test("nothing spills out of a trip's ending, its cash, a stop, Edit trip or Take
       for (const [name, path, ready] of screensToCheck) {
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
-        await expect(typeof ready === "function" ? ready(page) : page.getByText(ready).filter({ visible: true }).first()).toBeVisible();
+        await expect(ready(page, locale === "zh-TW" ? zhTW : en).filter({ visible: true }).first()).toBeVisible();
         await page.waitForLoadState("networkidle");
         expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
@@ -726,7 +728,7 @@ test("a long total (£123,456.78) still fits the ring's hole, in English and Chi
       await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
       expect(await centreOutsideHole(page), `total, ${locale}`).toEqual([]);
       if (process.env.E2E_SHOTS) await page.locator("figure").filter({ visible: true }).first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
-      await page.getByRole("list", { name: /Categories|類別/ }).getByRole("button").first().click();
+      await page.getByRole("list", { name: (locale === "zh-TW" ? zhTW : en).overview.categories }).getByRole("button").first().click();
       expect(await centreOutsideHole(page), `focused, ${locale}`).toEqual([]);
     }
   } finally {
@@ -796,29 +798,29 @@ test("nothing spills out of Settings: long values, English and Chinese (I1, I2, 
   // A home time zone with a long city name, and paydays moved in a few months, so the rows hold long values.
   const before = await admin.from("profiles").select("timezone").eq("user_id", user!.id).single();
   await admin.from("profiles").update({ timezone: "America/Argentina/Buenos_Aires" }).eq("user_id", user!.id);
-  const open = (name: RegExp) => async (p: Page) => {
-    await p.getByRole("button", { name }).first().click();
+  const open = (name: (m: Messages) => string) => async (p: Page, m: Messages) => {
+    await p.getByRole("button", { name: rx(name(m), "start") }).first().click();
     await p.waitForTimeout(500);
     return p.getByRole("dialog");
   };
-  const checks: [string, string, (p: Page) => Promise<ReturnType<Page["getByRole"]>>][] = [
+  const checks: [string, string, (p: Page, m: Messages) => Promise<ReturnType<Page["getByRole"]>>][] = [
     ["I1", "/settings", async (p) => p.getByRole("heading", { level: 1 })],
-    ["I8", "/settings", open(/^(Appearance|外觀)/)],
-    ["I9", "/settings", open(/^(Home time zone|所在時區)/)],
+    ["I8", "/settings", open((m) => m.prefs.appearance)],
+    ["I9", "/settings", open((m) => m.prefs.homeZone)],
     ["I2", "/settings/language", async (p) => p.getByRole("heading", { level: 1 })],
     ["I3", "/settings/account", async (p) => p.getByRole("heading", { level: 1 })],
     [
       "I3d",
       "/settings/account",
-      async (p) => {
-        await p.getByRole("button", { name: /^(Download|下載)$/ }).click();
+      async (p, m) => {
+        await p.getByRole("button", { name: m.prefs.downloadButton, exact: true }).click();
         return p.getByRole("status").filter({ hasText: /pocket-data\.zip/ });
       },
     ],
     ["I4", "/settings/privacy", async (p) => p.getByRole("heading", { level: 1 })],
     ["I5", "/settings/help", async (p) => p.getByRole("heading", { level: 1 })],
     ["I6", "/settings/dates", async (p) => p.getByRole("heading", { level: 1 })],
-    ["I6s", "/settings/dates", open(/^(Weekend or bank holiday|週末或國定假日)/)],
+    ["I6s", "/settings/dates", open((m) => m.prefs.weekendOrHoliday)],
   ];
   try {
     await signIn(page, baseURL!);
@@ -829,7 +831,7 @@ test("nothing spills out of Settings: long values, English and Chinese (I1, I2, 
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await page.waitForLoadState("networkidle");
-        await expect(await ready(page)).toBeVisible();
+        await expect(await ready(page, locale === "zh-TW" ? zhTW : en)).toBeVisible();
         expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
         expect(await cutLabels(page), `${name}, ${locale}`).toEqual([]);
@@ -845,62 +847,62 @@ test("nothing spills out of Settings: long values, English and Chinese (I1, I2, 
 test("nothing spills out of sign-in and setup: a long category and big amounts, English and Chinese (A1, A1a, A1b, A2, A2p, A2a, A3, A3b, A5, A6, A7)", async ({ page, baseURL }) => {
   test.setTimeout(180_000);
   const fresh = await seedSignedInUser(stack!, admin);
-  const sheet = (name: RegExp) => async (p: Page) => {
-    await p.getByRole("button", { name }).first().click();
+  const sheet = (name: string) => async (p: Page) => {
+    await p.getByRole("button", { name: rx(name, "start") }).first().click();
     await p.waitForTimeout(500);
     return p.getByRole("dialog");
   };
-  const step1 = async (p: Page) => {
+  const step1 = async (p: Page, m: Messages) => {
     await p.evaluate(() => localStorage.clear());
     await p.reload();
-    const start = p.getByRole("button", { name: /^(Start|開始)$/ });
-    const income = p.getByRole("textbox", { name: /How much comes in each payday|每次發薪會入帳多少/ });
+    const start = p.getByRole("button", { name: m.setup.start, exact: true });
+    const income = p.getByRole("textbox", { name: m.setup.income });
     // Setup streams in after the shell: wait for A1b or step 1 (A7 opens on it).
     await start.or(income).waitFor();
     if (await start.isVisible()) await start.click();
     await income.fill("12,345,678.90");
   };
-  const next = (p: Page) => p.getByRole("button", { name: /^(Continue|繼續)$/ }).click();
-  const signedIn: [string, string, (p: Page) => Promise<ReturnType<Page["getByRole"]>>][] = [
-    ["A1b", "/onboarding", async (p) => {
+  const next = (p: Page, m: Messages) => p.getByRole("button", { name: m.common.continue, exact: true }).click();
+  const signedIn: [string, string, (p: Page, m: Messages) => Promise<ReturnType<Page["getByRole"]>>][] = [
+    ["A1b", "/onboarding", async (p, m) => {
       await p.evaluate(() => localStorage.clear());
       await p.reload();
-      return p.getByRole("button", { name: /^(Start|開始)$/ });
+      return p.getByRole("button", { name: m.setup.start, exact: true });
     }],
-    ["A2", "/onboarding", async (p) => {
-      await step1(p);
+    ["A2", "/onboarding", async (p, m) => {
+      await step1(p, m);
       return p.getByRole("heading", { level: 2 });
     }],
-    ["A2p", "/onboarding", async (p) => {
-      await step1(p);
-      return sheet(/^(Payday|發薪日) /)(p);
+    ["A2p", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      return sheet(`${m.setup.payday} `)(p);
     }],
-    ["A2a", "/onboarding", async (p) => {
-      await step1(p);
-      return sheet(/^(Home currency|主要幣別)/)(p);
+    ["A2a", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      return sheet(m.prefs.homeCurrency)(p);
     }],
-    ["A3", "/onboarding", async (p) => {
-      await step1(p);
-      await next(p);
-      await p.getByRole("button", { name: /^(Add your own|自己新增)$/ }).click();
+    ["A3", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      await next(p, m);
+      await p.getByRole("button", { name: m.setup.addOwn, exact: true }).click();
       await p.getByRole("dialog").getByRole("textbox").fill("Weekend trips with the family to the seaside");
-      await p.getByRole("dialog").getByRole("button", { name: /^(Add|新增)$/ }).click();
+      await p.getByRole("dialog").getByRole("button", { name: m.setup.add, exact: true }).click();
       return p.getByRole("checkbox", { name: "Weekend trips with the family to the seaside" });
     }],
-    ["A3b", "/onboarding", async (p) => {
-      await step1(p);
-      await next(p);
-      await next(p);
-      await p.getByRole("textbox", { name: /^(Name|名稱)$/ }).fill("Deposit for a flat near the river in Bermondsey");
-      await p.getByRole("textbox", { name: /Set aside each payday|每次發薪存下/ }).fill("1,234,567.89");
+    ["A3b", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      await next(p, m);
+      await next(p, m);
+      await p.getByRole("textbox", { name: m.setup.fundName, exact: true }).fill("Deposit for a flat near the river in Bermondsey");
+      await p.getByRole("textbox", { name: m.setup.setAside }).fill("1,234,567.89");
       return p.getByRole("heading", { level: 2 });
     }],
-    ["A7", "/onboarding?from=later", async (p) => {
-      await step1(p);
-      return p.getByRole("button", { name: /^(Close|關閉)$/ });
+    ["A7", "/onboarding?from=later", async (p, m) => {
+      await step1(p, m);
+      return p.getByRole("button", { name: m.common.close, exact: true });
     }],
-    ["A5", "/expenses", async (p) => p.getByRole("link", { name: /^(Set up|去設定)/ }).first()],
-    ["A6", "/budget", async (p) => p.getByRole("link", { name: /^(Set up budget|設定預算)$/ })],
+    ["A5", "/expenses", async (p, m) => p.getByRole("link", { name: rx(m.setup.bannerAction, "start") }).first()],
+    ["A6", "/budget", async (p, m) => p.getByRole("link", { name: m.setup.setUpBudget, exact: true })],
   ];
   try {
     for (const locale of ["en-GB", "zh-TW"]) {
@@ -911,7 +913,7 @@ test("nothing spills out of sign-in and setup: a long category and big amounts, 
       await page.waitForLoadState("networkidle");
       expect(await overflowing(page), `A1, ${locale}`).toEqual([]);
       expect(await wrappedButtons(page), `A1, ${locale}`).toEqual([]);
-      await expect(await sheet(/^(Language|語言)/)(page)).toBeVisible();
+      await expect(await sheet((locale === "zh-TW" ? zhTW : en).prefs.language)(page)).toBeVisible();
       expect(await overflowing(page), `A1a, ${locale}`).toEqual([]);
       if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-A1a-${locale}.png`, fullPage: true });
 
@@ -921,7 +923,7 @@ test("nothing spills out of sign-in and setup: a long category and big amounts, 
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await page.waitForLoadState("networkidle");
-        await expect(await ready(page)).toBeVisible();
+        await expect(await ready(page, locale === "zh-TW" ? zhTW : en)).toBeVisible();
         expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
         expect(await cutLabels(page), `${name}, ${locale}`).toEqual([]);
