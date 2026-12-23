@@ -52,10 +52,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
   );
   const [homeText, setHomeText] = useState(() => (initial.homeAmount === null ? "" : fmt.inputText(initial.homeAmount)));
   const [note, setNote] = useState(initial.note);
-  const tripOn = (d: string) => tripMoney.find((t) => t.startDate <= d && d <= t.endDate)?.fundId ?? "";
   const [paidFrom, setPaidFrom] = useState<string | null>(initial.fundId === undefined ? null : (initial.fundId ?? ""));
-  const fundId = paidFrom ?? tripOn(date);
-  const paidTrip = tripMoney.find((t) => t.fundId === fundId);
   const [error, setError] = useState<{ message: string; field?: WithdrawalField } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, startBusy] = useTransition();
@@ -72,6 +69,14 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
   const isHome = code === home;
   const localAmount = isHome ? fmt.parse(localText) : parseLocal(localText, code);
   const homeAmount = isHome ? localAmount : fmt.parse(homeText);
+  // A trip's pot pays only what it holds: an empty pot (no money set aside), or one holding less than this
+  // cash, leaves it on the monthly budget, so the cash you spend still counts somewhere.
+  const covers = (t: TripMoney) => t.balancePence === undefined || (t.balancePence > 0 && (homeAmount ?? 0) <= t.balancePence);
+  const tripOn = (d: string) => tripMoney.find((t) => t.startDate <= d && d <= t.endDate && covers(t))?.fundId ?? "";
+  const fundId = paidFrom ?? tripOn(date);
+  const paidTrip = tripMoney.find((t) => t.fundId === fundId);
+  // Picked by hand on a new withdrawal (an edit keeping its pot is left alone).
+  const shortTrip = paidTrip && paidTrip.fundId !== initial.fundId && !covers(paidTrip) ? paidTrip : null;
   const fieldError = (field: WithdrawalField) => (error?.field === field ? error.message : null);
 
   function submit(e: FormEvent) {
@@ -80,6 +85,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
     const values = { date, currency: code, localAmount, homeAmount, note, ...(tripMoney.length > 0 || initial.fundId !== undefined ? { fundId: fundId || null } : {}) };
     const checked = validateWithdrawal(values, home, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
+    if (shortTrip) return setError({ message: c.fundShort(shortTrip.name, fmt.money(Math.max(shortTrip.balancePence ?? 0, 0))) });
     setError(null);
     startBusy(async () => {
       const result = await saveWithdrawalAction(id, values);
