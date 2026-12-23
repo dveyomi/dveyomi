@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { Emphasis, FormError, ScreenHeader, SegmentedControl, Tip, Toast } from "@/components/ds";
 import { knownCostsPence, tripPlan, type IsoDate } from "@/lib/calc";
+import { takePaidBeforeToast } from "./paidBeforeToast";
 import type { Trip, TripCash, TripCostView, TripEnding as Ending, TripTxn } from "@/lib/data/trips";
 import type { TripCostInput } from "@/lib/validation/trip";
 import type { FundView } from "@/lib/data/funds";
@@ -28,6 +29,10 @@ type Props = {
   expenses: ReactNode;
   stops?: ReactNode;
   txns: TripTxn[];
+  /** On a trip with no budget, its expenses from before it starts (R139, H4-15). */
+  paidBefore?: TripTxn[];
+  /** Undo on "2 expenses added to Taiwan", kept by Paid before the trip (H4-11). */
+  undoPaidBefore?: (tripId: string, ids: string[]) => Promise<Change>;
   costs: TripCostView[];
   spentPence: number;
   pot: { balancePence: number; openingPence: number } | null;
@@ -78,6 +83,17 @@ export function TripScreen(p: Props) {
     if (!url.searchParams.has("cash")) return;
     url.searchParams.delete("cash");
     window.history.replaceState(null, "", url);
+  }, []);
+
+  // Back from Paid before the trip (H4-11): its toast, once, with Undo (H4-15, TS2).
+  useEffect(() => {
+    const kept = takePaidBeforeToast(trip.id);
+    if (!kept || !p.undoPaidBefore) return;
+    const undo = p.undoPaidBefore;
+    // Reading the kept toast once: it belongs to this visit.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setToast((t) => ({ n: (t?.n ?? 0) + 1, message: m.paidBefore.added(kept.count, trip.name), undo: () => runUndo(() => undo(trip.id, kept.ids)) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
 
   function runUndo(undo: () => Promise<Change>) {
@@ -187,6 +203,7 @@ export function TripScreen(p: Props) {
           trip={trip}
           today={today}
           txns={p.txns}
+          paidBefore={p.paidBefore}
           costs={p.costs}
           spentPence={p.spentPence}
           pot={p.pot}

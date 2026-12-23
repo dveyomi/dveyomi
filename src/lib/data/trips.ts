@@ -43,7 +43,13 @@ export type TripStopView = TripStopInput & { id: string };
 export type TripPlanRows = { costs: TripCostView[]; stops: TripStopView[] };
 
 /** An expense on the trip screen: as the Expenses tab lists it, plus whether it was added or removed by hand. */
-export type TripTxn = ExpenseTxn & { tripOverride: boolean };
+export type TripTxn = ExpenseTxn & {
+  tripOverride: boolean;
+  /** The expense's note ("London–Taipei"), for the Paid before the trip card (H4-15). */
+  note?: string | null;
+  /** Its category's own icon, if one was picked. */
+  categoryIcon?: string | null;
+};
 
 /** The expense form's Trip row: automatic (by date), not in a trip, or a trip's id. */
 export type TripChoice = "auto" | "none" | string;
@@ -499,7 +505,7 @@ export async function deleteTrip(supabase: Db, id: string): Promise<void> {
 }
 
 const TXN_COLUMNS =
-  "id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name, kind)";
+  "id, name, notes, amount_pence, date, category_id, fund_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind, icon), funds(name, kind)";
 
 async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
   const [data, sourceOf] = await Promise.all([
@@ -529,6 +535,8 @@ async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
     paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
     cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     tripOverride: t.trip_override,
+    note: t.notes,
+    categoryIcon: t.categories?.icon ?? null,
   }));
 }
 
@@ -574,6 +582,88 @@ async function setOverride(supabase: Db, txnId: string, patch: { trip_override: 
  */
 export function setTripOverride(supabase: Db, txnId: string, tripId: string | null): Promise<void> {
   return setOverride(supabase, txnId, { trip_override: true, trip_id: tripId });
+}
+
+/** An expense from before a trip that can be ticked to add to it (H4-11). */
+export type PaidBeforeChoice = {
+  id: string;
+  name: string;
+  note: string | null;
+  date: IsoDate;
+  amountPence: number;
+  categoryId: string;
+  categoryName: string;
+  categoryKind: Kind;
+  categoryIcon: string | null;
+};
+
+/** How many expenses H4-11 offers at most: a year of them is plenty to tick from. */
+export const PAID_BEFORE_LIMIT = 300;
+
+/**
+ * Expenses from the year before the trip starts that its dates don't decide by hand yet, newest first (R139):
+ * flights, a stay, insurance… paid ahead and already in the app.
+ */
+export async function loadPaidBeforeChoices(supabase: Db, tripId: string): Promise<PaidBeforeChoice[]> {
+  const trip = await requireTrip(supabase, tripId);
+  const yearBefore = `${Number(trip.startDate.slice(0, 4)) - 1}${trip.startDate.slice(4)}`;
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("id, name, notes, date, amount_pence, category_id, categories(name, kind, icon)")
+    .eq("trip_override", false)
+    .gte("date", yearBefore)
+    .lt("date", trip.startDate)
+    .order("date", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(PAID_BEFORE_LIMIT);
+  if (error) throw error;
+  return data.map((t) => ({
+    id: t.id,
+    name: t.name,
+    note: t.notes,
+    date: t.date,
+    amountPence: t.amount_pence,
+    categoryId: t.category_id,
+    categoryName: t.categories?.name ?? "",
+    categoryKind: (t.categories?.kind ?? "want") as Kind,
+    categoryIcon: t.categories?.icon ?? null,
+  }));
+}
+
+/**
+ * Adds ticked expenses from before the trip to it (R139). Only the user's own, dated before the trip and
+ * not already set by hand: anything else is left as it is. They stay in the budget they were paid from.
+ */
+export async function addPaidBefore(supabase: Db, tripId: string, txnIds: string[]): Promise<number> {
+  const trip = await requireTrip(supabase, tripId);
+  const ids = txnIds.filter(isId);
+  if (ids.length === 0) return 0;
+  const { data, error } = await supabase
+    .from("transactions")
+    .update({ trip_override: true, trip_id: trip.id })
+    .in("id", ids)
+    .eq("trip_override", false)
+    .lt("date", trip.startDate)
+    .select("id");
+  if (error) throw error;
+  return data.length;
+}
+
+/** Undo for addPaidBefore: the expenses go back to their dates deciding their trip (none, for these). */
+export async function undoPaidBefore(supabase: Db, tripId: string, txnIds: string[]): Promise<number> {
+  const trip = await requireTrip(supabase, tripId);
+  const ids = txnIds.filter(isId);
+  if (ids.length === 0) return 0;
+  const { data, error } = await supabase
+    .from("transactions")
+    .update({ trip_override: false, trip_id: null })
+    .in("id", ids)
+    .eq("trip_override", true)
+    .eq("trip_id", trip.id)
+    .lt("date", trip.startDate)
+    .select("id");
+  if (error) throw error;
+  return data.length;
 }
 
 /** "Reset to automatic": the expense's date decides its trip again. */

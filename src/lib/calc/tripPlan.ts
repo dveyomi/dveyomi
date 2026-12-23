@@ -43,6 +43,15 @@ export function tripSpentPence(txns: readonly { id: string; amountPence: number 
   return txns.reduce((sum, t) => (linked.has(t.id) ? sum : sum + t.amountPence), 0);
 }
 
+/**
+ * A trip's expenses split by date (R139): those dated before it starts were paid before the trip (flights,
+ * a stay). They stay in the budget they were paid from and in the trip's list, but not in Spent so far
+ * or the Each day chart.
+ */
+export function splitPaidBefore<T extends { date: string }>(txns: readonly T[], start: string): { during: T[]; before: T[] } {
+  return { during: txns.filter((t) => t.date >= start), before: txns.filter((t) => t.date < start) };
+}
+
 export function tripStage(start: IsoDate, end: IsoDate, today: IsoDate): TripStage {
   return today < start ? "before" : today > end ? "after" : "during";
 }

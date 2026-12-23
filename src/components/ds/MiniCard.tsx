@@ -20,19 +20,28 @@ type Props = {
  * circle beside its label (13, Ink 2), the amount (17/600), one line (12) and an optional action.
  */
 export function MiniCard({ icon, tone, label, amount, line, action }: Props) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-lg bg-card p-3.5 shadow-card">
+  const link = action ? (
+    <Link
+      href={action.href}
+      className={`flex min-h-8 items-center self-start text-caption font-semibold text-accent-fg ${focusRing}`}
+    >
+      {action.label}
+    </Link>
+  ) : null;
+  const body = (
+    <>
       <span className="flex items-center gap-2 text-caption text-muted">
         <IconCircle icon={icon} tone={tone} size="sm" />
         <span className="min-w-0 truncate">{label}</span>
       </span>
       <span className="mt-1 text-heading font-semibold tabular-nums">{amount}</span>
       <span className="text-micro text-muted">{line}</span>
-      {action ? (
-        <Link href={action.href} className={`flex min-h-8 items-center self-start text-caption font-semibold text-accent-fg ${focusRing}`}>
-          {action.label}
-        </Link>
-      ) : null}
+    </>
+  );
+  return (
+    <div data-mini-card className="flex min-w-0 flex-col gap-1 rounded-lg bg-card p-3.5 shadow-card">
+      {body}
+      {link}
     </div>
   );
 }

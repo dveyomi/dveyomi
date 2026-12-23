@@ -21,6 +21,8 @@ import {
   undoTripLeftover,
   deleteTrip,
   resetTripOverride,
+  addPaidBefore,
+  undoPaidBefore,
   TripNotFoundError,
   StopOverlapError,
   TripOverlapError,
@@ -124,6 +126,35 @@ export async function resetToAutomaticAction(txnId: unknown): Promise<TripChange
   await signedIn();
   if (!isId(txnId)) return { error: (await getServerI18n()).m.actions.expenseNotRecognised };
   return change("reset", async () => resetTripOverride(await createClient(), txnId));
+}
+
+/** The ticked ids from H4-11: every one an id, at least one, at most a page of them. */
+const tickedIds = (v: unknown): string[] | null => (Array.isArray(v) && v.length > 0 && v.length <= 300 && v.every(isId) ? v : null);
+
+/** H4-11's "Add 2 to Taiwan": the ticked expenses from before the trip go on it (R139). */
+export async function addPaidBeforeAction(tripId: unknown, txnIds: unknown): Promise<TripChangeResult & { added?: number }> {
+  await signedIn();
+  const { m } = await getServerI18n();
+  if (!isId(tripId)) return { error: m.actions.tripNotRecognised };
+  const ids = tickedIds(txnIds);
+  if (!ids) return { error: m.actions.expenseNotRecognised };
+  let added = 0;
+  const result = await change("add paid before", async () => {
+    added = await addPaidBefore(await createClient(), tripId, ids);
+  });
+  return result.error ? result : { added };
+}
+
+/** Undo on "2 expenses added to Taiwan": they come off the trip again; nothing is deleted. */
+export async function undoPaidBeforeAction(tripId: unknown, txnIds: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const { m } = await getServerI18n();
+  if (!isId(tripId)) return { error: m.actions.tripNotRecognised };
+  const ids = tickedIds(txnIds);
+  if (!ids) return { error: m.actions.expenseNotRecognised };
+  return change("undo paid before", async () => {
+    await undoPaidBefore(await createClient(), tripId, ids);
+  });
 }
 
 /** "Add a cost" on a trip's plan (a known cost: flights, a stay…). */

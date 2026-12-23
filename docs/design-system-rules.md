@@ -144,7 +144,9 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   one bar per day up to about 6 weeks ("Each day"), per week up to about 4 months ("Each week"),
   and per month after that ("Each month"). Tapping a week or month opens its days or weeks.
   A week bar is that week's average per day, so partial first and last weeks aren't short.
-  While the trip is running, the current day or week is highlighted and future ones are dashed.
+  While the trip is running, the current day or week is highlighted and days still to come aren't drawn,
+  so the days so far fill the card (David, 24 Dec: dashed future days squeezed 22 real days into half
+  the card). The trip's length still decides day, week or month bars.
   Once it has ended, the biggest day, week or month is highlighted, with a "Biggest …" line.
   Trips of 1 to 3 days keep fixed-width bars, centred. Days with nothing spent get a grey stub.
   Every day so far is drawn, not only days that have expenses: a gap must look like a gap
@@ -511,4 +513,10 @@ The Add expense form is the standard for every form (audit:
   aside left its £131 Decathlon expense "From Taiwan", so it came out of neither the pot nor the budget
   and the left-over figure was £131 too high. The server checks it too (voice entries fall back to
   Spending money). **(tests: `src/components/ExpenseForm.test.tsx`, `src/lib/data/funds.db.test.ts`)**
+- Take out cash follows the same rule: on a trip's dates it defaults to the trip's pot only when the pot
+  holds the pounds, otherwise "My monthly budget"; a short pot picked by hand is refused with what it
+  holds. Cash itself is never blocked. **(tests: `src/components/cash.test.tsx`,
+  `src/app/(app)/expenses/cash/actions.test.ts`)**
+- A value the person can't change is shown, not offered: `PickerRow look="fixed"` (Card raised fill, no chevron, no button). H3-14n's Paid from on a trip with no budget is always "My monthly budget" (R141).
+- A trip with no budget shows its cash once, in the Balance card under the top card (R140, H3-5n); How you paid then says only “Cash £19.23”, never the cash left again. A trip with a budget keeps its Trip money and Cash mini cards. **(tested: `TripSummaryTab.test.tsx`, `BalanceCard.test.tsx`)**
 - A form that starts from its link (`?date=`, `?place=`, `?name=`) is keyed by that link. Next keeps a visited screen alive (cacheComponents), so without a key, tapping a day on the calendar reopened Add expense with the last visit's date (often today). `src/design/linkKeyedForms.test.ts` lists these screens.

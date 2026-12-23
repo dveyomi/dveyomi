@@ -9,12 +9,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.cash.newTitle) };
 }
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ trip?: string | string[] }> }) {
   const { m } = await getServerI18n();
   return (
     <WithdrawalPage title={m.cash.newTitle}>
       <Suspense fallback={null}>
-        <NewWithdrawalContent />
+        <NewWithdrawalContent searchParams={searchParams} />
       </Suspense>
     </WithdrawalPage>
   );

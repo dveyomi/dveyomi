@@ -6,7 +6,7 @@ import { TripMenu } from "@/components/TripEditor";
 import { TripExpensesTab } from "@/components/TripExpensesTab";
 import { TripScreen, type TripView } from "@/components/TripScreen";
 import { TripStops } from "@/components/TripStops";
-import { daysBetween, flagFor, formatTripRange, tripLength, tripSpentPence } from "@/lib/calc";
+import { daysBetween, flagFor, formatTripRange, splitPaidBefore, tripLength, tripSpentPence } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { loadSavingView } from "@/lib/data/funds";
 import { listTrips, loadTrip, loadTripCash, loadTripEnding, loadTripPlan, removedFromTrip, tripTransactions } from "@/lib/data/trips";
@@ -15,6 +15,7 @@ import { getToday } from "@/lib/today";
 import { undoAddToFundAction } from "../../../budget/fundActions";
 import {
   addTripCostAction,
+  undoPaidBeforeAction,
   addTripStopAction,
   moveTripLeftoverAction,
   removeTripCostAction,
@@ -54,7 +55,9 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
   // Where the leftover can go (H4-2): Emergency savings suggested when there is one, never another trip's pot.
   const funds = leftoverTargets(saving?.funds ?? [], trip.fundId);
   // A booked cost's linked expense is in the plan's known costs already: counted once (R134).
-  const spentPence = tripSpentPence(txns, plan.costs);
+  // With no budget, expenses from before the trip (flights, a stay) are shown on their own, not as spending (R139).
+  const { during, before } = trip.budgetPence === null ? splitPaidBefore(txns, trip.startDate) : { during: txns, before: [] };
+  const spentPence = tripSpentPence(during, plan.costs);
   const days = tripLength({ start: trip.startDate, end: trip.endDate });
   const { m, locale } = await getServerI18n();
   const t_ = m.trips;
@@ -75,7 +78,9 @@ export async function TripContent({ params, searchParams }: { params: Promise<{ 
         subtitle={`${formatTripRange(trip.startDate, trip.endDate, locale)} · ${where}`}
         initial={view}
         menu={<TripMenu trip={trip} expenseCount={txns.length} pot={fund ? { balancePence: fund.balancePence, name: fund.name } : null} />}
-        txns={txns}
+        txns={during}
+        paidBefore={before}
+        undoPaidBefore={undoPaidBeforeAction}
         costs={plan.costs}
         spentPence={spentPence}
         pot={fund ? { balancePence: fund.balancePence, openingPence: fund.openingPence } : null}

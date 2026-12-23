@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartBuckets, clipStops, knownCostsPence, monthsToSave, runOutDate, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSavingPace, tripSpentPence } from "./tripPlan";
+import { chartBuckets, clipStops, knownCostsPence, monthsToSave, runOutDate, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, splitPaidBefore, tripSavingPace, tripSpentPence } from "./tripPlan";
 
 const japan = { budgetPence: 200000, start: "2027-04-04", end: "2027-04-18" };
 const flights = { plannedPence: 60000, paidPence: 50000, booked: true };
@@ -215,5 +215,17 @@ describe("clipStops (H3-15): a new trip's stops follow its dates", () => {
     expect(clipStops([bangkok, chiangMai], "2027-03-01", "2027-03-20")).toEqual({ kept: [bangkok, { ...chiangMai, endDate: "2027-03-20" }], dropped: [] });
     expect(clipStops([bangkok, chiangMai], "2027-03-10", "2027-03-20")).toEqual({ kept: [{ ...chiangMai, startDate: "2027-03-10", endDate: "2027-03-20" }], dropped: [bangkok] });
     expect(clipStops([bangkok, chiangMai], "2027-04-01", "2027-04-10")).toEqual({ kept: [], dropped: [bangkok, chiangMai] });
+  });
+});
+
+describe("splitPaidBefore (R139)", () => {
+  const t = (id: string, date: string) => ({ id, date, amountPence: 100 });
+  it("expenses dated before the trip starts are paid before; the start day and later are the trip's", () => {
+    const { during, before } = splitPaidBefore([t("a", "2026-12-04"), t("b", "2026-12-03"), t("c", "2026-11-02"), t("d", "2026-12-10")], "2026-12-04");
+    expect(during.map((x) => x.id)).toEqual(["a", "d"]);
+    expect(before.map((x) => x.id)).toEqual(["b", "c"]);
+  });
+  it("none before: everything stays the trip's", () => {
+    expect(splitPaidBefore([t("a", "2026-12-05")], "2026-12-04").before).toEqual([]);
   });
 });
