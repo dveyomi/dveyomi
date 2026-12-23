@@ -2,6 +2,34 @@
 
 Calls made while building the redesign overnight, in the form: what was decided, why, and what it costs if wrong. Newest task last.
 
+## What changed in the redesign (summary, Task 14)
+
+**What got built.** Every NEW and redesigned board on the 15 Dec canvas (as updated on 21 Dec) is built on the new design system, `src/components/ds/`, in light and dark. The old `src/components/ui/` is deleted and a test and a lint rule keep it out. One board is not built: D8d (below).
+
+| PR | Task | What it built |
+|---|---|---|
+| [#29](https://github.com/dveyomi/dveyomi/pull/29) | 10 | Expenses and Add: calendar, day sheet, all expenses, Add with its pad, voice, import |
+| [#30](https://github.com/dveyomi/dveyomi/pull/30) | 0 | Live's Add money (PR #28) brought into the redesign |
+| [#31](https://github.com/dveyomi/dveyomi/pull/31) | 0b | Data: how you're paid, bank holidays, Remove from budget, trip cost links |
+| [#32](https://github.com/dveyomi/dveyomi/pull/32) | 5b | One toast for the whole app |
+| [#33](https://github.com/dveyomi/dveyomi/pull/33) | 8c | Budget redone on the 21 Dec boards: card, daily amount, categories, cover the overspend, Move money, edit budget |
+| [#34](https://github.com/dveyomi/dveyomi/pull/34) | 10b | Expenses and Add on the 21 Dec boards: analytics compared with last budget, Spent by source, delete with Undo, counts-as-a-payment |
+| [#35](https://github.com/dveyomi/dveyomi/pull/35) | 11 | Trips: new trip, plan, while away, stops, ending, leftover cash |
+| [#36](https://github.com/dveyomi/dveyomi/pull/36) | 12 | Saving and Debts: funds, add and withdraw with Undo, move savings, debts and payments |
+| [#37](https://github.com/dveyomi/dveyomi/pull/37) | 7 | Getting started and Settings: sign-in, 3-step setup, every Settings screen |
+| [#38](https://github.com/dveyomi/dveyomi/pull/38) | 13 | Dark mode pass, with the contrast audit |
+| this one | 14 | The old design system deleted and locked out; dead code and 275 unused strings gone; every e2e step by role or the app's own words; a full read of the Chinese |
+
+Earlier PRs (Tasks 1–6, 8, 8b, 9) brought in the design snapshot, the tokens, the ds components and the first Budget and Recurring screens.
+
+**Open decisions, by area** (each has its entry below):
+- **Database (hosted).** Migrations 0024–0045 are local only, each with a row in `docs/release-checklist.md`; none goes to the hosted database without your yes. Three change data, not just code: 0026 re-adds the currency check (six currencies), 0040 backfills `trips.budget_set_on` (H2-3, Task 11), 0031 adds Remove from budget. Task 14 adds none: the old `add_to_fund` function stays because the live app still calls it (Task 14).
+- **Budget.** D8d, how a budget starts today or on another day (R123), is not built and waits on you: every "Another day" would re-date a budget that is already stored and running (Tasks 8c and its fix round). Decide later keeps the leftover in the new budget while the review waits (Task 8, D1b and D9r).
+- **Trips.** When a trip counts as running low or used up (16 Dec changes, R30); a trip's saving pace needs the new `budget_set_on` (Task 11, H2-3).
+- **Saving and Debts.** Delete fund never moves money: a fund still holding money must be emptied first (Task 12, F2); D1w's dot shows with no funds (Task 12 fix round 1).
+- **Chinese.** All of it is Claude's draft, read once in full against language.md (Task 14). A native Taiwanese speaker should read the screens before release; the Chinese side-by-sides from Task 13 are made for that. 日常 for "At home" is for that reader to confirm (Task 6, DS3).
+- **Design system.** Tokens added without a board (the 7th and 8th category tints, Task 13), the selected border `--accent-selected` (Task 13), and the filled tab icons drawn from Lucide's shapes (16 Dec, R80).
+
 
 
 ### 17 Dec · Payments added automatically (your decision, R38a)
