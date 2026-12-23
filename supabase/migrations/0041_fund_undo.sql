@@ -12,7 +12,8 @@
 --     line (carry_adjustments are append-only);
 --   'transfer': the second fund must still hold what it got;
 --   'savings': every fund must still hold its part; the prompt waits again, keeping the split as its prefill.
--- Refuses PT409 when undone already, a movement is gone or a fund holds less than it got.
+-- Refuses PT409 when undone already, a movement is gone, a fund holds less than it got, or (money that
+-- went into spending) that budget has been reviewed or closed.
 --
 -- All security invoker with an empty search_path, callable only by signed-in users.
 
@@ -370,7 +371,14 @@ begin
   end if;
 
   if v_undo.kind = 'withdrawal' and v_undo.period_id is not null then
-    perform 1 from public.budget_periods where id = v_undo.period_id and user_id = uid for update;
+    -- A reviewed or closed budget has settled its result (record_leftover, close_cash) with this money in
+    -- it; taking it back out now would count it twice (0035's undo_move_money_to_category refuses the same).
+    perform 1 from public.budget_periods
+    where id = v_undo.period_id and user_id = uid and reviewed_at is null and not closed_unreviewed
+    for update;
+    if not found then
+      raise exception 'undo_fund_change: this budget has ended' using errcode = 'PT409';
+    end if;
     update public.budget_periods set unassigned_carry_pence = unassigned_carry_pence - v_undo.amount_pence
     where id = v_undo.period_id and user_id = uid;
     insert into public.carry_adjustments (user_id, period_id, fund_id, amount_pence, reason)

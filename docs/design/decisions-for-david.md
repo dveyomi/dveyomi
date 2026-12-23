@@ -536,3 +536,6 @@ Calls made while building the redesign overnight, in the form: what was decided,
 - **A trip row's chevron sits after the whole row, centred** (F1's Trips), for every ListRow with a bar. Cost if wrong: none.
 - **G4's Debts category keeps the bank icon** (the board draws a card): the category is named "Debts" and its icon comes from the D boards' list; a debt called Credit card gets the card. Cost if wrong: an icon.
 - **10b's deferral, saving past Left to spend:** FA1 draws it the way the form already does: past Left to spend, "From this month's spending money" is greyed with "That’s more than the £X left to spend" and the money is added as from elsewhere. The boards say nothing about the server, so the server still takes what the form sends (an older tab could still count it against spending). Cost if wrong: a check in add_money_to_fund.
+
+### Task 12 · Fix round 1
+- **Undo of a withdrawal into spending refuses once that budget is reviewed or closed** (0041 edited in place, local only), as 0035's Undo does: its leftover was settled with the money in it. The person sees "That money has moved since, so this can't be undone." Cost if wrong: none.

@@ -7,11 +7,13 @@ import {
 } from "@/db/testClients";
 import {
   confirmSavingsSplit,
+  FundChangeGoneError,
   loadSavingView,
   moveBetweenFunds,
   undoFundChange,
   withdrawFromFund,
 } from "./funds";
+import { recordLeftover } from "./review";
 import type { Db } from "./types";
 
 /**
@@ -118,6 +120,30 @@ describe("Withdraw, with an Undo (FA2)", () => {
     await undoFundChange(db(u), id);
     expect((await balances(u))["Emergency savings"]).toBe(190000);
     expect(await carry(u, periodId)).toBe(before);
+  });
+});
+
+describe("Undo refuses once the budget has ended (as 0035's undo does)", () => {
+  it("withdrawn into a budget whose leftover is then recorded: Undo is refused and the carry stays", async () => {
+    const { u, emergency } = await seed();
+    const last = await u.client
+      .from("budget_periods")
+      .insert({ start_date: at("2026-10-24"), end_date: at("2026-11-23"), income_pence: 100000, savings_pence: 0 })
+      .select("id")
+      .single();
+    if (last.error) throw last.error;
+    const withdrawn = await u.client.rpc("withdraw_from_fund", {
+      p_fund_id: emergency,
+      p_date: at("2026-11-20"),
+      p_amount_pence: 10000,
+      p_to_period_id: last.data.id,
+    });
+    if (withdrawn.error) throw withdrawn.error;
+    await recordLeftover(db(u), TODAY, last.data.id, { destination: "next_period" });
+    const settled = await carry(u, last.data.id);
+    await expect(undoFundChange(db(u), withdrawn.data as string)).rejects.toBeInstanceOf(FundChangeGoneError);
+    expect(await carry(u, last.data.id)).toBe(settled);
+    expect((await balances(u))["Emergency savings"]).toBe(180000);
   });
 });
 
