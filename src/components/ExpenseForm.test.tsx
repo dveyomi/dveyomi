@@ -628,17 +628,17 @@ describe("Which debt? (step 4)", () => {
   const renderWith = (initial = newExpenseValues({ category: DEBTS }, withDebts, TODAY)) =>
     render(<ExpenseForm categories={withDebts} funds={[]} debts={debts} today={TODAY} initial={initial} returnTo="/budget" save={save} />);
   function pickDebt(name: string) {
-    openRow("Which debt\\?");
-    const sheet = screen.getByRole("dialog", { name: "Which debt?" });
-    fireEvent.click(within(sheet).getByRole("radio", { name: new RegExp(`^${name}`) }));
-    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Which debt?" })).getByRole("button", { name }));
   }
 
-  it("asks which debt in the Debts category, says what it does, and sends the pick", async () => {
+  it("asks which debt in the Debts category with pills (G4), says what it does in a tip, and sends the pick", async () => {
     renderWith({ ...newExpenseValues({ category: DEBTS }, withDebts, TODAY), debtId: CARD });
-    expect(screen.getByRole("button", { name: "Which debt? Credit card" })).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Which debt?" });
+    expect(within(group).getAllByRole("button").map((r) => r.textContent)).toEqual(["Credit card", "Owe Mum", "None"]);
+    expect(within(group).getByRole("button", { name: "Credit card" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(group).getByRole("button", { name: "Credit card" })).toHaveClass("h-pill", "bg-accent-tint");
     fill({ amount: "100", name: "Card payment" });
-    expect(screen.getByText("Counts in your Debts budget and brings Credit card down to £880.00 left.")).toBeTruthy();
+    expect(screen.getByText("Counts in your Debts budget and brings Credit card down to £880 left.").closest(".bg-accent-tint")).toBeTruthy();
     pickDebt("None");
     expect(screen.getByText("Counts in your Debts budget. No debt changes.")).toBeTruthy();
     pickDebt("Owe Mum");
@@ -654,7 +654,7 @@ describe("Which debt? (step 4)", () => {
 
   it("isn't asked in other categories, and sends nothing then", async () => {
     renderWith(newExpenseValues({ category: GROCERIES }, withDebts, TODAY));
-    expect(screen.queryByRole("button", { name: /^Which debt/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Which debt?" })).toBeNull();
     fill({ amount: "5", name: "Tesco" });
     await submit();
     expect(save.mock.calls[0][0]).not.toHaveProperty("debtId");

@@ -65,6 +65,7 @@ export async function idsOf(admin: SupabaseClient, userId: string): Promise<Reco
   const named: [string, string, string][] = [
     ["fundEmergency", "funds", "Emergency savings"],
     ["debtCard", "debts", "Credit card"],
+    ["categoryDebts", "categories", "Debts"],
     ["tripTaiwan", "trips", "Taiwan"],
     ["tripJapan", "trips", "Japan"],
     ["tripParis", "trips", "Paris"],
@@ -523,6 +524,8 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
       p_categories: categories.map(([name, kind, amount_pence]) => ({ name, kind, amount_pence })),
       p_funds: [
         { name: "Emergency savings", amount_pence: 20000, already_saved_pence: 190000 },
+        // F1–F6 and the C boards: Investment £100, no target.
+        { name: "Investment", amount_pence: 0, already_saved_pence: 10000 },
         { name: "Japan", amount_pence: 10000, already_saved_pence: 80000 },
         { name: "Taiwan", amount_pence: 0, already_saved_pence: 160000 },
       ],
@@ -533,7 +536,9 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
   const cat = (name: string) => cats.find((c) => c.name === name)!.id;
   const funds = must(await db.from("funds").select("id,name")) as { id: string; name: string }[];
   const fund = (name: string) => funds.find((f) => f.name === name)!.id;
-  must(await db.from("funds").update({ target_pence: 300000 }).eq("id", fund("Emergency savings")));
+  // F1–F3, FA1, FA2: Emergency savings in teal, 38% of £5,000; Investment in violet.
+  must(await db.from("funds").update({ target_pence: 500000, colour: "3" }).eq("id", fund("Emergency savings")));
+  must(await db.from("funds").update({ colour: "2" }).eq("id", fund("Investment")));
   must(await db.from("funds").update({ target_pence: 200000, target_date: at(boardDays.japanStart), kind: "trip" }).eq("id", fund("Japan")));
   must(await db.from("funds").update({ target_pence: 160000, kind: "trip" }).eq("id", fund("Taiwan")));
 
@@ -610,22 +615,27 @@ async function fillExistingUser(stack: Stack, admin: SupabaseClient, u: SeededUs
     }
   }
 
-  // Debts (14–14f): £1,400 left, £540 paid off, 3 debts.
+  // Debts (G1–G3): £1,360 left, £500 paid off, 3 debts, and Phone paid off.
   const debts = must(
     await db
       .from("debts")
       .insert([
-        { name: "Clearpay · Zara", owed_pence: 16000, pay_by: at(boardDays.budgetEnd) },
-        { name: "Credit card", owed_pence: 132000, monthly_pence: 10000 },
-        { name: "Owe Mum", owed_pence: 46000 },
+        // G1's colours: Clearpay rose, the card violet, Mum teal.
+        { name: "Clearpay · Zara", owed_pence: 16000, pay_by: at(boardDays.budgetEnd), colour: "4" },
+        { name: "Credit card", owed_pence: 120000, monthly_pence: 10000, colour: "2" },
+        { name: "Owe Mum", owed_pence: 50000, colour: "3" },
+        { name: "Phone", owed_pence: 30000 },
       ])
       .select("id,name"),
   ) as { id: string; name: string }[];
   const paid: [string, number, number][] = [
     // Paid before this budget began, so they stay out of its £1,529.25 spent.
     ["Clearpay · Zara", 8000, -30],
-    ["Credit card", 40000, -26],
-    ["Owe Mum", 6000, -25],
+    ["Credit card", 10000, -30],
+    ["Credit card", 10000, -60],
+    ["Credit card", 2000, -71],
+    ["Owe Mum", 20000, -25],
+    ["Phone", 30000, -90],
   ];
   for (const [name, amount_pence, day] of paid) {
     const debt = debts.find((d) => d.name === name)!.id;

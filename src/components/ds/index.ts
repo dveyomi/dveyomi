@@ -39,6 +39,7 @@ export { LeftoverLine } from "./LeftoverLine";
 export { LeftoverRow } from "./LeftoverRow";
 export { ListPickerSheet } from "./ListPickerSheet";
 export { ChoiceCards } from "./ChoiceCards";
+export { ChoicePills } from "./ChoicePills";
 export { ListCard } from "./ListCard";
 export { ListRow } from "./ListRow";
 export { Money, rollEnd, rolledDigits } from "./Money";

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { Chip, Icon, ScreenHeader, SegmentedControl, focusRing } from "@/components/ds";
 import { DebtsTab } from "./DebtsTab";
-import { SavingTab } from "./SavingTab";
+import { SavingTab, type SavingTrips } from "./SavingTab";
 import { SpendingTab, type SpendingUpcoming } from "./SpendingTab";
 import type { TripBannerData } from "./TripBanner";
 import { addDays, looksLikeDebt, type BudgetSummary, type IsoDate, type Period } from "@/lib/calc";
@@ -24,6 +24,10 @@ type BudgetOverviewProps = {
   debts?: DebtsView;
   /** The Saving tab's funds and waiting savings. */
   saving: SavingView;
+  /** The Saving tab's Trips card (F1). */
+  savingTrips?: SavingTrips;
+  /** T1f's fund, picked with the page. */
+  tripPromptFund?: { id: string; name: string } | null;
   today: IsoDate;
   /** A toast after returning from the category form or a delete. */
   /** An ended budget waiting for review (D1b). */
@@ -52,6 +56,8 @@ export function BudgetOverview({
   categories,
   tab,
   saving,
+  savingTrips = { now: null, coming: [] },
+  tripPromptFund = null,
   debts = { debts: [], cleared: [] },
   today,
   review,
@@ -61,7 +67,7 @@ export function BudgetOverview({
   coverablePence,
   startsShort = null,
 }: BudgetOverviewProps) {
-  const { m } = useI18n();
+  const { m, fmt } = useI18n();
   const b = m.budget;
   const [current, setCurrent] = useState<BudgetTab>(tab);
   // The a-day sheet (D1i, or ST1e on a budget that starts short), opened from the card or the pill.
@@ -86,10 +92,10 @@ export function BudgetOverview({
         title={b.title}
         action={<StatusChip summary={summary} period={period} today={today} startsShortPence={short?.pence ?? 0} onExplain={() => setExplain(true)} />}
       />
-      <BudgetTabsControl value={current} onChange={change} />
+      <BudgetTabsControl value={current} onChange={change} savingDot={waitingDot(saving, fmt.money, m.saving.waiting)} />
       <div role="tabpanel" aria-label={b.tabs[current]} className="flex flex-col gap-4">
         {current === "saving" ? (
-          <SavingTab view={saving} today={today} />
+          <SavingTab view={saving} today={today} leftToSpendPence={summary.leftToSpendPence} trips={savingTrips} tripPromptFund={tripPromptFund} />
         ) : current === "debts" ? (
           <DebtsTab view={debts} debtCategoryId={debtCategoryId} today={today} />
         ) : (
@@ -114,7 +120,7 @@ export function BudgetOverview({
 }
 
 /** Spending | Saving | Debts (R83), the same on the loading screen. */
-export function BudgetTabsControl({ value, onChange }: { value: BudgetTab; onChange: (tab: BudgetTab) => void }) {
+export function BudgetTabsControl({ value, onChange, savingDot }: { value: BudgetTab; onChange: (tab: BudgetTab) => void; savingDot?: string }) {
   const { m } = useI18n();
   const b = m.budget;
   return (
@@ -125,11 +131,20 @@ export function BudgetTabsControl({ value, onChange }: { value: BudgetTab; onCha
       onChange={onChange}
       options={[
         { value: "spending", label: b.tabs.spending },
-        { value: "saving", label: b.tabs.saving },
+        { value: "saving", label: b.tabs.saving, dot: savingDot },
         { value: "debts", label: b.tabs.debts },
       ]}
     />
   );
+}
+
+/**
+ * D1w (R128): while savings wait to be moved into funds, the Saving tab has a small dot; what it says for
+ * screen readers ("£400.00 waiting to be moved"). No dot once they're moved, or with nothing to move.
+ */
+function waitingDot(saving: SavingView, money: (p: number) => string, words: (amount: string) => string): string | undefined {
+  const pence = saving.waiting.reduce((sum, w) => sum + w.savingsPence, 0);
+  return pence > 0 ? words(money(pence)) : undefined;
 }
 
 /** Days 1–2 of a budget are its own first two days, not the calendar's (R112, R30). */

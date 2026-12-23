@@ -22,7 +22,7 @@ import {
   FormError,
 } from "@/components/ds";
 import { parseColour } from "./categoryIcon";
-import { fundIcon } from "./SavingTab";
+import { fundIcon } from "./categoryIcon";
 
 type Fund = {
   id: string;

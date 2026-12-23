@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
-import { adjustDebt, createDebt, deleteDebt, DebtNameTakenError, DebtNotFoundError, linkExpenseToDebt, linkRuleToDebt, loadDebts, updateDebt } from "./debts";
+import { adjustDebt, createDebt, deleteDebt, DebtNameTakenError, DebtNotFoundError, linkExpenseToDebt, linkRuleToDebt, loadDebts, setDebtRule, updateDebt } from "./debts";
 import { createRule, generateDue } from "./recurring";
 
 const users: TestUser[] = [];
@@ -114,5 +114,42 @@ describe("debts", () => {
     await generateDue(u.client, u.id, "Europe/London", new Date("2026-12-10T12:00:00Z"));
     const [d] = (await loadDebts(u.client)).debts;
     expect(d).toMatchObject({ paidPence: 12000, leftPence: 12000, ruleIds: [ruleId] });
+  });
+
+  it("G5's Recurring payment: picking one links it and unlinks the one before; None unlinks it; G3 names it", async () => {
+    const u = await signIn();
+    const debts = await category(u);
+    const id = await createDebt(u.client, clearpay);
+    const rule = (name: string) => createRule(u.client, { name, categoryId: debts, fundId: null, frequency: "monthly", anchorDate: "2027-01-05", amountPence: 6000 });
+    const [a, b] = [await rule("Barclaycard"), await rule("Clearpay")];
+    await setDebtRule(u.client, id, a);
+    expect((await loadDebts(u.client)).debts[0].rules).toEqual([{ id: a, name: "Barclaycard" }]);
+    await setDebtRule(u.client, id, b);
+    expect((await loadDebts(u.client)).debts[0].rules).toEqual([{ id: b, name: "Clearpay" }]);
+    await setDebtRule(u.client, id, null);
+    expect((await loadDebts(u.client)).debts[0].ruleIds).toEqual([]);
+  });
+
+  it("G5's Recurring payment changes in one step: a link that fails keeps the one before", async () => {
+    const u = await signIn();
+    const debts = await category(u);
+    const id = await createDebt(u.client, clearpay);
+    const a = await createRule(u.client, { name: "Barclaycard", categoryId: debts, fundId: null, frequency: "monthly", anchorDate: "2027-01-05", amountPence: 6000 });
+    await setDebtRule(u.client, id, a);
+    await expect(setDebtRule(u.client, id, "00000000-0000-4000-8000-000000000000")).rejects.toThrow();
+    expect((await loadDebts(u.client)).debts[0].ruleIds).toEqual([a]);
+  });
+
+  it("says which payments came from a fund", async () => {
+    const u = await signIn();
+    const debts = await category(u);
+    const id = await createDebt(u.client, clearpay);
+    const { data: fund, error } = await u.client.from("funds").insert({ name: "Emergency", opening_pence: 0 }).select("id").single();
+    if (error) throw error;
+    await expense(u, debts, 4000, id);
+    const { error: e2 } = await u.client.from("transactions").insert({ name: "From fund", amount_pence: 1000, date: "2026-11-25", category_id: debts, debt_id: id, fund_id: fund.id });
+    if (e2) throw e2;
+    const [d] = (await loadDebts(u.client)).debts;
+    expect(d.payments.map((p) => p.fromFund)).toEqual(["Emergency", null]);
   });
 });

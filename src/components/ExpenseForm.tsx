@@ -108,7 +108,7 @@ type ExpenseFormProps = {
 
 /** How many category pills show before More (R43). */
 const PILLS = 4;
-type Sheet = "more" | "date" | "trip" | "paidWith" | "currency" | "from" | "debt" | "repeat" | "scope";
+type Sheet = "more" | "date" | "trip" | "paidWith" | "currency" | "from" | "repeat" | "scope";
 
 /** "Automatic (Taiwan)" when the date falls in a trip, else "Automatic (no trip)". */
 function autoTripLabel(m: Messages, trips: TripOption[], date: string): string {
@@ -164,6 +164,7 @@ function Form({
   const { m, fmt, currency: home } = i18n;
   const f = m.expenseForm;
   const categoryLabelId = useId();
+  const debtLabelId = useId();
   const [values, setValues] = useState(initial);
   const [newCategory, setNewCategory] = useState<{ name: string; kind: Kind } | null>(null);
   const [error, setError] = useState<{ message: string; field?: ExpenseField } | null>(null);
@@ -265,7 +266,7 @@ function Form({
     ? m.debts.hintNone(categoryName)
     : debtAfter === 0
       ? m.debts.hintPaysOff(categoryName, pickedDebt.name)
-      : m.debts.hintDown(categoryName, pickedDebt.name, fmt.money(debtAfter ?? pickedDebt.leftPence));
+      : m.debts.hintDown(categoryName, pickedDebt.name, fmt.moneyTrim(debtAfter ?? pickedDebt.leftPence));
 
   // A manual payment that matches one still to be added counts as it (C2n, R133), unless you say it is a
   // different payment (kept per payment) or it repeats (then it is a recurring payment of its own).
@@ -492,9 +493,16 @@ function Form({
       ) : null}
 
       {askDebt ? (
-        <div className="flex flex-col gap-1.5">
-          <PickerRow icon="pound" label={m.debts.whichDebt} value={pickedDebt?.name ?? m.debts.none} onOpen={() => setSheet("debt")} />
-          <p className="px-1 text-caption text-muted">{debtHint}</p>
+        <div className="flex flex-col gap-2">
+          <span id={debtLabelId} className="text-label font-semibold text-muted">
+            {m.debts.whichDebt}
+          </span>
+          <div role="group" aria-labelledby={debtLabelId} className="flex flex-wrap gap-2">
+            {[...debts.map((x) => ({ id: x.id, name: x.name })), { id: "", name: m.debts.none }].map((x) => (
+              <CategoryPill key={x.id || "none"} name={x.name} colour="brand" selected={(values.debtId ?? "") === x.id} onClick={() => update({ debtId: x.id || null }, "debt")} />
+            ))}
+          </div>
+          <Tip tone="info">{debtHint}</Tip>
           <FieldError announce>{fieldError("debt")}</FieldError>
         </div>
       ) : null}
@@ -644,16 +652,6 @@ function Form({
         />
       ) : null}
 
-      {askDebt ? (
-        <ListPickerSheet
-          title={m.debts.whichDebt}
-          open={sheet === "debt"}
-          onClose={close}
-          options={[...debts.map((x) => ({ value: x.id, name: x.name, detail: fmt.money(x.leftPence) })), { value: "", name: m.debts.none }]}
-          value={values.debtId ?? ""}
-          onChange={(picked) => update({ debtId: picked || null }, "debt")}
-        />
-      ) : null}
 
       <ListPickerSheet
         title={m.repeat.label}

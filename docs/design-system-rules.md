@@ -447,3 +447,7 @@ The Add expense form is the standard for every form (audit:
 - In this Next.js version, anything that reads data, `params` or
   `searchParams` sits inside `<Suspense>`, or the page fails with
   "blocking-prerender".
+- A server file (page, layout, server component) renders "use client" components but never calls a
+  function from a "use client" file: on the server it is only a reference and the page throws "Attempted
+  to call … from the server" (Task 12: F6's page imported its trip filter from MoveToFunds). Put shared
+  helpers in a file without "use client". **(test: `src/design/clientImports.test.ts`)**

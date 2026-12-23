@@ -6,34 +6,10 @@
     "needs": "a budget that starts today with nothing spent"
   },
   {
-    "flow": "F",
-    "board": "F6b",
-    "title": "Move money into funds: Amount selected",
-    "needs": "the move-money sheet with its amount selected (new in this redesign)"
-  },
-  {
-    "flow": "F",
-    "board": "F7",
-    "title": "No funds yet",
-    "needs": "a set-up budget with no funds"
-  },
-  {
-    "flow": "G",
-    "board": "G6",
-    "title": "No debts yet",
-    "needs": "a set-up budget with no debts"
-  },
-  {
     "flow": "D",
     "board": "D8d",
     "title": "When does this budget start? (from the dates or “Change”)",
     "needs": "Task 8c: waiting on David, how a budget starts today or on another day (R123; decisions-for-david.md, Task 8c)"
-  },
-  {
-    "flow": "D",
-    "board": "D1w",
-    "title": "Savings waiting to be moved: a dot on the Saving tab (opens F1)",
-    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
   },
   {
     "flow": "A",
@@ -78,18 +54,6 @@
     "needs": "Task 7 builds it (new on the 21 Dec snapshot)"
   },
   {
-    "flow": "F",
-    "board": "FA1",
-    "title": "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)",
-    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
-  },
-  {
-    "flow": "F",
-    "board": "FA2",
-    "title": "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)",
-    "needs": "Task 12 builds it (new on the 21 Dec snapshot)"
-  },
-  {
     "flow": "I",
     "board": "I6s",
     "title": "If payday isn’t a working day: day before / after / don’t move",
@@ -118,13 +82,6 @@
     "flow": "A",
     "board": "A3b",
     "title": "Set up: savings fund",
-    "reason": "step",
-    "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
-  },
-  {
-    "flow": "F",
-    "board": "F6",
-    "title": "Move money into funds",
     "reason": "step",
     "needs": "the step that puts the page in this board's state fails against the current screen; the flow task fixes it when it rebuilds the screen"
   },

@@ -161,7 +161,6 @@ const chooseBankFile = async (page: Page) => {
 };
 const trip = (key: string, view?: string) => (i: Record<string, string>) => `/expenses/trips/${i[key]}${view ? `?view=${view}` : ""}`;
 
-const setUp = "a set-up budget with";
 /** New trip (H1): the name, then a moment for its flag to follow. */
 const tripName = (name: string) => async (page: Page) => {
   await page.getByRole("textbox").first().fill(name);
@@ -339,19 +338,100 @@ export const shots: Shot[] = [
   },
   // F · Saving
   { flow: "F", board: "F1", title: "Saving tab: your funds", path: "/budget?tab=saving" },
-  { flow: "F", board: "F2", title: "Tap ⋯ on a fund", path: "/budget?tab=saving", steps: async (p) => more(p).click() },
+  { flow: "F", board: "F2", title: "Tap ⋯ on a fund", path: "/budget?tab=saving", steps: click("More for Emergency savings") },
   { flow: "F", board: "F3", title: "Tap a fund: its own screen", path: (i) => `/budget/funds/${i.fundEmergency}` },
-  { flow: "F", board: "F4", title: "Add fund", path: "/budget/funds/new" },
-  { flow: "F", board: "F6", title: "Move money into funds", path: "/budget?tab=saving", steps: click(/move/i) },
-  { flow: "F", board: "F6b", title: "Move money into funds: Amount selected", needs: "the move-money sheet with its amount selected (new in this redesign)" },
-  { flow: "F", board: "F7", title: "No funds yet", needs: `${setUp} no funds` },
+  {
+    flow: "F",
+    board: "F4",
+    title: "Add fund",
+    path: "/budget/funds/new",
+    steps: async (p) => {
+      await p.getByRole("textbox", { name: "Name" }).fill("Taiwan");
+      await p.getByRole("button", { name: "Target Optional" }).click();
+      await p.getByRole("dialog", { name: "Target" }).getByRole("textbox").fill("2000");
+      await p.getByRole("button", { name: "Done" }).click();
+      await p.getByRole("button", { name: "By Optional" }).click();
+      const sheet = p.getByRole("dialog", { name: "By" });
+      for (let i = 0; i < 24 && !(await sheet.getByText("June 2027").isVisible()); i++) await sheet.getByRole("button", { name: "Next month" }).click();
+      await sheet.getByRole("button", { name: /30 June/ }).click();
+      await sheet.getByRole("button", { name: "Done" }).click();
+    },
+  },
+  {
+    flow: "F",
+    board: "F6",
+    title: "Move money into funds",
+    path: "/budget/move",
+    steps: async (p) => {
+      await p.getByRole("radio", { name: "Percentage" }).click();
+      for (const [name, pct] of [["Emergency savings", "50%"], ["Investment", "20%"], ["Japan trip", "30%"]]) {
+        await p.getByRole("radiogroup", { name: `Share for ${name}` }).getByRole("radio", { name: pct }).click();
+      }
+    },
+  },
+  {
+    flow: "F",
+    board: "F6b",
+    title: "Move money into funds: Amount selected",
+    path: "/budget/move",
+    steps: async (p) => {
+      await p.getByRole("radio", { name: "Amount" }).click();
+      // The board's 50%, 20% and 30%, of this account's £300 (the boards draw £400).
+      for (const [name, amount] of [["Emergency savings", "£150.00"], ["Investment", "£60.00"], ["Japan trip", "£90.00"]]) {
+        await p.getByRole("textbox", { name: `Amount for ${name}` }).fill(amount);
+      }
+    },
+  },
+  { flow: "F", board: "F7", title: "No funds yet", path: "/budget?tab=saving" },
+  {
+    flow: "F",
+    board: "FA1",
+    title: "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)",
+    path: (i) => `/budget/funds/${i.fundEmergency}`,
+    steps: async (p) => {
+      await p.getByRole("button", { name: "Add money" }).click();
+      await p.getByRole("dialog").getByRole("textbox", { name: "Amount" }).fill("£100.00");
+    },
+  },
+  {
+    flow: "F",
+    board: "FA2",
+    title: "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)",
+    path: (i) => `/budget/funds/${i.fundEmergency}`,
+    steps: async (p) => {
+      await p.getByRole("button", { name: "Withdraw" }).click();
+      await p.getByRole("dialog").getByRole("textbox", { name: "Amount" }).fill("£100.00");
+    },
+  },
   // G · Debts
   { flow: "G", board: "G1", title: "Debts tab: what you owe", path: "/budget?tab=debts" },
-  { flow: "G", board: "G2", title: "Tap ⋯ on a debt", path: "/budget?tab=debts", steps: async (p) => more(p).click() },
+  { flow: "G", board: "G2", title: "Tap ⋯ on a debt", path: "/budget?tab=debts", steps: click("More for Credit card") },
   { flow: "G", board: "G3", title: "Tap a debt: its own screen", path: (i) => `/budget/debts/${i.debtCard}` },
-  { flow: "G", board: "G4", title: "Log a payment", path: (i) => `/expenses/new?debt=${i.debtCard}` },
-  { flow: "G", board: "G5", title: "Add debt", path: "/budget/debts/new" },
-  { flow: "G", board: "G6", title: "No debts yet", needs: `${setUp} no debts` },
+  {
+    flow: "G",
+    board: "G4",
+    title: "Log a payment",
+    path: (i) => `/expenses/new?category=${i.categoryDebts}&debt=${i.debtCard}`,
+    steps: async (p) => {
+      await p.getByRole("textbox", { name: "Amount" }).fill("£100.00");
+      await p.getByRole("textbox", { name: "Name" }).fill("Credit card payment");
+    },
+  },
+  {
+    flow: "G",
+    board: "G5",
+    title: "Add debt",
+    path: "/budget/debts/new",
+    steps: async (p) => {
+      await p.getByRole("textbox", { name: "Name" }).fill("Credit card");
+      for (const [row, amount] of [["Left to pay now", "980"], ["Monthly payment", "100"]]) {
+        await p.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+        await p.getByRole("dialog", { name: row }).getByRole("textbox").fill(amount);
+        await p.getByRole("button", { name: "Done" }).click();
+      }
+    },
+  },
+  { flow: "G", board: "G6", title: "No debts yet", path: "/budget?tab=debts" },
   // H1 · Trips: find and create
   { flow: "H1", board: "H1-1", title: "Trips: none yet", path: "/expenses/trips" },
   { flow: "H1", board: "H1-2", title: "Trips list: now, coming up, past", path: "/expenses/trips" },
@@ -622,7 +702,7 @@ export const shots: Shot[] = [
     },
     after: unseeShort,
   },
-  { flow: "D", board: "D1w", title: "Savings waiting to be moved: a dot on the Saving tab (opens F1)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
+  { flow: "D", board: "D1w", title: "Savings waiting to be moved: a dot on the Saving tab (opens F1)", path: "/budget" },
   { flow: "A", board: "A1a", title: "Language sheet (list picker): English, 繁體中文", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "A", board: "A1b", title: "Before setup: 3 steps, Start or Set up later", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "A", board: "A2p", title: "Set up: Payday sheet, the 3 ways you’re paid (same as Budget dates, I6)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
@@ -630,8 +710,6 @@ export const shots: Shot[] = [
   { flow: "A", board: "A5", title: "Skipped setup: Expenses by month, “Set up your budget” banner", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "A", board: "A6", title: "EMPTY STATE · Skipped setup: Budget, “No budget yet”", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "A", board: "A7", title: "Set up later: step 1 again, ✕ to close", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
-  { flow: "F", board: "FA1", title: "Fund: Add money asks where it’s from (live app’s add_to_fund, C10s pattern)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
-  { flow: "F", board: "FA2", title: "Fund: Withdraw asks where it goes (live app’s withdraw_from_fund)", needs: "Task 12 builds it (new on the 21 Dec snapshot)" },
   { flow: "H2", board: "FX3", title: "A booked trip cost and its expense are linked: “✓ Paid · in Expenses”, counted once", path: trip("tripJapan") },
   { flow: "I", board: "I6s", title: "If payday isn’t a working day: day before / after / don’t move", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },
   { flow: "I", board: "I9", title: "Home time zone picker (from I1)", needs: "Task 7 builds it (new on the 21 Dec snapshot)" },

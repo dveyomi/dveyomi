@@ -405,6 +405,48 @@ export type Database = {
           },
         ];
       };
+      fund_undos: {
+        Row: {
+          amount_pence: number;
+          created_at: string;
+          id: string;
+          kind: string;
+          movement_ids: string[];
+          period_id: string | null;
+          undone_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_pence: number;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          movement_ids: string[];
+          period_id?: string | null;
+          undone_at?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          amount_pence?: number;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          movement_ids?: string[];
+          period_id?: string | null;
+          undone_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fund_undos_period_id_user_id_fkey";
+            columns: ["period_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "budget_periods";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       fund_movements: {
         Row: {
           amount_pence: number;
@@ -1229,7 +1271,7 @@ export type Database = {
         };
         Returns: string;
       };
-      confirm_savings_split: { Args: { p_date: string; p_period_id: string; p_split: Json }; Returns: undefined };
+      confirm_savings_split: { Args: { p_date: string; p_period_id: string; p_split: Json }; Returns: string | null };
       cover_overspend: { Args: { p_parts: Json; p_period_id: string; p_today: string }; Returns: undefined };
       create_recurring_rule: {
         Args: {
@@ -1254,7 +1296,7 @@ export type Database = {
       };
       move_between_funds: {
         Args: { p_amount_pence: number; p_date: string; p_from_id: string; p_note?: string; p_to_id: string };
-        Returns: undefined;
+        Returns: string;
       };
       move_trip_leftover: {
         Args: { p_to_fund_id: string; p_today: string; p_trip_id: string };
@@ -1287,6 +1329,9 @@ export type Database = {
         Returns: { currency: string; left_home: number; left_local: number }[];
       };
       undo_add_money_to_fund: { Args: { p_id: string }; Returns: undefined };
+      undo_fund_change: { Args: { p_id: string }; Returns: undefined };
+      delete_fund: { Args: { p_fund_id: string }; Returns: undefined };
+      set_debt_rule: { Args: { p_debt_id: string; p_rule_id?: string }; Returns: undefined };
       undo_delete_expense: { Args: { p_snapshot: Json }; Returns: string };
       set_expense_repeat: { Args: { p_id: string; p_repeat: string | null; p_today: string }; Returns: undefined };
       remove_category_from_budget: { Args: { p_category_id: string; p_period_id: string }; Returns: Json };
@@ -1402,7 +1447,7 @@ export type Database = {
       undo_trip_leftover: { Args: { p_trip_id: string }; Returns: undefined };
       withdraw_from_fund: {
         Args: { p_amount_pence: number; p_date: string; p_fund_id: string; p_note?: string; p_to_period_id?: string };
-        Returns: undefined;
+        Returns: string;
       };
     };
     Enums: {

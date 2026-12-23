@@ -87,4 +87,10 @@ describe("PickerRow in a card (E7)", () => {
     expect(screen.getByText("Monthly")).toHaveClass("text-muted");
     expect(screen.getByText("Monthly")).not.toHaveClass("font-medium");
   });
+
+  it("grouped strong (F4, G5): label in Ink 2, value in ink 600", () => {
+    render(<PickerRow look="grouped" strong label="Target" value="£2,000" onOpen={() => {}} />);
+    expect(screen.getByText("Target")).toHaveClass("text-muted");
+    expect(screen.getByText("£2,000")).toHaveClass("text-text", "font-semibold");
+  });
 });

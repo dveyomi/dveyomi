@@ -5,7 +5,7 @@ import type { Trip } from "@/lib/data/trips";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/app/(app)/budget/fundActions", () => ({ addToFundAction: vi.fn(async () => ({ id: "add-1" })), withdrawFromFundAction: vi.fn(), moveBetweenFundsAction: vi.fn() }));
+vi.mock("@/app/(app)/budget/fundActions", () => ({ addToFundAction: vi.fn(async () => ({ id: "add-1" })), withdrawFromFundAction: vi.fn(), moveBetweenFundsAction: vi.fn(), undoAddToFundAction: vi.fn(), undoFundChangeAction: vi.fn() }));
 import { TripScreen } from "./TripScreen";
 
 const JAPAN: Trip = {
@@ -58,7 +58,7 @@ describe("one trip's screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add money" }));
     expect(screen.getByRole("dialog", { name: "Add money to Japan" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "100" } });
-    await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add money" })));
+    await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add £100.00" })));
     expect(screen.getByText(/£100\.00 moved from this month's spending money to Japan/)).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
     expect(base.undoTopUp).toHaveBeenCalledWith("add-1");

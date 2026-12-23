@@ -4,9 +4,9 @@ import type { Series } from "./series";
 
 /**
  * A category's colour slot, the brand (Spending money, a banner), sky (a trip), positive (money still
- * yours: H4-8's cash), or working: brand-filled while something is being read (C12).
+ * yours: H4-8's cash), neutral (Fill grey: a fund's money in and out, F3), or working: brand-filled while something is being read (C12).
  */
-export type CircleTone = Series | "brand" | "sky" | "positive" | "working";
+export type CircleTone = Series | "brand" | "sky" | "positive" | "working" | "neutral";
 
 const sizes = {
   // 40 in every list; 48 only in a detail header; 28 only inside the small trip-money cards (R59).
@@ -24,6 +24,7 @@ function look(tone: CircleTone): string {
   if (tone === "sky") return "bg-sky-tint text-sky-ink";
   if (tone === "positive") return "bg-positive-tint text-positive-fg";
   if (tone === "working") return "bg-accent text-accent-ink";
+  if (tone === "neutral") return "bg-card-raised text-muted";
   return `${categoryTint(tone)} ${categoryInk(tone)}`;
 }
 

@@ -125,3 +125,32 @@ describe("ListRow with a detail that may wrap (H1-2)", () => {
     expect(detail.closest(".min-h-row")).not.toBeNull();
   });
 });
+
+describe("ListRow for a fund or a trip on Saving (F1)", () => {
+  it("names it in 600 and puts a second detail at the end of the detail line, never cut", () => {
+    render(
+      <ListRow
+        icon={icon}
+        title="Emergency savings"
+        strong
+        amount="£1,900.00"
+        bar={{ valuePercent: 38, size: "row", colour: 5 }}
+        detail="38% of £5,000"
+        detailEnd="No date"
+      />,
+    );
+    expect(screen.getByText("Emergency savings")).toHaveClass("font-semibold");
+    const end = screen.getByText("No date");
+    expect(end).toHaveClass("shrink-0", "whitespace-nowrap", "text-caption", "text-muted");
+    expect(screen.getByText("38% of £5,000")).toHaveClass("truncate");
+    expect(end.parentElement).toBe(screen.getByText("38% of £5,000").parentElement);
+  });
+});
+
+describe("ListRow with a bar and a chevron (F1's Trips)", () => {
+  it("puts the chevron after the row's column, centred, not beside the amount", () => {
+    render(<ListRow icon={<IconCircle icon="plane" tone="brand" />} title="Taiwan" amount="£1,617.60 left" bar={{ valuePercent: 80, size: "row" }} detail="Spending now" chevron href="/t" />);
+    const chevron = document.querySelector("[data-chevron]")!;
+    expect(chevron.parentElement).toBe(screen.getByRole("link"));
+  });
+});

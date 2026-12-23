@@ -58,6 +58,14 @@ describe("currencyIcon (16 Dec currencies)", () => {
 });
 
 describe("recurring payment icons (E7, E8)", () => {
+  it("has sliders, for Adjust balance and Balance adjusted (G2, G3)", () => {
+    expect(iconNames).toContain("sliders");
+  });
+
+  it("has umbrella and chart-line, for F1's Emergency savings and Investment", () => {
+    expect(iconNames).toEqual(expect.arrayContaining(["umbrella", "chart-line"]));
+  });
+
   it("has pause, credit-card and tag", () => {
     expect(iconNames).toEqual(expect.arrayContaining(["pause", "credit-card", "tag"]));
   });

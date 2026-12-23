@@ -55,6 +55,12 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return x.fundShort(d.fundName ?? "", fmt.money(Math.max(0, d.balancePence ?? 0)));
     case "SameFundError":
       return x.sameFund;
+    case "FundChangeGoneError":
+      return x.fundChangeGone;
+    case "FundNotEmptyError":
+      return x.fundNotEmpty;
+    case "FundInUseError":
+      return x.fundInUse;
     case "ImportBatchNotFoundError":
       return x.importNotFound;
     case "AlreadyOnboardedError":

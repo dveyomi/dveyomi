@@ -39,6 +39,10 @@ type Props = {
   actionLabel?: string;
   /** A detail that may take two lines rather than be cut ("Day 10 of 43 · £312.40 spent", H1-2); the row grows to fit. */
   wrapDetail?: boolean;
+  /** The name in 600 (a fund or a trip on Saving, F1). */
+  strong?: boolean;
+  /** At the end of the detail line, never cut: a fund's "No date", a trip's "£47 a day" (F1). */
+  detailEnd?: ReactNode;
 };
 
 // "due": still to pay, in brand dark (Coming up, B1, E3).
@@ -50,25 +54,28 @@ const amountTones = { default: "text-text", left: "text-positive-fg", over: "tex
  * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
-export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel, wrapDetail = false }: Props) {
+export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel, wrapDetail = false, strong = false, detailEnd }: Props) {
   const tall = bar !== undefined || secondLine !== undefined;
+  const chevronEl = (
+    <span data-chevron className="shrink-0 text-muted-2">
+      <Icon name="chevron-right" size="sm" />
+    </span>
+  );
   const ink = paused ? "text-muted" : "";
+  const amountPart =
+    amount !== undefined && amountDetail !== undefined ? (
+      <span className="flex shrink-0 flex-col items-end">
+        <span className={`text-row font-semibold whitespace-nowrap tabular-nums ${amountTones[amountTone]}`}>{amount}</span>
+        <span className={`text-caption whitespace-nowrap tabular-nums ${detailTones[amountDetailTone]}`}>{amountDetail}</span>
+      </span>
+    ) : amount !== undefined ? (
+      <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>
+    ) : null;
   const amountEl =
     amount !== undefined || chevron ? (
       <>
-        {amount !== undefined && amountDetail !== undefined ? (
-          <span className="flex shrink-0 flex-col items-end">
-            <span className={`text-row font-semibold whitespace-nowrap tabular-nums ${amountTones[amountTone]}`}>{amount}</span>
-            <span className={`text-caption whitespace-nowrap tabular-nums ${detailTones[amountDetailTone]}`}>{amountDetail}</span>
-          </span>
-        ) : amount !== undefined ? (
-          <span className={`shrink-0 text-row font-semibold whitespace-nowrap tabular-nums ${paused ? "text-muted" : amountTones[amountTone]}`}>{amount}</span>
-        ) : null}
-        {chevron ? (
-          <span data-chevron className="shrink-0 text-muted-2">
-            <Icon name="chevron-right" size="sm" />
-          </span>
-        ) : null}
+        {amountPart}
+        {chevron ? chevronEl : null}
       </>
     ) : null;
   const tagEl = tag !== undefined ? <span className="mt-1 flex">{tag}</span> : null;
@@ -79,16 +86,27 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
   ) : (
     icon
   );
-  const detailEl = detail !== undefined ? <span className={`block text-caption text-muted ${wrapDetail ? "line-clamp-2" : "truncate"}`}>{detail}</span> : null;
+  const detailText = detail !== undefined ? <span className={`block text-caption text-muted ${wrapDetail ? "line-clamp-2" : "truncate"}`}>{detail}</span> : null;
+  const detailEl =
+    detailEnd !== undefined ? (
+      <span className="flex items-baseline justify-between gap-2">
+        {detailText ?? <span />}
+        <span className="shrink-0 text-caption whitespace-nowrap text-muted tabular-nums">{detailEnd}</span>
+      </span>
+    ) : (
+      detailText
+    );
+  const weight = strong ? "font-semibold" : "font-medium";
   const secondEl = secondLine !== undefined ? <span className="block truncate text-caption text-muted">{secondLine}</span> : null;
 
+  // A row with a bar keeps its chevron after the whole column, centred (F1's Trips).
   const body = bar ? (
     <>
       {icon}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="min-w-0 truncate text-row font-medium">{title}</span>
-          {amountEl}
+          <span className={`min-w-0 truncate text-row ${weight}`}>{title}</span>
+          {amountPart}
         </span>
         <span className="mt-1.5 mb-1 block">
           <ProgressBar {...bar} />
@@ -96,12 +114,13 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
         {detailEl}
         {secondEl}
       </span>
+      {chevron ? chevronEl : null}
     </>
   ) : (
     <>
       {iconEl}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`block truncate text-row ${action ? "font-semibold text-accent-fg" : "font-medium"} ${ink}`}>{title}</span>
+        <span className={`block truncate text-row ${action ? "font-semibold text-accent-fg" : weight} ${ink}`}>{title}</span>
         {detailEl}
         {secondEl}
         {tagEl}

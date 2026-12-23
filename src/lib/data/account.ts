@@ -32,6 +32,7 @@ const TABLE_ORDER = {
   recurring_dismissals: ["name_key"],
   carry_adjustments: ["id"],
   fund_additions: ["id"],
+  fund_undos: ["id"],
   feedback: ["id"],
 } as const satisfies Record<string, readonly string[]>;
 

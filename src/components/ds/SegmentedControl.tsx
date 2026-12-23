@@ -7,7 +7,8 @@ import { hitArea } from "./hitArea";
 type Props<T extends string> = {
   /** Names the group for screen readers ("Budget view", "Split by"). */
   label: string;
-  options: { value: T; label: string }[];
+  /** `dot`: a small brand dot after the label (D1w), with what it means for screen readers. */
+  options: { value: T; label: string; dot?: string }[];
   value: T;
   onChange: (value: T) => void;
   /** 44 at the top of a screen, 40 inside a card (R75). */
@@ -52,6 +53,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             type="button"
             role="radio"
             aria-checked={selected}
+            aria-label={option.dot ? `${option.label}, ${option.dot}` : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => pick(i)}
             onKeyDown={onKeyDown}
@@ -60,6 +62,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             } ${focusRing}`}
           >
             <span className="truncate">{option.label}</span>
+            {option.dot ? <span data-dot aria-hidden="true" className="ml-1.5 size-2 shrink-0 rounded-pill bg-accent" /> : null}
           </button>
         );
       })}

@@ -58,6 +58,8 @@ export async function seedEveryTable(userId: string, extraTransactions = 0): Pro
   await insert("trip_leftovers", { user_id, trip_id: trip.id, amount_pence: 1500, fund_id: fund.id, withdrawal_id: move.id, contribution_id: move.id });
   await insert("trip_cash_answers", { user_id, trip_id: trip.id, currency: "EUR", answer: "kept", local_amount: 1000, home_amount: 870 });
   await insert("fund_additions", { user_id, fund_id: fund.id, movement_id: move.id, amount_pence: 1500 });
+  // Undo on a fund's toast (0041).
+  await insert("fund_undos", { user_id, kind: "withdrawal", movement_ids: [move.id], period_id: period.id, amount_pence: 1500 });
   await insert("debts", { user_id, name: "Credit card", owed_pence: 50000 });
   const [rule] = await insert("recurring_rules", {
     user_id,
