@@ -22,6 +22,7 @@ import {
 } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
 import type { Trip, TripCash, TripCostView, TripTxn } from "@/lib/data/trips";
+import { categoryIcon } from "./categoryIcon";
 import { TripDayChart } from "./TripDayChart";
 import { costLook, percentOf } from "./tripLooks";
 
@@ -49,6 +50,8 @@ type TripSummaryTabProps = {
   ending?: ReactNode;
   /** Ended: a card per currency of cash still in hand (H4-2, H4-8), under the top card. */
   cashCards?: ReactNode;
+  /** On a trip with no budget, its expenses dated before it starts (R139): not in Spent so far or the chart. */
+  paidBefore?: TripTxn[];
   /** Ended without the leftover card: what happened to the cash, inside You spent or Over the budget. */
   endedRows?: ReactNode;
   /** Ended and nothing left to ask about the leftover: Plan vs spent second (H4-3, H4-4, H4-5b), else last (H4-2). */
@@ -94,11 +97,11 @@ const price = (c: TripCostView) => (c.booked && c.paidPence !== null ? c.paidPen
  * cash (H3-5, H3-6, H3-9, H3-10, H3-19), or with no budget what's spent (H3-5n). Ended: the leftover
  * question (H4-2) or what was spent (H4-1, H4-4, H4-5). Then the plan, stops, each day and how you paid.
  */
-export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash, othersAveragePence, onAddCost, onTopUp, ending, cashCards, endedRows, vsSecond = false, changed, stops }: TripSummaryTabProps) {
+export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash, othersAveragePence, onAddCost, onTopUp, ending, cashCards, endedRows, vsSecond = false, changed, stops, paidBefore = [] }: TripSummaryTabProps) {
   const { m, fmt, locale } = useI18n();
   const t_ = m.trips;
   const v = m.tripView;
-  const ids = { chart: useId(), paid: useId(), plan: useId(), vs: useId() };
+  const ids = { chart: useId(), paid: useId(), plan: useId(), vs: useId(), before: useId() };
   const range = { start: trip.startDate, end: trip.endDate };
   const stage = today < trip.startDate ? "before" : today > trip.endDate ? "after" : "during";
   const plan = tripPlan({ budgetPence: trip.budgetPence, costs, start: trip.startDate, end: trip.endDate }, spentPence, today);
@@ -111,6 +114,11 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
   const cashText = cash.length > 0 ? cash.map((c) => formatLocal(c.leftLocal, c.currency, locale)).join(" · ") : null;
   const cashHome = cash.reduce((sum, c) => sum + c.leftHomePence, 0);
   const over = plan !== null && (stage === "after" ? plan.leftoverPence < 0 : plan.leftPence < 0);
+  const pb = m.paidBefore;
+  const before = plan === null ? paidBefore : [];
+  const beforePence = before.reduce((sum, t) => sum + t.amountPence, 0);
+  // "+ £1,101.00 paid before · £1,413.40 all in" under Spent so far (H4-15).
+  const beforeLine = before.length > 0 ? <span className="mt-0.5 text-caption text-muted">{pb.paidLine(fmt.money(beforePence), fmt.money(spentPence + beforePence))}</span> : null;
 
   let top: ReactNode;
   if (stage === "before" && plan) top = <SavingCard trip={trip} today={today} pot={pot} />;
@@ -120,6 +128,7 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
         <div className="flex flex-col">
           <span className="text-caption text-muted">{t_.spentSoFar}</span>
           <Money pence={spentPence} size="card" />
+          {beforeLine}
         </div>
         <p className="-mt-1 text-caption text-muted">{v.addedFrom(fmt.dayMonth(trip.startDate))}</p>
         <Row action={<TextAction label={t_.addCost} onClick={onAddCost} />}>{v.paidFlightsAlready}</Row>
@@ -133,6 +142,7 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
         <div className="flex flex-col">
           <span className="text-caption text-muted">{t_.spentSoFar}</span>
           <Money pence={spentPence} size="card" />
+          {beforeLine}
         </div>
         <p className="-mt-1 text-label">{t_.aDayToday(fmt.money(perDay), fmt.money(todayPence))}</p>
         <Row action={<TextAction label={t_.setBudget} href={`${editHref}?budget=1`} />}>
@@ -347,6 +357,43 @@ export function TripSummaryTab({ trip, today, txns, costs, spentPence, pot, cash
         </Card>
       ) : null}
       {money}
+      {before.length > 0 ? (
+        // Paid before the trip (H4-15): what was ticked on H4-11, each in Expenses, and Add another.
+        <Card labelledBy={ids.before} layout="flex flex-col px-4 pt-3 pb-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id={ids.before} className="text-heading font-semibold">
+              {pb.title}
+            </h2>
+            <span className="text-caption text-muted tabular-nums">{fmt.money(beforePence)}</span>
+          </div>
+          <ul className="divide-y divide-border-line">
+            {before.map((t) => (
+              <li key={t.id} className="flex items-start gap-3 py-3">
+                <IconCircle icon={categoryIcon({ icon: t.categoryIcon ?? null, kind: t.categoryKind, name: t.categoryName })} tone="brand" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="truncate text-row font-medium">{t.name}</span>
+                    <span className="shrink-0 text-row font-semibold tabular-nums">{fmt.money(t.amountPence)}</span>
+                  </div>
+                  <div className="mt-0.5 flex justify-between gap-2 text-caption text-muted">
+                    <span className="truncate">{t.note || t.categoryName}</span>
+                    <Link href={`/expenses/trips/${trip.id}?view=expenses`} className={`shrink-0 font-semibold text-accent-fg ${focusRing}`}>
+                      {v.paidInExpenses}
+                    </Link>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Link
+            href={`/expenses/trips/${trip.id}/before`}
+            className={`flex min-h-icon-button items-center gap-1.5 border-t border-border-line text-label font-semibold text-accent-fg ${focusRing}`}
+          >
+            <Icon name="plus" size="sm" />
+            {pb.addAnother}
+          </Link>
+        </Card>
+      ) : null}
       {stage === "after" ? (
         vsSecond ? (
           <>

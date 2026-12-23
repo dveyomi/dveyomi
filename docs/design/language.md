@@ -279,6 +279,24 @@ Budget-side "Spending money" is 可花用的錢; 零用錢 stays the trip term (
 | Saved on its own, not as that payment, so it may be added again. If it is, delete one of them. (C2n, the link refused and the expense couldn't be taken back out; composed by Task 10b fix round 1) | 已單獨儲存，沒有算成那筆定期付款，所以之後可能會再記一次。如果重複了，請刪掉其中一筆。 |
 | Downloaded · pocket-data.zip · In your Downloads folder | 已下載 · pocket-data.zip · 在「下載」資料夾 |
 
+**Trips: paid before, cash (R139–R141, 23 Dec)**
+| English | zh-TW |
+|---|---|
+| Paid before the trip | 出發前已付 |
+| 🇹🇼 Taiwan · from 4 Dec | 🇹🇼 台灣 · 12月4日 出發 |
+| Search expenses | 搜尋支出 |
+| Add a new expense | 新增支出 |
+| Already in the app, before 4 Dec. Tick what was for this trip. | 12月4日前已記的支出。勾選這趟旅程的花費。 |
+| Choose expenses to add | 選擇要加入的支出 |
+| Add 2 to Taiwan · £1,101.00 | 加入 2 筆到台灣 · £1,101.00 |
+| No expenses match “ferry” · Try another word, or add it as a new expense. | 找不到符合「ferry」的支出 · 換個關鍵字，或新增這筆支出。 |
+| Nothing from before 4 Dec yet. | 12月4日前還沒有支出。 |
+| 2 expenses added to Taiwan | 已加入 2 筆到台灣 |
+| Add another from before the trip | 再加一筆出發前的支出 |
+| + £1,101.00 paid before · £1,413.40 all in | + 出發前已付 £1,101.00 · 總共 £1,413.40 |
+| NT$4,215 cash left | 現金還剩 NT$4,215 |
+| This isn’t spending yet. Your Left to spend goes down when you log what you pay for in cash. | 這還不算支出。等你記下用現金付的花費，「還能花」才會減少。 |
+
 ## Checking the fit and the feel
 
 Chinese is usually shorter than English, but one-line labels, buttons and chips can still overflow when a number is long. Each flow task runs its layout check in both languages (the check already tries £123,456.78 in English and Chinese). Task 13 adds zh-TW pairs to `boards:compare` for D1, D1i, D9, H4-2, H4-8, E6, A1b and A2, so a native speaker can read them in place.

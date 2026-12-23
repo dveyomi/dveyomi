@@ -136,3 +136,22 @@ describe("a trip that has ended (H4-1 – H4-5b, H4-8)", () => {
     expect(base.undoCash).toHaveBeenCalledWith(TAIWAN.id, "TWD");
   });
 });
+
+describe("back from Paid before the trip (H4-15, R139)", () => {
+  it("shows “2 expenses added to Japan” once, and Undo takes them off the trip", async () => {
+    const undoPaidBefore = vi.fn(async () => ({}));
+    window.sessionStorage.setItem("pocket:paid-before-toast", JSON.stringify({ tripId: JAPAN.id, ids: ["a", "b"], count: 2, at: Date.now() }));
+    render(<TripScreen {...base} undoPaidBefore={undoPaidBefore} />);
+    const toast = await screen.findByRole("status");
+    expect(toast).toHaveTextContent("2 expenses added to Japan");
+    await act(async () => fireEvent.click(within(toast).getByRole("button", { name: "Undo" })));
+    expect(undoPaidBefore).toHaveBeenCalledWith(JAPAN.id, ["a", "b"]);
+    expect(window.sessionStorage.getItem("pocket:paid-before-toast")).toBeNull();
+  });
+
+  it("a toast kept for another trip isn't shown here", () => {
+    window.sessionStorage.setItem("pocket:paid-before-toast", JSON.stringify({ tripId: "other", ids: ["a"], count: 1, at: Date.now() }));
+    render(<TripScreen {...base} undoPaidBefore={vi.fn()} />);
+    expect(screen.queryByText(/added to Japan/)).toBeNull();
+  });
+});

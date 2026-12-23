@@ -192,3 +192,32 @@ describe("ended (H4-1, H4-4)", () => {
     expect(screen.getByRole("region", { name: "Plan vs spent" })).toHaveTextContent("£148.20 under");
   });
 });
+
+describe("paid before a trip with no budget (H4-15, R139)", () => {
+  const NO_BUDGET = { ...TAIWAN, budgetPence: null, fundId: null };
+  const before = [
+    { ...txn("p1", 68900, "2026-11-26"), name: "EVA Air", note: "London–Taipei", categoryName: "Transport", tripOverride: true },
+    { ...txn("p2", 41200, "2026-11-26"), name: "Booking.com", note: "Taipei hostel", categoryName: "Holidays", tripOverride: true },
+  ];
+
+  it("Spent so far stays the trip's own; a line under it adds what was paid before and the total", () => {
+    show({ trip: NO_BUDGET, costs: [], pot: null, paidBefore: before });
+    expect(screen.getByText("+ £1,101.00 paid before · £1,413.40 all in")).toBeInTheDocument();
+  });
+
+  it("a Paid before the trip card: its total, each expense with its note and a link to Expenses, and Add another", () => {
+    show({ trip: NO_BUDGET, costs: [], pot: null, paidBefore: before });
+    const card = screen.getByRole("heading", { name: "Paid before the trip" }).closest("section")!;
+    expect(card).toHaveTextContent("£1,101.00");
+    expect(within(card).getByText("EVA Air").closest("li")).toHaveTextContent("London–Taipei");
+    expect(within(card).getByText("EVA Air").closest("li")).toHaveTextContent("£689.00");
+    expect(within(card).getAllByRole("link", { name: "✓ Paid · in Expenses" })[0]).toHaveAttribute("href", `/expenses/trips/${TAIWAN.id}?view=expenses`);
+    expect(within(card).getByRole("link", { name: "Add another from before the trip" })).toHaveAttribute("href", `/expenses/trips/${TAIWAN.id}/before`);
+  });
+
+  it("nothing paid before: no line and no card", () => {
+    show({ trip: NO_BUDGET, costs: [], pot: null, paidBefore: [] });
+    expect(screen.queryByText(/paid before ·/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Paid before the trip" })).toBeNull();
+  });
+});

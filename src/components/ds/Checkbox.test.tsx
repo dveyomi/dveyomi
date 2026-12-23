@@ -47,4 +47,17 @@ describe("Checkbox", () => {
     fireEvent.click(screen.getByText("Gifts"));
     expect(onChange).toHaveBeenCalledWith(true);
   });
+
+  it("lead (H4-11): the box first, then the circle, name over a line, and the price at the end; the whole row ticks", () => {
+    const onChange = vi.fn();
+    render(<Checkbox look="lead" label="EVA Air" line="London–Taipei · Transport" end="£689.00" icon="plane" tone={1} checked={false} onChange={onChange} />);
+    const box = screen.getByRole("checkbox", { name: "EVA Air, London–Taipei · Transport, £689.00" });
+    const row = box.closest("label")!;
+    expect(row).toHaveClass("min-h-row", "gap-3");
+    expect(row).toHaveTextContent("London–Taipei · Transport");
+    expect(row.lastElementChild).toHaveTextContent("£689.00");
+    expect(row.querySelector("[data-box]")).toBe(row.children[1]);
+    fireEvent.click(row);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
 });
