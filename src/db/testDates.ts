@@ -28,3 +28,22 @@ export function datesFrom(writtenOn: IsoDate): (date: IsoDate) => IsoDate {
 export function pinnedToday(source: string): boolean {
   return /\bTODAY\s*=\s*["']\d{4}-\d{2}-\d{2}["']/.test(source) || /\bp_today\s*:\s*["']\d{4}-\d{2}-\d{2}["']/.test(source);
 }
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/**
+ * The English month name of a date, as the app labels it ("November"). A shifted date's month moves
+ * with the calendar, so expected labels come from here, never a month written into the test:
+ * `monthName(at("2026-11-01"))`, not `"November"`.
+ */
+export function monthName(date: IsoDate): string {
+  return MONTHS[Number(date.slice(5, 7)) - 1];
+}
+
+/** True when a source line puts a month name inside a string (comments and test titles don't count). */
+export function namesAShiftedMonth(line: string): boolean {
+  if (/^\s*(it|test|describe)(\.\w+)?\(/.test(line)) return false;
+  const code = line.replace(/\/\/.*$/, "").replace(/^\s*(\/\*\*?|\*).*$/, "");
+  const month = MONTHS.join("|");
+  return new RegExp(`["'\`][^"'\`]*\\b(${month})\\b[^"'\`]*["'\`]`).test(code);
+}

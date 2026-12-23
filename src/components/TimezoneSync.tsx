@@ -6,7 +6,7 @@ import { adoptDeviceTimezone, endCurrentTrip } from "@/app/(app)/actions";
 import type { IsoDate } from "@/lib/calc";
 import { TZ_COOKIE } from "@/lib/timezone";
 import type { CurrentTrip } from "@/lib/trips";
-import { isFocusedRoute } from "./Nav";
+import { isFocusedRoute } from "./ds/focusedRoutes";
 import { TripPrompt } from "./TripPrompt";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;

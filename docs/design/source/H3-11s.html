@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>H3-11s. Trip expenses after saving by voice</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pop{animation:pop 220ms cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.chip{transition:background-color 180ms,color 180ms,border-color 180ms}
+@media (prefers-reduced-motion: reduce){.grow,.pop{animation:none}.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 0">
+<a href="Flow-H1-2.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+<div style="flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">🇹🇼 Taiwan</div>
+<a href="Flow-H4-10.dc.html" aria-label="Edit trip" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></a>
+</div>
+<div style="padding: 12px 16px 40px; display: flex; flex-direction: column; gap: 16px">
+<div style="text-align: center; font-size: 13px; color: #5D5F6B; margin-top: -6px">4 Dec 2026 – 15 Jan 2027 · day 10 of 43</div>
+<div role="tablist" aria-label="Trip view" style="height: 44px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: #EDEDF3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))"><a role="tab" aria-selected="false" href="Flow-H3-5.dc.html" style="border-radius: 999px; font-size: 14px; font-weight: 500; color: #5D5F6B; display: flex; align-items: center; justify-content: center; text-decoration: none">Summary</a><span role="tab" aria-selected="true" style="border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(30,31,43,0.14); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">Expenses</span></div>
+<!-- Where it went: the same ring and rows as Analytics. Tap a category to show only its expenses below -->
+<section aria-label="Where it went" style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="align-self: stretch; font-size: 17px; font-weight: 600; margin-bottom: 8px">Where it went</div>
+<div style="position: relative; width: 200px; height: 200px">
+<svg viewBox="0 0 236 236" width="200" height="200" role="img" aria-label="{{chartLabel}}" style="transform: rotate(-90deg)">
+<sc-for list="{{slices}}" as="sl" hint-placeholder-count="6">
+<circle cx="118" cy="118" r="{{sl.r}}" fill="none" stroke="{{sl.colour}}" stroke-width="{{sl.w}}" pathLength="100" stroke-dasharray="{{sl.dash}}" stroke-dashoffset="{{sl.offset}}" opacity="{{sl.op}}" onClick="{{sl.pick}}" style="cursor: pointer; transition: opacity 200ms, stroke-width 200ms"></circle>
+</sc-for>
+</svg>
+<div style="position: absolute; inset: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; overflow: hidden">
+<span style="font-size: 12px; color: #5D5F6B; max-width: 100px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{centreLabel}}</span>
+<span style="font-size: 22px; font-weight: 600; letter-spacing: -0.4px">{{centreAmount}}</span>
+<span style="font-size: 12px; color: #5D5F6B">{{centreSub}}</span>
+</div>
+</div>
+<div style="align-self: stretch">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<button onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="width: 100%; min-height: 64px; box-sizing: border-box; border: 0; border-top: {{r.divider}}; background: transparent; padding: 10px 0; display: flex; align-items: center; gap: 12px; text-align: left; opacity: {{r.op}}; transition: opacity 200ms">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: {{r.tint}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{r.colour}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="font-size: 13px; color: #5D5F6B">{{r.count}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{r.amt}}</span><span style="font-size: 13px; color: #5D5F6B">{{r.pct}}</span></span>
+</button>
+</sc-for>
+</div>
+</section>
+<!-- Filter: all, card or cash -->
+<div role="radiogroup" aria-label="Paid with" style="display: flex; gap: 8px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{f.on}}" onClick="{{f.pick}}" class="chip" style="height: 40px; border-radius: 999px; border: 1px solid {{f.border}}; background: {{f.bg}}; color: {{f.ink}}; padding: 0 16px; font-size: 14px; font-weight: 600">{{f.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{picked}}" hint-placeholder-val="{{ false }}"><div style="display: flex; justify-content: space-between; align-items: center; margin: 0 4px -4px; font-size: 14px"><span>Showing <strong style="font-weight: 600">{{pickedName}}</strong></span><button onClick="{{clearPick}}" style="min-height: 44px; border: 0; background: transparent; padding: 0; color: #4A5BD9; font-weight: 600; font-size: 14px">Show all</button></div></sc-if>
+<!-- Same rows as everywhere else: grouped by day, tap to edit -->
+<section aria-label="Expenses by day" style="background: #FFFFFF; border-radius: 20px; padding: 0 16px 8px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 4px; font-size: 13px; font-weight: 600; color: #5D5F6B"><span>{{g.day}}</span><span class="tnum">{{g.total}}</span></div>
+<sc-for list="{{g.items}}" as="e" hint-placeholder-count="3">
+<a href="Flow-H3-13.dc.html" style="min-height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: {{e.divider}}; color: inherit; text-decoration: none">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: {{e.tint}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{e.colour}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{e.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.name}}</span><span style="display: block; font-size: 13px; color: #5D5F6B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.cat}}</span></span>
+<span style="text-align: right; flex: none"><span class="tnum" style="display: block; font-size: 15px; font-weight: 600">{{e.amt}}</span><span style="display: block; font-size: 13px; color: #5D5F6B">{{e.how}}</span></span>
+</a>
+</sc-for>
+</sc-for>
+</section>
+</div>
+<style>.toast{animation:tin 320ms cubic-bezier(.34,1.3,.64,1) both}@keyframes tin{from{transform:translateY(72px) scale(.96);opacity:0}to{transform:none;opacity:1}}.toast .ckp{stroke-dasharray:23;stroke-dashoffset:23;animation:ckd .3s ease-out .18s forwards}@keyframes ckd{to{stroke-dashoffset:0}}.toast .tl{transform-origin:left;animation:tl 8s linear .32s forwards}@keyframes tl{to{transform:scaleX(0)}}@media (prefers-reduced-motion: reduce){.toast{animation:tf 150ms linear both}@keyframes tf{from{opacity:0}to{opacity:1}}.toast .ckp{animation:none;stroke-dashoffset:0}}</style><div class="toast" role="status" style="position: absolute; left: 16px; right: 16px; bottom: 24px; z-index: 20; background: #1E1F2B; color: #FFFFFF; border-radius: 16px; padding: 10px 10px 10px 14px; min-height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(30, 31, 43, 0.25)"><span style="width: 24px; height: 24px; border-radius: 999px; background: #4A5BD9; display: flex; align-items: center; justify-content: center; flex: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="ckp" d="M4 12l5 5L20 6"></path></svg></span><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px">9 expenses saved · £44.21</span><span style="display: block; font-size: 13px; color: #B9C0F2">8 to your Taiwan trip · 1 to your budget</span></span><a href="Flow-CT13.dc.html" style="color: #A9B4FF; font-weight: 600; text-decoration: none; font-size: 15px; min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center">Undo</a><span aria-hidden="true" style="position: absolute; left: 14px; right: 14px; bottom: 6px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden"><span class="tl" style="position: absolute; inset: 0; border-radius: 2px; background: rgba(169,180,255,.75)"></span></span></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1690}}'>
+
+// Made-up figures for a Taiwan trip, 4 Dec 2026 – 15 Jan 2027, today = Sun 13 Dec (day 10 of 43).
+const I = {
+  fork: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7', bag: 'M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z',
+  bus: 'M4 6 2 7M10 6h4M22 7l-2-1M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM4 11h16M8 15h.01M16 15h.01M6 19v2M18 21v-2', ticket: 'M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2',
+  dumbbell: 'M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829zM2.5 21.5l1.4-1.4M20.1 3.9l1.4-1.4M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829zM9.6 14.4l4.8-4.8', cart: 'M2.05 2.05l1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25M16 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+  cash: 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2zM10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6 12h.01M18 12h.01', card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM2 10L22 10M6 14h2'
+};
+const C = { lilac: '#7A68E0', rose: '#C9577A', sky: '#3E8FD6', teal: '#2F8A9B', amber: '#C98A12', green: '#3F8F4F', slate: '#5D5F6B' };
+const T = { lilac: '#EEEBFC', rose: '#F9E6EC', sky: '#E4F0FB', teal: '#E1F2F4', amber: '#FBF1DD', green: '#E6F2E8', slate: '#ECECF2' };
+// [category, icon, colour, pence, expenses]
+const CATS = [['Eating out & Socialising', 'fork', 'amber', 17491, 31], ['Shopping', 'bag', 'rose', 8649, 5], ['Transport', 'bus', 'sky', 4120, 9],
+  ['Health and fitness', 'dumbbell', 'teal', 2317, 1], ['Grocery', 'cart', 'green', 1113, 3]];
+const TOTAL = CATS.reduce((a, c) => a + c[3], 0);
+// per day, pence, 4 Dec .. 13 Dec
+const DAYS = [['Fri', 4, 3920], ['Sat', 5, 5830], ['Sun', 6, 2210], ['Mon', 7, 1890], ['Tue', 8, 3470], ['Wed', 9, 960], ['Thu', 10, 2650], ['Fri', 11, 4893], ['Sat', 12, 5550], ['Sun', 13, 2317]];
+const gbp = p => '£' + (p / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// [day, name, category, pence, cash local or '', icon, colour]
+const EXP = [['Sun 13 Dec', 'Gym day pass', 'Health and fitness', 2317, '', 'dumbbell', 'teal'],
+  ['Sat 12 Dec', 'Phone case', 'Shopping', 1299, '', 'bag', 'rose'], ['Sat 12 Dec', 'Gun game', 'Eating out & Socialising', 269, 'NT$110', 'fork', 'amber'], ['Sat 12 Dec', 'Lottery', 'Eating out & Socialising', 490, 'NT$200', 'fork', 'amber'], ['Sat 12 Dec', 'Guava drink', 'Eating out & Socialising', 147, 'NT$60', 'fork', 'amber'], ['Sat 12 Dec', 'Squid', 'Eating out & Socialising', 245, 'NT$100', 'fork', 'amber'],
+  ['Sat 12 Dec', 'Key ring game', 'Eating out & Socialising', 196, 'NT$80', 'fork', 'amber'], ['Sat 12 Dec', 'Sweet potato', 'Eating out & Socialising', 86, 'NT$35', 'fork', 'amber'],
+  ['Sat 12 Dec', 'Hammer game', 'Eating out & Socialising', 490, 'NT$200', 'fork', 'amber'], ['Sat 12 Dec', 'MRT top-up', 'Transport', 1228, '', 'bus', 'sky']];
+class Component extends DCLogic {
+renderVals() {
+  const f = this.state.f ?? 'All';
+  const filters = ['All', 'Card', 'Cash'].map(l => ({ label: l, on: l === f ? 'true' : 'false', bg: l === f ? '#EAECFB' : '#FFFFFF', ink: l === f ? '#3D4FC7' : '#1E1F2B',
+    border: l === f ? '#C9CEF4' : '#C9CBD6', pick: () => this.setState({ f: l }) }));
+  const sel = this.state.sel ?? 'none';
+  const pickFn = n => () => this.setState({ sel: sel === n ? 'none' : n });
+  let start = 0;
+  const slices = CATS.map(([n, ic, c, p]) => { const len = p / TOTAL * 100, on = sel === n;
+    const s = { colour: C[c], r: on ? 100 : 96, w: on ? 32 : 24, dash: Math.max(0.3, len - 0.9).toFixed(2) + ' ' + (100 - Math.max(0.3, len - 0.9)).toFixed(2),
+      offset: (-start).toFixed(2), op: sel === 'none' || on ? 1 : 0.25, pick: pickFn(n) }; start += len; return s; });
+  const rows = CATS.map(([n, ic, c, p, k], i) => ({ name: n, icon: I[ic], colour: C[c], tint: T[c], amt: gbp(p), pct: Math.round(p / TOTAL * 100) + '%',
+    count: k + (k === 1 ? ' expense' : ' expenses'), divider: i ? '1px solid #ECECF2' : '0', op: sel === 'none' || sel === n ? 1 : 0.45, pressed: sel === n ? 'true' : 'false', pick: pickFn(n) }));
+  const d = CATS.find(x => x[0] === sel);
+  const keep = EXP.filter(e => (f === 'All' || (f === 'Cash') === !!e[4]) && (sel === 'none' || e[2] === sel));
+  const days = [...new Set(keep.map(e => e[0]))];
+  const groups = days.map(d => { const items = keep.filter(e => e[0] === d);
+    return { day: d === 'Sun 13 Dec' ? 'Today · Sun 13 Dec' : d === 'Sat 12 Dec' ? 'Yesterday · Sat 12 Dec' : d, total: gbp(items.reduce((a, e) => a + e[3], 0)),
+      items: items.map((e, i) => ({ name: e[1], cat: e[2], amt: gbp(e[3]), how: e[4] ? 'Cash ' + e[4] : 'Card', icon: I[e[5]], colour: C[e[6]], tint: T[e[6]], divider: i ? '1px solid #ECECF2' : 'none' })) }; });
+  return { filters, groups, slices, rows, picked: sel !== 'none', pickedName: sel, clearPick: () => this.setState({ sel: 'none' }),
+    chartLabel: 'Trip spending by category: ' + CATS.map(x => x[0] + ' ' + Math.round(x[3] / TOTAL * 100) + '%').join(', '),
+    centreLabel: d ? d[0] : 'This trip', centreAmount: d ? gbp(d[3]) : gbp(TOTAL), centreSub: d ? Math.round(d[3] / TOTAL * 100) + '% of the trip' : CATS.length + ' categories' };
+}
+}
+</script>
+</body>
+</html>

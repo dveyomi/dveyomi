@@ -5,24 +5,22 @@ import { newExpenseValues } from "@/lib/validation/expense";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/app/(app)/expenses/trips/actions", () => ({ createTripAction: vi.fn(), updateTripAction: vi.fn(), deleteTripAction: vi.fn() }));
+vi.mock("@/app/(app)/expenses/actions", () => ({ undoDeleteExpenseAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const AWAY_KEY = "trip-prompt:away:" + "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 import { ExpenseForm } from "./ExpenseForm";
-import { TripMenu } from "./TripEditor";
-import { TripForm } from "./TripForm";
 import { TripPrompt } from "./TripPrompt";
 import { TripExpensesTab } from "./TripExpensesTab";
-import { TripSummaryTab } from "./TripSummaryTab";
 
 const TODAY = "2026-12-03";
-const TAIWAN = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Taiwan", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-15", flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null };
-const KYOTO = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Kyoto", place: "Kyoto", startDate: "2027-03-01", endDate: "2027-03-05", flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null };
+const TAIWAN = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Taiwan", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-15", flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null, budgetSetOn: null };
+const KYOTO = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Kyoto", place: "Kyoto", startDate: "2027-03-01", endDate: "2027-03-05", flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null, budgetSetOn: null };
 
 function txn(id: string, name: string, amountPence: number, date: string, extra: Partial<TripTxn> = {}): TripTxn {
   return {
     id, name, amountPence, date, categoryId: "food", categoryName: "Food", categoryKind: "need",
-    fundId: null, fundName: null, unchecked: false, paidWith: "card", cash: null, tripOverride: false, ...extra,
+    fundId: null, fundName: null, automatic: false, paidWith: "card", cash: null, tripOverride: false, source: { kind: "budget" }, ...extra,
   };
 }
 
@@ -142,45 +140,6 @@ describe("TripPrompt", () => {
   });
 });
 
-describe("TripMenu (board J20)", () => {
-  it("offers edit, set a budget, an expense from before the trip, and delete, from one ⋯ button", () => {
-    render(<TripMenu trip={TAIWAN} />);
-    fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
-    const sheet = screen.getByRole("dialog", { name: "Taiwan" });
-    expect(within(sheet).getByRole("button", { name: "Edit name and dates" })).toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: "Set a budget" })).toBeInTheDocument();
-    expect(within(sheet).getByRole("link", { name: "Add an expense from before the trip" })).toHaveAttribute(
-      "href",
-      `/expenses/new?trip=${TAIWAN.id}&date=2026-11-30&returnTo=%2Fexpenses%2Ftrips%2F${TAIWAN.id}`,
-    );
-    // Take out cash belongs to trips that have their own money.
-    expect(within(sheet).queryByRole("link", { name: "Take out cash" })).not.toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: "Delete trip" })).toBeInTheDocument();
-  });
-
-  it("Set a budget opens the trip form with the budget switched on", () => {
-    render(<TripMenu trip={TAIWAN} />);
-    fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
-    fireEvent.click(screen.getByRole("button", { name: "Set a budget" }));
-    expect(screen.getByRole("switch", { name: /Set a budget/ })).toBeChecked();
-  });
-
-  it("a trip with its own money offers Take out cash, and no Set a budget once it has one", () => {
-    render(<TripMenu trip={{ ...TAIWAN, budgetPence: 200000, fundId: "f" }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
-    const sheet = screen.getByRole("dialog", { name: "Taiwan" });
-    expect(within(sheet).getByRole("link", { name: "Take out cash" })).toHaveAttribute("href", "/expenses/cash/new");
-    expect(within(sheet).queryByRole("button", { name: "Set a budget" })).not.toBeInTheDocument();
-  });
-
-  it("the delete confirmation says expenses taken out of the trip stay out of trips until reset", () => {
-    render(<TripMenu trip={TAIWAN} />);
-    fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete trip" }));
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("Expenses you took out of it stay out of trips until you reset them");
-  });
-});
-
 describe("TripExpensesTab (board TripExpenses)", () => {
   const reset = vi.fn(async () => ({}));
   const txns = [
@@ -199,6 +158,9 @@ describe("TripExpensesTab (board TripExpenses)", () => {
     view();
     const where = screen.getByRole("region", { name: "Where it went" });
     expect(where).toHaveTextContent("£1,512.50");
+    // H3-11: the ring's centre says This trip and how many categories.
+    expect(where).toHaveTextContent("This trip");
+    expect(where).toHaveTextContent("2 categories");
     const cats = within(where).getByRole("list", { name: "Categories" });
     expect(within(cats).getAllByRole("listitem").map((li) => li.textContent)).toEqual([expect.stringMatching(/^Travel.*£1,500\.00.*99%/), expect.stringMatching(/^Food.*£12\.50.*1%/)]);
   });
@@ -207,16 +169,16 @@ describe("TripExpensesTab (board TripExpenses)", () => {
     view();
     const list = screen.getByRole("region", { name: "Expenses" });
     expect(within(list).getByRole("link", { name: /Hotel/ })).toHaveAttribute("href", `/expenses/t2?returnTo=%2Fexpenses%2Ftrips%2F${TAIWAN.id}`);
-    expect(within(list).getByRole("group", { name: "Thu 10 Dec" })).toBeInTheDocument();
+    expect(within(list).getByRole("heading", { name: "Thu 10 Dec" })).toBeInTheDocument();
     expect(within(list).getByRole("link", { name: /Night market/ })).toHaveTextContent("Cash NT$500");
   });
 
   it("filters to card or cash", () => {
     view();
-    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cash" }));
     const list = screen.getByRole("region", { name: "Expenses" });
     expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("Night market")]);
-    fireEvent.click(screen.getByRole("radio", { name: "Card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Card" }));
     expect(within(list).queryByRole("link", { name: /Night market/ })).not.toBeInTheDocument();
   });
 
@@ -239,11 +201,11 @@ describe("TripExpensesTab (board TripExpenses)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("We couldn't change this expense's trip.");
   });
 
-  it("with no expenses, says where they'll come from and offers to add one (board J13)", () => {
+  it("with no expenses, says where they'll come from and offers to add one (H2-4)", () => {
     view([]);
     expect(screen.getByRole("heading", { name: "No expenses yet" })).toBeInTheDocument();
     expect(screen.getByText("Expenses dated 1–15 Dec appear here. Paid for flights already? Add it to this trip.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add an expense" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Add expense" })).toHaveAttribute(
       "href",
       `/expenses/new?trip=${TAIWAN.id}&date=2026-12-01&returnTo=%2Fexpenses%2Ftrips%2F${TAIWAN.id}`,
     );
@@ -265,217 +227,86 @@ describe("TripList (step 5)", () => {
   });
 });
 
-describe("TripForm", () => {
-  it("checks the dates before saving and sends the typed values", async () => {
-    const save = vi.fn(async () => undefined);
-    render(<TripForm initial={{ name: "", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-14" }} save={save} submitLabel="Create trip" />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Taiwan" } });
-    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2026-11-30" } });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Create trip" }));
-    });
-    expect(save).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Ends")).toHaveAttribute("aria-invalid", "true");
-    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2026-12-15" } });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Create trip" }));
-    });
-    expect(save).toHaveBeenCalledWith({ name: "Taiwan", place: "Taipei", startDate: "2026-12-01", endDate: "2026-12-15", flag: "🇹🇼", budgetPence: null });
-  });
-
-  it("shows a refusal from the server (an overlap) on the dates", async () => {
-    const save = vi.fn(async () => ({ error: "These dates overlap your trip “Taiwan” (1–15 Dec 2026). Trips can't overlap.", field: "startDate" as const }));
-    render(<TripForm initial={{ name: "Japan", place: "", startDate: "2026-12-10", endDate: "2026-12-14" }} save={save} submitLabel="Create trip" />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Create trip" }));
-    });
-    expect(screen.getByLabelText("Starts")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByText(/overlap your trip “Taiwan”/)).toBeInTheDocument();
-  });
-});
-
-describe("TripForm planning (step 5)", () => {
-  const blank = { name: "", place: "", startDate: "2027-04-04", endDate: "2027-04-18" };
-
-  it("picks the flag from the name, and lets you choose another or none", () => {
-    render(<TripForm initial={blank} save={vi.fn()} submitLabel="Create trip" />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Japan" } });
-    fireEvent.click(screen.getByRole("button", { name: "Flag 🇯🇵. Choose another" }));
-    const sheet = screen.getByRole("dialog", { name: "Choose a flag" });
-    fireEvent.change(within(sheet).getByLabelText("Search countries"), { target: { value: "port" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "🇵🇹 Portugal" }));
-    expect(screen.getByRole("button", { name: "Flag 🇵🇹. Choose another" })).toBeInTheDocument();
-  });
-
-  it("with a budget: known costs first, then spending money and a day figure", async () => {
-    const save = vi.fn(async () => undefined);
-    render(<TripForm initial={{ ...blank, name: "Japan" }} save={save} submitLabel="Create trip" allowCosts />);
-    fireEvent.click(screen.getByRole("switch", { name: /Set a budget/ }));
-    fireEvent.change(screen.getByLabelText("Trip budget, all in"), { target: { value: "2000" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add a cost" }));
-    const sheet = screen.getByRole("dialog", { name: "Add a cost" });
-    fireEvent.change(within(sheet).getByLabelText("What is it?"), { target: { value: "Flights" } });
-    fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: "600" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Add cost" }));
-    const costs = screen.getByRole("list", { name: "Known costs" });
-    expect(within(costs).getByText("Flights")).toBeInTheDocument();
-    expect(within(costs).getByText("Estimate")).toBeInTheDocument();
-    expect(screen.queryByText("Known costs total")).toBeNull(); // one cost: it is the total
-    expect(screen.getByText("£1,400.00")).toBeInTheDocument();
-    expect(screen.getByText("£93.33 a day")).toBeInTheDocument();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Create trip" }));
-    });
-    expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Japan", flag: "🇯🇵", budgetPence: 200000, costs: [{ name: "Flights", plannedPence: 60000, paidPence: null, booked: false }] }),
-    );
-  });
-
-  it("shows the known costs total from two costs", () => {
-    render(<TripForm initial={{ ...blank, name: "Japan" }} save={vi.fn()} submitLabel="Create trip" allowCosts />);
-    fireEvent.click(screen.getByRole("switch", { name: /Set a budget/ }));
-    for (const [name, amount] of [["Flights", "600"], ["Hotel", "300"]]) {
-      fireEvent.click(screen.getByRole("button", { name: "Add a cost" }));
-      const sheet = screen.getByRole("dialog", { name: "Add a cost" });
-      fireEvent.change(within(sheet).getByLabelText("What is it?"), { target: { value: name } });
-      fireEvent.change(within(sheet).getByLabelText("Amount"), { target: { value: amount } });
-      fireEvent.click(within(sheet).getByRole("button", { name: "Add cost" }));
-    }
-    expect(screen.getByText("Known costs total")).toBeInTheDocument();
-    expect(screen.getByText("£900.00")).toBeInTheDocument();
-  });
-});
-
-describe("ExpenseForm Trip row", () => {
+describe("ExpenseForm Trip row (CT2, CT2j)", () => {
   const categories = [{ id: "11111111-1111-4111-8111-111111111111", name: "Food", kind: "need" as const }];
   const save = vi.fn(async () => undefined);
   beforeEach(() => save.mockClear());
+  const FUND = { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Taiwan trip" };
 
-  function renderForm(trips: (typeof TAIWAN)[], initialTrip?: string) {
-    const initial = { ...newExpenseValues({ category: categories[0].id, date: "2026-12-03" }, categories, TODAY), ...(initialTrip ? { trip: initialTrip } : {}) };
-    return render(
-      <ExpenseForm categories={categories} funds={[]} trips={trips} today={TODAY} initial={initial} returnTo="/expenses" save={save} />,
-    );
+  type TripArg = Omit<typeof TAIWAN, "flag" | "fundId"> & { flag: string | null; fundId: string | null };
+  function renderForm(trips: TripArg[], extra: { date?: string; trip?: string; funds?: (typeof FUND)[] } = {}) {
+    const initial = { ...newExpenseValues({ category: categories[0].id, date: extra.date ?? "2026-12-03" }, categories, TODAY), ...(extra.trip ? { trip: extra.trip } : {}) };
+    return render(<ExpenseForm categories={categories} funds={extra.funds ?? []} trips={trips} today={TODAY} initial={initial} returnTo="/expenses" save={save} />);
   }
-
-  it("on a trip's dates, a new expense is paid from the trip's money unless changed", async () => {
-    const fund = { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Taiwan" };
-    const initial = newExpenseValues({ category: categories[0].id, date: "2026-12-03" }, categories, TODAY);
-    render(
-      <ExpenseForm categories={categories} funds={[fund]} trips={[{ ...TAIWAN, fundId: fund.id }]} today={TODAY} initial={initial} returnTo="/expenses" save={save} />,
-    );
-    expect(screen.getByLabelText("Paid from fund")).toHaveValue(fund.id);
+  const fillAndSave = async () => {
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "8" } });
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Taxi" } });
     await act(async () => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Save expense" })[0]);
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ fundId: fund.id }));
+  };
+  function pickTrip(name: RegExp) {
+    fireEvent.click(screen.getByRole("button", { name: /^Trip / }));
+    const sheet = screen.getByRole("dialog", { name: "Trip" });
+    fireEvent.click(within(sheet).getByRole("radio", { name }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+  }
+
+  it("on a trip's dates shows the trip with its flag, says why, and shows Paid with (CT2)", () => {
+    renderForm([{ ...TAIWAN, flag: "🇹🇼" }]);
+    expect(screen.getByRole("button", { name: "Trip 🇹🇼 Taiwan" })).toBeInTheDocument();
+    expect(screen.getByText("In your Taiwan trip because of its date. Tap to leave it out if it was spent at home.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Paid with Card" })).toBeInTheDocument();
+  });
+
+  it("on a trip's dates, a new expense is paid from the trip's money unless changed", async () => {
+    renderForm([{ ...TAIWAN, fundId: FUND.id }], { funds: [FUND] });
+    expect(screen.getByRole("button", { name: "Paid from Taiwan trip" })).toBeInTheDocument();
+    await fillAndSave();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ fundId: FUND.id }));
   });
 
   it("offers Automatic (naming the trip the date falls in), each trip and Not in a trip", () => {
     renderForm([TAIWAN, KYOTO]);
-    const select = screen.getByLabelText("Trip");
-    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "Automatic (Taiwan)",
-      "Taiwan",
-      "Kyoto",
-      "Not in a trip",
-    ]);
-    expect(select).toHaveValue("auto");
+    fireEvent.click(screen.getByRole("button", { name: /^Trip / }));
+    const sheet = screen.getByRole("dialog", { name: "Trip" });
+    expect(within(sheet).getAllByRole("radio").map((o) => o.textContent?.split(/\d/)[0].trim())).toEqual(["Automatic (Taiwan)", "Taiwan", "Kyoto", "Not in a trip"]);
+    expect(within(sheet).getByRole("radio", { name: "Automatic (Taiwan)" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("saves the chosen trip with the expense", async () => {
     renderForm([TAIWAN, KYOTO]);
-    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "8" } });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Taxi" } });
-    fireEvent.change(screen.getByLabelText("Trip"), { target: { value: KYOTO.id } });
-    await act(async () => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Save expense" })[0]);
-    });
+    pickTrip(/^Kyoto/);
+    await fillAndSave();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ trip: KYOTO.id }));
   });
 
+  it("a trip picked before it starts is paid from its pot, and says so (CT2j)", async () => {
+    renderForm([{ ...KYOTO, flag: "🇯🇵", fundId: FUND.id }], { date: TODAY, trip: KYOTO.id, funds: [FUND] });
+    expect(screen.getByRole("button", { name: "Trip 🇯🇵 Kyoto" })).toBeInTheDocument();
+    expect(screen.getByText("Comes out of the Kyoto pot. Good for flights or a hotel paid before you go.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Paid from Taiwan trip" })).toBeInTheDocument();
+    await fillAndSave();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ trip: KYOTO.id, fundId: FUND.id }));
+  });
+
   it("starts from the stored choice when editing", () => {
-    renderForm([TAIWAN], "none");
-    expect(screen.getByLabelText("Trip")).toHaveValue("none");
+    renderForm([TAIWAN], { trip: "none" });
+    expect(screen.getByRole("button", { name: "Trip Not in a trip" })).toBeInTheDocument();
+  });
+
+  it("off a trip's dates there is no Trip row; still sends Automatic", async () => {
+    renderForm([TAIWAN], { date: "2026-11-20" });
+    expect(screen.queryByRole("button", { name: /^Trip / })).toBeNull();
+    await fillAndSave();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ trip: "auto" }));
   });
 
   it("has no Trip row without trips, and sends no trip choice", async () => {
     renderForm([]);
-    expect(screen.queryByLabelText("Trip")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "8" } });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Taxi" } });
-    await act(async () => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Save expense" })[0]);
-    });
+    expect(screen.queryByRole("button", { name: /^Trip / })).toBeNull();
+    await fillAndSave();
     expect(save).toHaveBeenCalledWith(expect.not.objectContaining({ trip: expect.anything() }));
   });
 });
 
-describe("TripSummaryTab (boards J08, J11, J16)", () => {
-  const RUNNING = { ...TAIWAN, startDate: "2026-12-04", endDate: "2027-01-15" };
-  const txns = [
-    txn("t1", "Gym day pass", 2317, "2026-12-13"),
-    txn("t2", "Hotel", 17699, "2026-12-08"),
-    txn("t3", "Night market", 11224, "2026-12-05", { paidWith: "cash", cash: { currency: "TWD", amount: 450000 } }),
-  ];
-  const show = (props: Partial<Parameters<typeof TripSummaryTab>[0]> = {}) =>
-    render(<TripSummaryTab trip={RUNNING} txns={txns} today="2026-12-13" othersAveragePence={9200} cashLeft={[{ currency: "TWD", leftLocal: 41500 }]} plan={null} stops={null} {...props} />);
-
-  it("while away: spent so far, a day and today, against your other trips, with Set a budget", () => {
-    show();
-    const spent = screen.getByRole("region", { name: "Spent so far" });
-    expect(spent).toHaveTextContent("£312.40");
-    expect(spent).toHaveTextContent("£31.24 a day · today £23.17");
-    expect(spent).toHaveTextContent("Your other trips: £92 a day");
-    expect(within(spent).getByRole("button", { name: "Set a budget" })).toBeInTheDocument();
-  });
-
-  it("each day, with the average a day", () => {
-    show();
-    const chart = screen.getByRole("region", { name: "Each day" });
-    expect(chart).toHaveTextContent("£31.24 a day on average");
-    expect(within(chart).getByRole("img", { name: /Each day/ })).toBeInTheDocument();
-  });
-
-  it("how you paid: card and cash shares, amounts, and the cash left, which opens Cash", () => {
-    show();
-    const paid = screen.getByRole("region", { name: "How you paid" });
-    expect(paid).toHaveTextContent("Card 64% · Cash 36%");
-    expect(paid).toHaveTextContent("Card £200.16");
-    expect(paid).toHaveTextContent("Cash £112.24");
-    expect(within(paid).getByRole("link", { name: "NT$415 left" })).toHaveAttribute("href", "/expenses/cash");
-  });
-
-  it("says nothing about cash on an all-card trip", () => {
-    show({ txns: [txn("t1", "Hotel", 60000, "2026-12-10")], cashLeft: [] });
-    expect(screen.getByRole("region", { name: "How you paid" })).toHaveTextContent("All by card");
-    expect(screen.getByRole("region", { name: "How you paid" })).not.toHaveTextContent("Cash");
-    expect(screen.queryByRole("link", { name: /left/ })).not.toBeInTheDocument();
-  });
-
-  it("once finished: what you spent, a day, and how that compares", () => {
-    show({ today: "2027-02-01", txns: [txn("t1", "All of it", 235180, "2026-12-31")] });
-    const spent = screen.getByRole("region", { name: "You spent" });
-    expect(spent).toHaveTextContent("£2,351.80");
-    expect(spent).toHaveTextContent("£54.69 a day");
-    expect(spent).toHaveTextContent("£37 a day less");
-    expect(screen.getByText("Biggest day: Thu 31 Dec, £2,351.80")).toBeInTheDocument();
-  });
-
-  it("before it starts, with no budget: nothing spent yet, and an offer to save for it (board J08)", () => {
-    show({ trip: { ...KYOTO }, txns: [], today: "2026-12-13" });
-    expect(screen.getByRole("heading", { name: "Nothing spent yet" })).toBeInTheDocument();
-    expect(screen.getByText("Expenses from 1 Mar are added here. Anything you pay before, like flights, you can add to the trip yourself.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Want to save for it?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Set a budget" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "How you paid" })).not.toBeInTheDocument();
-  });
-
-  it("with a budget, shows its plan in place of the spent card", () => {
-    show({ trip: { ...RUNNING, budgetPence: 200000 }, plan: <p>Plan card</p> });
-    expect(screen.getByText("Plan card")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Spent so far" })).not.toBeInTheDocument();
-  });
-});

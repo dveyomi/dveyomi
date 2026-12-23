@@ -14,12 +14,18 @@ import {
   createTrip,
   deleteTripCost,
   deleteTripStop,
-  handleLeftover,
+  answerTripCash,
+  moveTripLeftover,
+  tripCashCategory,
+  undoTripCashAnswer,
+  undoTripLeftover,
   deleteTrip,
   resetTripOverride,
   TripNotFoundError,
+  StopOverlapError,
   TripOverlapError,
   updateTrip,
+  bookTripCost,
 } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { isId } from "@/lib/validation/budgetEdit";
@@ -58,6 +64,7 @@ export async function createTripAction(raw: unknown): Promise<TripActionResult> 
     id = await createTrip(await createClient(), checked.input);
   } catch (e) {
     if (e instanceof TripOverlapError) return { error: localizeError(e, await getServerI18n()), field: "startDate" };
+    if (e instanceof StopOverlapError) return { error: localizeError(e, await getServerI18n()) };
     console.error("trips: create failed", e);
     return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.createTrip) };
   }
@@ -120,13 +127,25 @@ export async function resetToAutomaticAction(txnId: unknown): Promise<TripChange
 }
 
 /** "Add a cost" on a trip's plan (a known cost: flights, a stay…). */
-export async function addTripCostAction(tripId: unknown, raw: unknown): Promise<TripChangeResult> {
+export async function addTripCostAction(tripId: unknown, raw: unknown): Promise<TripChangeResult & { id?: string }> {
   await signedIn();
   const i18n = await getServerI18n();
   if (!isId(tripId)) return { error: i18n.m.tripChecks.missing };
   const checked = validateTripCost(raw, i18n);
   if (!checked.ok) return { error: checked.error };
-  return change("add cost", async () => void (await addTripCost(await createClient(), tripId, checked.input)));
+  let id: string | undefined;
+  const result = await change("add cost", async () => void (id = await addTripCost(await createClient(), tripId, checked.input)));
+  // The id is for Undo on "Your plans changed" (H3-8).
+  return result.error ? result : { id };
+}
+
+/** "Mark as booked" (H1-12, FX3): books the cost at its real price, paid by an expense it adds or links. */
+export async function bookTripCostAction(costId: unknown, paidPence: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  const i18n = await getServerI18n();
+  if (!isId(costId)) return { error: i18n.m.tripChecks.missing };
+  if (typeof paidPence !== "number" || !Number.isInteger(paidPence) || paidPence < 0 || paidPence > 1_000_000_000) return { error: i18n.m.tripChecks.costAmount };
+  return change("book cost", async () => void (await bookTripCost(await createClient(), costId, paidPence, await getToday())));
 }
 
 /** Removes a known cost from a trip's plan. */
@@ -146,7 +165,7 @@ export async function addTripStopAction(tripId: unknown, raw: unknown): Promise<
   try {
     await addTripStop(await createClient(), tripId, checked.input);
   } catch (e) {
-    if (e instanceof TripOverlapError) return { error: localizeError(e, i18n) };
+    if (e instanceof TripOverlapError || e instanceof StopOverlapError) return { error: localizeError(e, i18n) };
     throw e;
   }
   revalidatePath("/expenses", "layout");
@@ -160,16 +179,41 @@ export async function removeTripStopAction(stopId: unknown): Promise<TripChangeR
   return change("remove stop", async () => deleteTripStop(await createClient(), stopId));
 }
 
-/** After a trip: what's left of its money goes to a saving fund, or back to this month's spending. Asked once. */
-export async function handleLeftoverAction(tripId: unknown, where: unknown): Promise<TripChangeResult> {
+/** After a trip (H4-2): everything left in its pot goes to a saving fund, or (null) back into this month's budget. Asked once. */
+export async function moveTripLeftoverAction(tripId: unknown, toFundId: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  if (!isId(tripId) || (toFundId !== null && !isId(toFundId))) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("leftover", async () => void (await moveTripLeftover(await createClient(), tripId, toFundId, await getToday())));
+}
+
+/** The toast's Undo (H4-3): the money back in the trip's pot. */
+export async function undoTripLeftoverAction(tripId: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  if (!isId(tripId)) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("undo leftover", async () => undoTripLeftover(await createClient(), tripId));
+}
+
+/**
+ * What happened to the trip's leftover cash (H4-8). "I spent it" is one cash expense, named and filed
+ * like the trip's own cash spending (the category it used most).
+ */
+export async function answerTripCashAction(tripId: unknown, currency: unknown, answer: unknown): Promise<TripChangeResult> {
   await signedIn();
   const i18n = await getServerI18n();
-  const ok =
-    typeof where === "object" && where !== null &&
-    ((where as { spending?: unknown }).spending === true || isId((where as { to?: unknown }).to));
-  if (!isId(tripId) || !ok) return { error: i18n.m.tripChecks.missing };
-  const target = (where as { spending?: boolean }).spending === true ? { spending: true as const } : { to: (where as { to: string }).to };
-  return change("leftover", async () => handleLeftover(await createClient(), tripId, target, await getToday()));
+  if (!isId(tripId) || typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency) || (answer !== "kept" && answer !== "exchanged" && answer !== "spent"))
+    return { error: i18n.m.tripChecks.missing };
+  return change("cash answer", async () => {
+    const supabase = await createClient();
+    const categoryId = answer === "spent" ? await tripCashCategory(supabase, tripId) : null;
+    await answerTripCash(supabase, tripId, { currency, answer, categoryId, name: answer === "spent" ? i18n.m.tripEnd.cashSpentName : null }, await getToday());
+  });
+}
+
+/** The toast's Undo (H4-3c): that currency's cash back as it was. */
+export async function undoTripCashAnswerAction(tripId: unknown, currency: unknown): Promise<TripChangeResult> {
+  await signedIn();
+  if (!isId(tripId) || typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return { error: (await getServerI18n()).m.tripChecks.missing };
+  return change("undo cash answer", async () => undoTripCashAnswer(await createClient(), tripId, currency));
 }
 
 /** "Turn into trip" (board 2e): the fund becomes the trip's money, then the trip opens. */

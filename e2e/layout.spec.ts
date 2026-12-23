@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { enGB as en, zhTW, type Messages } from "../src/i18n/messages";
+import { ANY, rx } from "./audit/say";
 import { adminClient, localStack, seedSignedInUser, STACK_MISSING, type SeededUser } from "./session";
 
 // Layout check at phone width (390px): on every main screen, and with the common
@@ -174,11 +176,34 @@ async function wrappedButtons(page: Page): Promise<string[]> {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (!node.textContent?.trim()) continue;
+        // A card's description is a sentence, meant to wrap (ChoiceCards, C10s); its title is still checked.
+        if (node.parentElement?.closest("[data-wraps]")) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
         const tops = Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => r.top);
         if (tops.some((t) => Math.abs(t - tops[0]) > 4)) {
           found.push(`"${text.slice(0, 40)}" wraps`);
+          break;
+        }
+      }
+    }
+    return found;
+  });
+}
+
+/**
+ * Form row labels cut short with … (`data-row-label`, or the truncating text inside it): a picker
+ * label that needs more takes PickerRow's wideLabel, never a cut label (docs/design-system-rules.md §3b).
+ * Truncation isn't overflow, so `overflowing` can't see it.
+ */
+async function cutLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const label of document.querySelectorAll<HTMLElement>("[data-row-label]")) {
+      if (label.getClientRects().length === 0 || label.closest("[aria-hidden='true'], .sr-only")) continue;
+      for (const el of [label, ...label.querySelectorAll<HTMLElement>("*")]) {
+        if (getComputedStyle(el).textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) {
+          found.push(`"${(label.textContent ?? "").trim().slice(0, 40)}" is cut`);
           break;
         }
       }
@@ -210,20 +235,26 @@ const screens = [
   "/budget",
   "/budget?tab=saving",
   "/budget/categories/new",
+  "/budget/edit",
+  "/review",
   "/expenses",
   "/expenses?view=analytics",
   "/expenses/all",
   "/expenses/new",
   "/expenses/voice",
+  "/settings/import",
   "/expenses/trips/new",
   "/expenses/cash/new",
   "/expenses/recurring",
   "/expenses/recurring?tab=all",
+  "/expenses/recurring/new",
+  "/expenses/recurring/new?name=Council%20tax",
   "/expenses/trips",
   "/settings",
   "/budget/funds/new",
   "/budget?tab=debts",
   "/budget/debts/new",
+  "/budget/debts/paid-off",
 ];
 
 for (const path of screens) {
@@ -250,8 +281,8 @@ for (const path of screens) {
 test("nothing spills out of a day ahead with a payment due", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses");
-  await page.locator("button:has([data-due='true'])").first().click();
-  await expect(page.getByRole("button", { name: "Add it now" })).toBeVisible();
+  await page.getByRole("button", { name: rx(en.calendar.due(ANY, ANY), "within") }).first().click();
+  await expect(page.getByRole("button", { name: en.recurring.upcoming.addItNow })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/expenses-day-ahead.png`, fullPage: true });
@@ -260,65 +291,106 @@ test("nothing spills out of a day ahead with a payment due", async ({ page, base
 test("typing a shop name suggests a category, and nothing spills out", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
-  await page.getByPlaceholder("What was it? e.g. Tesco").fill("Tesco Metro");
-  await expect(page.getByText("Suggested")).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Grocery/, checked: true })).toBeVisible();
+  await page.getByPlaceholder(en.expenseForm.whatWasIt).fill("Tesco Metro");
+  await expect(page.getByText(rx([en.expenseForm.suggestedHistory(ANY, ANY), en.expenseForm.suggestedWord(ANY)]))).toBeVisible();
+  await expect(page.getByRole("group", { name: en.expenseForm.category }).getByRole("button", { name: /Grocery/, pressed: true })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-suggested.png`, fullPage: true });
 });
 
-test("nothing spills out of a fund's screen or its edit form", async ({ page, baseURL }) => {
+for (const locale of ["en-GB", "zh-TW"] as const) {
+  test(`the category pills on Add never wrap past two lines (${locale})`, async ({ page, baseURL }) => {
+    await signIn(page, baseURL!);
+    await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+    try {
+      await page.goto("/expenses/new");
+      const group = page.getByRole("group").first();
+      await expect(group.getByRole("button").first()).toBeVisible();
+      const lines = await group.evaluate((el) => new Set([...el.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size);
+      expect(lines).toBeLessThanOrEqual(2);
+    } finally {
+      await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    }
+  });
+}
+
+/**
+ * The Saving tab. The seed's "Taiwan trip" is named like a place, so "Is Taiwan trip a trip?" (T1f) shows
+ * above the funds; it's chosen on the server, so it's there in the first paint and the list never moves.
+ */
+async function openSavingTab(page: Page) {
+  await page.goto("/budget?tab=saving");
+  await expect(page.getByRole("region", { name: en.trips.fundIsTrip("Taiwan trip") })).toBeVisible();
+}
+
+test("T1f is in the first paint: the Saving list doesn't move under a finger", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/budget?tab=saving");
+  const row = page.getByRole("link", { name: /^Emergency savings/ }).first();
+  await expect(row).toBeVisible();
+  const before = (await row.boundingBox())!.y;
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+  expect((await row.boundingBox())!.y).toBe(before);
+});
+
+test("nothing spills out of a fund's screen or its edit form", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await openSavingTab(page);
   await page.getByRole("link", { name: /Taiwan trip/ }).first().click();
-  await expect(page.getByText("Money in and out")).toBeVisible();
+  await expect(page.getByText(en.saving.moneyInOut)).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/fund-screen.png`, fullPage: true });
-  await page.getByRole("link", { name: "Edit" }).click();
-  await expect(page.getByLabel("Name")).toHaveValue("Taiwan trip");
+  await page.getByRole("button", { name: en.saving.moreFor("Taiwan trip") }).click();
+  await page.getByRole("menuitem", { name: en.saving.editShort }).click();
+  await expect(page.getByRole("textbox", { name: en.saving.name })).toHaveValue("Taiwan trip");
   expect(await overflowing(page)).toEqual([]);
 });
 
 test("nothing spills out of Add money, with where the money comes from", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto("/budget?tab=saving");
-  await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
-  await page.getByRole("menuitem", { name: "Add money" }).click();
-  const sheet = page.getByRole("dialog", { name: /^Add money to/ });
-  await expect(sheet.getByRole("radio", { name: "From this month's spending money" })).toBeChecked();
+  await openSavingTab(page);
+  await page.getByRole("button", { name: rx(en.saving.moreFor("Taiwan trip"), "start") }).first().click();
+  await page.getByRole("menuitem", { name: en.saving.addMoney }).click();
+  const sheet = page.getByRole("dialog", { name: rx(en.saving.addMoneyTo(ANY)) });
+  await expect(sheet.getByRole("radio", { name: rx(en.expenseForm.fromSpendingCard, "start") })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) {
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet.png`, fullPage: true });
     await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
-    await page.reload();
-    await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: /^More for Taiwan trip/ }).first().click();
-    await page.getByRole("menuitem", { name: "Add money" }).click();
+    await openSavingTab(page);
+    await page.getByRole("button", { name: rx(en.saving.moreFor("Taiwan trip"), "start") }).first().click();
+    await page.getByRole("menuitem", { name: en.saving.addMoney }).click();
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet-dark.png`, fullPage: true });
   }
 });
 
-test("nothing spills out of the Add screen's Saving tab, with Money from", async ({ page, baseURL }) => {
+test("nothing spills out of the Add screen's Saving tab, with Where is it from? (C10s)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
-  await page.getByRole("tab", { name: "Saving" }).click();
-  await page.getByRole("radio", { name: /Taiwan trip/ }).first().click();
-  await expect(page.getByLabel("Money from")).toHaveValue("spending");
+  await page.getByRole("radio", { name: en.expenseForm.entryTypes.saving }).click();
+  // Where is it from? shows once there is an amount.
+  await page.getByRole("tabpanel", { name: en.expenseForm.entryTypes.saving }).getByRole("textbox", { name: en.expenseForm.amount }).fill("50");
+  const whereFrom = page.getByRole("radiogroup", { name: en.expenseForm.whereFrom });
+  await expect(whereFrom.getByRole("radio", { name: rx(en.expenseForm.fromSpendingCard, "start") })).toHaveAttribute("aria-checked", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   expect(await navOverForm(page), "a form screen hides the floating nav").toEqual([]);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab.png`, fullPage: true });
+  await whereFrom.getByRole("radio", { name: rx(en.expenseForm.alreadyHad, "start") }).click();
+  await expect(whereFrom.getByRole("radio", { name: rx(en.expenseForm.alreadyHad, "start") })).toHaveAttribute("aria-checked", "true");
+  expect(await overflowing(page)).toEqual([]);
   if (process.env.E2E_SHOTS) {
-    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab.png`, fullPage: true });
-    await page.getByLabel("Money from").selectOption("elsewhere");
-    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-elsewhere.png`, fullPage: true });
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-source.png`, fullPage: true });
     await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
     await page.reload();
     await page.waitForLoadState("networkidle");
-    await page.getByRole("tab", { name: "Saving" }).click();
-    await page.getByRole("radio", { name: /Taiwan trip/ }).first().click();
+    await page.getByRole("radio", { name: en.expenseForm.entryTypes.saving }).click();
+    await page.getByRole("tabpanel", { name: en.expenseForm.entryTypes.saving }).getByRole("textbox", { name: en.expenseForm.amount }).fill("50");
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-saving-tab-dark.png`, fullPage: true });
   }
 });
@@ -327,13 +399,12 @@ test("nothing spills out of a debt's screen, or Log a payment with Which debt?",
   await signIn(page, baseURL!);
   await page.goto("/budget?tab=debts");
   await page.getByRole("link", { name: /Credit card with a long name/ }).first().click();
-  await expect(page.getByRole("heading", { name: "Payments" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.debts.payments })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-screen.png`, fullPage: true });
-  await page.getByRole("link", { name: "Log a payment" }).click();
-  await expect(page.getByRole("radiogroup", { name: "Which debt?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Credit card with a long name", checked: true })).toBeVisible();
+  await page.getByRole("link", { name: en.debts.logPayment }).click();
+  await expect(page.getByRole("group", { name: en.debts.whichDebt }).getByRole("button", { name: "Credit card with a long name" })).toHaveAttribute("aria-pressed", "true");
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/debt-payment.png`, fullPage: true });
@@ -345,7 +416,7 @@ test("nothing spills out of a trip's screen while away", async ({ page, baseURL 
   await page.getByRole("link", { name: /Japan and the Kansai region/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("region", { name: "Trip budget" })).toBeVisible();
+  await expect(page.getByText(en.trips.spendingLeft).filter({ visible: true }).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-screen.png`, fullPage: true });
@@ -356,12 +427,14 @@ test("nothing spills out of a trip's Expenses tab or its ⋯ options", async ({ 
   await page.goto("/expenses/trips");
   await page.getByRole("link", { name: /Japan and the Kansai region/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
-  await page.getByRole("tab", { name: "Expenses" }).click();
-  await expect(page.getByRole("region", { name: "Where it went" })).toBeVisible();
+  // Once the screen is ready (a tap before hydration does nothing).
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("radio", { name: en.trips.expenses }).click();
+  await expect(page.getByRole("heading", { name: en.trips.whereItWent })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-expenses.png`, fullPage: true });
-  await page.getByRole("button", { name: "Trip options" }).click();
+  await page.getByRole("button", { name: en.trips.tripOptions }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-options.png` });
@@ -372,7 +445,7 @@ test("nothing spills out of a finished trip without a budget", async ({ page, ba
   await page.goto("/expenses/trips");
   await page.getByRole("link", { name: /Paris/ }).first().click();
   await page.waitForURL(/\/expenses\/trips\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("region", { name: "You spent" })).toBeVisible();
+  await expect(page.getByText(en.trips.youSpent).filter({ visible: true }).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-past.png`, fullPage: true });
@@ -380,25 +453,26 @@ test("nothing spills out of a finished trip without a budget", async ({ page, ba
 
 test("nothing spills out of New trip with a budget and a known cost", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto("/expenses/trips/new");
-  await page.getByLabel("Name").fill("Portugal");
-  await page.getByRole("switch", { name: "Set a budget" }).click();
-  await page.getByLabel("Trip budget, all in").fill("2000");
-  await page.getByRole("button", { name: "Add a cost" }).click();
+  // With dates, so the spending money and a day show (H1-10).
+  await page.goto("/expenses/trips/new?start=2027-04-04&end=2027-04-18");
+  await page.getByRole("textbox", { name: en.trips.name }).fill("Portugal");
+  await page.getByRole("switch", { name: en.trips.setBudget }).click();
+  await page.getByRole("textbox", { name: en.trips.budgetLabel }).fill("2000");
+  await page.getByRole("button", { name: en.trips.addCost }).click();
   const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("What is it?").fill("Flights");
-  await sheet.getByLabel("Amount").fill("600");
-  await sheet.getByRole("button", { name: /Add cost|Save/ }).click();
-  await expect(page.getByText("Spending money").first()).toBeVisible();
+  await sheet.getByRole("textbox", { name: en.trips.name }).fill("Flights");
+  await sheet.getByRole("textbox", { name: en.trips.costAmount }).fill("600");
+  await sheet.getByRole("button", { name: en.trips.saveCost }).click();
+  await expect(page.getByText(en.trips.spendingMoney).first()).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   expect(await wrappedButtons(page)).toEqual([]);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/new-trip-budget.png`, fullPage: true });
 });
 
-test("nothing spills out of the safe-to-spend explainer", async ({ page, baseURL }) => {
+test("nothing spills out of the daily amount sheet (D1i)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/budget");
-  await page.getByRole("button", { name: "What safe to spend means" }).click();
+  await page.getByRole("button", { name: rx(en.budget.perDayHow(ANY)) }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
 });
@@ -406,10 +480,10 @@ test("nothing spills out of the safe-to-spend explainer", async ({ page, baseURL
 test("nothing spills out of the + menu or a tapped day", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses");
-  await page.locator('[aria-current="date"]').click();
+  await page.locator('[aria-current="date"]').filter({ visible: true }).click();
   expect(await overflowing(page)).toEqual([]);
-  await page.getByRole("button", { name: "Add expense" }).click();
-  await expect(page.getByRole("link", { name: "Add by voice" })).toBeVisible();
+  await page.getByRole("button", { name: en.shell.addExpense }).click();
+  await expect(page.getByRole("link", { name: en.voice.byVoice })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
 });
 
@@ -419,12 +493,12 @@ async function centreOutsideHole(page: Page): Promise<string[]> {
     const bad: string[] = [];
     for (const fig of document.querySelectorAll("figure")) {
       const svg = fig.querySelector("svg");
-      const centre = fig.querySelector('[data-testid="donut-centre"]');
+      const centre = fig.querySelector('[data-donut-centre]');
       if (!svg || !centre || !(svg as SVGElement).getBoundingClientRect().width) continue;
       const box = svg.getBoundingClientRect();
       const cx = box.left + box.width / 2;
       const cy = box.top + box.height / 2;
-      const hole = (box.width * 32) / 100; // inner edge of a thickened slice, in px
+      const hole = (box.width * 84) / 236; // the ring's inner edge (ds Donut: r96 24 thick, a focused slice r100 32 thick), in px
       for (const el of centre.querySelectorAll("*")) {
         if (el.children.length || !el.textContent?.trim()) continue;
         const r = el.getBoundingClientRect();
@@ -439,11 +513,201 @@ async function centreOutsideHole(page: Page): Promise<string[]> {
 test("the ring's centre text stays inside the hole, also with a category in focus", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses?view=analytics");
-  await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+  await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
   expect(await centreOutsideHole(page)).toEqual([]);
-  await page.getByRole("list", { name: "Categories" }).getByRole("button").first().click();
+  await page.getByRole("list", { name: en.overview.categories }).getByRole("button").first().click();
   expect(await centreOutsideHole(page)).toEqual([]);
   expect(await overflowing(page)).toEqual([]);
+});
+
+test("nothing spills out of Saving and Debts: long names and big amounts, English and Chinese (F1, F3, F4, F6, FA1, FA2, G1, G3, G5, Paid off)", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const must = <T,>(r: { data: T; error: unknown }): NonNullable<T> => {
+    if (r.error || r.data === null || r.data === undefined) throw r.error ?? new Error("no row");
+    return r.data as NonNullable<T>;
+  };
+  // A fund with a long name holding £123,456.78 of a £1,234,567.89 target; a debt with a long name owing £1,234,567.89,
+  // one paid off; and this budget's £12,345.67 savings waiting to be moved (F1's Move, F6).
+  const longFund = "Emergency savings for the roof and the boiler";
+  const fund = must(await client.from("funds").insert({ name: longFund, opening_pence: 12345678, target_pence: 123456789 }).select("id").single());
+  const longDebt = "Barclaycard Platinum balance transfer card";
+  const debt = must(await client.from("debts").insert({ name: longDebt, owed_pence: 123456789, monthly_pence: 1234567 }).select("id").single());
+  const cleared = must(await client.from("debts").insert({ name: "Student loan from the university years", owed_pence: 100 }).select("id").single());
+  const debtsCat = must(await client.from("categories").select("id").eq("name", "Debts").single());
+  must(await client.from("transactions").insert({ name: "Paid it off", category_id: debtsCat.id, amount_pence: 100, date: iso(0), debt_id: cleared.id }).select("id"));
+  const period = must(await admin.from("budget_periods").select("id, savings_pence").eq("user_id", user!.id).lte("start_date", iso(0)).gte("end_date", iso(0)).single());
+  const prompt = await admin.from("savings_prompts").select("*").eq("period_id", period.id).maybeSingle();
+  await admin.from("budget_periods").update({ savings_pence: 1234567 }).eq("id", period.id);
+  await admin.from("savings_prompts").upsert({ user_id: user!.id, period_id: period.id, status: "waiting", split: [] });
+  const fundScreen = `/budget/funds/${fund.id}`;
+  const sheet = (button: (m: Messages) => string) => async (p: Page, m: Messages) => {
+    await p.getByRole("button", { name: button(m), exact: true }).first().click();
+    await p.getByRole("dialog").getByRole("textbox", { name: m.saving.amount }).fill("123456.78");
+    return p.getByRole("dialog");
+  };
+  const screensToCheck: [string, string, (p: Page, m: Messages) => Promise<ReturnType<Page["getByRole"]>>][] = [
+    ["saving", "/budget?tab=saving", async (p) => p.getByRole("link", { name: new RegExp(longFund) }).first()],
+    ["fund", fundScreen, async (p) => p.getByRole("heading", { level: 1 })],
+    ["add-money", fundScreen, sheet((m) => m.saving.addMoney)],
+    ["withdraw", fundScreen, sheet((m) => m.saving.withdraw)],
+    ["new-fund", "/budget/funds/new", async (p, m) => p.getByRole("textbox", { name: m.saving.name })],
+    ["move", `/budget/move?period=${period.id}`, async (p, m) => p.getByRole("radio", { name: m.saving.byPercent })],
+    ["debts", "/budget?tab=debts", async (p) => p.getByRole("link", { name: new RegExp(longDebt) }).first()],
+    ["debt", `/budget/debts/${debt.id}`, async (p) => p.getByRole("heading", { level: 1 })],
+    ["new-debt", "/budget/debts/new", async (p, m) => p.getByRole("textbox", { name: m.debts.name })],
+    ["paid-off", "/budget/debts/paid-off", async (p) => p.getByRole("link", { name: /Student loan/ })],
+  ];
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      for (const [name, path, ready] of screensToCheck) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await page.waitForLoadState("networkidle");
+        await expect(await ready(page, locale === "zh-TW" ? zhTW : en)).toBeVisible();
+        expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
+        expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/saving-${name}-${locale}.png`, fullPage: true });
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+    if (prompt.data) await admin.from("savings_prompts").upsert(prompt.data);
+    else await admin.from("savings_prompts").delete().eq("period_id", period.id);
+    await admin.from("budget_periods").update({ savings_pence: period.savings_pence }).eq("id", period.id);
+    await client.from("transactions").delete().eq("name", "Paid it off");
+    await client.from("debts").delete().in("id", [debt.id, cleared.id]);
+    await client.from("funds").delete().eq("id", fund.id);
+  }
+});
+
+/**
+ * Content a fixed footer covers even when scrolled to the end: the visible elements of the form whose
+ * bottom sits below the footer's top. The footer is the fixed element holding the form's submit button.
+ */
+async function hiddenUnderFooter(page: Page): Promise<string[]> {
+  // Scrolled to the end, and with the whole page in view (a full-page shot, or a tall phone).
+  const hidden = await coveredByFooter(page, true);
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+  await page.waitForTimeout(150);
+  hidden.push(...(await coveredByFooter(page, false)).map((t) => `${t} (whole page in view)`));
+  await page.setViewportSize(size);
+  return hidden;
+}
+
+async function coveredByFooter(page: Page, scroll: boolean): Promise<string[]> {
+  if (scroll) await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(150);
+  return page.evaluate(() => {
+    const submit = document.querySelector<HTMLElement>("form button[type=submit]");
+    let footer = submit?.parentElement ?? null;
+    while (footer && getComputedStyle(footer).position !== "fixed") footer = footer.parentElement;
+    if (!footer) return ["no fixed footer"];
+    const top = footer.getBoundingClientRect().top;
+    const form = footer.closest("form")!;
+    return [...form.querySelectorAll<HTMLElement>("p, h2, h3, li, button, input, [role=switch]")]
+      .filter((el) => !footer!.contains(el) && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== "hidden")
+      .filter((el) => el.getBoundingClientRect().bottom > top + 1)
+      .map((el) => (el.textContent ?? el.tagName).trim().slice(0, 40));
+  });
+}
+
+test("New trip's toast never hides the form: Spending money shows above the footer, English and Chinese (H1-13)", async ({ page, baseURL }) => {
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      await page.goto("/expenses/trips/new?start=2027-04-04&end=2027-04-18");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.getByRole("textbox").first().fill("Japan and the Kansai region, with a week in Hokkaido");
+      await page.getByRole("switch").click();
+      await page.getByRole("textbox").nth(1).fill("1234567");
+      await page.getByRole("button", { name: (locale === "zh-TW" ? zhTW : en).trips.addCost }).click();
+      let sheet = page.getByRole("dialog");
+      await sheet.getByRole("textbox").first().fill("Flights");
+      await sheet.getByRole("textbox").nth(1).fill("600");
+      await sheet.getByRole("button").last().click();
+      await expect(sheet).toBeHidden();
+      await page.getByRole("button", { name: /Flights/ }).click();
+      sheet = page.getByRole("dialog");
+      await sheet.getByRole("textbox").first().fill("500");
+      await sheet.getByRole("button").last().click();
+      await expect(page.getByRole("status").filter({ visible: true }).first()).toBeVisible();
+      await page.waitForTimeout(900);
+      const hidden = await hiddenUnderFooter(page);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/new-trip-toast-${locale}.png` });
+      expect(hidden, `New trip with its toast, ${locale}`).toEqual([]);
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+  }
+});
+
+test("nothing spills out of a trip's ending, its cash, a stop, Edit trip or Take out cash: long names and big amounts, English and Chinese (H4-2, H4-8, H3-18, H4-10, H3-14)", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const must = <T,>(r: { data: T; error: unknown }): NonNullable<T> => {
+    if (r.error || r.data === null || r.data === undefined) throw r.error ?? new Error("no row");
+    return r.data as NonNullable<T>;
+  };
+  const ok = (r: { error: unknown }) => {
+    if (r.error) throw r.error;
+  };
+  const { data: cats } = await client.from("categories").select("id,name");
+  const eating = cats!.find((c) => c.name === "Eating out & Socialising")!.id;
+  // An ended trip with a long name, a £1,234,567.89 budget, £123,456.78 left in its pot and NT$999,999.99 cash.
+  const long = "Southeast Asia and the islands of the Andaman Sea";
+  const fund = must(await client.from("funds").insert({ name: long, kind: "trip", target_pence: 123456789, target_date: iso(-40) }).select("id").single());
+  const ended = must(
+    await client.from("trips").insert({ name: long, flag: "🇹🇭", start_date: iso(-40), end_date: iso(-12), budget_pence: 123456789, fund_id: fund.id }).select("id").single(),
+  );
+  ok(await client.from("fund_movements").insert({ fund_id: fund.id, date: iso(-41), kind: "contribution", amount_pence: 12345678 }));
+  ok(await client.from("trip_costs").insert({ trip_id: ended.id, name: "Flights to Bangkok and back via Singapore", planned_pence: 9876543, paid_pence: 9876543, booked: true }));
+  ok(await client.from("transactions").insert({ name: "Street food in Chiang Mai's night bazaar", category_id: eating, amount_pence: 1234567, date: iso(-20) }));
+  ok(await client.from("cash_withdrawals").insert({ date: iso(-30), currency: "TWD", local_amount: 99999999, home_amount: 2500000 }));
+  // A stop with a long name on the trip running now (H3-18).
+  const japan = must(await client.from("trips").select("id").eq("name", "Japan and the Kansai region").single());
+  const stop = must(await client.from("trip_stops").insert({ trip_id: japan.id, place: "Kyoto and the temples of the Higashiyama district", flag: "🇯🇵", start_date: iso(-9), end_date: iso(33) }).select("id").single());
+  const screensToCheck: [string, string, (p: Page, m: Messages) => ReturnType<Page["getByRole"]>][] = [
+    ["ending", `/expenses/trips/${ended.id}`, (p, m) => p.getByText(m.tripEnd.whereRest)],
+    ["cash", `/expenses/trips/${ended.id}/cash?currency=TWD`, (p, m) => p.getByText(m.tripEnd.whatHappened)],
+    ["stop", `/expenses/trips/${japan.id}/stops/${stop.id}`, (p) => p.getByText(/Kyoto and the temples/)],
+    ["edit", `/expenses/trips/${ended.id}/edit`, (p, m) => p.getByRole("textbox", { name: m.trips.name })],
+    ["take-out-cash", `/expenses/cash/new?trip=${japan.id}`, (p, m) => p.getByText(m.cash.newTitle)],
+  ];
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      for (const [name, path, ready] of screensToCheck) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await expect(ready(page, locale === "zh-TW" ? zhTW : en).filter({ visible: true }).first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
+        expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-${name}-${locale}.png`, fullPage: true });
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+    await client.from("trip_stops").delete().eq("id", stop.id);
+    await client.from("trips").delete().eq("id", ended.id);
+    await client.from("cash_withdrawals").delete().eq("currency", "TWD");
+    await client.from("transactions").delete().eq("name", "Street food in Chiang Mai's night bazaar");
+    await client.from("funds").delete().eq("id", fund.id);
+  }
 });
 
 test("a long total (£123,456.78) still fits the ring's hole, in English and Chinese", async ({ page, baseURL }) => {
@@ -461,16 +725,59 @@ test("a long total (£123,456.78) still fits the ring's hole, in English and Chi
       await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
       await page.goto("/expenses?view=analytics");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      await expect(page.locator('[data-testid="donut-centre"]').first()).toBeVisible();
+      await expect(page.locator('[data-donut-centre]').filter({ visible: true }).first()).toBeVisible();
       expect(await centreOutsideHole(page), `total, ${locale}`).toEqual([]);
-      if (process.env.E2E_SHOTS) await page.locator("figure").first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
-      await page.getByRole("list", { name: /Categories|類別/ }).getByRole("button").first().click();
+      if (process.env.E2E_SHOTS) await page.locator("figure").filter({ visible: true }).first().screenshot({ path: `${process.env.E2E_SHOTS}/ring-${locale}.png` });
+      await page.getByRole("list", { name: (locale === "zh-TW" ? zhTW : en).overview.categories }).getByRole("button").first().click();
       expect(await centreOutsideHole(page), `focused, ${locale}`).toEqual([]);
     }
   } finally {
     await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
     await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
     await client.from("transactions").delete().eq("id", big.data.id);
+  }
+});
+
+test("the bills chip sits under the spent total, never beside it: short £ and long NT$, English and Chinese (R38a, B1)", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const { data: cats } = await client.from("categories").select("id,name");
+  const housing = cats!.find((c) => c.name === "Housing")!.id;
+  await signIn(page, baseURL!);
+  const check = async (what: string) => {
+    await page.goto("/expenses");
+    const total = page.locator("[data-spent-total]").filter({ visible: true });
+    const chip = total.locator("xpath=..").locator('a[href="/expenses/recurring"]').filter({ visible: true });
+    await expect(chip).toBeVisible();
+    const [t, c] = [(await total.boundingBox())!, (await chip.boundingBox())!];
+    expect(c.y, `${what}: the chip starts below the total`).toBeGreaterThanOrEqual(t.y + t.height - 0.5);
+    if (process.env.E2E_SHOTS) await total.locator("xpath=..").screenshot({ path: `${process.env.E2E_SHOTS}/bills-chip-${what}.png` });
+  };
+  let big: string | null = null;
+  try {
+    for (const [currency, long] of [["GBP", false], ["TWD", true]] as const) {
+      if (long && !big) {
+        const ins = await client.from("transactions").insert({ name: "Deposit", category_id: housing, amount_pence: 12_345_678, date: iso(0) }).select("id").single();
+        if (ins.error) throw ins.error;
+        big = ins.data.id;
+      }
+      for (const locale of ["en-GB", "zh-TW"]) {
+        await admin.from("profiles").update({ language: locale, currency }).eq("user_id", user!.id);
+        await page.context().addCookies([
+          { name: "locale", value: locale, url: baseURL! },
+          { name: "currency", value: currency, url: baseURL! },
+        ]);
+        await check(`${currency}-${locale}`);
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB", currency: "GBP" }).eq("user_id", user!.id);
+    await page.context().addCookies([
+      { name: "locale", value: "en-GB", url: baseURL! },
+      { name: "currency", value: "GBP", url: baseURL! },
+    ]);
+    if (big) await client.from("transactions").delete().eq("id", big);
   }
 });
 
@@ -483,5 +790,147 @@ test("desktop screenshots, for comparing type sizes (only with E2E_SHOTS)", asyn
     await page.waitForLoadState("networkidle");
     expect(await overflowing(page), path).toEqual([]);
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/desktop-${path.replace(/[^a-z0-9]+/gi, "-")}.png` });
+  }
+});
+
+test("nothing spills out of Settings: long values, English and Chinese (I1, I2, I3, I3d, I4, I5, I6, I6s, I8, I9)", async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  // A home time zone with a long city name, and paydays moved in a few months, so the rows hold long values.
+  const before = await admin.from("profiles").select("timezone").eq("user_id", user!.id).single();
+  await admin.from("profiles").update({ timezone: "America/Argentina/Buenos_Aires" }).eq("user_id", user!.id);
+  const open = (name: (m: Messages) => string) => async (p: Page, m: Messages) => {
+    await p.getByRole("button", { name: rx(name(m), "start") }).first().click();
+    await p.waitForTimeout(500);
+    return p.getByRole("dialog");
+  };
+  const checks: [string, string, (p: Page, m: Messages) => Promise<ReturnType<Page["getByRole"]>>][] = [
+    ["I1", "/settings", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I8", "/settings", open((m) => m.prefs.appearance)],
+    ["I9", "/settings", open((m) => m.prefs.homeZone)],
+    ["I2", "/settings/language", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I3", "/settings/account", async (p) => p.getByRole("heading", { level: 1 })],
+    [
+      "I3d",
+      "/settings/account",
+      async (p, m) => {
+        await p.getByRole("button", { name: m.prefs.downloadButton, exact: true }).click();
+        return p.getByRole("status").filter({ hasText: /pocket-data\.zip/ });
+      },
+    ],
+    ["I4", "/settings/privacy", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I5", "/settings/help", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I6", "/settings/dates", async (p) => p.getByRole("heading", { level: 1 })],
+    ["I6s", "/settings/dates", open((m) => m.prefs.weekendOrHoliday)],
+  ];
+  try {
+    await signIn(page, baseURL!);
+    for (const locale of ["en-GB", "zh-TW"]) {
+      await admin.from("profiles").update({ language: locale }).eq("user_id", user!.id);
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      for (const [name, path, ready] of checks) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await page.waitForLoadState("networkidle");
+        await expect(await ready(page, locale === "zh-TW" ? zhTW : en)).toBeVisible();
+        expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
+        expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        expect(await cutLabels(page), `${name}, ${locale}`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/settings-${name}-${locale}.png`, fullPage: true });
+      }
+    }
+  } finally {
+    await admin.from("profiles").update({ language: "en-GB", timezone: before.data?.timezone ?? "Europe/London" }).eq("user_id", user!.id);
+    await page.context().addCookies([{ name: "locale", value: "en-GB", url: baseURL! }]);
+  }
+});
+
+test("nothing spills out of sign-in and setup: a long category and big amounts, English and Chinese (A1, A1a, A1b, A2, A2p, A2a, A3, A3b, A5, A6, A7)", async ({ page, baseURL }) => {
+  test.setTimeout(180_000);
+  const fresh = await seedSignedInUser(stack!, admin);
+  const sheet = (name: string) => async (p: Page) => {
+    await p.getByRole("button", { name: rx(name, "start") }).first().click();
+    await p.waitForTimeout(500);
+    return p.getByRole("dialog");
+  };
+  const step1 = async (p: Page, m: Messages) => {
+    await p.evaluate(() => localStorage.clear());
+    await p.reload();
+    const start = p.getByRole("button", { name: m.setup.start, exact: true });
+    const income = p.getByRole("textbox", { name: m.setup.income });
+    // Setup streams in after the shell: wait for A1b or step 1 (A7 opens on it).
+    await start.or(income).waitFor();
+    if (await start.isVisible()) await start.click();
+    await income.fill("12,345,678.90");
+  };
+  const next = (p: Page, m: Messages) => p.getByRole("button", { name: m.common.continue, exact: true }).click();
+  const signedIn: [string, string, (p: Page, m: Messages) => Promise<ReturnType<Page["getByRole"]>>][] = [
+    ["A1b", "/onboarding", async (p, m) => {
+      await p.evaluate(() => localStorage.clear());
+      await p.reload();
+      return p.getByRole("button", { name: m.setup.start, exact: true });
+    }],
+    ["A2", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      return p.getByRole("heading", { level: 2 });
+    }],
+    ["A2p", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      return sheet(`${m.setup.payday} `)(p);
+    }],
+    ["A2a", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      return sheet(m.prefs.homeCurrency)(p);
+    }],
+    ["A3", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      await next(p, m);
+      await p.getByRole("button", { name: m.setup.addOwn, exact: true }).click();
+      await p.getByRole("dialog").getByRole("textbox").fill("Weekend trips with the family to the seaside");
+      await p.getByRole("dialog").getByRole("button", { name: m.setup.add, exact: true }).click();
+      return p.getByRole("checkbox", { name: "Weekend trips with the family to the seaside" });
+    }],
+    ["A3b", "/onboarding", async (p, m) => {
+      await step1(p, m);
+      await next(p, m);
+      await next(p, m);
+      await p.getByRole("textbox", { name: m.setup.fundName, exact: true }).fill("Deposit for a flat near the river in Bermondsey");
+      await p.getByRole("textbox", { name: m.setup.setAside }).fill("1,234,567.89");
+      return p.getByRole("heading", { level: 2 });
+    }],
+    ["A7", "/onboarding?from=later", async (p, m) => {
+      await step1(p, m);
+      return p.getByRole("button", { name: m.common.close, exact: true });
+    }],
+    ["A5", "/expenses", async (p, m) => p.getByRole("link", { name: rx(m.setup.bannerAction, "start") }).first()],
+    ["A6", "/budget", async (p, m) => p.getByRole("link", { name: m.setup.setUpBudget, exact: true })],
+  ];
+  try {
+    for (const locale of ["en-GB", "zh-TW"]) {
+      // Signed out: A1 and its language sheet (A1a).
+      await page.context().clearCookies();
+      await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+      await page.goto("/login");
+      await page.waitForLoadState("networkidle");
+      expect(await overflowing(page), `A1, ${locale}`).toEqual([]);
+      expect(await wrappedButtons(page), `A1, ${locale}`).toEqual([]);
+      await expect(await sheet((locale === "zh-TW" ? zhTW : en).prefs.language)(page)).toBeVisible();
+      expect(await overflowing(page), `A1a, ${locale}`).toEqual([]);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-A1a-${locale}.png`, fullPage: true });
+
+      await page.context().addCookies(fresh.cookies.map((c) => ({ ...c, url: baseURL! })));
+      await admin.from("profiles").update({ language: locale }).eq("user_id", fresh.id);
+      for (const [name, path, ready] of signedIn) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await page.waitForLoadState("networkidle");
+        await expect(await ready(page, locale === "zh-TW" ? zhTW : en)).toBeVisible();
+        expect(await overflowing(page), `${name}, ${locale}`).toEqual([]);
+        expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
+        expect(await cutLabels(page), `${name}, ${locale}`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-${name}-${locale}.png`, fullPage: true });
+      }
+    }
+  } finally {
+    await admin.auth.admin.deleteUser(fresh.id);
   }
 });

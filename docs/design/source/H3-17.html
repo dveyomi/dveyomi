@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A2. Add a stop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pop{animation:pop 220ms cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.growy{animation:growy 700ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:bottom}
+@keyframes growy{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.chip{transition:background-color 180ms,color 180ms,border-color 180ms}
+@media (prefers-reduced-motion: reduce){.grow,.growy,.pop{animation:none}.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 0"><a href="Flow-H1-2.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">🇹🇭 Thailand</div><a href="Flow-H4-6.dc.html" aria-label="Trip options" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></a></div><div style="padding: 12px 16px 40px; display: flex; flex-direction: column; gap: 16px"><div style="text-align: center; font-size: 13px; color: #5D5F6B; margin-top: -6px">1–28 Mar 2027 · day 9 of 28</div><div role="tablist" aria-label="Trip view" style="height: 44px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: #EDEDF3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))"><a role="tab" aria-selected="true" href="Flow-H3-17.dc.html" style="border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(30,31,43,0.14); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; color: #1E1F2B; text-decoration: none">Summary</a><a role="tab" aria-selected="false" href="#" style="border-radius: 999px; font-size: 14px; font-weight: 500; color: #5D5F6B; display: flex; align-items: center; justify-content: center; text-decoration: none">Expenses</a></div><section style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><span><span style="display: block; font-size: 13px; color: #5D5F6B">Spending money left</span><span style="display: block; font-size: 34px; font-weight: 600; letter-spacing: -0.9px">£1,042</span></span><span style="height: 28px; padding: 0 10px; border-radius: 999px; background: #E3F2EC; color: #1C6B52; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1C6B52" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>On track</span></div><div style="height: 8px; border-radius: 999px; background: #E6E8F5; overflow: hidden"><div class="grow" style="width: 72%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4A5BD9, #8B7BEA)"></div></div><div style="font-size: 13px; color: #5D5F6B; margin-top: -4px">£408 spent of £1,450</div><div style="border-top: 1px solid #ECECF2; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px"><span><strong style="font-weight: 600">£52 a day</strong> · 20 days left</span></div></section></div><div style="position: absolute; inset: 0; background: rgba(30,31,43,0.38)"></div>
+<div class="pop" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; background: #FFFFFF; padding: 8px 16px 32px; display: flex; flex-direction: column; gap: 12px">
+<div style="width: 40px; height: 5px; border-radius: 999px; background: #DEDFE7; margin: 0 auto 4px"></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 17px; font-weight: 600">Add a stop</span><a href="Flow-H3-16.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 600; color: #4A5BD9; text-decoration: none">Done</a></div>
+<div style="min-height: 52px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; font-size: 15px"><span style="color: #5D5F6B">Place</span><span style="font-weight: 600">🇹🇭 Pai</span></div>
+<div style="min-height: 52px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; font-size: 15px"><span style="color: #5D5F6B">Dates</span><span style="display: flex; align-items: center; gap: 6px; font-weight: 500">20–28 Mar<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></div>
+<div style="font-size: 13px; color: #5D5F6B; margin-top: -4px">Chiang Mai now ends on 19 Mar. Dates outside the trip make the trip longer.</div>
+<div style="min-height: 52px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; font-size: 15px"><span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #F9E6EC; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9577A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg></span><span style="flex: 1"><span style="display: block; font-weight: 500">Add a cost for this stop</span><span style="display: block; font-size: 12px; color: #5D5F6B">Optional, like a rental or a bus</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5BD9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></div>
+<a href="Flow-H3-16.dc.html" style="height: 52px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 600">Add stop</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

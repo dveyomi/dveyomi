@@ -1,13 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import {
-  Icon,
-  seriesInk,
-  seriesTint,
-  type IconName,
-  type Series,
-} from "@/components/ui";
+import type { IconName, Series } from "@/components/ds";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import type { Kind } from "@/lib/validation/budgetEdit";
 
@@ -58,21 +52,4 @@ export function CategoryLooksProvider({
 /** A category's icon and colour, when a CategoryLooksProvider is above. */
 export function useCategoryLook(categoryId: string): Look | null {
   return useContext(Looks)?.get(categoryId) ?? null;
-}
-
-/** The tinted circle with a category's icon, as in the expense and category lists: 40px, or 32px where space is tight. */
-export function CategoryAvatar({
-  look,
-  size = "md",
-}: {
-  look: Look;
-  size?: "sm" | "md";
-}) {
-  return (
-    <span
-      className={`flex ${size === "sm" ? "size-8" : "size-10"} shrink-0 items-center justify-center rounded-pill ${seriesTint(look.series)} ${seriesInk(look.series)}`}
-    >
-      <Icon name={look.icon} size={size === "sm" ? "sm" : "md"} />
-    </span>
-  );
 }

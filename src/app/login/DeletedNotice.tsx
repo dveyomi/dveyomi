@@ -1,4 +1,4 @@
-import { Notice } from "@/components/ui";
+import { Tip } from "@/components/ds";
 import { getServerI18n } from "@/i18n/server";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -9,7 +9,7 @@ export async function DeletedNotice({ searchParams }: { searchParams: SearchPara
   const { m } = await getServerI18n();
   return (
     <div role="status">
-      <Notice tone="neutral">{m.auth.deleted}</Notice>
+      <Tip tone="info">{m.auth.deleted}</Tip>
     </div>
   );
 }

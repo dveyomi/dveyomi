@@ -14,30 +14,40 @@
   --color-pill: var(--pill);
   --color-text: var(--text);
   --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-inverse: var(--accent-inverse);
   --color-accent-ink: var(--accent-ink);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-selected: var(--accent-selected);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-banner-border: var(--accent-banner-border);
+  --color-sky-tint: var(--sky-tint);
+  --color-sky-ink: var(--sky-ink);
   --color-danger: var(--danger);
   --color-danger-fg: var(--danger-fg);
+  --color-danger-tint: var(--danger-tint);
   --color-warning: var(--warning);
   --color-warning-fg: var(--warning-fg);
+  --color-warning-tint: var(--warning-tint);
   --color-positive: var(--positive);
   --color-positive-fg: var(--positive-fg);
   --color-border: var(--border);
-  --color-border-strong: var(--border-strong);
   --color-scrim: var(--scrim);
   --color-track: var(--track);
   --color-border-field: var(--border-field);
+  --color-border-control: var(--border-control);
+  --color-border-line: var(--border-line);
+  --color-inverse: var(--inverse);
+  --color-inverse-soft: var(--inverse-soft);
+  --color-toast-track: var(--toast-track);
+  --color-toast-line: var(--toast-line);
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-ink: var(--accent-tint-ink);
   --color-positive-tint: var(--positive-tint);
   --color-bar-from: var(--bar-from);
   --color-bar-to: var(--bar-to);
-  --color-fab-from: var(--fab-from);
-  --color-fab-via: var(--fab-via);
-  --color-fab-to: var(--fab-to);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -47,6 +57,23 @@
   --color-chart-7: var(--chart-7);
   --color-chart-8: var(--chart-8);
   --color-chart-other: var(--chart-other);
+  --color-cat-tint-1: var(--cat-tint-1);
+  --color-cat-tint-2: var(--cat-tint-2);
+  --color-cat-tint-3: var(--cat-tint-3);
+  --color-cat-tint-4: var(--cat-tint-4);
+  --color-cat-tint-5: var(--cat-tint-5);
+  --color-cat-tint-6: var(--cat-tint-6);
+  --color-cat-tint-7: var(--cat-tint-7);
+  --color-cat-tint-8: var(--cat-tint-8);
+  --color-chart-ink: var(--chart-ink);
+  --color-google-blue: var(--google-blue);
+  --color-google-red: var(--google-red);
+  --color-google-yellow: var(--google-yellow);
+  --color-google-green: var(--google-green);
+
+  --tracking-step: var(--tracking-step);
+  --tracking-app-name: var(--tracking-app-name);
+  --leading-step: var(--leading-step);
 
   --font-*: initial;
   --font-sans: var(--font-sans);
@@ -62,6 +89,8 @@
   --text-caption--line-height: var(--leading-caption);
   --text-nano: var(--text-nano);
   --text-nano--line-height: var(--leading-caption);
+  --text-cell: var(--text-cell);
+  --text-cell--line-height: var(--leading-caption);
   --text-micro: var(--text-micro);
   --text-micro--line-height: var(--leading-caption);
   --text-label: var(--text-label);
@@ -70,8 +99,6 @@
   --text-row--line-height: var(--leading-title);
   --text-heading: var(--text-heading);
   --text-heading--line-height: var(--leading-title);
-  --text-stat: var(--text-stat);
-  --text-stat--line-height: var(--leading-title);
   --text-total: var(--text-total);
   --text-total--line-height: var(--leading-title);
   --text-amount: var(--text-amount);
@@ -80,14 +107,57 @@
   --text-hero--line-height: var(--leading-display);
   --text-hero-cents: var(--text-hero-cents);
   --text-hero-cents--line-height: var(--leading-display);
+  --text-amount-card: var(--text-amount-card);
+  --text-amount-card--line-height: var(--leading-display);
+  --text-ring: var(--text-ring);
+  --text-app-name: var(--text-app-name);
+  --text-app-name--line-height: var(--leading-title);
+  --text-ring--line-height: var(--leading-display);
+  --text-figure: var(--text-figure);
+  --text-figure--line-height: var(--leading-title);
+  --text-page: var(--text-page);
+  --text-page--line-height: var(--leading-title);
 
   --spacing: var(--space-1);
+  /* Control, row, circle and bar heights: h-button, min-h-icon-button, size-icon-circle ... */
+  --spacing-button: var(--size-button);
+  --spacing-button-card: var(--size-button-card);
+  --spacing-icon-button: var(--size-icon-button);
+  --spacing-fab: var(--size-fab);
+  --spacing-segment: var(--size-segment);
+  --spacing-segment-card: var(--size-segment-card);
+  --spacing-pill: var(--size-pill);
+  --spacing-chip: var(--size-chip);
+  --spacing-chip-tap: var(--size-chip-tap);
+  --spacing-picker: var(--size-picker);
+  --spacing-input: var(--size-input);
+  --spacing-menu-row: var(--size-menu-row);
+  --spacing-sheet-action: var(--size-sheet-action);
+  --spacing-row: var(--size-row);
+  --spacing-row-tall: var(--size-row-tall);
+  --spacing-icon-circle: var(--size-icon-circle);
+  --spacing-icon-circle-lg: var(--size-icon-circle-lg);
+  --spacing-icon-circle-sm: var(--size-icon-circle-sm);
+  --spacing-bar: var(--size-bar);
+  --spacing-bar-row: var(--size-bar-row);
+  --spacing-bar-cal: var(--size-bar-cal);
+  --spacing-switch-width: var(--size-switch-width);
+  --spacing-switch-height: var(--size-switch-height);
+  --spacing-switch-thumb: var(--size-switch-thumb);
+  --spacing-radio: var(--size-radio);
+  --spacing-checkbox: var(--size-checkbox);
+  --spacing-label: var(--size-label);
+  --spacing-textarea: var(--size-textarea);
+  --spacing-nav: var(--size-nav);
 
   --radius-*: initial;
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-field: var(--radius-field);
+  --radius-cell: var(--radius-cell);
+  --radius-check: var(--radius-check);
+  --radius-skeleton: var(--radius-skeleton);
   --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);
 
@@ -97,6 +167,8 @@
   --shadow-sheet: var(--shadow-sheet);
   --shadow-float: var(--shadow-float);
   --shadow-pill: var(--shadow-pill);
+  --shadow-card: var(--shadow-card);
+  --shadow-toast: var(--shadow-toast);
 
   /* The pace bar grows from empty, overshoots a touch, then settles. */
   --animate-pop: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -106,12 +178,139 @@
   @keyframes pop {
     from { transform: scale(0.6); opacity: 0; }
   }
+  /* The selected tab's filled icon pops in: grows to 115% and settles (R80, MX7). */
+  --animate-tab-pop: tab-pop var(--motion-tab-pop) var(--ease-tab-pop) var(--delay-tab-pop) both;
+  @keyframes tab-pop {
+    0% { transform: scale(0.6); opacity: 0; }
+    60% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  /* The toast (R131, TS3): springs in from below and sinks out; with reduced motion it only fades. */
+  --animate-toast-in: toast-in var(--motion-toast-in) var(--ease-toast-in) both;
+  --animate-toast-out: toast-out var(--motion-toast-out) ease-in both;
+  --animate-toast-fade-in: toast-fade-in var(--motion-toast-fade) linear both;
+  --animate-toast-fade-out: toast-fade-out var(--motion-toast-fade) linear both;
+  @keyframes toast-in {
+    from {
+      transform: translateY(var(--offset-toast-in)) scale(var(--scale-toast-in));
+      opacity: 0;
+    }
+  }
+  @keyframes toast-out {
+    to {
+      transform: translateY(var(--offset-toast-out));
+      opacity: 0;
+    }
+  }
+  @keyframes toast-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  /* Starts short (R113, ST1d): each changed digit rolls down; "−£84.20" slides in once it lands. */
+  --animate-short-roll: short-roll var(--motion-short-roll) var(--ease-short) both;
+  --animate-short-in: short-in var(--motion-short-in) var(--ease-short) both;
+  --animate-short-fade: fade var(--motion-short-roll) var(--ease-short) both;
+  /* A digit the new amount doesn't have: the same fade, backwards, and it stays gone (keeping its place). */
+  --animate-short-fade-out: fade var(--motion-short-roll) var(--ease-short) reverse both;
+  /* Amber while it rolls (about 1.4 s for a few digits), then back to ink over the last 0.5 s. */
+  --animate-short-ink: short-ink calc(var(--delay-short-roll) + var(--motion-short-roll) * 2 + var(--motion-short-ink)) linear both;
+  @keyframes short-roll {
+    from {
+      transform: translateY(-50%);
+    }
+  }
+  @keyframes short-ink {
+    0%,
+    65% {
+      color: var(--warning-fg);
+    }
+  }
+  @keyframes short-in {
+    from {
+      transform: translateX(var(--offset-short-in));
+      opacity: 0;
+    }
+  }
+  /* D8b's slim bar: slides up 12 px and fades in, 240 ms (R124). */
+  --animate-slim-in: slim-in var(--motion-slim-in) var(--ease-short) both;
+  @keyframes slim-in {
+    from {
+      transform: translateY(var(--offset-slim-in));
+      opacity: 0;
+    }
+  }
   --animate-grow: grow 1100ms cubic-bezier(0.34, 1.45, 0.64, 1) 200ms both;
   @keyframes grow {
     from {
       width: 0;
     }
   }
+}
+
+/* A skeleton placeholder's slow sweep (R110), Fill to the screen grey and back; none with reduced motion. */
+@utility skeleton-sweep {
+  background-image: linear-gradient(90deg, var(--card-raised) 0%, var(--bg) 40%, var(--card-raised) 80%);
+  background-size: 250% 100%;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+  }
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* A trip day on the calendar (B4): thin brand stripes over the cell's fill. */
+@utility trip-stripes {
+  background-image: repeating-linear-gradient(135deg, transparent 0 var(--size-stripe-gap), color-mix(in srgb, var(--accent) 10%, transparent) var(--size-stripe-gap) var(--size-stripe-step));
+}
+
+/* The bottom nav's tint pill slides to the new tab (R80, MX7); none with reduced motion. */
+@utility tab-slide {
+  transition: transform var(--motion-tab-slide) var(--ease-tab-slide);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A bottom-nav tab shrinks a little while pressed, its icon a little more (R80, MX7 C); none with reduced motion. */
+@utility tab-press {
+  transition: transform var(--motion-tab-press) ease-out;
+  &:active {
+    transform: scale(var(--scale-tab-press));
+  }
+  &:active [data-tab-icon] {
+    transform: scale(var(--scale-tab-icon-press));
+    transition: transform var(--motion-tab-icon-press) ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+    &:active [data-tab-icon] {
+      transform: none;
+      transition: none;
+    }
+  }
+}
+
+/* A selected choice box, a focused input and the banner card: a 1.5 border (DS3). */
+@utility border-selected {
+  border-width: var(--border-selected);
 }
 
 /* The phone nav floats a --space-4 gap above the bottom edge, clear of the home indicator. */
@@ -127,6 +326,47 @@
 /* A card floating just above the phone nav (as tall as pb-nav-clearance leaves room for). */
 @utility bottom-nav-clearance {
   bottom: calc(var(--space-8) * 3 + env(safe-area-inset-bottom));
+}
+
+/* The toast: 100 above the bottom over the nav and the +, 24 where there is no nav (R131, TS2). */
+@utility bottom-toast-nav {
+  bottom: calc(var(--offset-toast-nav) + env(safe-area-inset-bottom));
+}
+
+@utility bottom-toast {
+  bottom: calc(var(--offset-toast) + env(safe-area-inset-bottom));
+}
+
+/* The toast's check draws itself in once the toast lands (TS3); with reduced motion it is simply there. */
+@utility check-draw {
+  stroke-dasharray: 23;
+  stroke-dashoffset: 23;
+  animation: check-draw var(--motion-check-draw) ease-out var(--delay-check-draw) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The toast's time-left line runs down over the 8 s a toast with Undo stays, and stops while it is held. */
+@utility toast-line {
+  transform-origin: left;
+  animation: toast-line var(--motion-toast-undo) linear forwards;
+  [data-paused] & {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes toast-line {
+  to {
+    transform: scaleX(0);
+  }
 }
 
 /* A fixed footer's bottom padding, clear of the home indicator. */

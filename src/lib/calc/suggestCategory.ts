@@ -17,6 +17,18 @@ const GROUPS: Group[] = [
     category: /eat|restaurant|dining|food out|takeaway|social|餐/i,
   },
   {
+    words: ["rent", "council tax", "mortgage", "房租", "房貸", "管理費"],
+    category: /hous|home|rent|住|房/i,
+  },
+  {
+    words: ["phone", "mobile", "energy", "electric", "electricity", "gas", "water", "broadband", "internet", "wifi", "電話", "手機", "電費", "水費", "瓦斯", "網路"],
+    category: /bill|utilit|帳單|水電/i,
+  },
+  {
+    words: ["netflix", "spotify", "disney", "disney+", "amazon prime", "prime", "icloud", "youtube premium", "訂閱"],
+    category: /subscri|訂閱/i,
+  },
+  {
     words: ["cinema", "netflix", "spotify", "disney", "game", "games", "concert", "電影", "演唱會"],
     category: /fun|entertain|leisure|娛樂|休閒/i,
   },
@@ -35,20 +47,29 @@ const matches = (key: string, word: string) =>
  * The category to pre-pick for an expense name: the one last used for the same name, else
  * the user's category whose name fits a known shop or word in it, else null. Never asks Claude.
  */
+/** Why a category was suggested (C4, C5): the same name last time, or a known word in it. */
+export type Suggestion = { categoryId: string; why: "history" } | { categoryId: string; why: "word"; word: string };
+
+/** As suggestCategory, with why: the name used before, or the known word it found. */
+export function suggestionFor(name: string, lastByName: ReadonlyMap<string, string>, categories: { id: string; name: string }[]): Suggestion | null {
+  const key = nameKey(name);
+  if (!key) return null;
+  const known = new Set(categories.map((c) => c.id));
+  const last = lastByName.get(key);
+  if (last && known.has(last)) return { categoryId: last, why: "history" };
+  for (const group of GROUPS) {
+    const word = group.words.find((w) => matches(key, w));
+    if (!word) continue;
+    const hit = categories.find((c) => group.category.test(c.name));
+    if (hit) return { categoryId: hit.id, why: "word", word };
+  }
+  return null;
+}
+
 export function suggestCategory(
   name: string,
   lastByName: ReadonlyMap<string, string>,
   categories: { id: string; name: string }[],
 ): string | null {
-  const key = nameKey(name);
-  if (!key) return null;
-  const known = new Set(categories.map((c) => c.id));
-  const last = lastByName.get(key);
-  if (last && known.has(last)) return last;
-  for (const group of GROUPS) {
-    if (!group.words.some((w) => matches(key, w))) continue;
-    const hit = categories.find((c) => group.category.test(c.name));
-    if (hit) return hit.id;
-  }
-  return null;
+  return suggestionFor(name, lastByName, categories)?.categoryId ?? null;
 }

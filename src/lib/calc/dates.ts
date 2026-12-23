@@ -50,6 +50,9 @@ function formatter(locale: Locale, style: "weekdayDate" | "dayMonth" | "dayMonth
   return f;
 }
 
+/** Short months read Sep, like Jan and Oct (R38): newer ICU writes "Sept" for en-GB. */
+const short = (text: string) => text.replace(/\bSept\b/, "Sep");
+
 /** A calendar date for people: "2026-11-25" -> "Wednesday 25 November" (zh-TW: "11月25日星期三"). */
 export function formatWeekdayDate(d: IsoDate, locale: Locale = "en-GB"): string {
   return formatter(locale, "weekdayDate").format(toUtcMs(d)).replace(",", "");
@@ -71,17 +74,17 @@ export function formatRelativeDay(d: IsoDate, today: IsoDate): string {
 
 /** "2026-11-01" -> "1 Nov" (zh-TW: "11月1日"). */
 export function formatDayMonth(d: IsoDate, locale: Locale = "en-GB"): string {
-  return formatter(locale, "dayMonth").format(toUtcMs(d));
+  return short(formatter(locale, "dayMonth").format(toUtcMs(d)));
 }
 
 /** "2027-07-31" -> "31 Jul 2027" (zh-TW: "2027年7月31日"). */
 export function formatDayMonthYear(d: IsoDate, locale: Locale = "en-GB"): string {
-  return formatter(locale, "dayMonthYear").format(toUtcMs(d));
+  return short(formatter(locale, "dayMonthYear").format(toUtcMs(d)));
 }
 
 /** "2026-11-21" -> "Sat 21 Nov" (zh-TW: "11月21日週六"). */
 export function formatShortDate(d: IsoDate, locale: Locale = "en-GB"): string {
-  return formatter(locale, "shortDate").format(toUtcMs(d)).replace(",", "");
+  return short(formatter(locale, "shortDate").format(toUtcMs(d)).replace(",", ""));
 }
 
 /** 1 -> "1 day left", otherwise "N days left". */

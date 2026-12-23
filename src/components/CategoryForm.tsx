@@ -1,14 +1,13 @@
 "use client";
 
-import { useI18n } from "@/i18n/client";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useI18n } from "@/i18n/client";
 import { saveCategoryAction } from "@/app/(app)/budget/actions";
-import Link from "next/link";
-import { Button, Icon, iconNames, RadioSegments, TextField, type IconName, type Series } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
+import { Button, ColourSwatches, FieldError, Icon, IconPicker, ScreenHeader, SegmentedControl, TextInput, type IconName, type Series } from "@/components/ds";
+import { iconNames } from "@/components/ds/Icon";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
-import { categoryIcon, parseColour, suggestIcon } from "./categoryIcon";
-import { ColourSwatches, IconPreviewPicker } from "./LookPickers";
+import { CATEGORY_ICONS, categoryIcon, parseColour, suggestIcon } from "./categoryIcon";
 
 type Kind = "need" | "want";
 type CategoryFormProps = {
@@ -16,29 +15,43 @@ type CategoryFormProps = {
   category: { id: string; name: string; kind: Kind; icon: string | null; colour: string | null } | null;
   /** A colour no other category uses yet, for a new one (or one with none saved). */
   suggestedColour: string;
-  /** Editing: its budget this period, shown on the Budget each period row (null with none). */
+  /** Editing: its budget this period (null with none). */
   budgetPence?: number | null;
+  /** Where Close goes. */
+  closeHref?: string;
 };
 
 /**
- * New / Edit category (§5.4): a round icon that follows the name until one is
- * picked (tap it to choose), the name, Need or want and a colour; editing adds
- * a Budget each period row. A new category then opens Edit budget to give it an amount.
+ * New / Edit category (D4–D7): Close and the title; a round icon that follows the name until one is
+ * picked (tap it to choose); the name, Need or want, a colour, and Budget each period; then Create
+ * category or Save changes at the bottom.
  */
-export function CategoryForm({ category, suggestedColour, budgetPence = null }: CategoryFormProps) {
+export function CategoryForm({ category, suggestedColour, budgetPence = null, closeHref = "/budget" }: CategoryFormProps) {
   const { m, fmt } = useI18n();
   const c = m.category;
+  const router = useRouter();
+  const initialBudget = budgetPence === null ? "" : fmt.moneyTrim(budgetPence);
   const [name, setName] = useState(category?.name ?? "");
   const [kind, setKind] = useState<Kind>(category?.kind ?? "want");
   const [picked, setPicked] = useState<IconName | null>(iconNames.find((n) => n === category?.icon) ?? null);
   const [colour, setColour] = useState<Series>(parseColour(category?.colour) ?? parseColour(suggestedColour) ?? 1);
+  const [budget, setBudget] = useState(initialBudget);
   const [error, setError] = useState<string | null>(null);
   const [pending, startPending] = useTransition();
   const icon: IconName | null = picked ?? suggestIcon(name) ?? (name.trim() ? categoryIcon({ icon: null, kind, name }) : null);
+  const budgetValue = budget.trim() === "" ? null : fmt.parseOptional(budget);
+  const budgetBad = budget.trim() !== "" && (budgetValue === null || budgetValue < 0);
+  const changed =
+    !category ||
+    name !== category.name ||
+    kind !== category.kind ||
+    picked !== (iconNames.find((n) => n === category.icon) ?? null) ||
+    String(colour) !== (category.colour ?? suggestedColour) ||
+    budget !== initialBudget;
 
   function save() {
     startPending(async () => {
-      const result = await saveCategoryAction(category?.id ?? null, { name, kind, icon, colour: String(colour) });
+      const result = await saveCategoryAction(category?.id ?? null, { name, kind, icon, colour: String(colour), budgetPence: budgetValue });
       if (result?.error) setError(result.error);
     });
   }
@@ -51,70 +64,77 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null }: 
         save();
       }}
     >
-      <IconPreviewPicker
+      <ScreenHeader kind="close" title={category ? c.editTitle : c.newTitle} onClose={() => router.push(closeHref)} />
+
+      <IconPicker
         icon={icon}
         colour={colour}
+        icons={CATEGORY_ICONS}
         onPick={setPicked}
-        hint={c.iconHint}
+        hint={icon ? c.iconHint : c.iconTypeHint}
         changeLabel={c.changeIcon}
-        chooseLabel={c.chooseIcon}
-        chooseHint={c.chooseIconHint}
-        testId="category-preview"
+        title={c.chooseIcon}
+        sheetHint={c.chooseIconHint}
       />
 
-      <TextField
-        label={c.name}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={MAX_NAME_LENGTH}
-        autoComplete="off"
-        placeholder={c.namePlaceholder}
-        required
-        error={error}
-      />
+      <label className="flex flex-col gap-2">
+        <span className="text-label font-semibold text-muted">{c.name}</span>
+        <TextInput
+          label={c.name}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={MAX_NAME_LENGTH}
+          autoComplete="off"
+          placeholder={c.namePlaceholder}
+          required
+          aria-invalid={error ? true : undefined}
+        />
+        <FieldError announce>{error}</FieldError>
+      </label>
 
-      <RadioSegments
-        label={c.kindLabel}
-        showLabel
-        value={kind}
-        onChange={setKind}
-        options={[
-          { value: "need", label: c.kind.need },
-          { value: "want", label: c.kind.want },
-        ]}
-      />
+      <div className="flex flex-col gap-2">
+        <span aria-hidden="true" className="text-label font-semibold text-muted">
+          {c.kindLabel}
+        </span>
+        <SegmentedControl
+          label={c.kindLabel}
+          size="screen"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "need", label: c.kind.need },
+            { value: "want", label: c.kind.want },
+          ]}
+        />
+      </div>
 
-      <ColourSwatches value={colour} onChange={setColour} label={c.colour} />
+      <ColourSwatches label={c.colour} value={colour} onChange={setColour} names={c.colours} />
 
-      {category ? (
-        <div className="flex flex-col gap-1.5">
-          <Link
-            href={`/budget/edit?category=${category.id}`}
-            className={`flex min-h-12 items-center gap-3 rounded-md border border-border-field bg-card px-3.5 text-row ${focusRing}`}
-          >
-            <span className="flex items-center gap-2 text-muted">
+      <div className="flex flex-col gap-1.5">
+        <TextInput
+          label={c.budgetEach}
+          leading={
+            <>
               <Icon name="gauge" size="sm" />
               {c.budgetEach}
-            </span>
-            <span className="ml-auto flex items-center gap-1 font-semibold text-text">
-              {budgetPence === null ? c.none : fmt.moneyTrim(budgetPence)}
-              <span className="text-muted">
-                <Icon name="chevron-right" size="sm" />
-              </span>
-            </span>
-          </Link>
-          <p className="px-1 text-caption text-muted">{c.budgetEachHint}</p>
-        </div>
-      ) : (
-        <p className="text-caption text-muted">{c.budgetHint}</p>
-      )}
+            </>
+          }
+          align="end"
+          inputMode="decimal"
+          autoComplete="off"
+          value={budget}
+          onChange={(e) => setBudget(e.target.value)}
+          placeholder={fmt.moneyTrim(0)}
+          error={budgetBad ? m.validation.amountOptional[fmt.currency] : undefined}
+        />
+        <p className="text-caption text-muted">{category ? c.budgetEachHint : c.budgetOptional}</p>
+      </div>
 
-      <div className="mt-auto pt-4">
-        <Button type="submit" variant="primary" size="lg" fullWidth disabled={pending || !name.trim()}>
+      <div className="mt-auto pt-4 pb-2">
+        <Button type="submit" size="bottom" variant="primary" disabled={pending || !name.trim() || budgetBad || !changed}>
           {pending ? m.common.saving : category ? c.saveChanges : c.createCategory}
         </Button>
       </div>
-
     </form>
   );
 }

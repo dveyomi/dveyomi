@@ -1,208 +1,262 @@
 "use client";
 
-import { TripBanner, type TripBannerData } from "./TripBanner";
-import Link from "next/link";
+import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { AllocationRow } from "@/components/AllocationRow";
-import { BudgetTabs, type BudgetTab } from "@/components/BudgetTabs";
-import { CategoryMenu } from "@/components/CategoryMenu";
-import { categoryIcon, categorySeries } from "@/components/categoryIcon";
-import { SavedNotice, type SavedNoticeKind } from "@/components/SavedNotice";
+import { Chip, EmptyState, Icon, ScreenHeader, SegmentedControl, focusRing } from "@/components/ds";
 import { DebtsTab } from "./DebtsTab";
-import { looksLikeDebt } from "@/lib/calc";
+import { SavingTab, type SavingTrips } from "./SavingTab";
+import { SpendingTab, type SpendingUpcoming } from "./SpendingTab";
+import type { TripBannerData } from "./TripBanner";
+import { addDays, looksLikeDebt, type BudgetSummary, type IsoDate, type Period } from "@/lib/calc";
 import type { DebtsView } from "@/lib/data/debts";
-import { SavingTab } from "@/components/SavingTab";
-import { UnassignedNudge } from "@/components/UnassignedNudge";
-import { BudgetSummaryCard } from "@/components/BudgetSummaryCard";
-import { ButtonLink, Card, EmptyState, Notice } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
-import {
-  type BudgetSummary,
-  type IsoDate,
-  type Period,
-} from "@/lib/calc";
 import type { SavingView } from "@/lib/data/funds";
 import type { ReviewStatus } from "@/lib/data/review";
 import type { CategoryRow } from "@/lib/data/types";
 
+export type BudgetTab = "spending" | "saving" | "debts";
+
 type BudgetOverviewProps = {
   period: Period;
-  summary: BudgetSummary | null;
+  summary: BudgetSummary;
   categories: CategoryRow[];
   tab: BudgetTab;
   /** The Debts tab: debts still being paid and those paid off. */
   debts?: DebtsView;
   /** The Saving tab's funds and waiting savings. */
   saving: SavingView;
-  /** The user's today, for dating money added to a fund. */
+  /** The Saving tab's Trips card (F1). */
+  savingTrips?: SavingTrips;
+  /** T1f's fund, picked with the page. */
+  tripPromptFund?: { id: string; name: string } | null;
   today: IsoDate;
-  /** A confirmation after returning from the editor, the ⋯ menu or the review. */
-  notice?: SavedNoticeKind;
-  /** An ended period waiting for review, leftovers carried in, and the unassigned nudge. */
+  /** A toast after returning from the category form or a delete. */
+  /** An ended budget waiting for review (D1b). */
   review?: ReviewStatus;
-  /** Recurring payments left to pay this budget, for the summary card's last row. */
-  upcoming?: { totalPence: number; count: number; lastDate: IsoDate | null; hasRules: boolean };
+  /** Every recurring payment due by the end of this budget, and those paid so far (R11). */
+  upcoming?: SpendingUpcoming;
   /** While away: the trip's banner, at the top. */
   tripBanner?: TripBannerData | null;
+  /** Categories with anything logged: their ⋯ offers Remove from budget, the others Delete category (R138). */
+  inUse?: string[];
+  /** What Move money could take from (other categories' spare money and savings), for D10n. */
+  coverablePence?: number;
+  /** A budget that starts short (an overspend carried from the last one, R112), and whether this is its first open (R113). */
+  startsShort?: StartsShort | null;
 };
 
-const groups = [
-  { key: "need", kind: "need" },
-  { key: "want", kind: "want" },
-  { key: "none", kind: null },
-] as const;
+export type StartsShort = { pence: number; firstOpen: boolean };
 
-/** The Budget tab (§5.4). Every figure is read from `summary`; nothing is worked out here. */
-export function BudgetOverview({ period, summary, categories, tab, saving, debts = { debts: [], cleared: [] }, today, notice, review, upcoming, tripBanner }: BudgetOverviewProps) {
-  const debtCategoryId = categories.find((c) => looksLikeDebt(c.name))?.id ?? null;
-  const { fmt, m } = useI18n();
+/**
+ * The Budget tab (D1): the title with its status, Spending | Saving | Debts, then the tab. The tab
+ * lives in `?tab=saving` / `?tab=debts` so it can be linked to.
+ */
+export function BudgetOverview({
+  period,
+  summary,
+  categories,
+  tab,
+  saving,
+  savingTrips = { now: null, coming: [] },
+  tripPromptFund = null,
+  debts = { debts: [], cleared: [] },
+  today,
+  review,
+  upcoming,
+  tripBanner,
+  inUse = [],
+  coverablePence,
+  startsShort = null,
+}: BudgetOverviewProps) {
+  const { m, fmt } = useI18n();
   const b = m.budget;
-  if (!summary) {
-    return (
-      <Card>
-        <EmptyState
-          icon="chart"
-          title={b.setUpTitle}
-          body={b.setUpBody}
-          action={
-            <ButtonLink href="/onboarding" variant="primary">
-              {b.setUpTitle}
-            </ButtonLink>
-          }
-        />
-      </Card>
-    );
+  const [current, setCurrent] = useState<BudgetTab>(tab);
+  // The a-day sheet (D1i, or ST1e on a budget that starts short), opened from the card or the pill.
+  const [explain, setExplain] = useState(false);
+  // Starts short only on the budget's own days 1–2 for the pill (R112); its −£X and sheet rows while it applies.
+  const short = startsShort && startsShort.pence > 0 ? startsShort : null;
+  const debtCategoryId = categories.find((c) => looksLikeDebt(c.name))?.id ?? null;
+
+  function change(next: BudgetTab) {
+    setCurrent(next);
+    const url = new URL(window.location.href);
+    if (next !== "spending") url.searchParams.set("tab", next);
+    else url.searchParams.delete("tab");
+    // Next.js keeps its router in sync with history.replaceState; no server round trip.
+    window.history.replaceState(null, "", url);
   }
-
-  return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
-      <section aria-label={b.thisPeriod} className="flex flex-col gap-4 lg:sticky lg:top-8 lg:col-span-2">
-        {tripBanner ? <TripBanner banner={tripBanner} /> : null}
-        <SavedNotice notice={notice} />
-        {review?.pending ? (
-          <Notice tone="neutral">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p>{b.ended(review.pending.monthLabel)}</p>
-              <ButtonLink href="/review" variant="primary">
-                {b.reviewIt}
-              </ButtonLink>
-            </div>
-          </Notice>
-        ) : null}
-        {review?.nudgePence ? <UnassignedNudge amountPence={review.nudgePence} /> : null}
-        <BudgetSummaryCard summary={summary} period={period} upcoming={upcoming}>
-          {review && (review.carried.length > 0 || review.adjustments.length > 0) ? (
-            <div className="flex flex-col gap-1">
-              {review.carried.map((c, i) => (
-                <p key={i} className="text-caption text-muted">
-                  {b.carried(fmt.money(c.amountPence), c.fromLabel)}
-                </p>
-              ))}
-              {review.adjustments.map((a) => (
-                <p key={`${a.kind}-${a.label}`} className="text-caption text-muted">
-                  {a.kind === "late_change"
-                    ? `${a.label}: ${fmt.signedMoney(a.amountPence)}`
-                    : a.kind === "overspend"
-                      ? `${a.label} ${fmt.signedMoney(a.amountPence)}`
-                      : `${fmt.signedMoney(a.amountPence)} ${a.label}`}
-                </p>
-              ))}
-            </div>
-          ) : null}
-        </BudgetSummaryCard>
-
-        {summary.overAllocatedPence > 0 ? (
-          <Notice tone="danger">
-            <p>
-              {b.overAllocated(fmt.money(summary.overAllocatedPence))}
-            </p>
-          </Notice>
-        ) : null}
-      </section>
-
-      <div className="lg:col-span-3">
-        <BudgetTabs
-          initial={tab}
-          spending={<SpendingPanel summary={summary} categories={categories} />}
-          saving={<SavingTab view={saving} today={today} />}
-          debts={<DebtsTab view={debts} debtCategoryId={debtCategoryId} />}
-        />
-      </div>
-    </div>
-  );
-}
-
-function SpendingPanel({ summary, categories }: { summary: BudgetSummary; categories: CategoryRow[] }) {
-  const { fmt, m } = useI18n();
-  if (summary.categories.length === 0) {
-    return (
-      <div className="flex flex-col gap-3">
-      <CategoriesHeading />
-      <Card>
-        <EmptyState
-          icon="pie"
-          title={m.budget.nothingAllocatedTitle}
-          body={m.budget.nothingAllocatedBody}
-        />
-      </Card>
-      </div>
-    );
-  }
-  // Show figures in category-name order (categories arrive sorted by name).
-  const order = new Map(categories.map((c, i) => [c.id, i]));
-  const sorted = summary.categories
-    .filter((f) => order.has(f.categoryId))
-    .toSorted((a, b) => order.get(a.categoryId)! - order.get(b.categoryId)!);
-  const byId = new Map(categories.map((c) => [c.id, c]));
-  const colours = categorySeries(categories);
 
   return (
     <div className="flex flex-col gap-4">
-      <CategoriesHeading />
-      {groups.map(({ key, kind }) => {
-        const figures = sorted.filter((f) => f.kind === kind);
-        if (figures.length === 0) return null;
-        const total = figures.reduce((sum, f) => sum + f.allocatedPence, 0);
-        return (
-          <section key={key} aria-labelledby={`group-${kind ?? "none"}`} className="flex flex-col gap-2">
-            <h3
-              id={`group-${kind ?? "none"}`}
-              className="mx-1 flex justify-between text-micro font-semibold tracking-wide text-muted uppercase"
-            >
-              <span>{m.budget.groups[key]}</span>
-              <span className="tabular-nums">{fmt.moneyTrim(total)}</span>
-            </h3>
-            <ul className="rounded-md bg-card">
-              {figures.map((f, i) => {
-                const c = byId.get(f.categoryId)!;
-                return (
-                  <li key={f.categoryId} className={`flex items-center gap-3 pr-1 ${i > 0 ? "border-t border-border" : ""}`}>
-                    <AllocationRow figure={f} name={c.name} icon={categoryIcon(c)} series={colours.get(c.id)} />
-                    <CategoryMenu categoryId={c.id} name={c.name} label={m.category.moreFor(c.name)} />
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-      <p className="mx-1 text-caption text-muted">{m.budget.listHint}</p>
+      <ScreenHeader
+        kind="tab"
+        title={b.title}
+        action={<StatusChip summary={summary} period={period} today={today} startsShortPence={short?.pence ?? 0} onExplain={() => setExplain(true)} />}
+      />
+      <BudgetTabsControl value={current} onChange={change} savingDot={waitingDot(saving, fmt.money, m.saving.waiting)} />
+      <div role="tabpanel" aria-label={b.tabs[current]} className="flex flex-col gap-4">
+        {current === "saving" ? (
+          <SavingTab view={saving} today={today} leftToSpendPence={summary.leftToSpendPence} trips={savingTrips} tripPromptFund={tripPromptFund} />
+        ) : current === "debts" ? (
+          <DebtsTab view={debts} debtCategoryId={debtCategoryId} today={today} />
+        ) : (
+          <SpendingTab
+            period={period}
+            summary={summary}
+            categories={categories}
+            today={today}
+            review={review}
+            upcoming={upcoming ?? { due: [], paid: [], hasRules: false }}
+            tripBanner={tripBanner}
+            inUse={inUse}
+            coverablePence={coverablePence}
+            startsShort={short}
+            explain={explain}
+            onExplain={setExplain}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
-/** "Categories" with "Add category" beside it (a text link, so it isn't mistaken for the + that adds an expense). */
-function CategoriesHeading() {
+/**
+ * A6 · Budget before setup (R118, R119): the same three tabs; Spending says "No budget yet" with Set up
+ * budget (setup with ✕, A7), while Saving and Debts work as usual.
+ */
+export function NoBudgetOverview({ tab, saving, debts, today }: { tab: BudgetTab; saving: SavingView; debts: BudgetOverviewProps["debts"]; today: IsoDate }) {
   const { m } = useI18n();
+  const b = m.budget;
+  const [current, setCurrent] = useState<BudgetTab>(tab);
+  function change(next: BudgetTab) {
+    setCurrent(next);
+    const url = new URL(window.location.href);
+    if (next !== "spending") url.searchParams.set("tab", next);
+    else url.searchParams.delete("tab");
+    window.history.replaceState(null, "", url);
+  }
   return (
-    <div className="flex items-center justify-between">
-      <h2 className="text-heading font-semibold text-text">{m.budget.categoriesHeading}</h2>
-      <Link
-        href="/budget/categories/new"
-        className={`-mr-2.5 flex h-11 items-center rounded-pill px-2.5 text-row font-semibold text-accent-fg ${focusRing}`}
-      >
-        {m.budget.addCategory}
-      </Link>
+    <div className="flex flex-col gap-4">
+      <ScreenHeader kind="tab" title={b.title} />
+      <BudgetTabsControl value={current} onChange={change} />
+      <div role="tabpanel" aria-label={b.tabs[current]} className="flex flex-col gap-4">
+        {current === "saving" ? (
+          <SavingTab view={saving} today={today} leftToSpendPence={null} trips={{ now: null, coming: [] }} tripPromptFund={null} />
+        ) : current === "debts" ? (
+          <DebtsTab view={debts ?? { debts: [], cleared: [] }} debtCategoryId={null} today={today} />
+        ) : (
+          <EmptyState size="tab" icon="gauge" title={m.setup.noBudgetTitle} body={m.setup.noBudgetBody} action={{ label: m.setup.setUpBudget, href: "/onboarding?from=later" }} />
+        )}
+      </div>
     </div>
+  );
+}
+
+/** Spending | Saving | Debts (R83), the same on the loading screen. */
+export function BudgetTabsControl({ value, onChange, savingDot }: { value: BudgetTab; onChange: (tab: BudgetTab) => void; savingDot?: string }) {
+  const { m } = useI18n();
+  const b = m.budget;
+  return (
+    <SegmentedControl
+      label={b.view}
+      size="screen"
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: "spending", label: b.tabs.spending },
+        { value: "saving", label: b.tabs.saving, dot: savingDot },
+        { value: "debts", label: b.tabs.debts },
+      ]}
+    />
+  );
+}
+
+/**
+ * D1w (R128): while savings wait to be moved into funds, the Saving tab has a small dot; what it says for
+ * screen readers ("£400.00 waiting to be moved"). No dot once they're moved, or with nothing to move.
+ */
+function waitingDot(saving: SavingView, money: (p: number) => string, words: (amount: string) => string): string | undefined {
+  const pence = saving.waiting.reduce((sum, w) => sum + w.savingsPence, 0);
+  return pence > 0 ? words(money(pence)) : undefined;
+}
+
+/** Days 1–2 of a budget are its own first two days, not the calendar's (R112, R30). */
+const onDayOneOrTwo = (period: Period, today: IsoDate) => today >= period.start && today <= addDays(period.start, 1);
+
+/**
+ * The one status pill (R129, DP): the first that's true wins. 1 Over budget · 2 Action required (on
+ * D1b it is the review banner's pill) · 3 "N categories over" · 4 Tight · 5 "Starts £X short" ·
+ * 6 Spending fast · 7 New budget · 8 On track. No "1 category low". With no categories yet there is
+ * nothing to be on track with (D11).
+ */
+function StatusChip({
+  summary,
+  period,
+  today,
+  startsShortPence,
+  onExplain,
+}: {
+  summary: BudgetSummary;
+  period: Period;
+  today: IsoDate;
+  startsShortPence: number;
+  onExplain: () => void;
+}) {
+  const { m, fmt } = useI18n();
+  if (summary.status === "out_of_budget") {
+    return (
+      <Chip size="header" tone="danger">
+        {m.ui.overBudget}
+      </Chip>
+    );
+  }
+  const over = summary.categories.filter((f) => !f.noBudget && f.overPence > 0).length;
+  // Amber heads-ups, each with the alert icon so status is never colour alone; Spending fast keeps D2's word-only chip.
+  if (over > 0) {
+    return (
+      <Chip size="header" tone="warning">
+        <Icon name="alert" size="sm" />
+        {m.budget.categoriesOver(over)}
+      </Chip>
+    );
+  }
+  if (summary.status === "tight") {
+    return (
+      <Chip size="header" tone="warning">
+        <Icon name="alert" size="sm" />
+        {m.ui.status.tight}
+      </Chip>
+    );
+  }
+  if (startsShortPence > 0 && onDayOneOrTwo(period, today)) {
+    // It opens what explains it: ST1e.
+    return (
+      <button type="button" aria-haspopup="dialog" onClick={onExplain} className={`rounded-pill ${focusRing}`}>
+        <Chip size="header" tone="warning">
+          <Icon name="alert" size="sm" />
+          {m.budget.startsShort(fmt.money(startsShortPence))}
+        </Chip>
+      </button>
+    );
+  }
+  if (summary.status === "spending_fast") {
+    return (
+      <Chip size="header" tone="warning">
+        {m.ui.status.spending_fast}
+      </Chip>
+    );
+  }
+  if (summary.categories.length === 0) return null;
+  if (today === period.start) {
+    return (
+      <Chip size="header" tone="positive">
+        {m.budget.newBudget}
+      </Chip>
+    );
+  }
+  return (
+    <Chip size="header" tone="positive">
+      <Icon name="check" size="sm" />
+      {m.ui.status.on_track}
+    </Chip>
   );
 }

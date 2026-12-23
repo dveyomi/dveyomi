@@ -8,9 +8,11 @@ import type { Db } from "./types";
  */
 const TABLE_ORDER = {
   profiles: ["user_id"],
+  payday_overrides: ["month"],
   categories: ["id"],
   budget_periods: ["id"],
   allocations: ["id"],
+  category_moves: ["id"],
   funds: ["id"],
   fund_movements: ["id"],
   savings_prompts: ["period_id"],
@@ -18,6 +20,8 @@ const TABLE_ORDER = {
   trips: ["id"],
   trip_costs: ["id"],
   trip_stops: ["id"],
+  trip_leftovers: ["trip_id"],
+  trip_cash_answers: ["trip_id"],
   debts: ["id"],
   recurring_rules: ["id"],
   recurring_prices: ["id"],
@@ -27,6 +31,8 @@ const TABLE_ORDER = {
   cash_spends: ["transaction_id", "withdrawal_id"],
   recurring_dismissals: ["name_key"],
   carry_adjustments: ["id"],
+  fund_additions: ["id"],
+  fund_undos: ["id"],
   feedback: ["id"],
 } as const satisfies Record<string, readonly string[]>;
 

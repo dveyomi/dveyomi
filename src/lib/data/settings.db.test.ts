@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { monthlyOn } from "@/lib/calc";
+import { BANK_HOLIDAYS } from "@/test/bankHolidays";
 import { admin, createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { loadSettings, setBudgetStartDay, setCurrency, setHomeTimezone, setLanguage } from "./profile";
@@ -47,6 +49,11 @@ describe("loadSettings", () => {
       language: "en-GB",
       currency: "GBP",
       nextBudgetStart: "2026-12-01",
+      payContext: {
+        pay: { ...monthlyOn(1), nonworking: "before", region: "england-and-wales" },
+        holidays: BANK_HOLIDAYS.filter((h) => h.region === "england-and-wales"),
+        stored: [{ start: "2026-11-01", end: "2026-11-30" }],
+      },
     });
   });
 
@@ -112,7 +119,15 @@ describe("language and currency", () => {
     user = await createSignedInUser("prefs-bad");
     const lang = await user.client.from("profiles").update({ language: "fr" }).eq("user_id", user.id);
     expect(lang.error?.code).toBe("23514");
-    const cur = await user.client.from("profiles").update({ currency: "USD" }).eq("user_id", user.id);
+    const cur = await user.client.from("profiles").update({ currency: "CHF" }).eq("user_id", user.id);
     expect(cur.error?.code).toBe("23514");
+  });
+
+  it.each(["GBP", "EUR", "USD", "TWD", "JPY", "NGN"] as const)("saves %s, one of the six home currencies (16 Dec)", async (currency) => {
+    user = await createSignedInUser(`prefs-${currency.toLowerCase()}`);
+    await setCurrency(db(user), user.id, currency);
+    const { data, error } = await admin.from("profiles").select("currency").eq("user_id", user.id).single();
+    if (error) throw error;
+    expect(data.currency).toBe(currency);
   });
 });

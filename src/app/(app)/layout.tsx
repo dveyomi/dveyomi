@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { NavBar } from "@/components/Nav";
+import { BottomNavBar } from "@/components/ds";
 import { PageMemory } from "@/components/PageMemory";
 import { SkipLink } from "./SkipLink";
 import { ProfilePrefs } from "./ProfilePrefs";
@@ -12,12 +12,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <SkipLink />
-      {/* On a route with an unknown dynamic param (/budget/[categoryId]) the pathname is only
-          known at request time, so the prerendered shell shows the nav with nothing current. */}
-      <Suspense fallback={<NavBar pathname={null} />}>
+      {/* The ds bottom nav, here in the persistent layout so it stays mounted across tab changes (the
+          pill's slide and the icon's pop need it, R80). On a route with an unknown dynamic param
+          (/budget/[categoryId]) the pathname is only known at request time, so the prerendered shell
+          shows the nav with nothing current. */}
+      <Suspense fallback={<BottomNavBar pathname={null} />}>
         <TripNav />
       </Suspense>
-      <main id="main" className="flex flex-1 flex-col pb-nav-clearance md:pb-0 md:pl-60">
+      <main id="main" className="flex flex-1 flex-col pb-nav-clearance outline-none md:pb-0 md:pl-60">
         {children}
       </main>
       {/* Remembers the page for "the page you came from" in a bug report. */}

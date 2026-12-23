@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { categoryIcon, categorySeries, suggestIcon } from "./categoryIcon";
+import { iconNames } from "@/components/ds/Icon";
+import { CATEGORY_ICONS, categoryIcon, categorySeries, suggestIcon } from "./categoryIcon";
+
+describe("CATEGORY_ICONS", () => {
+  it("offers all 45 category icons, each once and each a real icon (R76, D6)", () => {
+    expect(CATEGORY_ICONS).toHaveLength(45);
+    expect(new Set(CATEGORY_ICONS).size).toBe(45);
+    for (const name of CATEGORY_ICONS) expect(iconNames).toContain(name);
+  });
+});
 
 describe("suggestIcon", () => {
   it.each([
@@ -29,6 +38,14 @@ describe("suggestIcon", () => {
     ["Lent money", "hand-coins"],
     ["Course fees", "graduation"],
     ["Pharmacy", "pill"],
+    // G1 and G5: the debts drawn
+    ["Credit card", "credit-card"],
+    ["Clearpay · Zara", "bag"],
+    ["Owe Mum", "hand-coins"],
+    // F1: the funds drawn
+    ["Emergency savings", "umbrella"],
+    ["Investment", "chart-line"],
+    ["Savings", "savings"],
   ])("%s → %s", (name, icon) => {
     expect(suggestIcon(name)).toBe(icon);
   });

@@ -1,343 +1,247 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { useId, useState } from "react";
-import {
-  Card,
-  Donut,
-  EmptyState,
-  Money,
-  SeriesSwatch,
-  type Series,
-} from "@/components/ui";
-import {
-  foldCategories,
-  type Comparison,
-  type ExpensesSummary,
-} from "@/lib/calc";
+import { useId, useState, type ReactNode } from "react";
+import { Card, Donut, EmptyState, Icon, IconCircle, ListCard, ListRow, Money, ProgressBar, Tip, focusRing, type Series } from "@/components/ds";
+import { foldCategories, needsWants, type CategoryChange, type CategorySource, type ExpensesSummary, type NeedsWantsSide } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
-import { focusRing } from "@/components/ui/focus";
-import { CategoryAvatar, useCategoryLook } from "./CategoryLooks";
+import { useCategoryLook } from "./CategoryLooks";
 
-/** The donut shows this many categories; the rest share one "Other" slice. */
+/** The ring shows this many categories; the rest share one "Other" slice. */
 const SLICES = 8;
 
 type CategoryBreakdownProps = {
   /** The Expenses tab's or a trip's figures. */
   summary: Pick<ExpensesSummary, "totalPence" | "categories">;
   names: Map<string, string>;
-  /** Above the total in the ring, e.g. "Spent in November". */
+  /** In the ring above the total: "Spent this budget". */
   caption: string;
   /** Each category's own colour; one missing falls back to its rank here. */
   colours?: Map<string, Series>;
-  /** Need or want per category: with it, a Needs vs Wants bar sits under the ring. */
-  kinds?: Map<string, Kind>;
-  /** How many expenses each category has, shown under its name. */
+  /** How many expenses each category has, under its name. */
   counts?: Map<string, number>;
+  /** At the top of the chart card: the period row (B7a). */
+  header?: ReactNode;
+  /** With nothing spent (B11): a way to add the first expense. */
+  addHref?: string;
+  /** Kept for callers; Needs and wants is its own card now (NeedsWantsCard). */
+  kinds?: Map<string, Kind>;
+  /**
+   * Expenses' Analytics (B7e, B7f): under the total, its change since last ("£361.10 more than last") and
+   * "Compared with …" under the ring; each row's share on its second line and its change under the amount.
+   * Null parts are left out (a first budget has no comparison).
+   */
+  comparison?: { total: string | null; against: string | null; changes: Map<string, CategoryChange> | null };
+  /** Where each category's money came from when not all of it was the budget's (B7e line 2). */
+  sources?: Map<string, CategorySource>;
+  /** The Categories card's header button, "Everything ⌄" (B7e): it opens Count spending from (B7g). */
+  scope?: { label: string; onOpen: () => void };
 };
 
+type SliceView = { key: string; categoryId: string | null; label: string; pence: number; percent: number; series: Series };
+
 /**
- * Donut and category list (§5.6), as two cards: the ring with the total (and
- * Needs vs Wants), then each category's icon, spend and share, largest first.
- * Each category keeps its own colour. Tapping a row focuses that category:
- * its slice thickens, the rest fade, and the ring's centre shows its name,
- * amount and share. Tapping it again goes back to the total.
+ * The chart card and the category list (B7a, B8, B11): the ring with the total and, under it, the change
+ * since last budget (B7e) or, with nothing to compare, how many categories;
+ * then each category's icon, name, expense count, amount and share, largest first, each in its own
+ * colour. Tapping a row or a slice focuses it (B8): its slice grows, the rest fade, and the ring's
+ * centre shows its icon, name, amount and share. Tapping it again goes back to the total.
  */
-export function CategoryBreakdown({
-  summary,
-  names,
-  caption,
-  colours,
-  kinds,
-  counts,
-}: CategoryBreakdownProps) {
-  const { fmt, m } = useI18n();
+export function CategoryBreakdown({ summary, names, caption, colours, counts, header, addHref, comparison, sources, scope }: CategoryBreakdownProps) {
+  const { m, fmt } = useI18n();
   const o = m.overview;
+  const listId = useId();
   const nameOf = (id: string) => names.get(id) ?? o.unknown;
-  const folded = summary.categories
-    .slice(SLICES)
-    .map((c) => nameOf(c.categoryId));
-  const slices = foldCategories(
-    summary.categories,
-    SLICES,
-    summary.totalPence,
-  ).map((s, i) => ({
+  const folded = summary.categories.slice(SLICES).map((c) => nameOf(c.categoryId));
+  const slices: SliceView[] = foldCategories(summary.categories, SLICES, summary.totalPence).map((s, i) => ({
     key: s.categoryId ?? "other",
     categoryId: s.categoryId,
     label: s.categoryId === null ? o.other : nameOf(s.categoryId),
     pence: s.pence,
     percent: s.percent,
-    series:
-      s.categoryId === null
-        ? ("other" as const)
-        : (colours?.get(s.categoryId) ?? ((i + 1) as Series)),
+    series: s.categoryId === null ? "other" : (colours?.get(s.categoryId) ?? (((i % 8) + 1) as Series)),
   }));
-  const needs = kinds
-    ? summary.categories
-        .filter((c) => kinds.get(c.categoryId) === "need")
-        .reduce((n, c) => n + c.pence, 0)
-    : 0;
-  const wants = summary.totalPence - needs;
-  const needsShare =
-    summary.totalPence === 0
-      ? 0
-      : Math.round((needs / summary.totalPence) * 100);
   const [picked, setPicked] = useState<string | null>(null);
   const focus = slices.find((s) => s.key === picked) ?? null;
+  const pick = (key: string) => setPicked(picked === key ? null : key);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-4 rounded-lg bg-card px-4 py-5">
-        <Donut
-          label={o.byCategory}
-          slices={slices}
-          selected={focus?.key ?? null}
-          onSelect={(key) => setPicked(picked === key ? null : key)}
-        >
+    <>
+      <Card label={o.byCategory} layout="flex flex-col items-center gap-3">
+        {header ? <div className="w-full">{header}</div> : null}
+        <Donut label={o.byCategory} slices={slices} selected={focus?.key ?? null} onSelect={pick}>
           {focus ? (
-            <FocusCentre
-              slice={focus}
-              share={o.shareOfSpending(focus.percent)}
-            />
+            <FocusCentre slice={focus} share={o.shareOfSpending(focus.percent)} />
           ) : (
             <>
-              <span className="text-caption leading-tight text-muted">
-                {caption}
-              </span>
-              <span className="text-total font-bold tracking-tight">
-                <Money pence={summary.totalPence} size="fit" />
-              </span>
-              <span className="text-caption text-muted">
-                {o.categoryCount(summary.categories.length)}
-              </span>
+              <span className="text-caption text-muted">{caption}</span>
+              <Money pence={summary.totalPence} size="fitRing" />
+              {comparison ? (
+                comparison.total ? <span className="text-caption text-muted">{comparison.total}</span> : null
+              ) : summary.categories.length > 0 ? (
+                <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span>
+              ) : null}
             </>
           )}
         </Donut>
-        {kinds && summary.totalPence > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between gap-3 text-caption text-muted">
-              <span>
-                <b className="font-semibold text-text">{m.expenseForm.needs}</b>{" "}
-                {fmt.money(needs)} · {needsShare}%
-              </span>
-              <span>
-                <b className="font-semibold text-text">{m.expenseForm.wants}</b>{" "}
-                {fmt.money(wants)} · {100 - needsShare}%
-              </span>
-            </div>
-            <div
-              role="img"
-              aria-label={o.needsWants(
-                fmt.money(needs),
-                needsShare,
-                fmt.money(wants),
-                100 - needsShare,
-              )}
-              className="h-2 overflow-hidden rounded-pill bg-track"
-            >
-              <div
-                className="h-full rounded-pill bg-text"
-                style={{ width: `${needsShare}%` }}
-              />
-            </div>
-          </div>
-        ) : null}
-      </div>
+        {comparison?.against ? <span className="text-caption text-muted">{comparison.against}</span> : null}
+      </Card>
       {slices.length === 0 ? (
-        <p className="rounded-lg bg-card px-4 py-5 text-body text-muted">
-          {o.noCategories}
-        </p>
+        <ListCard startsWith="row">
+          <EmptyState icon="pie" title={o.nothingSpentTitle} body={o.nothingSpentBody} action={addHref ? { label: o.addExpense, href: addHref } : undefined} />
+        </ListCard>
       ) : (
-        <ul aria-label={o.categories} className="rounded-lg bg-card px-4 py-1">
-          {slices.map((s, i) => (
-            <BreakdownRow
-              key={s.key}
-              first={i === 0}
-              slice={s}
-              pressed={picked === s.key}
-              faded={picked !== null && picked !== s.key}
-              onPick={() => setPicked(picked === s.key ? null : s.key)}
-              detail={
-                s.categoryId === null
-                  ? folded.join(", ")
-                  : counts
-                    ? o.count(counts.get(s.categoryId) ?? 0)
-                    : null
-              }
-            />
-          ))}
-        </ul>
+        <Card labelledBy={listId} padding="list">
+          {comparison ? (
+            <div className="flex min-h-icon-button items-center justify-between gap-3 pt-2">
+              <h2 id={listId} className="text-row font-semibold">
+                {o.categories}
+              </h2>
+              {scope ? (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={scope.onOpen}
+                  className={`inline-flex min-h-icon-button items-center gap-1 text-row font-semibold text-accent-tint-ink ${focusRing}`}
+                >
+                  {scope.label}
+                  <Icon name="chevron-down" size="sm" />
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <h2 id={listId} className="sr-only">
+              {o.categories}
+            </h2>
+          )}
+          <ul aria-label={o.categories}>
+            {slices.map((s, i) => {
+              const line = s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : undefined;
+              const source = s.categoryId === null ? undefined : sources?.get(s.categoryId);
+              const sourceLine = !source
+                ? line
+                : source.kind === "all"
+                  ? source.source.kind === "trip"
+                    ? o.source.fromTrip(source.source.name)
+                    : o.source.fromFund(source.source.name)
+                  : source.from === "savings"
+                    ? o.source.partSavings(fmt.money(source.pence))
+                    : source.from === "elsewhere"
+                      ? o.source.partMixed(fmt.money(source.pence))
+                      : o.source.partTrip(fmt.money(source.pence), source.from.trip);
+              const change = s.categoryId === null ? undefined : comparison?.changes?.get(s.categoryId);
+              return (
+                <li key={s.key} className={i > 0 ? "border-t border-border" : undefined}>
+                  <CategoryRow
+                    slice={s}
+                    detail={comparison ? o.withShare(sourceLine ?? "", s.percent) : line}
+                    amountDetail={comparison ? (change ? changeText(change) : undefined) : `${s.percent}%`}
+                    amountDetailTone={change?.kind === "more" ? "more" : change?.kind === "less" ? "less" : "muted"}
+                    pressed={picked === s.key}
+                    faded={picked !== null && picked !== s.key}
+                    onPick={() => pick(s.key)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
       )}
-    </div>
+    </>
+  );
+
+  function changeText(c: CategoryChange): string {
+    return c.kind === "more" ? o.change.more(fmt.money(c.pence)) : c.kind === "less" ? o.change.less(fmt.money(c.pence)) : c.kind === "same" ? o.change.same : o.change.new;
+  }
+}
+
+type CategoryRowProps = {
+  slice: SliceView;
+  detail?: string;
+  amountDetail?: string;
+  amountDetailTone: "muted" | "more" | "less";
+  pressed: boolean;
+  faded: boolean;
+  onPick: () => void;
+};
+
+function CategoryRow({ slice, detail, amountDetail, amountDetailTone, pressed, faded, onPick }: CategoryRowProps) {
+  const { fmt } = useI18n();
+  const look = useCategoryLook(slice.categoryId ?? "");
+  return (
+    <ListRow
+      icon={<IconCircle icon={look?.icon ?? "tag"} tone={slice.series} />}
+      title={slice.label}
+      detail={detail}
+      amount={fmt.money(slice.pence)}
+      amountDetail={amountDetail}
+      amountDetailTone={amountDetailTone}
+      onClick={onPick}
+      pressed={pressed}
+      faded={faded}
+    />
   );
 }
 
-type SliceView = {
-  categoryId: string | null;
-  label: string;
-  pence: number;
-  percent: number;
-  series: Series | "other";
-};
-
-/** The ring's centre while one category is in focus: its icon, name, amount and share. */
+/** The ring's centre while one category is in focus (B8): its icon, name, amount and share. */
 function FocusCentre({ slice, share }: { slice: SliceView; share: string }) {
   const look = useCategoryLook(slice.categoryId ?? "");
-  // A circle narrows towards the top and bottom: the icon and share line are short, the name takes one truncated line.
   return (
     <>
-      {look ? (
-        <CategoryAvatar look={{ ...look, series: slice.series }} size="sm" />
-      ) : null}
-      <span className="max-w-[85%] truncate text-caption leading-tight text-muted">
-        {slice.label}
+      <span className="pb-1">
+        <IconCircle icon={look?.icon ?? "tag"} tone={slice.series} />
       </span>
-      <span className="text-title font-bold tracking-tight">
-        <Money pence={slice.pence} size="fitTitle" />
-      </span>
-      <span className="text-micro text-muted">{share}</span>
+      <span className="max-w-full truncate text-caption text-muted">{slice.label}</span>
+      <Money pence={slice.pence} size="fitRing" />
+      <span className="text-caption text-muted">{share}</span>
     </>
   );
 }
 
-function BreakdownRow({
-  slice,
-  detail,
-  first,
-  pressed,
-  faded,
-  onPick,
-}: {
-  slice: SliceView;
-  detail: string | null;
-  first: boolean;
-  pressed: boolean;
-  faded: boolean;
-  onPick: () => void;
-}) {
-  const look = useCategoryLook(slice.categoryId ?? "");
-  return (
-    <li
-      className={`${first ? "" : "border-t border-border"} transition-opacity duration-200 motion-reduce:transition-none ${faded ? "opacity-40" : ""}`}
-    >
-      <button
-        type="button"
-        aria-pressed={pressed}
-        onClick={onPick}
-        className={`flex min-h-16 w-full items-center gap-3 rounded-sm py-2.5 text-left ${focusRing}`}
-      >
-        {look ? (
-          <CategoryAvatar look={{ ...look, series: slice.series }} />
-        ) : (
-          <span className="flex size-10 shrink-0 items-center justify-center">
-            <SeriesSwatch series={slice.series} />
-          </span>
-        )}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-row font-medium text-text">
-            {slice.label}
-          </span>
-          {detail ? (
-            <span className="truncate text-caption text-muted">{detail}</span>
-          ) : null}
-        </span>
-        <span className="flex flex-col items-end">
-          <span className="text-row font-semibold text-text">
-            <Money pence={slice.pence} />
-          </span>
-          <span className="text-caption text-muted">{slice.percent}%</span>
-        </span>
-      </button>
-    </li>
-  );
-}
-
-/** "+12.5%", "-8%"; a rounded -0 reads "0%". */
-function percentText(pct: number): string {
-  if (pct === 0) return "0%";
-  return `${pct > 0 ? "+" : ""}${pct}%`;
-}
-
-const tones = {
-  up: "text-danger-fg",
-  down: "text-positive-fg",
-  same: "text-text",
-} as const;
-
-type ComparisonCardProps = {
-  comparison: Comparison | null;
-  /** True while today is inside the window: the comparison counts the same elapsed days. */
-  inProgress: boolean;
-  /** Calendar months compare with "last month", budget periods with "last period". */
-  unit: "month" | "period";
-  /** The window is still ahead of today: "This month hasn't started yet". */
-  upcoming: boolean;
+type NeedsWantsProps = {
+  summary: Pick<ExpensesSummary, "totalPence" | "categories">;
+  kinds: Map<string, Kind>;
+  names: Map<string, string>;
+  /** The budget's income; null for a calendar month, measured against what was spent. */
+  incomePence: number | null;
 };
 
 /**
- * Month-on-month comparison (§8): money and percentage difference in neutral
- * words. More spending is drawn in the danger tone, less in the positive tone,
- * the same in plain text. With no previous expenses it says so instead.
+ * Needs and wants (B7a): each side's spend, its share of income with the common guide's marker (50%,
+ * 30%), the categories in it, and a tip saying whether you're inside the guide.
  */
-export function ComparisonCard({
-  comparison,
-  inProgress,
-  unit,
-  upcoming,
-}: ComparisonCardProps) {
-  const { m, fmt } = useI18n();
+export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWantsProps) {
+  const { fmt, m } = useI18n();
   const o = m.overview;
   const headingId = useId();
+  const nw = needsWants(summary.categories, kinds, incomePence);
+  const over = nw.needs.over && nw.wants.over ? "both" : nw.needs.over ? "needs" : nw.wants.over ? "wants" : "none";
+  const side = (label: string, s: NeedsWantsSide, tone: "needs" | "wants", first: boolean) => (
+    <div className={`flex flex-col gap-2 py-3 ${first ? "" : "border-t border-border"}`}>
+      <div className="flex items-baseline justify-between gap-3 text-row font-semibold">
+        <h3>{label}</h3>
+        <span className="tabular-nums">{fmt.money(s.pence)}</span>
+      </div>
+      <ProgressBar valuePercent={s.percent} size="summary" tone={tone} guidePercent={s.guidePercent} />
+      <div className="flex justify-between gap-3 text-caption text-muted">
+        <span className="min-w-0 truncate">{o.sideLine(s.percent, s.categoryIds.map((id) => names.get(id) ?? o.unknown).join(", "))}</span>
+        <span className="shrink-0">{o.guideUpTo(s.guidePercent)}</span>
+      </div>
+    </div>
+  );
   return (
-    <section aria-labelledby={headingId}>
-      <Card className="flex flex-col gap-2">
-        <h2 id={headingId} className="text-caption font-semibold text-muted">
-          {o.comparedWith[unit]}
+    <Card labelledBy={headingId} padding="sides" layout="pt-1 pb-3.5">
+      <div className="flex min-h-12 items-center justify-between gap-3">
+        <h2 id={headingId} className="text-heading font-semibold">
+          {o.needsAndWants}
         </h2>
-        {upcoming ? (
-          <EmptyState
-            icon="calendar"
-            title={o.notStarted[unit]}
-            body={o.notStartedBody}
-          />
-        ) : comparison === null ? (
-          <EmptyState
-            icon="chart"
-            title={o.noPrevious[unit]}
-            body={o.noPreviousBody[unit]}
-          />
-        ) : (
-          <>
-            {comparison.direction === "same" ? (
-              <p className={`text-title font-semibold ${tones.same}`}>
-                {o.same[unit]}
-              </p>
-            ) : (
-              <p
-                className={`text-title font-semibold ${tones[comparison.direction]}`}
-              >
-                {(comparison.direction === "up" ? o.more : o.less)[unit](
-                  fmt.money(Math.abs(comparison.diffPence)),
-                )}
-              </p>
-            )}
-            {comparison.pct !== null ? (
-              <p
-                className={`text-body font-semibold ${tones[comparison.direction]}`}
-              >
-                {percentText(comparison.pct)}
-              </p>
-            ) : null}
-            <p className="text-caption text-muted">
-              {o.against(
-                fmt.money(comparison.currentPence),
-                fmt.money(comparison.previousPence),
-                inProgress,
-              )}
-            </p>
-          </>
-        )}
-      </Card>
-    </section>
+        <span className="text-caption text-muted">{incomePence ? o.ofIncome(fmt.money(incomePence)) : o.ofSpent(fmt.money(summary.totalPence))}</span>
+      </div>
+      {side(m.expenseForm.needs, nw.needs, "needs", true)}
+      {side(m.expenseForm.wants, nw.wants, "wants", false)}
+      <div className="pt-1">
+        <Tip tone="info" plain>{o.guideTip(over)}</Tip>
+      </div>
+    </Card>
   );
 }

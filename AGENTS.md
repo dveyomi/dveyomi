@@ -11,7 +11,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Design system
 
 Before changing any screen, component or style, read `docs/design-system-rules.md`
-and follow it. When you fix a design or component mistake, add a rule there (and a
+and follow it. The agreed rules are in `docs/design/rules.md`, the boards to build are in
+`docs/design/boards` (with exact values in `docs/design/source` and the component and token spec in
+`docs/design/design-system.md`), and what wins when sources disagree is in
+`docs/superpowers/specs/2026-12-15-redesign-design.md`. When you fix a design or component mistake, add a rule there (and a
 test if it can be checked automatically) so it doesn't happen again.
 
 ## Tests
@@ -23,6 +26,11 @@ test if it can be checked automatically) so it doesn't happen again.
   test about calendar maths may keep fixed dates only if it sends the real today to anything that
   checks it, and it must be listed, with its reason, in `src/db/testDates.test.ts`, which fails on
   any other pinned today.
+- **Database tests never write a month name for a shifted date.** A period made with `at("2026-10-01")`
+  is October one day and November the next, so `monthLabel: "October"` goes red as the calendar
+  moves (11 tests would have on 22 Dec). Expect `monthName(at("2026-10-01"))` from
+  `src/db/testDates.ts`. `src/db/testDates.test.ts` fails on a month name in a string in any database
+  test using `datesFrom` (test titles and comments don't count).
 - **A change that alters data shapes updates the database tests in the same change.** Run
   `npm run test:db` (with `npx supabase start`) before opening a pull request, not only `npm test`:
   a category gaining `icon` and `colour` left a database test stale for weeks.
@@ -34,6 +42,16 @@ test if it can be checked automatically) so it doesn't happen again.
   private schema but the server's own account (service_role) may not, so such a trigger works in
   the app and fails for admin writes (migration 0019's cash triggers did; 0020 fixed them).
   `src/db/rls.db.test.ts` checks every trigger.
+- **e2e locators exclude hidden copies.** With `cacheComponents`, Next keeps hidden copies of screens in
+  the DOM (Activity, and streamed content not yet revealed), and a CSS `page.locator()` matches them too, so
+  a test fails at random on a cold server (the bills-chip test did). Filter every `page.locator(...)` with
+  `.filter({ visible: true })`, or use `getByRole`, which skips hidden elements
+  (`node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`, "end-to-end testing").
+  `src/design/e2eLocators.test.ts` checks every spec.
+- **e2e steps never copy the app's words.** Find a button or heading by role, or by the active locale's
+  own messages (`enGB.x.y` in an English-only test, `words(page)` from `e2e/audit/say.ts` in one that runs in
+  both languages): a typed "Add money" goes stale when the string changes and isn't on the Chinese screen.
+  `src/design/e2eWords.test.ts` fails on a locator given a copy of an app string, or any Chinese.
 - **GitHub runs every check** (types, lint, unit and database tests) on each pull request and once
   a day (`.github/workflows/checks.yml`). Don't merge with a red check, and don't call a failing
   test "already failing on main": find out why.

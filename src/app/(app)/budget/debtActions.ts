@@ -1,11 +1,11 @@
 "use server";
 
-import { iconNames } from "@/components/ui/Icon";
+import { iconNames } from "@/components/ds/Icon";
 import { localizeError } from "@/i18n/errors";
 import { getServerI18n } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { adjustDebt, createDebt, DebtNameTakenError, DebtNotFoundError, deleteDebt, updateDebt } from "@/lib/data/debts";
+import { adjustDebt, createDebt, DebtNameTakenError, DebtNotFoundError, deleteDebt, setDebtRule, updateDebt } from "@/lib/data/debts";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { isId } from "@/lib/validation/budgetEdit";
 import { validateDebt, validateLeft, type DebtField } from "@/lib/validation/debts";
@@ -24,17 +24,19 @@ async function known(e: unknown, what: string): Promise<DebtActionResult> {
   return FAILED();
 }
 
-/** Adds a debt (`debtId` null) or saves its details. */
+/** Adds a debt (`debtId` null) or saves its details; `ruleId` (G5's Recurring payment) links one, null unlinks. */
 export async function saveDebtAction(debtId: unknown, raw: unknown): Promise<DebtActionResult> {
   if (!(await getUserId())) redirect("/login");
   if (debtId !== null && !isId(debtId)) return UNKNOWN();
+  const ruleId = typeof raw === "object" && raw !== null && "ruleId" in raw ? (raw as { ruleId: unknown }).ruleId : undefined;
+  if (ruleId !== undefined && ruleId !== null && !isId(ruleId)) return FAILED();
   const checked = validateDebt(raw, await getServerI18n());
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
   if (checked.input.icon && !iconNames.some((n) => n === checked.input.icon)) return FAILED();
   try {
     const supabase = await createClient();
-    if (debtId === null) await createDebt(supabase, checked.input);
-    else await updateDebt(supabase, debtId, checked.input);
+    const id = debtId === null ? await createDebt(supabase, checked.input) : (await updateDebt(supabase, debtId, checked.input), debtId);
+    if (ruleId !== undefined) await setDebtRule(supabase, id, ruleId);
   } catch (e) {
     return known(e, "saveDebt");
   }

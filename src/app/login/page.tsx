@@ -1,34 +1,39 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Card, Icon } from "@/components/ui";
+import { AppLogo } from "@/components/ds";
 import { getServerI18n } from "@/i18n/server";
 import { DeletedNotice } from "./DeletedNotice";
 import { GoogleSignIn, GoogleSignInFallback } from "./GoogleSignIn";
+import { LanguageButton } from "./LanguageButton";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getServerI18n();
   return { title: m.shell.pageTitle(m.auth.signIn) };
 }
 
+/** A1 · Sign in: the language at the top right (R114), Pocket in the middle, Google only at the bottom. */
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { m } = await getServerI18n();
   return (
-    <main className="mx-auto flex w-full max-w-phone flex-1 flex-col justify-center gap-8 px-4 py-10 md:max-w-md">
-      <div className="flex flex-col items-center gap-4 text-center">
-        <span className="flex size-14 items-center justify-center rounded-md bg-accent text-accent-ink">
-          <Icon name="wallet" size="lg" />
-        </span>
-        <h1 translate="no" className="text-balance text-display font-semibold text-text">Personal Finance OS</h1>
-        <p className="text-body text-muted">{m.shell.tagline}</p>
+    <main className="relative mx-auto flex min-h-dvh w-full max-w-phone flex-1 flex-col px-4 pt-5 pb-7">
+      <div className="absolute top-4 right-4">
+        <LanguageButton />
       </div>
-      <Suspense fallback={null}>
-        <DeletedNotice searchParams={searchParams} />
-      </Suspense>
-      <Card>
+      <div className="flex flex-col items-center gap-3 px-2 pt-35 text-center">
+        <AppLogo />
+        <h1 translate="no" className="mt-2 text-app-name font-semibold tracking-app-name">
+          {m.setup.appName}
+        </h1>
+        <p className="max-w-72.5 text-body leading-step text-muted">{m.setup.tagline}</p>
+      </div>
+      <div className="mt-auto flex flex-col gap-3">
+        <Suspense fallback={null}>
+          <DeletedNotice searchParams={searchParams} />
+        </Suspense>
         <Suspense fallback={<GoogleSignInFallback />}>
           <GoogleSignIn />
         </Suspense>
-      </Card>
+      </div>
     </main>
   );
 }

@@ -52,6 +52,13 @@ export function formatTripRange(start: IsoDate, end: IsoDate, locale: Locale = "
   return `${from} – ${to}`;
 }
 
+/** A stop's dates, without the year (H3-16): "1–6 Mar", "28 Feb – 3 Mar". */
+export function formatStopRange(start: IsoDate, end: IsoDate, locale: Locale = "en-GB"): string {
+  if (start === end) return formatDayMonth(start, locale);
+  if (locale === "en-GB" && start.slice(0, 7) === end.slice(0, 7)) return `${Number(start.slice(8))}–${formatDayMonth(end, locale)}`;
+  return `${formatDayMonth(start, locale)} – ${formatDayMonth(end, locale)}`;
+}
+
 /** Up to a month, the per-day list shows every day of the trip; longer trips show only days with spending. */
 export const LIST_EVERY_DAY_UP_TO = 31;
 

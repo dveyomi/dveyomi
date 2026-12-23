@@ -1,10 +1,12 @@
-import { formatTripRange, tripPlan, daysBetween, type IsoDate } from "@/lib/calc";
+import { costKind, formatTripRange, tripPlan, tripSpentPence, daysBetween, type IsoDate } from "@/lib/calc";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/trip";
-import { loadSavingView, moveBetweenFunds, withdrawFromFund } from "./funds";
+import { loadSavingView } from "./funds";
+import { isAutomatic } from "./automatic";
 import type { ExpenseTxn } from "./expenses";
 import { MissingReferenceError, TransactionNotFoundError } from "./transactions";
 import { allRows } from "./paging";
+import { spendSourceReader } from "./spendSource";
 import type { Db } from "./types";
 
 /**
@@ -30,9 +32,12 @@ export type Trip = {
   fundId: string | null;
   /** When "what's left after the trip" was answered, or null. */
   leftoverHandledAt: string | null;
+  /** The day the trip got its budget, for its saving pace (H2-3); null without one. */
+  budgetSetOn: IsoDate | null;
 };
 
-export type TripCostView = TripCostInput & { id: string };
+/** A known cost; `transactionId` is the expense it was paid with (R134), whose amount is its price. */
+export type TripCostView = TripCostInput & { id: string; transactionId?: string | null };
 export type TripStopView = TripStopInput & { id: string };
 /** A trip's known costs (oldest first) and stops (in date order). */
 export type TripPlanRows = { costs: TripCostView[]; stops: TripStopView[] };
@@ -55,6 +60,14 @@ export class TripOverlapError extends Error {
   }
 }
 
+/** A new stop would share days with another stop in a way trimming can't fix (`add_trip_stop`, 0040). */
+export class StopOverlapError extends Error {
+  constructor(readonly place: string) {
+    super(`These dates overlap ${place}. Change its dates first, or pick other dates.`);
+    this.name = "StopOverlapError";
+  }
+}
+
 /** The trip isn't one of the user's (or has been deleted). */
 export class TripNotFoundError extends Error {
   constructor() {
@@ -71,7 +84,7 @@ export class TripNotCurrentError extends Error {
   }
 }
 
-const TRIP_COLUMNS = "id, name, place, start_date, end_date, flag, budget_pence, fund_id, leftover_handled_at";
+const TRIP_COLUMNS = "id, name, place, start_date, end_date, flag, budget_pence, fund_id, leftover_handled_at, budget_set_on";
 type TripRow = {
   id: string;
   name: string;
@@ -82,6 +95,7 @@ type TripRow = {
   budget_pence: number | null;
   fund_id: string | null;
   leftover_handled_at: string | null;
+  budget_set_on: string | null;
 };
 const toTrip = (r: TripRow): Trip => ({
   id: r.id,
@@ -93,6 +107,7 @@ const toTrip = (r: TripRow): Trip => ({
   budgetPence: r.budget_pence,
   fundId: r.fund_id,
   leftoverHandledAt: r.leftover_handled_at,
+  budgetSetOn: r.budget_set_on as IsoDate | null,
 });
 const columns = (input: TripInput) => ({
   name: input.name,
@@ -130,12 +145,12 @@ async function overlapError(supabase: Db, input: TripInput, exceptId: string | n
   return new TripOverlapError(data?.[0] ? toTrip(data[0]) : null);
 }
 
-/** The user's trips, latest first. */
 /** Trips that have their own money, for Take out cash's Paid from. */
 export async function listTripMoney(supabase: Db): Promise<{ fundId: string; name: string; startDate: string; endDate: string }[]> {
   return (await listTrips(supabase)).flatMap((t) => (t.fundId ? [{ fundId: t.fundId, name: t.name, startDate: t.startDate, endDate: t.endDate }] : []));
 }
 
+/** The user's trips, latest first. */
 export async function listTrips(supabase: Db): Promise<Trip[]> {
   const { data, error } = await supabase.from("trips").select(TRIP_COLUMNS).order("start_date", { ascending: false });
   if (error) throw error;
@@ -167,16 +182,20 @@ export async function createTrip(supabase: Db, input: TripInput): Promise<string
   const { data, error } = await supabase.from("trips").insert(columns(input)).select("id").single();
   if (error?.code === "23P01") throw await overlapError(supabase, input, null);
   if (error) throw error;
+  let fundId: string | null = null;
   try {
     if (input.budgetPence) {
-      const fundId = await createTripFund(supabase, { ...input, budgetPence: input.budgetPence });
+      fundId = await createTripFund(supabase, { ...input, budgetPence: input.budgetPence });
       const linked = await supabase.from("trips").update({ fund_id: fundId }).eq("id", data.id);
       if (linked.error) throw linked.error;
     }
     for (const cost of input.costs ?? []) await addTripCost(supabase, data.id, cost);
+    // New trip's stops (H3-15), in date order: the same rules as adding one later.
+    for (const stop of [...(input.stops ?? [])].sort((a, b) => (a.startDate < b.startDate ? -1 : 1))) await addTripStop(supabase, data.id, stop);
   } catch (e) {
-    // All or nothing: a half-made trip is taken away again (its money, if made, stays: it is empty).
+    // All or nothing: a half-made trip is taken away again, and its money with it (made just now, so empty).
     await supabase.from("trips").delete().eq("id", data.id);
+    if (fundId) await supabase.from("funds").delete().eq("id", fundId);
     throw e;
   }
   return data.id;
@@ -203,18 +222,65 @@ export async function updateTrip(supabase: Db, id: string, input: TripInput): Pr
 /** A trip's known costs and stops. */
 export async function loadTripPlan(supabase: Db, tripId: string): Promise<TripPlanRows> {
   const [costs, stops] = await Promise.all([
-    supabase.from("trip_costs").select("id, name, planned_pence, paid_pence, booked").eq("trip_id", tripId).order("created_at").order("id"),
+    supabase
+      .from("trip_costs")
+      .select("id, name, planned_pence, paid_pence, booked, transaction_id, transactions(amount_pence)")
+      .eq("trip_id", tripId)
+      .order("created_at")
+      .order("id"),
     supabase.from("trip_stops").select("id, place, flag, start_date, end_date").eq("trip_id", tripId).order("start_date").order("id"),
   ]);
   if (costs.error) throw costs.error;
   if (stops.error) throw stops.error;
   return {
-    costs: costs.data.map((c) => ({ id: c.id, name: c.name, plannedPence: c.planned_pence, paidPence: c.paid_pence, booked: c.booked })),
+    // A cost paid with an expense costs what the expense says, even after the expense is edited.
+    costs: costs.data.map((c) => ({
+      id: c.id,
+      name: c.name,
+      plannedPence: c.planned_pence,
+      paidPence: c.transactions?.amount_pence ?? c.paid_pence,
+      booked: c.booked,
+      transactionId: c.transaction_id,
+    })),
     stops: stops.data.map((t) => ({ id: t.id, place: t.place, flag: t.flag, startDate: t.start_date, endDate: t.end_date })),
   };
 }
 
 const costRow = (c: TripCostInput) => ({ name: c.name, planned_pence: c.plannedPence, paid_pence: c.booked ? c.paidPence : null, booked: c.booked });
+
+/** The cost is already paid with an expense, or the expense already pays another cost. */
+export class TripCostLinkedError extends Error {
+  constructor() {
+    super("This is already paid with an expense.");
+    this.name = "TripCostLinkedError";
+  }
+}
+
+/**
+ * "Mark as paid" on a known cost (R134, FX3): adds its expense (named after the cost, paid from the
+ * trip's money, in the trip) or links one already logged, and books the cost at that amount, in one
+ * step (`mark_trip_cost_paid`). The trip then counts it once. Returns the expense's id. Throws
+ * TripNotFoundError for a cost, expense or category that isn't the user's, and TripCostLinkedError
+ * when either side is already linked.
+ */
+export async function markTripCostPaid(
+  supabase: Db,
+  costId: string,
+  how: { link: string } | { add: { amountPence: number; date: IsoDate; categoryId: string } },
+): Promise<string> {
+  const ids = "link" in how ? [costId, how.link] : [costId, how.add.categoryId];
+  if (!ids.every(isId)) throw new TripNotFoundError();
+  const { data, error } = await supabase.rpc(
+    "mark_trip_cost_paid",
+    "link" in how
+      ? { p_cost_id: costId, p_transaction_id: how.link }
+      : { p_cost_id: costId, p_amount_pence: how.add.amountPence, p_date: how.add.date, p_category_id: how.add.categoryId },
+  );
+  if (error?.code === "P0002") throw new TripNotFoundError();
+  if (error?.code === "PT409") throw new TripCostLinkedError();
+  if (error) throw error;
+  return data as string;
+}
 
 export async function addTripCost(supabase: Db, tripId: string, cost: TripCostInput): Promise<string> {
   const { data, error } = await supabase.from("trip_costs").insert({ trip_id: tripId, ...costRow(cost) }).select("id").single();
@@ -223,10 +289,42 @@ export async function addTripCost(supabase: Db, tripId: string, cost: TripCostIn
   return data.id;
 }
 
+/** Saves a cost. Un-booking it unlinks its expense, which then counts as the trip's spending again (R134). */
 export async function updateTripCost(supabase: Db, costId: string, cost: TripCostInput): Promise<void> {
-  const { data, error } = await supabase.from("trip_costs").update(costRow(cost)).eq("id", costId).select("id");
+  const row = cost.booked ? costRow(cost) : { ...costRow(cost), transaction_id: null };
+  const { data, error } = await supabase.from("trip_costs").update(row).eq("id", costId).select("id");
   if (error) throw error;
   if (data.length === 0) throw new TripNotFoundError();
+}
+
+/**
+ * "Mark as booked" on a saved trip (H1-12, FX3): the real price books the cost and pays it with one
+ * expense. The expense the person picked (`linkTxnId`) is linked; else the trip's own unlinked expense of
+ * exactly that amount and the same kind as the cost (a flight for Flights, a hotel for Stay, by its name or
+ * category; logged first, R29); otherwise an expense is added, dated today, in a category called Travel,
+ * Holiday or Flights (else the trip's most-used). Returns the expense's id.
+ */
+export async function bookTripCost(supabase: Db, costId: string, paidPence: number, today: IsoDate, linkTxnId?: string): Promise<string> {
+  if (!isId(costId)) throw new TripNotFoundError();
+  if (linkTxnId !== undefined) return markTripCostPaid(supabase, costId, { link: linkTxnId });
+  const { data: cost, error } = await supabase.from("trip_costs").select("trip_id, name").eq("id", costId).maybeSingle();
+  if (error) throw error;
+  if (!cost) throw new TripNotFoundError();
+  const [txns, linked] = await Promise.all([
+    tripTransactions(supabase, cost.trip_id),
+    supabase.from("trip_costs").select("transaction_id").eq("trip_id", cost.trip_id).not("transaction_id", "is", null),
+  ]);
+  if (linked.error) throw linked.error;
+  const taken = new Set(linked.data.map((c) => c.transaction_id));
+  const kind = costKind(cost.name);
+  const sameKind = (t: TripTxn) => t.name.trim().toLowerCase() === cost.name.trim().toLowerCase() || (kind !== null && (costKind(t.name) === kind || costKind(t.categoryName) === kind));
+  const logged = txns.find((t) => t.amountPence === paidPence && !taken.has(t.id) && sameKind(t));
+  if (logged) return markTripCostPaid(supabase, costId, { link: logged.id });
+  const cats = await supabase.from("categories").select("id, name").order("name");
+  if (cats.error) throw cats.error;
+  const travel = cats.data.find((c) => /^(travel|travelling|holidays?|flights?|旅遊|旅行|機票)$/i.test(c.name.trim()));
+  const categoryId = travel?.id ?? (await tripCashCategory(supabase, cost.trip_id));
+  return markTripCostPaid(supabase, costId, { add: { amountPence: paidPence, date: today, categoryId } });
 }
 
 export async function deleteTripCost(supabase: Db, costId: string): Promise<void> {
@@ -234,27 +332,31 @@ export async function deleteTripCost(supabase: Db, costId: string): Promise<void
   if (error) throw error;
 }
 
-/** Adds a stop. A stop outside the trip's dates makes the trip longer (refused if that overlaps another trip). */
+/**
+ * Adds a stop in one go (`add_trip_stop`, 0040). One starting inside an earlier stop and running past its
+ * end ends that one the day before (H3-17); any other overlap is refused with StopOverlapError, so no two
+ * stops share a day. A stop outside the trip's dates makes the trip longer (TripOverlapError if that
+ * overlaps another trip).
+ */
 export async function addTripStop(supabase: Db, tripId: string, stop: TripStopInput): Promise<string> {
   if (!isId(tripId)) throw new TripNotFoundError();
-  const trip = await supabase.from("trips").select("start_date, end_date").eq("id", tripId).maybeSingle();
-  if (trip.error) throw trip.error;
-  if (!trip.data) throw new TripNotFoundError();
-  const start = stop.startDate < trip.data.start_date ? stop.startDate : trip.data.start_date;
-  const end = stop.endDate > trip.data.end_date ? stop.endDate : trip.data.end_date;
-  if (start !== trip.data.start_date || end !== trip.data.end_date) {
-    const longer = await supabase.from("trips").update({ start_date: start, end_date: end }).eq("id", tripId);
-    if (longer.error?.code === "23P01") throw await overlapError(supabase, { startDate: start, endDate: end } as TripInput, tripId);
-    if (longer.error) throw longer.error;
+  const { data, error } = await supabase.rpc("add_trip_stop", {
+    p_trip_id: tripId,
+    p_place: stop.place,
+    p_flag: stop.flag as string,
+    p_start: stop.startDate,
+    p_end: stop.endDate,
+  });
+  if (error?.code === "PT404") throw new TripNotFoundError();
+  if (error?.code === "PT409") throw new StopOverlapError(error.details ?? "");
+  if (error?.code === "23P01") {
+    const trip = await loadTrip(supabase, tripId);
+    const start = trip && trip.startDate < stop.startDate ? trip.startDate : stop.startDate;
+    const end = trip && trip.endDate > stop.endDate ? trip.endDate : stop.endDate;
+    throw await overlapError(supabase, { startDate: start, endDate: end } as TripInput, tripId);
   }
-  const { data, error } = await supabase
-    .from("trip_stops")
-    .insert({ trip_id: tripId, place: stop.place, flag: stop.flag, start_date: stop.startDate, end_date: stop.endDate })
-    .select("id")
-    .single();
-  if (error?.code === "23503") throw new TripNotFoundError();
   if (error) throw error;
-  return data.id;
+  return data as string;
 }
 
 export async function deleteTripStop(supabase: Db, stopId: string): Promise<void> {
@@ -263,22 +365,99 @@ export async function deleteTripStop(supabase: Db, stopId: string): Promise<void
 }
 
 /**
- * After the trip: what is left in its money goes to another fund (`to`), or back into this
- * month's spending (`spending`). Answered once; the trip's money keeps its history.
+ * Moves everything left in an ended trip's pot (H4-2), once: to a saving fund, or with null into this
+ * month's budget (`move_trip_leftover`, 0040). Returns the amount moved.
  */
-export async function handleLeftover(supabase: Db, tripId: string, where: { to: string } | { spending: true }, today: IsoDate): Promise<void> {
-  const trip = await requireTrip(supabase, tripId);
-  if (trip.fundId) {
-    const view = await loadSavingView(supabase, today);
-    const left = view.funds.find((f) => f.id === trip.fundId)?.balancePence ?? 0;
-    if (left > 0) {
-      const movement = { amountPence: left, date: today, note: null };
-      if ("to" in where) await moveBetweenFunds(supabase, trip.fundId, where.to, movement);
-      else await withdrawFromFund(supabase, today, trip.fundId, { ...movement, kind: "withdrawal" }, "spending");
-    }
-  }
-  const { error } = await supabase.from("trips").update({ leftover_handled_at: new Date().toISOString() }).eq("id", tripId);
+export async function moveTripLeftover(supabase: Db, tripId: string, toFundId: string | null, today: IsoDate): Promise<number> {
+  if (!isId(tripId)) throw new TripNotFoundError();
+  const { data, error } = await supabase.rpc("move_trip_leftover", { p_trip_id: tripId, p_to_fund_id: toFundId as string, p_today: today });
+  if (error?.code === "PT404") throw new TripNotFoundError();
   if (error) throw error;
+  return data as number;
+}
+
+/** The toast's Undo (H4-3): every penny back in the trip's pot, and the trip asks again. */
+export async function undoTripLeftover(supabase: Db, tripId: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_trip_leftover", { p_trip_id: tripId });
+  if (error) throw error;
+}
+
+export type CashAnswer = "kept" | "exchanged" | "spent";
+
+/** What happened to the trip's leftover cash (H4-8, `answer_trip_cash`, 0040). Spent needs a category and a name. */
+export async function answerTripCash(
+  supabase: Db,
+  tripId: string,
+  a: { currency: string; answer: CashAnswer; categoryId: string | null; name: string | null },
+  today: IsoDate,
+): Promise<void> {
+  if (!isId(tripId)) throw new TripNotFoundError();
+  const { error } = await supabase.rpc("answer_trip_cash", {
+    p_trip_id: tripId,
+    p_currency: a.currency,
+    p_answer: a.answer,
+    p_category_id: a.categoryId as string,
+    p_today: today,
+    p_name: a.name as string,
+  });
+  if (error?.code === "PT404") throw new TripNotFoundError();
+  if (error) throw error;
+}
+
+/** The toast's Undo (H4-3c): that currency's cash back exactly as it was. */
+export async function undoTripCashAnswer(supabase: Db, tripId: string, currency: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_trip_cash_answer", { p_trip_id: tripId, p_currency: currency });
+  if (error) throw error;
+}
+
+/** The trip's own cash still in hand, a row per currency not answered yet, the most first (`trip_cash`, 0040). */
+export type TripCash = { currency: string; leftLocal: number; leftHomePence: number };
+
+export async function loadTripCash(supabase: Db, tripId: string): Promise<TripCash[]> {
+  if (!isId(tripId)) return [];
+  const { data, error } = await supabase.rpc("trip_cash", { p_trip_id: tripId });
+  if (error) throw error;
+  return (data ?? []).map((r) => ({ currency: r.currency, leftLocal: Number(r.left_local), leftHomePence: Number(r.left_home) }));
+}
+
+/** The category the trip's cash spending used most (then its spending as a whole): where "I spent it" goes. */
+export async function tripCashCategory(supabase: Db, tripId: string): Promise<string> {
+  const txns = await tripTransactions(supabase, tripId);
+  const count = (list: TripTxn[]) => {
+    const n = new Map<string, number>();
+    for (const t of list) if (t.categoryId) n.set(t.categoryId, (n.get(t.categoryId) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  };
+  const id = count(txns.filter((t) => t.cash)) ?? count(txns);
+  if (id) return id;
+  const { data, error } = await supabase.from("categories").select("id").order("name").limit(1);
+  if (error) throw error;
+  if (!data[0]) throw new MissingReferenceError();
+  return data[0].id;
+}
+
+export type TripEnding = {
+  /** Where the leftover went (null: this month's budget); null until it was moved. */
+  leftover: { amountPence: number; fundName: string | null } | null;
+  /** What happened to the cash, a row per currency answered (oldest answer first). */
+  cash: CashAnswerView[];
+};
+export type CashAnswerView = { answer: CashAnswer; currency: string; localAmount: number; homePence: number };
+
+/** What the trip says once it has ended (H4-3, H4-3c, H4-5b). */
+export async function loadTripEnding(supabase: Db, tripId: string): Promise<TripEnding> {
+  const [left, cash] = await Promise.all([
+    supabase.from("trip_leftovers").select("amount_pence, fund_id, funds(name)").eq("trip_id", tripId).maybeSingle(),
+    supabase.from("trip_cash_answers").select("answer, currency, local_amount, home_amount").eq("trip_id", tripId).order("created_at").order("currency"),
+  ]);
+  if (left.error) throw left.error;
+  if (cash.error) throw cash.error;
+  const fund = left.data?.funds as { name: string } | { name: string }[] | null | undefined;
+  const fundName = Array.isArray(fund) ? (fund[0]?.name ?? null) : (fund?.name ?? null);
+  return {
+    leftover: left.data ? { amountPence: left.data.amount_pence, fundName } : null,
+    cash: cash.data.map((c) => ({ answer: c.answer as CashAnswer, currency: c.currency, localAmount: c.local_amount, homePence: c.home_amount })),
+  };
 }
 
 /**
@@ -320,17 +499,21 @@ export async function deleteTrip(supabase: Db, id: string): Promise<void> {
 }
 
 const TXN_COLUMNS =
-  "id, name, amount_pence, date, category_id, fund_id, unchecked, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name)";
+  "id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name, kind)";
 
 async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
-  const data = await allRows((count) =>
-    supabase
-      .from("transactions")
-      .select(TXN_COLUMNS, count)
-      .or(filter)
-      .order("date", { ascending: false })
-      .order("id", { ascending: false }),
-  );
+  const [data, sourceOf] = await Promise.all([
+    allRows((count) =>
+      supabase
+        .from("transactions")
+        .select(TXN_COLUMNS, count)
+        .or(filter)
+        .order("date", { ascending: false })
+        .order("id", { ascending: false }),
+    ),
+    // A trip's own money reads as the trip, as on Expenses.
+    spendSourceReader(supabase),
+  ]);
   return data.map((t) => ({
     id: t.id,
     name: t.name,
@@ -341,7 +524,8 @@ async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
     categoryKind: (t.categories?.kind ?? "want") as Kind,
     fundId: t.fund_id,
     fundName: t.funds?.name ?? null,
-    unchecked: t.unchecked,
+    source: sourceOf(t.fund_id, t.funds),
+    automatic: isAutomatic(t),
     paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
     cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     tripOverride: t.trip_override,
@@ -411,7 +595,8 @@ export async function loadTripBanner(
     tripTransactions(supabase, trip.id),
     trip.budgetPence !== null ? loadTripPlan(supabase, trip.id) : Promise.resolve(null),
   ]);
-  const spentPence = txns.reduce((sum, t) => sum + t.amountPence, 0);
+  // A cost's linked expense is in its known costs already (R134): it isn't spending as well.
+  const spentPence = tripSpentPence(txns, plan?.costs ?? []);
   const figures = plan ? tripPlan({ budgetPence: trip.budgetPence, costs: plan.costs, start: trip.startDate, end: trip.endDate }, spentPence, today) : null;
   return {
     trip,

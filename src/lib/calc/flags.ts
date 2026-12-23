@@ -86,8 +86,13 @@ export function flagFor(name: string): string | null {
 }
 
 /** Countries for the flag picker, by name; everything for an empty search. */
-export function searchFlags(query: string): Country[] {
+export function searchFlags(query: string): (Country & { match?: string })[] {
   const q = query.trim().toLowerCase();
   if (!q) return LIST;
-  return LIST.filter((c) => c.name.toLowerCase().includes(q) || COUNTRIES.find(([code]) => code === c.code)![2].some((w) => w.includes(q)));
+  return LIST.flatMap((c) => {
+    if (c.name.toLowerCase().includes(q)) return [c];
+    const word = COUNTRIES.find(([code]) => code === c.code)![2].find((w) => w.includes(q));
+    // A city found it ("Lis" → Portugal, Lisbon): say which, in title case (H1-5).
+    return word ? [{ ...c, match: word.replace(/(^|\s)\p{L}/gu, (ch) => ch.toUpperCase()) }] : [];
+  });
 }

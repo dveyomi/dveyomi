@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}), getUse
 vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21" }));
 vi.mock("@/lib/data/category", () => ({ loadCategoryView }));
 vi.mock("next/navigation", () => ({ redirect, notFound }));
+vi.mock("@/app/(app)/expenses/actions", () => ({ undoDeleteExpenseAction: vi.fn() }));
 
 import { CategoryContent } from "./CategoryContent";
 

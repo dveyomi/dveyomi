@@ -1,11 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useI18n } from "@/i18n/client";
-import { Icon } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
+import { BannerCard, FlagCircle } from "@/components/ds";
 import { flagFor } from "@/lib/calc";
-
 export type TripBannerData = {
   trip: { id: string; name: string; flag: string | null };
   dayIndex: number;
@@ -16,30 +13,24 @@ export type TripBannerData = {
   perDayPence: number | null;
 };
 
-/** While away (board T1b/T1c): "🇹🇼 Taiwan · Day 10 of 43 · £1,617.60 left · £48.25 a day", opening the trip. */
+/** While away (H3-1 on Expenses, H3-2 on Budget): "Taiwan · day 10 of 43", "£1,617.60 left · £47.57 a day", and Open. */
 export function TripBanner({ banner }: { banner: TripBannerData }) {
   const { m, fmt } = useI18n();
   const t_ = m.trips;
   const { trip } = banner;
   const flag = trip.flag ?? flagFor(trip.name);
-  const parts = [t_.dayOf(banner.dayIndex, banner.days)];
-  if (banner.leftPence !== null && banner.perDayPence !== null) {
-    parts.push(banner.leftPence < 0 ? t_.overBy(fmt.money(-banner.leftPence)) : t_.leftLine(fmt.money(banner.leftPence)), t_.aDay(fmt.money(banner.perDayPence)));
-  } else parts.push(t_.spentLine(fmt.money(banner.spentPence)));
+  const detail =
+    banner.leftPence !== null && banner.perDayPence !== null
+      ? banner.leftPence < 0
+        ? t_.overBy(fmt.money(-banner.leftPence))
+        : `${t_.leftLine(fmt.money(banner.leftPence))} · ${t_.aDay(fmt.money(banner.perDayPence))}`
+      : t_.spentLine(fmt.money(banner.spentPence));
   return (
-    <Link
-      href={`/expenses/trips/${trip.id}`}
-      className={`flex min-h-12 items-center gap-3 rounded-lg bg-accent-tint px-4 py-3 text-accent-tint-ink ${focusRing}`}
-    >
-      <span aria-hidden className="text-heading leading-none">
-        {flag ?? <Icon name="plane" />}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body font-semibold">{trip.name}</span>
-        <span className="text-caption">{parts.join(" · ")}</span>
-      </span>
-      <span className="text-caption font-semibold">{t_.open}</span>
-      <Icon name="chevron-right" />
-    </Link>
+    <BannerCard
+      icon={<FlagCircle flag={flag} size="banner" />}
+      title={`${trip.name} · ${t_.dayOfLower(banner.dayIndex, banner.days)}`}
+      detail={detail}
+      action={{ label: t_.open, href: `/expenses/trips/${trip.id}`, chevron: true }}
+    />
   );
 }

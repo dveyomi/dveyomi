@@ -24,3 +24,11 @@ describe("flagEmoji / searchFlags", () => {
     expect(searchFlags("").length).toBeGreaterThan(40);
   });
 });
+
+describe("searchFlags says which city found a country (H1-5)", () => {
+  it("Lis finds Portugal by Lisbon, and Lithuania by name", () => {
+    const found = searchFlags("Lis");
+    expect(found.find((c) => c.name === "Portugal")).toMatchObject({ match: "Lisbon" });
+    expect(found.find((c) => c.name === "Lithuania")?.match).toBeUndefined();
+  });
+});

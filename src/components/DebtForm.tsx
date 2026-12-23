@@ -1,23 +1,35 @@
 "use client";
 
-import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveDebtAction } from "@/app/(app)/budget/debtActions";
-import { AmountInput, Button, iconNames, TextField, type IconName, type Series } from "@/components/ui";
+import { DatePickerSheet, ListPickerSheet, PickerRow, iconNames, type IconName, type Series } from "@/components/ds";
+import { useI18n } from "@/i18n/client";
 import { payoffMonth, type IsoDate } from "@/lib/calc";
 import type { DebtView } from "@/lib/data/debts";
-import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { isIsoDate } from "@/lib/validation/expense";
 import { parseColour, suggestIcon } from "./categoryIcon";
-import { ColourSwatches, IconPreviewPicker } from "./LookPickers";
+import { AmountSheet, LookForm } from "./LookForm";
+
+type Sheet = "owed" | "monthly" | "payBy" | "rule";
 
 /**
- * Add / Edit debt (board 14e), the same shape as Add fund: an icon from the name, the name, a
- * colour, what is left to pay (new debts only: Adjust balance changes it later), an optional
- * monthly payment and pay-off date, and when it is paid off at that rate.
+ * G5 New debt / Edit debt, the same shape as New fund: the icon from the name, the name, a colour, then
+ * one card: Left to pay now (new debts only: Adjust balance changes it later), Monthly payment, Pay off by
+ * and Recurring payment; when it's paid off at that rate in a tip.
  */
-export function DebtForm({ debt, suggestedColour, today }: { debt: DebtView | null; suggestedColour: string; today: IsoDate }) {
+export function DebtForm({
+  debt,
+  suggestedColour,
+  today,
+  rules,
+}: {
+  debt: DebtView | null;
+  suggestedColour: string;
+  today: IsoDate;
+  /** Recurring payments it can be linked to: not linked to another debt. */
+  rules: { id: string; name: string }[];
+}) {
   const { fmt, m } = useI18n();
   const d = m.debts;
   const router = useRouter();
@@ -25,15 +37,21 @@ export function DebtForm({ debt, suggestedColour, today }: { debt: DebtView | nu
   const [picked, setPicked] = useState<IconName | null>(iconNames.find((n) => n === debt?.icon) ?? null);
   const [colour, setColour] = useState<Series>(parseColour(debt?.colour) ?? parseColour(suggestedColour) ?? 1);
   const [owed, setOwed] = useState("");
-  const [monthly, setMonthly] = useState(debt?.monthlyPence ? fmt.inputText(debt.monthlyPence) : "");
+  const [monthly, setMonthly] = useState(debt?.monthlyPence ? fmt.money(debt.monthlyPence) : "");
   const [payBy, setPayBy] = useState<string>(debt?.payBy ?? "");
+  const initialRule = debt?.ruleIds[0] ?? null;
+  const [ruleId, setRuleId] = useState<string | null>(initialRule);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [pending, startPending] = useTransition();
   const icon: IconName | null = picked ?? suggestIcon(name) ?? (name.trim() ? "hand-coins" : null);
-  const owedPence = debt ? debt.owedPence : fmt.parseOptional(owed);
-  const monthlyPence = fmt.parseOptional(monthly);
+  const owedPence = debt ? debt.owedPence : owed.trim() === "" ? null : fmt.parseOptional(owed);
+  const monthlyPence = monthly.trim() === "" ? null : fmt.parseOptional(monthly);
   const leftPence = debt ? debt.leftPence : (owedPence ?? 0);
   const month = payoffMonth(leftPence, monthlyPence || null, today);
+  const choices = [...(debt?.rules ?? []), ...rules.filter((r) => !debt?.rules.some((x) => x.id === r.id))];
+  const ruleName = choices.find((r) => r.id === ruleId)?.name;
+  const backHref = debt ? `/budget/debts/${debt.id}` : "/budget?tab=debts";
 
   function save() {
     startPending(async () => {
@@ -44,41 +62,64 @@ export function DebtForm({ debt, suggestedColour, today }: { debt: DebtView | nu
         payBy: isIsoDate(payBy) ? payBy : null,
         icon,
         colour: String(colour),
+        ...(ruleId !== initialRule ? { ruleId } : {}),
       });
       if (result.error) return setError({ field: result.field, message: result.error });
-      router.push(debt ? `/budget/debts/${debt.id}` : "/budget?tab=debts");
+      router.push(backHref);
     });
   }
 
-  return (
-    <form
-      className="flex flex-1 flex-col gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-    >
-      <IconPreviewPicker icon={icon} colour={colour} onPick={setPicked} hint={d.iconHint} changeLabel={m.category.changeIcon} chooseLabel={d.chooseIcon} testId="debt-preview" />
-      <TextField
-        label={d.name}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={MAX_NAME_LENGTH}
-        autoComplete="off"
-        placeholder={d.placeholder}
-        required
-        error={error && (error.field === "name" || !error.field) ? error.message : null}
+  const amountSheet = (key: "owed" | "monthly", title: string, value: string, set: (v: string) => void) =>
+    sheet === key ? (
+      <AmountSheet
+        title={title}
+        value={value}
+        onClose={() => setSheet(null)}
+        onDone={(text) => {
+          set(text);
+          setSheet(null);
+        }}
       />
-      <ColourSwatches value={colour} onChange={setColour} label={d.colour} />
-      {debt ? null : <AmountInput label={d.leftNow} value={owed} onChange={setOwed} required error={error?.field === "owed" ? error.message : null} />}
-      <AmountInput label={d.monthly} value={monthly} onChange={setMonthly} allowZero error={error?.field === "monthly" ? error.message : null} />
-      <TextField label={d.payBy} type="date" value={payBy} min={today} onChange={(e) => setPayBy(e.target.value)} error={error?.field === "payBy" ? error.message : null} />
-      {month && monthlyPence ? <p className="text-body text-text">{d.plan(fmt.moneyTrim(monthlyPence), fmt.monthYear(month))}</p> : null}
-      <div className="mt-auto pt-4">
-        <Button type="submit" variant="primary" size="lg" fullWidth disabled={pending || !name.trim()}>
-          {pending ? m.common.saving : debt ? m.category.saveChanges : d.addDebt}
-        </Button>
-      </div>
-    </form>
+    ) : null;
+
+  return (
+    <>
+      <LookForm
+        title={debt ? d.editDebt : d.newDebt}
+        onClose={() => router.push(backHref)}
+        name={name}
+        onName={setName}
+        placeholder={d.placeholder}
+        icon={icon}
+        onIcon={setPicked}
+        colour={colour}
+        onColour={setColour}
+        nameError={error && (error.field === "name" || !error.field) ? error.message : null}
+        rows={
+          <>
+            {debt ? null : <PickerRow look="grouped" strong label={d.leftNow} value={owedPence ? fmt.money(owedPence) : fmt.money(0)} onOpen={() => setSheet("owed")} />}
+            <PickerRow look="grouped" strong label={d.monthlyRow} value={monthlyPence ? fmt.money(monthlyPence) : d.optional} onOpen={() => setSheet("monthly")} />
+            <PickerRow look="grouped" strong label={d.payByRow} value={isIsoDate(payBy) ? fmt.shortDate(payBy) : d.optional} onOpen={() => setSheet("payBy")} />
+            <PickerRow look="grouped" strong label={d.recurringPayment} value={ruleName ?? d.linkOne} onOpen={() => setSheet("rule")} />
+          </>
+        }
+        plan={month && monthlyPence ? d.plan(fmt.moneyTrim(monthlyPence), fmt.monthYear(month)) : null}
+        error={error && error.field && error.field !== "name" ? error.message : null}
+        submitLabel={pending ? m.common.saving : debt ? m.category.saveChanges : d.addDebt}
+        submitDisabled={pending || !name.trim() || (!debt && !owedPence)}
+        onSubmit={save}
+      />
+      {amountSheet("owed", d.leftNow, owed, setOwed)}
+      {amountSheet("monthly", d.monthlyRow, monthly, setMonthly)}
+      <DatePickerSheet title={d.payByRow} open={sheet === "payBy"} onClose={() => setSheet(null)} today={today} min={today} value={isIsoDate(payBy) ? payBy : today} onChange={setPayBy} />
+      <ListPickerSheet
+        title={d.recurringPayment}
+        open={sheet === "rule"}
+        onClose={() => setSheet(null)}
+        options={[...choices.map((r) => ({ value: r.id, name: r.name })), { value: "", name: d.none }]}
+        value={ruleId ?? ""}
+        onChange={(v) => setRuleId(v || null)}
+      />
+    </>
   );
 }

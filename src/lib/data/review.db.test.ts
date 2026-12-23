@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, monthName } from "@/db/testDates";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import { suggestedBudget, type IsoDate } from "@/lib/calc";
 import { loadBudgetView, loadPeriodSummary } from "./budget";
@@ -15,6 +15,8 @@ import {
   raiseBudget,
   recordLeftover,
   ReviewNotFoundError,
+  undoLeftover,
+  UndoRefusedError,
 } from "./review";
 import { createTransaction } from "./transactions";
 import type { Db } from "./types";
@@ -118,7 +120,7 @@ describe("loadReview", () => {
     const review = (await loadReview(db(u), TODAY))!;
     expect(review.periodId).toBe(october);
     expect(review.period).toEqual({ start: at("2026-10-01"), end: at("2026-10-31"), nextStart: at("2026-11-01") });
-    expect(review.monthLabel).toBe("October");
+    expect(review.monthLabel).toBe(monthName(at("2026-10-01")));
     expect(review.breakdown).toEqual({
       totalPence: 112000,
       sources: [
@@ -131,23 +133,115 @@ describe("loadReview", () => {
     expect(review.breakdown.totalPence).toBe(summary.summary!.leftToSpendPence);
   });
 
+  it("names each paused payment that freed money (R130: Freed by paused payments · Gym), from the rules alone", async () => {
+    const { u, groceries } = await seed();
+    // A second paused payment, £30 a month, due 20 Oct.
+    const gym = await u.client
+      .from("recurring_rules")
+      .insert({ name: "Gym", category_id: groceries, frequency: "monthly", anchor_date: at("2026-10-20"), paused_until: at("2026-12-20") })
+      .select("id")
+      .single();
+    if (gym.error) throw gym.error;
+    const price = await u.client.from("recurring_prices").insert({ rule_id: gym.data.id, effective_from: at("2026-10-20"), amount_pence: 3000 });
+    if (price.error) throw price.error;
+    const review = (await loadReview(db(u), TODAY))!;
+    expect(review.breakdown.sources).toContainEqual({ kind: "freed_by_pause", amountPence: 4500 });
+    expect(review.freedByPayment).toEqual([
+      { ruleId: gym.data.id, name: "Gym", pence: 3000 },
+      { ruleId: expect.any(String), name: "Veg box", pence: 1500 },
+    ]);
+  });
+
   it("lists overspent categories with the amount over", async () => {
     const { u, groceries } = await seed();
     const review = (await loadReview(db(u), TODAY))!;
     expect(review.overspent).toEqual([{ categoryId: groceries, name: "Groceries", overPence: 3000 }]);
   });
 
-  it("reviews the oldest unreviewed ended period first, then the next", async () => {
+});
+
+describe("older budgets never reviewed (R21, 16 Dec)", () => {
+  /** September (£100 spent, £2,400 left) and October (£300 spent, £2,200 left) ended, neither reviewed. */
+  async function twoUnreviewed({ november = true } = {}) {
     const u = await signIn();
     const groceries = await createCategory(db(u), { name: "Groceries", kind: "need" });
     const september = await insertPeriod(u, at("2026-09-01"), at("2026-09-30"), { [groceries]: 40000 });
     const october = await insertPeriod(u, at("2026-10-01"), at("2026-10-31"), { [groceries]: 40000 });
-    await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 40000 });
-    expect((await loadReview(db(u), TODAY))!.periodId).toBe(september);
-    await recordLeftover(db(u), TODAY, september, { destination: "next_period" });
-    expect((await loadReview(db(u), TODAY))!.periodId).toBe(october);
+    if (november) await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 40000 });
+    await spend(u, groceries, at("2026-09-10"), 10000);
+    await spend(u, groceries, at("2026-10-10"), 30000);
+    return { u, groceries, september, october };
+  }
+
+  it("only the most recent ended budget waits for a decision and counts in Left to spend", async () => {
+    const { u, october } = await twoUnreviewed();
+    const view = await loadBudgetView(db(u), TODAY);
+    expect(view.pendingLeftoverPence).toBe(220000);
+    expect(view.summary!.leftToSpendPence).toBe(250000 + 220000);
+    const review = (await loadReview(db(u), TODAY))!;
+    expect(review.periodId).toBe(october);
+    expect((await loadReviewStatus(db(u), TODAY)).pending).toEqual({ periodId: october, monthLabel: monthName(at("2026-10-01")), resultPence: 220000 });
+  });
+
+  it("once the latest is reviewed, the older one doesn't come back", async () => {
+    const { u, october } = await twoUnreviewed();
     await recordLeftover(db(u), TODAY, october, { destination: "next_period" });
     expect(await loadReview(db(u), TODAY)).toBeNull();
+    expect((await loadReviewStatus(db(u), TODAY)).pending).toBeNull();
+    const view = await loadBudgetView(db(u), TODAY);
+    expect(view.pendingLeftoverPence).toBe(0);
+    expect(view.summary!.leftToSpendPence).toBe(250000 + 220000);
+  });
+
+  it("a new budget closes the older ones as they were: reviewed, with no movement and no carry", async () => {
+    const { u, september, october } = await twoUnreviewed({ november: false });
+    await loadBudgetView(db(u), TODAY); // renews: November starts, so September is no longer the latest ended
+    const sep = await periodRow(u, september);
+    expect(sep.reviewed_at).not.toBeNull();
+    expect(sep.closed_unreviewed).toBe(true);
+    const oct = await periodRow(u, october);
+    expect(oct.reviewed_at).toBeNull();
+    expect(oct.closed_unreviewed).toBe(false);
+    const moves = await u.client.from("leftover_movements").select("id").eq("period_id", september);
+    expect(moves.data).toEqual([]);
+    // Closed as it was: September's result isn't recorded anywhere and can't be reviewed now.
+    await expect(recordLeftover(db(u), TODAY, september, { destination: "next_period" })).rejects.toBeInstanceOf(AlreadyReviewedError);
+  });
+
+  it("closes an older budget on any load, not only on the one that starts a new budget (a close that failed is retried)", async () => {
+    // November already exists, so this load renews nothing: September was left open by a close
+    // that never ran.
+    const { u, september, october } = await twoUnreviewed();
+    expect((await periodRow(u, september)).closed_unreviewed).toBe(false);
+    await loadBudgetView(db(u), TODAY);
+    expect((await periodRow(u, september)).closed_unreviewed).toBe(true);
+    expect((await periodRow(u, october)).reviewed_at).toBeNull();
+  });
+
+  it("a closed budget can't be undone back into waiting for a review", async () => {
+    const { u, september } = await twoUnreviewed({ november: false });
+    await loadBudgetView(db(u), TODAY);
+    await expect(undoLeftover(db(u), TODAY, september)).rejects.toBeInstanceOf(UndoRefusedError);
+    const sep = await periodRow(u, september);
+    expect(sep.reviewed_at).not.toBeNull();
+    expect(sep.closed_unreviewed).toBe(true);
+  });
+
+  it("a late change to a closed budget doesn't change today's figures", async () => {
+    const { u, groceries } = await twoUnreviewed({ november: false });
+    const before = await loadBudgetView(db(u), TODAY);
+    await spend(u, groceries, at("2026-09-20"), 5000);
+    const after = await loadBudgetView(db(u), TODAY);
+    expect(after.summary!.leftToSpendPence).toBe(before.summary!.leftToSpendPence);
+    const adjustments = await u.client.from("carry_adjustments").select("id");
+    expect(adjustments.data).toEqual([]);
+  });
+
+  it("closing is the caller's own bookkeeping: it runs as the caller, for signed-in users only", async () => {
+    const rows = await queryAsPostgres(
+      "select p.prosecdef as definer, has_function_privilege('anon', p.oid, 'execute') as anon from pg_proc p where p.proname = 'close_older_reviews'",
+    );
+    expect(rows).toEqual([{ definer: false, anon: false }]);
   });
 });
 
@@ -160,18 +254,19 @@ describe("recordLeftover", () => {
     const november = await insertPeriod(u, at("2026-11-01"), at("2026-11-30"), { [groceries]: 225000 });
     await spend(u, groceries, at("2026-10-03"), 225000);
     expect((await loadReview(db(u), TODAY))!.breakdown.totalPence).toBe(25000);
+    // Decide later (D1b): the £250 already counts in November until the review is recorded.
     const before = await leftToSpend(u);
 
     await recordLeftover(db(u), TODAY, october, { destination: "unassigned" });
 
-    expect(await leftToSpend(u)).toBe(before + 25000);
+    expect(await leftToSpend(u)).toBe(before);
     expect((await periodRow(u, november)).unassigned_carry_pence).toBe(25000);
     expect((await periodRow(u, october)).reviewed_at).not.toBeNull();
     const moves = await u.client.from("leftover_movements").select("destination, amount_pence, fund_id, carried_to_period_id");
     expect(moves.data).toEqual([{ destination: "unassigned", amount_pence: 25000, fund_id: null, carried_to_period_id: november }]);
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
       pending: null,
-      carried: [{ fromLabel: "October", amountPence: 25000 }],
+      carried: [{ fromLabel: monthName(at("2026-10-01")), amountPence: 25000 }],
       nudgePence: 25000,
       adjustments: [],
     });
@@ -181,24 +276,25 @@ describe("recordLeftover", () => {
     const { u, october } = await seed();
     const before = await leftToSpend(u);
     await recordLeftover(db(u), TODAY, october, { destination: "next_period" });
-    expect(await leftToSpend(u)).toBe(before + 112000);
+    expect(await leftToSpend(u)).toBe(before);
+    expect((await loadBudgetView(db(u), TODAY)).pendingLeftoverPence).toBe(0);
     expect((await periodRow(u, october)).reviewed_at).not.toBeNull();
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
       pending: null,
-      carried: [{ fromLabel: "October", amountPence: 112000 }],
+      carried: [{ fromLabel: monthName(at("2026-10-01")), amountPence: 112000 }],
       nudgePence: null,
       adjustments: [],
     });
   });
 
-  it("move to a fund: adds a contribution dated today and leaves the current pool alone", async () => {
+  it("move to a fund: adds a contribution dated today, and the leftover leaves the current budget", async () => {
     const { u, october } = await seed();
     const fund = await createFund(db(u), { name: "Holiday", targetPence: null, targetDate: null });
     const before = await leftToSpend(u);
 
     await recordLeftover(db(u), TODAY, october, { destination: "fund", fundId: fund });
 
-    expect(await leftToSpend(u)).toBe(before);
+    expect(await leftToSpend(u)).toBe(before - 112000);
     const movements = await u.client.from("fund_movements").select("fund_id, date, kind, amount_pence");
     expect(movements.data).toEqual([{ fund_id: fund, date: TODAY, kind: "contribution", amount_pence: 112000 }]);
     const moves = await u.client.from("leftover_movements").select("destination, fund_id, amount_pence, carried_to_period_id");
@@ -342,7 +438,7 @@ describe("loadReviewStatus", () => {
   it("names the ended period waiting for review", async () => {
     const { u, october } = await seed();
     expect(await loadReviewStatus(db(u), TODAY)).toEqual({
-      pending: { periodId: october, monthLabel: "October" },
+      pending: { periodId: october, monthLabel: monthName(at("2026-10-01")), resultPence: 112000 },
       carried: [],
       nudgePence: null,
       adjustments: [],
@@ -406,9 +502,9 @@ describe("raise suggestions", () => {
 
   it("says which budgets a raise applies to: the current one, and the next when it is already planned", async () => {
     const { u } = await threeEnded();
-    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: "November", nextLabel: null });
+    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: monthName(at("2026-11-01")), nextLabel: null });
     await insertPeriod(u, at("2026-12-01"), at("2026-12-31"), {});
-    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: "November", nextLabel: "December" });
+    expect((await loadReview(db(u), TODAY))!.raiseApplies).toEqual({ currentLabel: monthName(at("2026-11-01")), nextLabel: monthName(at("2026-12-01")) });
   });
 
   it("with a different next budget already planned, raises the category in both and changes nothing else in the next", async () => {

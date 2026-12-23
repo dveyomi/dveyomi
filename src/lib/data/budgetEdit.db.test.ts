@@ -6,12 +6,16 @@ import {
   categoryUse,
   deleteCategory,
   loadBudgetEditor,
-  removeFromBudget,
+  removeCategoryFromBudget,
   renameCategory,
   saveBudget,
   type BudgetEditInput,
 } from "./budgetEdit";
 import { ensureCurrentPeriod } from "./ensurePeriod";
+import { leftOverFromLast } from "@/lib/calc/budget";
+import { loadBudgetView } from "./budget";
+import { addMoneyToFund, createFund } from "./funds";
+import type { Db } from "./types";
 
 // Fixed dates on purpose (start-day maths on fixed months; nothing here checks today). Listed in src/db/testDates.test.ts.
 const TODAY = "2026-11-21";
@@ -25,7 +29,8 @@ afterEach(async () => {
 async function signIn(startDay = 1): Promise<TestUser> {
   const u = await createSignedInUser("edit");
   users.push(u);
-  const { error } = await u.client.from("profiles").update({ budget_start_day: startDay }).eq("user_id", u.id);
+  // Paydays don't move here: these tests are about editing budgets and start-day maths, on dates 'before' (the default) would move.
+  const { error } = await u.client.from("profiles").update({ budget_start_day: startDay, nonworking_rule: "none" }).eq("user_id", u.id);
   if (error) throw error;
   return u;
 }
@@ -171,6 +176,7 @@ describe("loadBudgetEditor", () => {
     expect(editor?.nextBudget).toBeNull();
     expect(editor?.nextDiffers).toBe(false);
     expect(editor?.outside).toEqual([{ id: gifts, name: "Gifts", kind: "want" }]);
+    expect(editor?.fromSavingsPence).toBe(0);
   });
 
   it("returns a pre-created next period's own figures and whether they differ", async () => {
@@ -199,6 +205,56 @@ describe("loadBudgetEditor", () => {
   it("returns null for a user with no budget", async () => {
     const u = await signIn();
     expect(await loadBudgetEditor(u.client, TODAY)).toBeNull();
+  });
+});
+
+describe("loadBudgetEditor after money moved to savings mid-budget (D8s, to_fund)", () => {
+  it("shows £50 to savings on its own row, and Left over stays £373.83, not £323.83 and not an overspend", async () => {
+    const u = await signIn();
+    const nov = await insertPeriod(u, "2026-11-01", "2026-11-30", {}, { income: 428623, savings: 40000 });
+    const carry = await admin.from("budget_periods").update({ unassigned_carry_pence: 37383 }).eq("id", nov);
+    if (carry.error) throw carry.error;
+    const db = u.client as unknown as Db;
+    const emergency = await createFund(db, { name: "Emergency savings", targetPence: null, targetDate: null });
+    await addMoneyToFund(db, TODAY, emergency, { amountPence: 5000, date: TODAY, note: null }, "spending");
+
+    const editor = (await loadBudgetEditor(db, TODAY))!;
+    const summary = (await loadBudgetView(db, TODAY)).summary!;
+    expect(editor.fromSavingsPence).toBe(0);
+    expect(editor.toSavingsPence).toBe(5000);
+    expect(editor.toSavings).toEqual([{ name: "Emergency savings", amountPence: 5000 }]);
+    const leftOver = leftOverFromLast(summary, editor.fromSavingsPence, editor.toSavingsPence);
+    expect(leftOver).toBe(37383);
+    const spendingMoney =
+      editor.budget.incomePence - editor.budget.savingsPence + leftOver + editor.fromSavingsPence - editor.toSavingsPence;
+    expect(spendingMoney).toBe(421006);
+    // Budget's own Left to spend agrees: the £50 came off this budget once.
+    expect(summary.leftToSpendPence).toBe(spendingMoney);
+  });
+});
+
+describe("loadBudgetEditor: money moved to savings in the last budget (D8s, opened on the new budget's first day)", () => {
+  it("lists the last budget's to_fund by fund, and a fund deleted since has no name", async () => {
+    const u = await signIn();
+    const oct = await insertPeriod(u, "2026-10-01", "2026-10-31", {}, { income: 428623, savings: 40000 });
+    await insertPeriod(u, "2026-11-01", "2026-11-30", {}, { income: 428623, savings: 40000 });
+    const db = u.client as unknown as Db;
+    const emergency = await createFund(db, { name: "Emergency savings", targetPence: null, targetDate: null });
+    const gone = await createFund(db, { name: "Old pot", targetPence: null, targetDate: null });
+    const moves = await u.client.from("carry_adjustments").insert([
+      { period_id: oct, fund_id: emergency, amount_pence: -5000, reason: "to_fund" },
+      { period_id: oct, fund_id: gone, amount_pence: -1000, reason: "to_fund" },
+    ]);
+    if (moves.error) throw moves.error;
+    const del = await admin.from("funds").delete().eq("id", gone);
+    if (del.error) throw del.error;
+
+    const editor = (await loadBudgetEditor(db, TODAY))!;
+    expect(editor.toSavings).toEqual([]);
+    expect(editor.lastToSavings).toEqual([
+      { name: "Emergency savings", amountPence: 5000 },
+      { name: null, amountPence: 1000 },
+    ]);
   });
 });
 
@@ -353,6 +409,88 @@ describe("saveBudget, from next period", () => {
     expect((await periods(u))[1]).toMatchObject({ start_date: "2026-11-25", end_date: "2026-12-24" });
   });
 
+  it("a next budget over 31 days long, as moved paydays make it: paid on the 28th, 24 Dec to Wed 27 Jan", async () => {
+    // 'before': Sat 28 Nov moved to Fri 27 Nov; Mon 28 Dec (Boxing Day's substitute, after Christmas
+    // on the Friday) moves to Thu 24 Dec; Thu 28 Jan 2027 doesn't move. 24 Dec to 27 Jan is 35 days.
+    const u = await signIn(28);
+    const moved = await u.client.from("profiles").update({ nonworking_rule: "before" }).eq("user_id", u.id);
+    if (moved.error) throw moved.error;
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-11-27", "2026-12-23", { [rent]: 1000 });
+    await saveBudget(u.client, "2026-12-10", {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2026-12-24", end_date: "2027-01-27" });
+  });
+
+  it("a next budget as long as a late month makes it: paid on the 1st, January on the 15th, 1 Dec to 14 Jan", async () => {
+    // 45 days, over 0034's first cap of 42.
+    const u = await signIn(1);
+    const late = await u.client.from("payday_overrides").insert({ month: 1, day: 15 });
+    if (late.error) throw late.error;
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-11-01", "2026-11-30", { [rent]: 1000 });
+    await saveBudget(u.client, TODAY, {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2026-12-01", end_date: "2027-01-14" });
+  });
+
+  it("after a later payday set once this budget was stored, the next runs to the payday after: paid on the 1st, January on the 5th, 1 Jan to 31 Jan", async () => {
+    // Task 7 (deferred from Task 0b): 1–4 Jan alone would be a budget with no pay of its own. The
+    // stored December budget took 1 Dec's pay, so 1 Jan joins January's budget (budgetPeriodContaining).
+    const u = await signIn(1);
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1000 });
+    const late = await u.client.from("payday_overrides").insert({ month: 1, day: 5 });
+    if (late.error) throw late.error;
+    await saveBudget(u.client, "2026-12-21", {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2027-01-01", end_date: "2027-01-31" });
+  });
+
+  it("R120's first budget, 30 Dec – Thu 21 Jan, then 'after': the next runs 22 Jan – 23 Feb, not a 22–24 Jan sliver", async () => {
+    // Task 7 fix round 1 (the reviewer's case): paid on the 24th in England and Wales. A first budget
+    // starts today, between paydays; it took 24 Dec's pay, so the days to Mon 25 Jan join the next.
+    const u = await signIn(24);
+    const set = await u.client.from("profiles").update({ nonworking_rule: "after", currency: "GBP", holiday_region: "england-and-wales" }).eq("user_id", u.id);
+    if (set.error) throw set.error;
+    const rent = await insertCategory(u, "Rent", "need");
+    await insertPeriod(u, "2026-12-30", "2027-01-21", { [rent]: 1000 });
+    await saveBudget(u.client, "2027-01-10", {
+      incomePence: 300000,
+      savingsPence: 0,
+      scope: "next",
+      categories: [{ id: rent, name: "Rent", kind: "need", amountPence: 2000 }],
+    });
+    expect((await periods(u))[1]).toMatchObject({ start_date: "2027-01-22", end_date: "2027-02-23" });
+  });
+
+  it("still refuses a next budget that runs past a payday it didn't take: paid on the 1st, 1 Dec – 31 Dec stored, not to 28 Feb", async () => {
+    const u = await signIn(1);
+    const rent = await insertCategory(u, "Rent", "need");
+    const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1000 });
+    const { error } = await u.client.rpc("save_budget", {
+      p_period_id: dec,
+      p_next_end: "2027-02-28",
+      p_scope: "next",
+      p_income_pence: 300000,
+      p_savings_pence: 0,
+      p_categories: [{ id: rent, name: "Rent", kind: "need", amount_pence: 2000 }],
+    } as never);
+    expect(error?.message).toMatch(/not the end of the next period/);
+  });
+
   it("updates a next period that already exists, and only that one", async () => {
     const { u, rent, food, fun, nov } = await seeded();
     const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1 });
@@ -455,29 +593,6 @@ describe("deleteCategory", () => {
   });
 });
 
-describe("removeFromBudget", () => {
-  it("from this period: drops the allocation from the current and next periods, not past ones", async () => {
-    const { u, rent, food, fun, oct, nov } = await seeded();
-    const dec = await insertPeriod(u, "2026-12-01", "2026-12-31", { [rent]: 1, [food]: 1 });
-    await removeFromBudget(u.client, TODAY, food, "this");
-
-    expect(await allocationsOf(oct)).toEqual({ [rent]: 150000, [food]: 40000, [fun]: 20000 });
-    expect(await allocationsOf(nov)).toEqual({ [rent]: 150000, [fun]: 20000 });
-    expect(await allocationsOf(dec)).toEqual({ [rent]: 1 });
-    expect((await categoriesOf(u)).map((c) => c.id)).toContain(food);
-  });
-
-  it("from next period: keeps the current allocation and creates the next period without it", async () => {
-    const { u, rent, food, fun, nov } = await seeded();
-    await removeFromBudget(u.client, TODAY, food, "next");
-
-    expect(await allocationsOf(nov)).toEqual({ [rent]: 150000, [food]: 40000, [fun]: 20000 });
-    const dec = (await periods(u))[2];
-    expect(dec).toMatchObject({ start_date: "2026-12-01", end_date: "2026-12-31", income_pence: 300000 });
-    expect(await allocationsOf(dec.id)).toEqual({ [rent]: 150000, [fun]: 20000 });
-  });
-});
-
 describe("isolation", () => {
   it("another user can't edit, rename, delete or remove from this user's budget", async () => {
     const { u, rent, food, fun, nov } = await seeded();
@@ -498,7 +613,7 @@ describe("isolation", () => {
     ).rejects.toThrow();
     await expect(renameCategory(other.client, rent, "Mine")).rejects.toThrow();
     await expect(deleteCategory(other.client, TODAY, rent)).rejects.toThrow();
-    await expect(removeFromBudget(other.client, TODAY, rent, "this")).rejects.toThrow();
+    await expect(removeCategoryFromBudget(other.client, TODAY, rent)).rejects.toThrow();
 
     expect(await allocationsOf(nov)).toEqual({ [rent]: 150000, [food]: 40000, [fun]: 20000 });
     expect((await categoriesOf(u)).map((c) => c.name)).toEqual(["Eating out", "Groceries", "Rent"]);
@@ -525,6 +640,9 @@ describe("save_budget called directly", () => {
     ["an unknown category id", "P0002", () => ({ p_categories: [ok(crypto.randomUUID())] })],
     ["an unknown period", "P0002", () => ({ p_period_id: crypto.randomUUID() })],
     ["a next period ending before it starts", "22023", () => ({ p_scope: "next", p_next_end: "2026-11-30" })],
+    // The next budget ends the day before the next payday its settings give (0034): 31 Dec, not 30 Dec.
+    ["a next period not ending the day before a payday", "22023", () => ({ p_scope: "next", p_next_end: "2026-12-30" })],
+    ["a next period running past a payday", "22023", () => ({ p_scope: "next", p_next_end: "2027-01-14" })],
   ];
 
   it.each(cases)("refuses %s (%s) and changes nothing", async (_, code, override) => {

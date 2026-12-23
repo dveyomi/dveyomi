@@ -18,6 +18,11 @@ export type FundHistoryItem = FundEntry & {
   /** "Added", "Withdrawn", or the expense's name. */
   title: string;
   note: string | null;
+  /**
+   * What the row says (F3): "budget" a budget's savings moved in (no note, not added by hand), "added"
+   * added by hand, "withdrawn" taken out, "expense" spending paid from the fund.
+   */
+  source: "budget" | "added" | "withdrawn" | "expense";
 };
 
 export type FundView = {
@@ -59,7 +64,14 @@ export type WaitingPrompt = {
   prefillFrom: "last_period" | "setup" | "none";
 };
 
-export type SavingView = { funds: FundView[]; waiting: WaitingPrompt[] };
+export type SavingView = {
+  funds: FundView[];
+  waiting: WaitingPrompt[];
+  /** The savings of the budget `today` is in, moved or not ("+£400.00 this budget", F1); 0 without one. */
+  thisBudgetPence?: number;
+  /** What each fund got from the latest budget's savings that were moved ("At £200 a budget", F3). */
+  perBudget?: Record<string, number>;
+};
 
 /** A line of a confirmed split: an existing fund, or a new one created in the same confirm. */
 export type ConfirmLine = SplitInputLine;
@@ -143,7 +155,7 @@ function splitLines(split: unknown, fundIds: Set<string>): SplitLine[] {
  * confirmed split of an earlier period, else its own split (from onboarding).
  */
 export async function loadSavingView(supabase: Db, today: IsoDate): Promise<SavingView> {
-  const [fundsRes, movementRows, txnRows, promptsRes, tripsRes] = await Promise.all([
+  const [fundsRes, movementRows, txnRows, promptsRes, tripsRes, additionsRes] = await Promise.all([
     supabase.from("funds").select("id, name, opening_pence, target_pence, target_date, icon, colour, kind").order("name"),
     allRows((count) => supabase.from("fund_movements").select("id, fund_id, date, kind, amount_pence, note", count).order("id")),
     allRows((count) =>
@@ -151,8 +163,10 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
     ),
     supabase.from("savings_prompts").select("period_id, status, split, budget_periods(start_date, end_date, savings_pence)"),
     supabase.from("trips").select("id, fund_id").not("fund_id", "is", null),
+    allRows((count) => supabase.from("fund_additions").select("id, movement_id", count).order("id")),
   ]);
   for (const r of [fundsRes, promptsRes, tripsRes]) if (r.error) throw r.error;
+  const addedByHand = new Set(additionsRes.map((a) => a.movement_id));
   const tripOf = new Map(tripsRes.data!.map((t) => [t.fund_id!, t.id]));
 
   const movementsBy = Map.groupBy(movementRows, (m) => m.fund_id);
@@ -193,6 +207,14 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
         ...e,
         title: e.label === "expense" ? nameOf.get(e.refId)! : e.label === "contribution" ? "Added" : "Withdrawn",
         note: e.label === "expense" ? null : (noteOf.get(e.refId) ?? null),
+        source:
+          e.label === "expense"
+            ? ("expense" as const)
+            : e.label === "withdrawal"
+              ? ("withdrawn" as const)
+              : noteOf.get(e.refId) == null && !addedByHand.has(e.refId)
+                ? ("budget" as const)
+                : ("added" as const),
       })),
     };
   });
@@ -225,7 +247,10 @@ export async function loadSavingView(supabase: Db, today: IsoDate): Promise<Savi
       };
     });
 
-  return { funds, waiting };
+  const current = prompts.find((p) => p.period.start_date <= today && today <= p.period.end_date);
+  const latest = confirmed.at(-1);
+  const perBudget = Object.fromEntries((latest ? splitLines(latest.split, fundIds) : []).map((l) => [l.fundId, l.amountPence]));
+  return { funds, waiting, thisBudgetPence: current?.period.savings_pence ?? 0, perBudget };
 }
 
 /**
@@ -242,8 +267,8 @@ export async function confirmSavingsSplit(
   periodId: string,
   split: ConfirmLine[],
   today: IsoDate,
-): Promise<void> {
-  const { error } = await supabase.rpc("confirm_savings_split", {
+): Promise<string | null> {
+  const { data, error } = await supabase.rpc("confirm_savings_split", {
     p_period_id: periodId,
     p_date: today,
     p_split: split.map((line) =>
@@ -252,7 +277,7 @@ export async function confirmSavingsSplit(
         : { new_name: line.newFund.name, new_target_pence: line.newFund.targetPence, amount_pence: line.amountPence },
     ),
   });
-  if (!error) return;
+  if (!error) return (data as string | null) ?? null;
   if (error.code === "PT409" || error.code === "P0002") throw new SavingsAlreadyMovedError();
   if (error.code === "PT422") throw new SplitTotalError();
   if (error.code === "PT404") throw new FundNotFoundError();
@@ -303,32 +328,37 @@ export async function balanceOf(supabase: Db, fundId: string): Promise<number | 
 }
 
 /**
- * Records money added to a fund outside the savings prompt, in one
- * transaction (`add_to_fund`). "spending" means it came from this month's
- * spending money: the current period's unassigned carry goes down by the
- * amount, with a to_fund adjustment the Budget tab lists, and the
- * contribution is noted "From <Month> spending". "elsewhere" changes only the
- * fund. Throws FundNotFoundError when the user has no such fund.
+ * Records money added to a fund outside the savings prompt, in one transaction (`add_money_to_fund`, 0040),
+ * returning the addition's id for the toast's Undo (FA1). "spending" means it came from this month's
+ * spending money: the current period's unassigned carry goes down by the amount, with a to_fund adjustment
+ * that D8 shows as "To savings" (D8s), and the contribution is noted "From <Month> spending". "elsewhere"
+ * changes only the fund. Throws FundNotFoundError when the user has no such fund.
  */
-export async function addToFund(
+export async function addMoneyToFund(
   supabase: Db,
   today: IsoDate,
   fundId: string,
   input: Pick<MovementInput, "amountPence" | "date" | "note">,
   source: ContributionSource,
-): Promise<void> {
+): Promise<string> {
   const period = source === "spending" ? await ensureCurrentPeriod(supabase, today) : null;
-  if (source === "spending" && !period) throw new Error("addToFund: no budget to take the money from");
-  const { error } = await supabase.rpc("add_to_fund", {
+  if (source === "spending" && !period) throw new Error("addMoneyToFund: no budget to take the money from");
+  const { data, error } = await supabase.rpc("add_money_to_fund", {
     p_fund_id: fundId,
     p_date: input.date,
     p_amount_pence: input.amountPence,
     ...(input.note ? { p_note: input.note } : {}),
     ...(period ? { p_from_period_id: period.id } : {}),
   });
-  if (!error) return;
+  if (!error) return data as string;
   if (error.code === "PT404") throw new FundNotFoundError();
   throw error;
+}
+
+/** Undo of addMoneyToFund: the money leaves the fund, and goes back to this month's spending money when it came from there. */
+export async function undoAddMoneyToFund(supabase: Db, id: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_add_money_to_fund", { p_id: id });
+  if (error) throw error;
 }
 
 export type { ContributionSource, WithdrawDestination } from "@/lib/validation/funds";
@@ -352,17 +382,17 @@ export async function withdrawFromFund(
   fundId: string,
   input: MovementInput,
   destination: WithdrawDestination,
-): Promise<void> {
+): Promise<string> {
   const period = destination === "spending" ? await ensureCurrentPeriod(supabase, today) : null;
   if (destination === "spending" && !period) throw new Error("withdrawFromFund: no budget to add the money to");
-  const { error } = await supabase.rpc("withdraw_from_fund", {
+  const { data, error } = await supabase.rpc("withdraw_from_fund", {
     p_fund_id: fundId,
     p_date: input.date,
     p_amount_pence: input.amountPence,
     ...(input.note ? { p_note: input.note } : {}),
     ...(period ? { p_to_period_id: period.id } : {}),
   });
-  if (!error) return;
+  if (!error) return data as string;
   if (error.code === "PT404") throw new FundNotFoundError();
   if (error.code === "PT422") throw await insufficient(supabase, fundId);
   throw error;
@@ -380,17 +410,67 @@ export async function moveBetweenFunds(
   fromId: string,
   toId: string,
   input: Pick<MovementInput, "amountPence" | "date" | "note">,
-): Promise<void> {
+): Promise<string> {
   if (fromId === toId) throw new SameFundError();
-  const { error } = await supabase.rpc("move_between_funds", {
+  const { data, error } = await supabase.rpc("move_between_funds", {
     p_from_id: fromId,
     p_to_id: toId,
     p_date: input.date,
     p_amount_pence: input.amountPence,
     ...(input.note ? { p_note: input.note } : {}),
   });
-  if (!error) return;
+  if (!error) return data as string;
   if (error.code === "PT404") throw new FundNotFoundError();
   if (error.code === "PT422") throw await insufficient(supabase, fromId);
+  throw error;
+}
+
+/** The money has moved on since (a fund holds less than it got, or it was undone already): Undo can't put it back. */
+export class FundChangeGoneError extends Error {
+  constructor() {
+    super("That money has moved since, so this can't be undone.");
+    this.name = "FundChangeGoneError";
+  }
+}
+
+/**
+ * Undo on a withdrawal's, a move's or Move to funds' toast (`undo_fund_change`, 0041): the movements go and
+ * the budget is as it was; moved savings wait to be moved again. Throws FundChangeGoneError once the money
+ * has moved on.
+ */
+export async function undoFundChange(supabase: Db, id: string): Promise<void> {
+  const { error } = await supabase.rpc("undo_fund_change", { p_id: id });
+  if (!error) return;
+  if (error.code === "PT409") throw new FundChangeGoneError();
+  throw error;
+}
+
+/** The fund still holds money (Delete fund, F2): withdraw it or move it first. */
+export class FundNotEmptyError extends Error {
+  constructor() {
+    super("Withdraw or move the money in this fund first.");
+    this.name = "FundNotEmptyError";
+  }
+}
+
+/** The fund paid for expenses (or moved money into a budget), whose history needs it: it stays. */
+export class FundInUseError extends Error {
+  constructor() {
+    super("This fund paid for expenses, so it stays to keep their history.");
+    this.name = "FundInUseError";
+  }
+}
+
+/**
+ * Delete fund (F2): only a saving fund holding £0.00; its movements go with it. A fund other rows still
+ * point at (expenses paid from it, a budget it moved money into) is refused, so their history stays.
+ */
+export async function deleteFund(supabase: Db, id: string): Promise<void> {
+  // One step: the database deletes it only while it holds nothing (delete_fund, 0042).
+  const { error } = await supabase.rpc("delete_fund", { p_fund_id: id });
+  if (!error) return;
+  if (error.code === "PT404") throw new FundNotFoundError();
+  if (error.code === "PT422") throw new FundNotEmptyError();
+  if (error.code === "23503") throw new FundInUseError();
   throw error;
 }

@@ -10,7 +10,8 @@ afterEach(async () => {
 async function signIn(label = "expenses"): Promise<TestUser> {
   const u = await createSignedInUser(label);
   users.push(u);
-  const { error } = await u.client.from("profiles").update({ budget_start_day: 25 }).eq("user_id", u.id);
+  // Paydays don't move here: these tests are about what the Expenses tab lists, on dates 'before' (the default) would move.
+  const { error } = await u.client.from("profiles").update({ budget_start_day: 25, nonworking_rule: "none" }).eq("user_id", u.id);
   if (error) throw error;
   return u;
 }
@@ -28,10 +29,15 @@ async function seed() {
   const id = (name: string) => cats.data.find((c) => c.name === name)!.id;
   const fund = await u.client.from("funds").insert({ name: "Holiday" }).select("id").single();
   if (fund.error) throw fund.error;
+  // Spotify was added by its recurring rule on its due day (R38a); Tesco is a manual expense linked to a rule later.
+  const rule = await u.client.from("recurring_rules").insert({ name: "Spotify", category_id: id("Groceries"), frequency: "monthly", anchor_date: "2026-11-03" }).select("id").single();
+  if (rule.error) throw rule.error;
+  const linked = await u.client.from("recurring_rules").insert({ name: "Tesco", category_id: id("Groceries"), frequency: "monthly", anchor_date: "2026-11-03" }).select("id").single();
+  if (linked.error) throw linked.error;
   const ins = await u.client.from("transactions").insert([
     { name: "Flights", amount_pence: 30000, date: "2026-11-12", category_id: id("Travel"), fund_id: fund.data.id },
-    { name: "Spotify", amount_pence: 1199, date: "2026-11-03", category_id: id("Groceries"), unchecked: true },
-    { name: "Tesco", amount_pence: 2500, date: "2026-11-03", category_id: id("Groceries") },
+    { name: "Spotify", amount_pence: 1199, date: "2026-11-03", category_id: id("Groceries"), recurring_rule_id: rule.data.id, source: "recurring", unchecked: true },
+    { name: "Tesco", amount_pence: 2500, date: "2026-11-03", category_id: id("Groceries"), recurring_rule_id: linked.data.id, source: "manual" },
     { name: "October shop", amount_pence: 4000, date: "2026-10-02", category_id: id("Groceries") },
     { name: "September", amount_pence: 999, date: "2026-09-30", category_id: id("Groceries") },
     { name: "December", amount_pence: 999, date: "2026-12-01", category_id: id("Groceries") },
@@ -41,7 +47,7 @@ async function seed() {
 }
 
 describe("loadExpensesView", () => {
-  it("month range: this and last calendar month's expenses, newest first, with category, fund and unchecked", async () => {
+  it("month range: this and last calendar month's expenses, newest first, with category, fund and whether it was added automatically", async () => {
     const { u, travel, groceries, fundId } = await seed();
     const view = await loadExpensesView(u.client, "2026-11-21", { range: "month", month: null });
 
@@ -63,12 +69,14 @@ describe("loadExpensesView", () => {
       categoryKind: "want",
       fundId,
       fundName: "Holiday",
-      unchecked: false,
+      source: { kind: "fund", fundId, name: "Holiday" },
+      automatic: false,
       paidWith: "card",
       cash: null,
     });
     const spotify = view.transactions.find((t) => t.name === "Spotify")!;
-    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, unchecked: true });
+    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, source: { kind: "budget" }, automatic: true });
+    expect(view.transactions.find((t) => t.name === "Tesco")).toMatchObject({ automatic: false });
     expect(view.categories).toEqual([
       { id: groceries, name: "Groceries", kind: "need", icon: null, colour: null },
       { id: travel, name: "Travel", kind: "want", icon: null, colour: null },
@@ -87,6 +95,18 @@ describe("loadExpensesView", () => {
       "2026-10-02",
       "2026-09-30",
     ]);
+  });
+
+  it("names a trip's own money as the trip, not its fund (FX4s, B7e)", async () => {
+    const { u, travel } = await seed();
+    const pot = await u.client.from("funds").insert({ name: "Japan pot", kind: "trip" }).select("id").single();
+    if (pot.error) throw pot.error;
+    const trip = await u.client.from("trips").insert({ name: "Japan", start_date: "2026-11-10", end_date: "2026-11-20", fund_id: pot.data.id });
+    if (trip.error) throw trip.error;
+    const ins = await u.client.from("transactions").insert({ name: "Ramen", amount_pence: 1200, date: "2026-11-15", category_id: travel, fund_id: pot.data.id });
+    if (ins.error) throw ins.error;
+    const view = await loadExpensesView(u.client, "2026-11-21", { range: "month", month: null });
+    expect(view.transactions.find((t) => t.name === "Ramen")!.source).toEqual({ kind: "trip", fundId: pot.data.id, name: "Japan" });
   });
 
   it("sees only the signed-in user's expenses", async () => {

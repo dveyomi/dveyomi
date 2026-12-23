@@ -1,5 +1,6 @@
-import { iconNames, type IconName } from "@/components/ui/Icon";
-import { SERIES, type Series } from "@/components/ui/series";
+import { flagFor } from "@/lib/calc";
+import { iconNames, type IconName } from "@/components/ds/Icon";
+import { SERIES, type Series } from "@/components/ds/series";
 import type { CategoryRow } from "@/lib/data/types";
 
 /** The icons offered for a category (the rest of the set is for the app's own controls). */
@@ -46,9 +47,13 @@ const HINTS: [RegExp, IconName][] = [
   [/tech|laptop|computer|gadget|電腦/i, "laptop"],
   [/garden|plant|花園|植物/i, "sprout"],
   [/repair|maintenance|diy|tool|維修/i, "wrench"],
-  [/lent|lend|owed|borrow|借/i, "hand-coins"],
-  [/debt|loan|credit|clearpay|klarna|bank|repay|貸|債/i, "bank"],
-  [/sav|invest|pension|emergency|儲蓄/i, "savings"],
+  [/lent|lend|\bowed?\b|borrow|借/i, "hand-coins"],
+  [/credit card|信用卡/i, "credit-card"],
+  [/clearpay|klarna|pay later|分期/i, "bag"],
+  [/debt|loan|credit|bank|repay|貸|債/i, "bank"],
+  [/emergency|rainy day|緊急/i, "umbrella"],
+  [/invest|shares|stocks|投資/i, "chart-line"],
+  [/sav|pension|儲蓄/i, "savings"],
   [/gift|present|birthday|christmas|禮/i, "gift"],
   [/insur|保險/i, "shield"],
   [/cloth|fashion|shoe|衣/i, "shirt"],
@@ -105,4 +110,9 @@ export function categorySeries(categories: { id: string; name: string; colour: s
 export function freeColour(categories: { id: string; name: string; colour: string | null }[]): string {
   const used = new Set(categorySeries(categories).values());
   return String(SERIES.find((s) => !used.has(s)) ?? 1);
+}
+
+/** A fund's icon: the one picked, else one from its name, else the savings pot. */
+export function fundIcon(fund: { icon: string | null; name: string }): IconName {
+  return iconNames.find((n) => n === fund.icon) ?? suggestIcon(fund.name) ?? (flagFor(fund.name) ? "plane" : "savings");
 }

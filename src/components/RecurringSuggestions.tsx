@@ -1,80 +1,117 @@
 "use client";
 
-import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { acceptDetectionAction, dismissDetectionAction } from "@/app/(app)/expenses/recurring/actions";
-import { Button, Card, Icon, Notice } from "@/components/ui";
+import { useI18n } from "@/i18n/client";
+import {
+  acceptDetectionAction,
+  dismissDetectionAction,
+  undoDismissDetectionAction,
+  undoMakeRecurringAction,
+  type RecurringActionResult,
+} from "@/app/(app)/expenses/recurring/actions";
+import { AskCard, IconCircle, Toast, FormError } from "@/components/ds";
 import type { DetectionSuggestion } from "@/lib/data/recurring";
 
+/** `n` counts the answers, so each one is a new toast (the toast keeps its own 8 s). */
+type Answered = { suggestion: DetectionSuggestion; kind: "yes" | "no"; ruleId?: string; n: number };
+
 /**
- * Detection cards on the Expenses tab (§5.8): for each name paid three times
- * at an even interval with no recurring payment yet, "Is <name> a recurring
- * payment?" "Yes, repeat it" makes one from the latest payment and links the
- * three; "No" means it is never asked again.
+ * The suggestion card on Expenses (E6): a name paid three times at an even gap with no recurring payment
+ * yet. "Yes, add it" makes it one (E6y), "No" means it is never asked again (E6n). Either way the card goes,
+ * you stay here, and a toast says what happened, with Undo bringing the card back as it was.
  */
 export function RecurringSuggestions({ suggestions }: { suggestions: DetectionSuggestion[] }) {
-  const { m } = useI18n();
+  const { fmt, m } = useI18n();
+  const a = m.recurring.ask;
   const router = useRouter();
-  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  // Cards brought back by Undo: shown at once, before the refreshed page lists them again.
+  const [restored, setRestored] = useState<DetectionSuggestion[]>([]);
+  const [answered, setAnswered] = useState<Answered | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /** Announced politely once a card is answered, since it simply disappears. */
-  const [status, setStatus] = useState("");
   const [busy, startBusy] = useTransition();
-  const left = suggestions.filter((s) => !answered.has(s.nameKey));
-  const live = (
-    <p role="status" className="sr-only">
-      {status}
-    </p>
-  );
-  if (left.length === 0) return live;
 
-  function answer(key: string, done: string, run: (key: string) => Promise<{ error?: string }>) {
+  async function attempt(run: () => Promise<RecurringActionResult>): Promise<RecurringActionResult | null> {
+    try {
+      const result = await run();
+      if (result.error) {
+        setError(result.error);
+        return null;
+      }
+      return result;
+    } catch {
+      setError(m.recurring.answerFailed);
+      return null;
+    }
+  }
+
+  function answer(s: DetectionSuggestion, kind: "yes" | "no") {
     setError(null);
     startBusy(async () => {
-      try {
-        const result = await run(key);
-        if (result.error) return setError(result.error);
-      } catch {
-        return setError(m.recurring.answerFailed);
-      }
-      setAnswered((a) => new Set(a).add(key));
-      setStatus(done);
+      const result = await attempt(() => (kind === "yes" ? acceptDetectionAction(s.nameKey) : dismissDetectionAction(s.nameKey)));
+      if (!result) return;
+      setHidden((h) => new Set(h).add(s.nameKey));
+      setRestored((r) => r.filter((x) => x.nameKey !== s.nameKey));
+      setAnswered((was) => ({ suggestion: s, kind, ruleId: result.ruleId, n: (was?.n ?? 0) + 1 }));
       router.refresh();
     });
   }
 
+  function undo(done: Answered) {
+    setError(null);
+    startBusy(async () => {
+      const result = await attempt(() =>
+        done.kind === "yes" && done.ruleId ? undoMakeRecurringAction(done.ruleId) : undoDismissDetectionAction(done.suggestion.nameKey),
+      );
+      if (!result) return;
+      setAnswered(null);
+      const key = done.suggestion.nameKey;
+      setHidden((h) => {
+        const next = new Set(h);
+        next.delete(key);
+        return next;
+      });
+      setRestored((r) => [...r.filter((x) => x.nameKey !== key), done.suggestion]);
+      router.refresh();
+    });
+  }
+
+  const listed = suggestions.filter((s) => !hidden.has(s.nameKey));
+  const shown = [...listed, ...restored.filter((r) => !hidden.has(r.nameKey) && !listed.some((s) => s.nameKey === r.nameKey))];
+  const toastFor = answered?.suggestion;
+
   return (
-    <div className="flex flex-col gap-3">
-      {live}
+    <>
       {error ? (
-        <div role="alert">
-          <Notice tone="danger">{error}</Notice>
-        </div>
+        <FormError>
+          {error}
+        </FormError>
       ) : null}
-      {left.map((s) => (
-        <Card key={s.nameKey} as="section" className="flex flex-col gap-4 md:flex-row md:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-card-raised text-accent-fg">
-              <Icon name="repeat" />
-            </span>
-            <div className="flex min-w-0 flex-col">
-              <h2 className="text-body font-semibold text-text">{m.recurring.isRecurring(s.name)}</h2>
-              <p className="text-caption text-muted">
-                {m.recurring.paidThrice(m.repeat.frequency[s.frequency])}
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-3">
-            <Button variant="secondary" disabled={busy} onClick={() => answer(s.nameKey, m.recurring.wontAsk(s.name), dismissDetectionAction)}>
-              {m.recurring.no}
-            </Button>
-            <Button variant="primary" disabled={busy} onClick={() => answer(s.nameKey, m.recurring.nowRecurring(s.name), acceptDetectionAction)}>
-              {m.recurring.yesRepeat}
-            </Button>
-          </div>
-        </Card>
+      {shown.map((s) => (
+        <AskCard
+          key={s.nameKey}
+          icon={<IconCircle icon="repeat" tone="brand" />}
+          question={a.question(s.name, s.frequency)}
+          detail={a.paidOn(fmt.money(s.amountPence), s.dates.map((d) => fmt.dayMonth(d)))}
+          yes={{ label: a.yes, onClick: () => answer(s, "yes") }}
+          no={{ label: a.no, onClick: () => answer(s, "no") }}
+          busy={busy}
+        />
       ))}
-    </div>
+      {answered && toastFor ? (
+        <Toast
+          key={answered.n}
+          message={answered.kind === "yes" ? a.added(toastFor.name) : a.dismissed(toastFor.name)}
+          subline={
+            answered.kind === "yes"
+              ? a.addedLine(fmt.money(toastFor.amountPence), toastFor.frequency, toastFor.nextDate ? fmt.dayMonth(toastFor.nextDate) : null)
+              : a.dismissedLine
+          }
+          onUndo={() => undo(answered)}
+          onClose={() => setAnswered((now) => (now?.n === answered.n ? null : now))}
+        />
+      ) : null}
+    </>
   );
 }

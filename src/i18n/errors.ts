@@ -11,6 +11,7 @@ type Details = {
   other?: { name: string; startDate: IsoDate; endDate: IsoDate } | null;
   left?: number;
   currency?: string;
+  place?: string;
 };
 
 /**
@@ -54,6 +55,12 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return x.fundShort(d.fundName ?? "", fmt.money(Math.max(0, d.balancePence ?? 0)));
     case "SameFundError":
       return x.sameFund;
+    case "FundChangeGoneError":
+      return x.fundChangeGone;
+    case "FundNotEmptyError":
+      return x.fundNotEmpty;
+    case "FundInUseError":
+      return x.fundInUse;
     case "ImportBatchNotFoundError":
       return x.importNotFound;
     case "AlreadyOnboardedError":
@@ -76,16 +83,28 @@ export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
       return d.overspendStart ? x.overspendChanged(fmt.month(d.overspendStart.slice(0, 7))) : x.leftoverChanged;
     case "RaiseRefusedError":
       return x.raiseRefused;
+    case "SplitChoiceError":
+      return x.splitChoice;
+    case "UndoRefusedError":
+      return x.undoRefused;
     case "MissingReferenceError":
       return x.missingReference;
+    case "PaymentNotMatchedError":
+      return x.paymentNotMatched;
+    case "ExpenseUndoRefusedError":
+      return x.expenseUndoRefused;
     case "TransactionNotFoundError":
       return x.transactionNotFound;
     case "DuplicateOccurrenceError":
       return x.duplicateOccurrence;
     case "TripOverlapError":
       return d.other ? x.tripOverlap(d.other.name, formatTripRange(d.other.startDate, d.other.endDate, locale)) : x.tripOverlapAny;
+    case "StopOverlapError":
+      return x.stopOverlap(d.place ?? "");
     case "TripNotFoundError":
       return x.tripNotFound;
+    case "TripCostLinkedError":
+      return x.tripCostLinked;
     case "NotEnoughCashError":
       return x.notEnoughCash(formatLocal(d.left ?? 0, d.currency ?? "GBP", locale));
     case "WithdrawalUsedError":

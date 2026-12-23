@@ -20,7 +20,12 @@ function summary(over: Partial<BudgetSummary> = {}): BudgetSummary {
     poolPence: 600000,
     spentPence: 169822,
     leftToSpendPence: 430178,
-    needsLeftPence: 0,
+    essentialsPence: 0,
+    essentials: [],
+    billsDuePence: 0,
+    billsDueCount: 0,
+    billsDueLastDate: null,
+    freeToSpendPence: 430178,
     unallocatedPence: 600000,
     overAllocatedPence: 0,
     daysLeft: 5,
@@ -85,19 +90,17 @@ describe("overBudgetPence", () => {
 });
 
 describe("displaySafeToSpend", () => {
-  it("shows the figure as it is while it's £0 or more", () => {
+  it("shows the daily figure while free to spend is £0 or more", () => {
     expect(displaySafeToSpend(summary({ safeToSpendPerDayPence: 86036 }))).toEqual({ perDayPence: 86036, belowZero: false });
-    expect(displaySafeToSpend(summary({ safeToSpendPerDayPence: 0 }))).toEqual({ perDayPence: 0, belowZero: false });
+    expect(displaySafeToSpend(summary({ freeToSpendPence: 0, safeToSpendPerDayPence: 0 }))).toEqual({ perDayPence: 0, belowZero: false });
   });
 
-  it("shows £0.00 a day when it is below zero, and says so", () => {
-    expect(displaySafeToSpend(summary({ safeToSpendPerDayPence: -1250 }))).toEqual({ perDayPence: 0, belowZero: true });
+  it("shows £0.00 a day when essentials and bills are more than left to spend, and says so", () => {
+    expect(displaySafeToSpend(summary({ freeToSpendPence: -3000, safeToSpendPerDayPence: 0 }))).toEqual({ perDayPence: 0, belowZero: true });
   });
 
-  it("never changes the summary's own figure", () => {
-    const s = summary({ safeToSpendPerDayPence: -1250 });
-    displaySafeToSpend(s);
-    expect(s.safeToSpendPerDayPence).toBe(-1250);
+  it("never shows below £0.00, even from a summary that holds a negative figure", () => {
+    expect(displaySafeToSpend(summary({ freeToSpendPence: -6250, safeToSpendPerDayPence: -1250 }))).toEqual({ perDayPence: 0, belowZero: true });
   });
 });
 

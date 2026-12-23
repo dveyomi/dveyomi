@@ -2,18 +2,18 @@ import { getServerI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { ImportWizard } from "@/components/ImportWizard";
 import { RecentImports } from "@/components/RecentImports";
-import { ButtonLink, Card, EmptyState } from "@/components/ui";
+import { EmptyState, ScreenHeader, Tip } from "@/components/ds";
 import { todayIn } from "@/lib/calc";
 import { listImports } from "@/lib/data/imports";
-import { loadExpenseOptions } from "@/lib/data/transactions";
+import { loadCategoryHints, loadExpenseOptions } from "@/lib/data/transactions";
 import { createClient, getUserId } from "@/lib/supabase/server";
-import { getTimeZone } from "@/lib/today";
+import { getTimeZone, getToday } from "@/lib/today";
 
-/** The import wizard, with the latest imports (and Undo) beside it on desktop and below it on a phone. */
+/** C16: the header, then the import (with Recent imports under the file card until a file is chosen). */
 export async function ImportContent() {
   if (!(await getUserId())) redirect("/login");
-  const [supabase, zone] = await Promise.all([createClient(), getTimeZone()]);
-  const [options, batches] = await Promise.all([loadExpenseOptions(supabase), listImports(supabase)]);
+  const [supabase, zone, today] = await Promise.all([createClient(), getTimeZone(), getToday()]);
+  const [options, batches, hints] = await Promise.all([loadExpenseOptions(supabase), listImports(supabase), loadCategoryHints(supabase, today)]);
   const { m } = await getServerI18n();
   const w = m.importer;
   const imports = batches.map((b) => ({
@@ -24,39 +24,18 @@ export async function ImportContent() {
   }));
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
-      <div className="flex flex-col gap-4 lg:col-span-2">
+    <>
+      <ScreenHeader kind="back" title={w.screenTitle} />
+      <div className="flex flex-1 flex-col gap-4 pt-3">
         {options.categories.length === 0 ? (
-          <Card>
-            <EmptyState
-              icon="pie"
-              title={w.needCategoryTitle}
-              body={w.needCategoryBody}
-              action={
-                <ButtonLink href="/budget" variant="primary">
-                  {w.goToBudget}
-                </ButtonLink>
-              }
-            />
-          </Card>
+          <EmptyState size="screen" icon="pie" title={w.needCategoryTitle} body={w.needCategoryBody} action={{ label: w.goToBudget, href: "/budget" }} />
         ) : (
-          <ImportWizard categories={options.categories} today={todayIn(zone, new Date())} />
+          <ImportWizard categories={options.categories} today={today} lastByName={hints.lastByName}>
+            <RecentImports imports={imports} />
+            <Tip tone="info">{w.tipDuplicates}</Tip>
+          </ImportWizard>
         )}
       </div>
-      <div className="flex flex-col gap-4">
-        <Card as="section" className="flex flex-col gap-2">
-          <h2 className="text-caption font-semibold text-muted">{w.recent}</h2>
-          <RecentImports imports={imports} />
-        </Card>
-        <Card as="section" className="flex flex-col gap-2">
-          <h2 className="text-caption font-semibold text-muted">{w.goodToKnow}</h2>
-          <ul className="flex list-disc flex-col gap-2 pl-5 text-body text-text">
-            <li>{w.tipBudget}</li>
-            <li>{w.tipDuplicates}</li>
-            <li>{w.tipMoneyIn}</li>
-          </ul>
-        </Card>
-      </div>
-    </div>
+    </>
   );
 }
