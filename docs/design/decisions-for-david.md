@@ -32,6 +32,15 @@ Earlier PRs (Tasks 1–6, 8, 8b, 9) brought in the design snapshot, the colours 
 
 
 
+### 23 Dec · Trips with no budget: paid before, cash row, take out cash (R139–R141, PR #44)
+Built from the HO board. To check:
+- **Waiting for your yes: "Which plan cost is this?" (X-PC1, X-PC2).** On a trip with a budget, Pocket can't tell which Plan row an expense belongs to (EVA Air is Transport, not "Flights"), so after Add a sheet asks for each ticked expense: a Plan row, or "Its own row". A row already chosen is greyed out. Until you approve it, that menu row still opens a new expense on trips with a budget.
+- **Search box (H4-11, H4-13):** the app's shared search pill (44 tall, round) instead of the board's 52-tall box, so search looks the same everywhere. It has no × to clear, which H4-14 shows. Cost if wrong: one small change to the page.
+- **Icons in the "Paid before the trip" card (H4-15):** all brand colour, not each category's colour. The list page (H4-11) does use category colours. Cost if wrong: small.
+- **"🇹🇼 Taiwan · from 4 Dec"** goes in the header's subtitle under the title, as other screens do.
+- **Which expenses are offered:** the year before the trip starts, up to 300, and only ones whose trip isn't set by hand. Undo puts them back to the date deciding the trip.
+- **No database change.** It uses the existing hand-set trip columns.
+
 ### 17 Dec · Payments added automatically (your decision, R38a)
 - A recurring payment added on its due day reads "Automatic" in the Expenses row, and "Added automatically on its due day" on its screen. It asks nothing.
 - The `unchecked` badge, the check button, "Mark as checked" and their toasts are gone from the app. The database column stays, so no migration.
