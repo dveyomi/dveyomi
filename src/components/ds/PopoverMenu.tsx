@@ -56,8 +56,11 @@ export function PopoverMenu({ label, title, items, look = "bare" }: Props) {
     all[(at + step + all.length) % all.length]?.focus();
   }
 
+  // One line each, left-aligned, and the card as wide as its longest item: a fixed width wrapped "Move to
+  // another fund" onto two centred lines (audit 24 Dec). The boards' cards are 210 to 236 wide for the
+  // same reason, all with 6 padding, items 10 from the edge and a 10 gap.
   const itemClass = (danger: boolean) =>
-    `flex h-menu-row w-full items-center gap-3 rounded-sm px-2 text-row font-medium ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
+    `flex h-menu-row w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-row font-medium whitespace-nowrap ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
 
   return (
     <div ref={root} className="relative shrink-0">
@@ -80,9 +83,10 @@ export function PopoverMenu({ label, title, items, look = "bare" }: Props) {
           role="menu"
           aria-label={title ?? label}
           onKeyDown={onKeyDown}
-          className="absolute top-full right-0 z-30 mt-1 w-53 rounded-md bg-card px-2 py-2 shadow-float"
+          className="absolute top-full right-0 z-30 mt-1 w-max min-w-53 rounded-md bg-card p-1.5 shadow-float"
         >
-          {title ? <p className="px-2 pt-1 pb-1 text-caption font-semibold text-muted">{title}</p> : null}
+          {/* w-0 min-w-full: a long name never widens the card; it ends in "…" instead. */}
+          {title ? <p className="w-0 min-w-full truncate px-2.5 pt-1 pb-1 text-caption font-semibold text-muted">{title}</p> : null}
           {items.map((it, i) => (
             <div key={it.label}>
               {it.tone === "danger" && i > 0 ? <div aria-hidden="true" className="mx-2 my-1 h-px bg-border" /> : null}

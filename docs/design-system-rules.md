@@ -469,6 +469,9 @@ The Add expense form is the standard for every form (audit:
 - A row's ⋯ opens a `PopoverMenu` beside it (D2), with the item's name as its title and
   Delete last in red after a divider; it never opens a sheet. Its rows are 44 tall (`h-menu-row`), not
   the 52 of a picker row (R79, confirmed 16 Dec). **(tested: ds PopoverMenu)**
+  Every item stays on one line, left-aligned: the card is as wide as its longest item (the boards draw 210 to
+  236), never a fixed width, and a long name in its heading ends in "…" instead of widening it (audit 24 Dec:
+  "Move to another fund" wrapped onto two centred lines). **(tested: ds PopoverMenu, e2e layout `wrappedButtons`, which checks menu items)**
 
 - Dates in English say "Sep", never ICU's "Sept": every month is three letters (R38). **(tested, calc/dates)**
 - A group in a list goes largest first unless the board says otherwise (E2), and a group's total is the sum of its own rows, never a figure from another group. **(tested, recurringScreens)**

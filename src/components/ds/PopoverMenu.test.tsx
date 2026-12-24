@@ -37,6 +37,16 @@ describe("PopoverMenu", () => {
     expect(screen.getByRole("button", { name: "More for Grocery" })).toHaveClass("bg-card-raised");
   });
 
+  it("keeps every item on one line and fits the card to the longest (audit 24 Dec: Move to another fund wrapped)", () => {
+    render(<PopoverMenu label="More for Emergency savings" title="Emergency savings" items={[...items, { label: "Move to another fund", icon: "move" as const, href: "/x" }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "More for Emergency savings" }));
+    expect(screen.getByRole("menu")).toHaveClass("w-max", "min-w-53");
+    expect(screen.getByRole("menu")).not.toHaveClass("w-53");
+    for (const item of screen.getAllByRole("menuitem")) expect(item).toHaveClass("whitespace-nowrap", "text-left");
+    // The name never sets the width: it is cut short instead.
+    expect(screen.getByText("Emergency savings", { selector: "p" })).toHaveClass("w-0", "min-w-full", "truncate");
+  });
+
   it("runs an item and closes; Escape closes too", () => {
     render(<PopoverMenu label="More" title="Grocery" items={items} />);
     fireEvent.click(screen.getByRole("button", { name: "More" }));
