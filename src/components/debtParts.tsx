@@ -106,8 +106,8 @@ export function DeleteDebtSheet({ debt, onClose, onDone }: { debt: DebtView; onC
         <Button size="bottom" variant="danger" disabled={busy} onClick={() => void remove()}>
           {d.deleteConfirm}
         </Button>
-        <Button size="bottom" variant="tonal" onClick={onClose}>
-          {d.keep}
+        <Button size="bottom" variant="text" onClick={onClose}>
+          {m.common.keepIt}
         </Button>
       </div>
     </BottomSheet>

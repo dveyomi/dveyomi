@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { KeptExpenseToast } from "./KeptExpenseToast";
 import { useI18n } from "@/i18n/client";
 import { deleteCategoryAction, removeCategoryFromBudgetAction } from "@/app/(app)/budget/actions";
-import { BottomSheet, Button, EmptyState, ExpenseRow, Icon, IconCircle, PopoverMenu, ScreenHeader, SummaryCard, focusRing } from "@/components/ds";
+import { BottomSheet, Button, EmptyState, ExpenseRow, FormError, Icon, IconCircle, PopoverMenu, ScreenHeader, SummaryCard, focusRing, type PopoverMenuItem } from "@/components/ds";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import { editHref } from "./TransactionList";
 import { formatLocal } from "@/lib/cashCurrency";
@@ -42,7 +42,11 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
   const b = m.budget;
   const c = m.category;
   const [all, setAll] = useState(false);
-  const [asking, setAsking] = useState(startDelete);
+  // Only a category nothing uses can be deleted, so the delete question never opens for one in use.
+  const [asking, setAsking] = useState(startDelete && inUse === null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [, startRemove] = useTransition();
+  const router = useRouter();
   const colour = categorySeries(categories).get(category.id) ?? 1;
   const icon = categoryIcon(category);
   const allocated = figure?.allocatedPence ?? 0;
@@ -50,6 +54,26 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
   const over = figure ? figure.overPence : 0;
   const addHref = `/expenses/new?category=${category.id}&returnTo=/budget/${category.id}`;
   const shown = all ? transactions : transactions.slice(0, FIRST);
+
+  // R131, R138, D1r: Remove from budget happens at once, as from the budget's own ⋯ menu; the budget
+  // shows the toast with Undo. Asks nothing: Undo is the way back.
+  function remove() {
+    setProblem(null);
+    startRemove(async () => {
+      const result = await removeCategoryFromBudgetAction(category.id);
+      if ("error" in result) return setProblem(result.error);
+      keepBudgetToast({ kind: "removed", name: category.name, spentPence: result.spentPence, removed: result.removed });
+      router.push("/budget");
+    });
+  }
+
+  // R12, R138, D2, D2o: the same ⋯ as the category's row on Budget. A category already out of this
+  // budget has nothing to move or remove, and one in use can't be deleted.
+  const removed = category.removed_from !== null;
+  const items: PopoverMenuItem[] = [{ label: c.edit, icon: "edit", href: `/budget/${category.id}/edit` }];
+  if (!removed) items.push({ label: b.moveMoney, icon: "move", href: `/budget/cover?category=${category.id}` });
+  if (inUse === null) items.push({ label: c.deleteCategory, icon: "trash", onSelect: () => setAsking(true), tone: "danger" });
+  else if (!removed) items.push({ label: c.removeFromBudget, icon: "remove", onSelect: remove, tone: "danger" });
 
   const paidWith = (t: CategoryTxn) =>
     t.fundName ? c.fromFundShort(t.fundName) : t.paidWith === "cash" ? (t.cash ? `${m.cash.cashChoice} ${formatLocal(t.cash.amount, t.cash.currency, locale)}` : m.cash.cashChoice) : m.cash.card;
@@ -65,13 +89,11 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
           <PopoverMenu
             look="filled"
             label={c.moreActions}
-            items={[
-              { label: c.edit, icon: "edit", href: `/budget/${category.id}/edit` },
-              { label: c.deleteCategory, icon: "trash", onSelect: () => setAsking(true), tone: "danger" },
-            ]}
+            items={items}
           />
         }
       />
+      {problem ? <FormError>{problem}</FormError> : null}
 
       <SummaryCard
         icon={<IconCircle icon={icon} tone={colour} size="lg" />}
@@ -126,7 +148,7 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
         )}
       </section>
 
-      <DeleteSheet open={asking} onClose={() => setAsking(false)} category={category} inUse={inUse} inBudget={allocated > 0} />
+      <DeleteSheet open={asking} onClose={() => setAsking(false)} category={category} />
     </div>
   );
 }
@@ -138,57 +160,35 @@ function elapsed(period: Period, daysLeft: number): number {
 }
 
 /**
- * Delete category: a sheet asking first. A category in use can't be deleted: it can be removed from the
- * budget when it has money this budget, and otherwise the sheet says why and closes.
+ * Delete category: a confirmation, because a delete can't be put back. Only a category nothing uses gets
+ * here (in use, its ⋯ offers Remove from budget instead). The same look as every delete question (H4-7):
+ * the ds danger button naming what goes, then "Keep it".
  */
-function DeleteSheet({ open, onClose, category, inUse, inBudget }: { open: boolean; onClose: () => void; category: CategoryRow; inUse: CategoryUse | null; inBudget: boolean }) {
+function DeleteSheet({ open, onClose, category }: { open: boolean; onClose: () => void; category: CategoryRow }) {
   const { m } = useI18n();
   const c = m.category;
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  function run(action: () => Promise<{ error: string } | undefined>) {
+  function confirmDelete() {
     start(async () => {
-      const result = await action();
+      const result = await deleteCategoryAction(category.id);
       if (result?.error) return setError(result.error);
-      onClose();
-      router.refresh();
-    });
-  }
-
-  // D1r: the budget shows the toast with Undo, as when it's removed from the budget's own ⋯ menu.
-  function remove() {
-    start(async () => {
-      const result = await removeCategoryFromBudgetAction(category.id);
-      if ("error" in result) return setError(result.error);
-      keepBudgetToast({ kind: "removed", name: category.name, spentPence: result.spentPence, removed: result.removed });
       onClose();
       router.push("/budget");
     });
   }
 
-  const reasons: Record<CategoryUse, string> = c.reasons;
-  const title = inUse === null ? c.deleteTitle(category.name) : c.inUseTitle(category.name);
-  const body = error ?? (inUse === null ? c.deleteBody : inBudget ? c.inUseRemove(reasons[inUse]) : c.inUseNothing(reasons[inUse]));
-
   return (
-    <BottomSheet open={open} onClose={onClose} title={title} dismiss="none">
-      <p role={error ? "alert" : undefined} className="text-label text-muted">
-        {body}
-      </p>
-      <div className="flex flex-col gap-2 pt-2 pb-4">
-        {inUse === null ? (
-          <Button size="bottom" variant="primary" disabled={pending} onClick={() => run(() => deleteCategoryAction(category.id))}>
-            {pending ? c.deleting : m.common.delete}
-          </Button>
-        ) : inBudget ? (
-          <Button size="bottom" variant="primary" disabled={pending} onClick={remove}>
-            {pending ? c.removing : c.removeFromBudget}
-          </Button>
-        ) : null}
-        <Button size="bottom" variant="tonal" onClick={onClose}>
-          {inUse !== null && !inBudget ? c.ok : m.common.cancel}
+    <BottomSheet open={open} onClose={onClose} title={c.deleteTitle(category.name)} role="alertdialog" dismiss="none" description={c.deleteBody}>
+      {error ? <FormError>{error}</FormError> : null}
+      <div className="flex flex-col gap-2">
+        <Button size="bottom" variant="danger" disabled={pending} onClick={confirmDelete}>
+          {pending ? c.deleting : c.deleteCategory}
+        </Button>
+        <Button size="bottom" variant="text" onClick={onClose}>
+          {m.common.keepIt}
         </Button>
       </div>
     </BottomSheet>

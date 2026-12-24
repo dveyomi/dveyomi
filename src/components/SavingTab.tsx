@@ -321,8 +321,8 @@ export function DeleteFundSheet({ fund, onClose, onDeleted }: { fund: FundView; 
             {sv.deleteFundConfirm}
           </Button>
         )}
-        <Button size="bottom" variant="tonal" onClick={onClose}>
-          {holds ? m.common.close : m.common.cancel}
+        <Button size="bottom" variant="text" onClick={onClose}>
+          {holds ? m.common.close : m.common.keepIt}
         </Button>
       </div>
     </BottomSheet>

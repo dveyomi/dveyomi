@@ -190,15 +190,16 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [], fromB
         autoComplete="off"
       />
       {used ? null : <Tip tone="info">{moves}</Tip>}
-      <div className="mt-auto flex flex-col gap-2 pt-4">
-        <Button size="bottom" variant="primary" type="submit" disabled={busy}>
-          {busy ? c.saving : id ? c.save : c.newTitle}
-        </Button>
+      {/* DSR §7: Delete beside Save is the ds danger button, as on an expense and a recurring payment. */}
+      <div className="mt-auto flex gap-2.5 pt-4">
         {id && !used ? (
-          <Button size="bottom" variant="text" onClick={() => setConfirming(true)} disabled={busy}>
-            {c.delete}
+          <Button size="bottom" variant="danger" onClick={() => setConfirming(true)} disabled={busy}>
+            {m.common.delete}
           </Button>
         ) : null}
+        <Button size="bottom" variant="primary" type="submit" className="flex-1" disabled={busy}>
+          {busy ? c.saving : id ? c.save : c.newTitle}
+        </Button>
       </div>
       <ListPickerSheet
         title={c.currency}
@@ -221,7 +222,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [], fromB
             {c.delete}
           </Button>
           <Button size="bottom" variant="text" onClick={() => setConfirming(false)}>
-            {c.keep}
+            {m.common.keepIt}
           </Button>
         </div>
       </BottomSheet>

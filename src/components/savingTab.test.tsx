@@ -153,7 +153,9 @@ describe("F2 · a fund's ⋯ menu", () => {
     render(<SavingTab {...props} view={{ ...view, funds: [...view.funds, empty] }} />);
     fireEvent.click(screen.getByRole("button", { name: "More for Old fund" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete fund" }));
-    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Delete Old fund?" })).getByRole("button", { name: "Delete" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete Old fund?" });
+    expect(within(dialog).getByRole("button", { name: "Keep it" })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete fund" }));
     await waitFor(() => expect(actions.deleteFundAction).toHaveBeenCalledWith("old"));
   });
 });

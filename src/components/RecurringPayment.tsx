@@ -168,10 +168,10 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
             act(() => deleteRuleAction(payment.id), () => router.push("/expenses/recurring?tab=all"));
           }}
         >
-          {f.delete}
+          {f.deletePayment}
         </Button>
-        <Button size="bottom" variant="tonal" onClick={() => setSheet(null)}>
-          {f.keep}
+        <Button size="bottom" variant="text" onClick={() => setSheet(null)}>
+          {m.common.keepIt}
         </Button>
       </BottomSheet>
     </form>
