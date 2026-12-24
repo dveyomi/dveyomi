@@ -72,7 +72,7 @@ describe("a wrapped field's edge is marked (data-edge)", () => {
   it("TextInput, tall and leading; a plain one's edge is the input itself", () => {
     const { container, rerender } = render(<TextInput label="Income" size="tall" prefix="£" />);
     expect(edgeOf(container)).toHaveClass("border", "border-border-field");
-    rerender(<TextInput label="Budget" leading="Budget each period" />);
+    rerender(<TextInput label="Budget" leading="Budget amount" />);
     expect(edgeOf(container)).toHaveClass("border", "border-border-field");
     rerender(<TextInput label="Name" />);
     expect(edgeOf(container)).toBeNull();

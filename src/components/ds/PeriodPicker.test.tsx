@@ -5,11 +5,11 @@ import { PeriodPicker } from "./PeriodPicker";
 const props = {
   title: "24 Nov – 23 Dec",
   sheetTitle: "Show spending for",
-  prev: { href: "/expenses?month=2026-10", label: "Previous period" },
-  next: { href: null, label: "Next period" },
+  prev: { href: "/expenses?month=2026-10", label: "Previous budget" },
+  next: { href: null, label: "Next budget" },
   groups: [
     {
-      label: "Budget periods",
+      label: "Budgets",
       items: [
         { name: "This budget", detail: "24 Nov – 23 Dec", href: "/expenses", current: true },
         { name: "Last budget", detail: "24 Oct – 23 Nov", href: "/expenses?month=2026-10", current: false },
@@ -26,8 +26,8 @@ function renderIt() {
 describe("PeriodPicker (B1, B6, B9)", () => {
   it("steps back by link, can't step past the latest, and the title is a 44 pill with a chevron", () => {
     renderIt();
-    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses?month=2026-10");
-    expect(screen.getByRole("button", { name: "Next period" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Previous budget" })).toHaveAttribute("href", "/expenses?month=2026-10");
+    expect(screen.getByRole("button", { name: "Next budget" })).toBeDisabled();
     const title = screen.getByRole("button", { name: /24 Nov – 23 Dec/ });
     expect(title).toHaveClass("h-icon-button", "rounded-pill", "border", "border-border-control", "bg-bg", "text-row", "font-semibold");
     expect(title).toHaveAttribute("aria-haspopup", "dialog");
@@ -37,7 +37,7 @@ describe("PeriodPicker (B1, B6, B9)", () => {
     renderIt();
     fireEvent.click(screen.getByRole("button", { name: /24 Nov – 23 Dec/ }));
     const sheet = screen.getByRole("dialog", { name: "Show spending for" });
-    expect(within(sheet).getByText("Budget periods")).toBeInTheDocument();
+    expect(within(sheet).getByText("Budgets")).toBeInTheDocument();
     expect(within(sheet).getByText("Calendar months")).toBeInTheDocument();
     const current = within(sheet).getByRole("link", { name: /This budget/ });
     expect(current).toHaveAttribute("aria-current", "true");
