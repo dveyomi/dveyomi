@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n/client";
 import { Chip, EmptyState, Icon, ScreenHeader, SegmentedControl, focusRing } from "@/components/ds";
 import { DebtsTab } from "./DebtsTab";
 import { SavingTab, type SavingTrips } from "./SavingTab";
-import { SpendingTab, type SpendingUpcoming } from "./SpendingTab";
+import { SpendingTab, type SpendingUpcoming, type StartsShort } from "./SpendingTab";
 import type { TripBannerData } from "./TripBanner";
 import { addDays, looksLikeDebt, type BudgetSummary, type IsoDate, type Period } from "@/lib/calc";
 import type { DebtsView } from "@/lib/data/debts";
@@ -43,8 +43,6 @@ type BudgetOverviewProps = {
   /** A budget that starts short (an overspend carried from the last one, R112), and whether this is its first open (R113). */
   startsShort?: StartsShort | null;
 };
-
-export type StartsShort = { pence: number; firstOpen: boolean };
 
 /**
  * The Budget tab (D1): the title with its status, Spending | Saving | Debts, then the tab. The tab

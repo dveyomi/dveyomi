@@ -1,8 +1,10 @@
 import type { CashSource, IsoDate } from "@/lib/calc";
 import { isId } from "@/lib/validation/budgetEdit";
 import { allRows } from "./paging";
-import { MissingReferenceError } from "./transactions";
+import { MissingReferenceError } from "./errors";
 import type { Db } from "./types";
+
+export { NotEnoughCashError } from "./errors";
 
 /**
  * Cash pots (spec 2026-12-11): withdrawals in a local currency, and cash
@@ -46,17 +48,6 @@ export type WithdrawalInput = {
   /** Paid from this fund (a trip's money) rather than the monthly budget; undefined leaves it as it is. */
   fundId?: string | null;
 };
-
-/** A cash expense needs more cash than the pot holds. */
-export class NotEnoughCashError extends Error {
-  constructor(
-    readonly left: number,
-    readonly currency: string,
-  ) {
-    super(`Not enough cash: ${left} hundredths of ${currency} left.`);
-    this.name = "NotEnoughCashError";
-  }
-}
 
 /** Some of this withdrawal's cash is spent, so its amounts, date and currency stay as they are. */
 export class WithdrawalUsedError extends Error {

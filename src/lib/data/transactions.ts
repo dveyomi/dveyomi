@@ -5,9 +5,11 @@ import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
 import { isAutomatic } from "./automatic";
 import { NameTakenError } from "./budgetEdit";
-import { NotEnoughCashError } from "./cash";
+import { MissingReferenceError, NotEnoughCashError, TransactionNotFoundError } from "./errors";
 import { laterPaymentAmounts, RecurringChangedError } from "./recurring";
 import type { TripChoice } from "./trips";
+
+export { MissingReferenceError, TransactionNotFoundError } from "./errors";
 import type { Json } from "@/db/database.types";
 import type { Db } from "./types";
 
@@ -58,22 +60,6 @@ export type TransactionInput = {
   /** Left out: a new expense is automatic and an edit keeps what it had. */
   trip?: TripChoice;
 };
-
-/** The category or fund isn't one of the user's (or no longer exists). */
-export class MissingReferenceError extends Error {
-  constructor() {
-    super("That category, fund or trip no longer exists. Reload and try again.");
-    this.name = "MissingReferenceError";
-  }
-}
-
-/** The expense isn't one of the user's (or has been deleted). */
-export class TransactionNotFoundError extends Error {
-  constructor() {
-    super("This expense no longer exists. It may have been deleted in another tab.");
-    this.name = "TransactionNotFoundError";
-  }
-}
 
 /** Undo of a delete that can't put the expense back: it is back already, its cash went, or what it pointed at has gone. */
 export class ExpenseUndoRefusedError extends Error {

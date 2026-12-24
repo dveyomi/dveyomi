@@ -7,7 +7,6 @@ import { useI18n } from "@/i18n/client";
 import { markShortSeenAction, removeCategoryFromBudgetAction, undoRemoveCategoryFromBudgetAction } from "@/app/(app)/budget/actions";
 import { undoMoveMoneyAction } from "@/app/(app)/budget/cover/actions";
 import { BannerCard, Button, Chip, EmptyState, FormError, Icon, IconCircle, ListRow, PopoverMenu, SummaryCard, Tip, Toast, focusRing, rollEnd, rolledDigits } from "@/components/ds";
-import type { StartsShort } from "./BudgetOverview";
 import { takeBudgetToast, type MovedToast, type RemovedToast } from "./budgetToast";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import { DailyAmountSheet } from "./DailyAmountSheet";
@@ -18,6 +17,7 @@ import type { PaidItem } from "@/lib/data/recurring";
 import type { ReviewStatus } from "@/lib/data/review";
 import type { CategoryRow } from "@/lib/data/types";
 
+export type StartsShort = { pence: number; firstOpen: boolean };
 export type SpendingUpcoming = { due: DueItem[]; paid: PaidItem[]; hasRules: boolean };
 
 type Props = {
