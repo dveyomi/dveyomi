@@ -2,6 +2,7 @@ import { monthlyOn } from "@/lib/calc";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExpenseTxn, ExpensesView } from "@/lib/data/expenses";
+import type { Trip } from "@/lib/data/trips";
 
 const actions = vi.hoisted(() => ({ removeExpenseAction: vi.fn() }));
 vi.mock("@/app/(app)/expenses/actions", () => actions);
@@ -157,6 +158,36 @@ describe("Calendar", () => {
     const many = Array.from({ length: 9 }, (_, i) => txn(`m${i}`, `Shop ${i + 1}`, 100, `2026-11-${String(10 + i).padStart(2, "0")}`, "food"));
     renderOverview(many);
     expect(screen.getByRole("region", { name: "Recent" }).querySelectorAll("[data-expense-row]")).toHaveLength(6);
+  });
+});
+
+describe("Changing what's shown", () => {
+  it("a new period closes the open day and starts back on Recent", () => {
+    const { rerender } = renderOverview();
+    fireEvent.click(dayCell(/^Tuesday 3 November/));
+    expect(screen.queryByRole("region", { name: "Recent" })).toBeNull();
+    rerender(<ExpensesOverview data={view(standard, { range: "period", window: PERIOD_WINDOW })} today={TODAY} initialView="calendar" />);
+    expect(screen.getByRole("region", { name: "Recent" })).toBeInTheDocument();
+    expect(dayCell(/^Tuesday 3 November/)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("an older budget's total reads Spent in this budget", () => {
+    renderOverview(standard, { over: { range: "period", window: PERIOD_WINDOW, currentPeriodMonth: "2026-11" } });
+    expect(screen.getByRole("button", { name: "Spent: where it came from" })).toHaveTextContent("Spent in this budget");
+  });
+
+  it("stripes a trip's days, only those inside the period shown", () => {
+    const trip: Trip = { id: "t", name: "Taiwan", place: "Taipei", startDate: "2026-10-28", endDate: "2026-11-02", flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null, budgetSetOn: null };
+    render(<ExpensesOverview data={view(standard)} today={TODAY} initialView="calendar" trips={[trip]} />);
+    const striped = [...document.querySelectorAll(".trip-stripes")].map((el) => el.getAttribute("aria-label") ?? "");
+    expect(striped).toHaveLength(2);
+    expect(striped[0]).toMatch(/^Sunday 1 November.*Taiwan trip/);
+    expect(striped[1]).toMatch(/^Monday 2 November.*Taiwan trip/);
+  });
+
+  it("the comparison says Same as last when both totals match", () => {
+    renderOverview([txn("a", "Tesco", 1000, "2026-11-03", "food"), txn("b", "Tesco", 1000, "2026-10-03", "food")], { initialView: "analytics" });
+    expect(screen.getByText("Same as last")).toBeInTheDocument();
   });
 });
 
