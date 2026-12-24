@@ -92,6 +92,47 @@ describe("WithdrawalForm (H3-14)", () => {
     expect(screen.getByRole("button", { name: "My monthly budget" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("on a trip whose pot holds nothing, it's paid from the monthly budget", () => {
+    render(<WithdrawalForm id={null} initial={{ ...initial, date: "2026-12-13", currency: "TWD" }} today="2026-12-13" used={false} tripMoney={[{ ...TRIP, balancePence: 0 }]} />);
+    const from = screen.getByRole("group", { name: "Paid from" });
+    expect(within(from).getByRole("button", { name: "My monthly budget" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(from).getByRole("button", { name: "Taiwan trip" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("moves to the monthly budget once the amount is more than the trip's pot holds", () => {
+    render(<WithdrawalForm id={null} initial={{ ...initial, date: "2026-12-13", currency: "TWD" }} today="2026-12-13" used={false} tripMoney={[{ ...TRIP, balancePence: 5000 }]} />);
+    const from = screen.getByRole("group", { name: "Paid from" });
+    fireEvent.change(screen.getByRole("textbox", { name: "What you got from the machine" }), { target: { value: "1000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Your bank took" }), { target: { value: "24.50" } });
+    expect(within(from).getByRole("button", { name: "Taiwan trip" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(screen.getByRole("textbox", { name: "Your bank took" }), { target: { value: "122.40" } });
+    expect(within(from).getByRole("button", { name: "My monthly budget" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("won't take cash from a trip's pot picked by hand that holds too little, and says how much it holds", async () => {
+    render(<WithdrawalForm id={null} initial={{ ...initial, date: "2026-12-13", currency: "TWD" }} today="2026-12-13" used={false} tripMoney={[{ ...TRIP, balancePence: 0 }]} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "What you got from the machine" }), { target: { value: "5000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Your bank took" }), { target: { value: "122.40" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Paid from" })).getByRole("button", { name: "Taiwan trip" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Take out cash" })));
+    expect(actions.saveWithdrawalAction).not.toHaveBeenCalled();
+    expect(screen.getByText("Taiwan holds £0.00. Choose My monthly budget, or add money to Taiwan first.")).toBeInTheDocument();
+  });
+
+  it("on a trip with no budget, Paid from is shown as My monthly budget, not a choice (H3-14n, R141)", async () => {
+    render(<WithdrawalForm id={null} initial={{ ...initial, date: "2026-12-13", currency: "TWD" }} today="2026-12-13" used={false} tripMoney={[TRIP]} fromBudgetOnly />);
+    expect(screen.queryByRole("group", { name: "Paid from" })).toBeNull();
+    const row = screen.getByTestId("paid-from");
+    expect(row).toHaveTextContent("Paid from");
+    expect(row).toHaveTextContent("My monthly budget");
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(screen.getByText("This isn’t spending yet. Your Left to spend goes down when you log what you pay for in cash.")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "What you got from the machine" }), { target: { value: "5000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Your bank took" }), { target: { value: "122.40" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Take out cash" })));
+    expect(actions.saveWithdrawalAction).toHaveBeenCalledWith(null, expect.objectContaining({ fundId: null }));
+  });
+
   it("the currency is a row that opens a list", () => {
     render(<WithdrawalForm id={null} initial={initial} used={false} />);
     fireEvent.click(screen.getByRole("button", { name: /^Currency/ }));
@@ -125,20 +166,29 @@ describe("WithdrawalForm (H3-14)", () => {
 describe("LeftoverCashSheet", () => {
   it("spent: sends the category", async () => {
     render(<LeftoverCashSheet pot={THB} categories={categories} open onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("radio", { name: /I spent it but didn't log it/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^I spent it/ }));
     fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Eating out" }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Done" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm" })));
     expect(actions.closeCashAction).toHaveBeenCalledWith({ currency: "THB", how: "spent", categoryId: FOOD, homeReceived: null });
+  });
+
+  it("reads like the trip's question (H4-8): one Confirm, and the sheet's own Cancel closes it (R17, audit 24 Dec)", () => {
+    render(<LeftoverCashSheet pot={THB} categories={categories} open onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: /^I spent it/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^I changed it back/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
   });
 
   it("exchanged: shows the loss and sends what came back", async () => {
     render(<LeftoverCashSheet pot={THB} categories={categories} open onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("radio", { name: /I exchanged it back/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^I changed it back/ }));
     fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Eating out" }));
     expect(screen.getByRole("textbox", { name: "You got back" })).toHaveAttribute("placeholder", "£0.00"); // its currency shows (fix round 1)
     fireEvent.change(screen.getByRole("textbox", { name: "You got back" }), { target: { value: "100" } });
     expect(screen.getByText("Loss of £5.60, added as an expense.")).toBeInTheDocument();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Done" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm" })));
     expect(actions.closeCashAction).toHaveBeenCalledWith({ currency: "THB", how: "exchanged", categoryId: FOOD, homeReceived: 10000 });
   });
 });

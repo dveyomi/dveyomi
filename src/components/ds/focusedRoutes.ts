@@ -9,7 +9,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
  * Save (R80).
  */
 const FOCUSED = new RegExp(
-  `^/(?:expenses/(?:new|voice|trips/new|cash/(?:new|${UUID})|recurring/(?:new|${UUID})|${UUID})|budget/(?:categories/new|(?:funds|debts)/(?:new|${UUID}/edit)|funds/${UUID}/trip|${UUID}/edit|edit|cover|move)|review(?:/split)?|settings/(?:import|feedback|dates))$`,
+  `^/(?:expenses/(?:new|voice|trips/(?:new|${UUID}/before)|cash/(?:new|${UUID})|recurring/(?:new|${UUID})|${UUID})|budget/(?:categories/new|(?:funds|debts)/(?:new|${UUID}/edit)|funds/${UUID}/trip|${UUID}/edit|edit|cover|move)|review(?:/split)?|settings/(?:import|feedback|dates))$`,
   "i",
 );
 

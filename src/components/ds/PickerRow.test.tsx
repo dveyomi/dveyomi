@@ -54,11 +54,11 @@ describe("TextInput", () => {
   });
 
   it("a leading label sits inside the field; the border and focus ring are the field's", () => {
-    render(<TextInput label="Budget each period" leading={<span>Budget each period</span>} align="end" defaultValue="£400" />);
-    const input = screen.getByRole("textbox", { name: "Budget each period" });
+    render(<TextInput label="Budget amount" leading={<span>Budget amount</span>} align="end" defaultValue="£400" />);
+    const input = screen.getByRole("textbox", { name: "Budget amount" });
     const box = input.closest("label")!;
     expect(box).toHaveClass("h-input", "rounded-field", "border", "border-border-field", "focus-within:border-accent-selected", "focus-within:border-selected");
-    expect(box).toHaveTextContent("Budget each period");
+    expect(box).toHaveTextContent("Budget amount");
     expect(input).toHaveClass("text-right");
   });
 
@@ -127,5 +127,13 @@ describe("setup's fields (A2, A3b): the label above, 52 tall", () => {
     render(<TextInput size="tall" label="Name" defaultValue="" error="Give the fund a name, or skip it for now." />);
     expect(screen.getByRole("textbox", { name: "Name" }).closest("[data-field]")).toHaveClass("border-danger-fg");
     expect(screen.getByText("Give the fund a name, or skip it for now.")).toBeInTheDocument();
+  });
+
+  it("fixed: shown, not a choice (H3-14n's Paid from): no button, grey fill, label and value", () => {
+    render(<PickerRow look="fixed" label="Paid from" value="My monthly budget" />);
+    expect(screen.queryByRole("button")).toBeNull();
+    const row = screen.getByText("My monthly budget").closest("[data-fixed]")!;
+    expect(row).toHaveClass("bg-card-raised", "h-picker", "rounded-field");
+    expect(row).toHaveTextContent("Paid from");
   });
 });

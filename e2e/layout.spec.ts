@@ -167,7 +167,8 @@ async function overflowing(page: Page): Promise<string[]> {
 async function wrappedButtons(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];
-    for (const el of document.querySelectorAll("button, a[class*='rounded-pill'], [data-row-label], [data-badge]")) {
+    // Menu items too: a ⋯ item is a plain link, and "Move to another fund" wrapped unseen (audit 24 Dec).
+    for (const el of document.querySelectorAll("button, a[class*='rounded-pill'], [role='menuitem'], [data-row-label], [data-badge]")) {
       const st = getComputedStyle(el);
       if (st.display === "none" || st.visibility === "hidden" || el.closest("[aria-hidden='true'], .sr-only")) continue;
       const text = (el.textContent ?? "").trim();
@@ -348,6 +349,16 @@ test("nothing spills out of a fund's screen or its edit form", async ({ page, ba
   await page.getByRole("menuitem", { name: en.saving.editShort }).click();
   await expect(page.getByRole("textbox", { name: en.saving.name })).toHaveValue("Taiwan trip");
   expect(await overflowing(page)).toEqual([]);
+});
+
+test("a fund's ⋯ menu keeps every item on one line (F2)", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await openSavingTab(page);
+  await page.getByRole("button", { name: rx(en.saving.moreFor("Emergency savings"), "start") }).first().click();
+  await expect(page.getByRole("menuitem", { name: en.saving.moveToAnother })).toBeVisible();
+  expect(await wrappedButtons(page)).toEqual([]);
+  expect(await overflowing(page)).toEqual([]);
+  for (const item of await page.getByRole("menuitem").all()) expect((await item.boundingBox())!.height).toBeLessThanOrEqual(44);
 });
 
 test("nothing spills out of Add money, with where the money comes from", async ({ page, baseURL }) => {
@@ -698,6 +709,16 @@ test("nothing spills out of a trip's ending, its cash, a stop, Edit trip or Take
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-${name}-${locale}.png`, fullPage: true });
       }
+      // The cash screen's Leftover cash sheet, read like H4-8 (audit 24 Dec), with its longest answer open.
+      const m = locale === "zh-TW" ? zhTW : en;
+      await page.goto("/expenses/cash");
+      await page.getByRole("button", { name: m.cash.leftover }).first().click();
+      const sheet = page.getByRole("dialog", { name: m.cash.leftoverTitle("TWD") });
+      await sheet.getByRole("radio", { name: rx(m.cash.exchangedIt, "start") }).click();
+      await expect(sheet.getByRole("button", { name: m.cash.confirm })).toBeVisible();
+      expect(await overflowing(page), `leftover cash, ${locale}`).toEqual([]);
+      expect(await wrappedButtons(page), `leftover cash, ${locale}`).toEqual([]);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/leftover-cash-${locale}.png`, fullPage: true });
     }
   } finally {
     await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);

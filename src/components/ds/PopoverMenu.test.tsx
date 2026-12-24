@@ -11,7 +11,7 @@ describe("PopoverMenu", () => {
   ];
 
   it("is a bare ⋯ of 44 until opened", () => {
-    render(<PopoverMenu label="More for Grocery" title="Grocery" items={items} />);
+    render(<PopoverMenu label="More for Grocery" items={items} />);
     const button = screen.getByRole("button", { name: "More for Grocery" });
     expect(has44Target(button)).toBe(true);
     expect(button).toHaveAttribute("aria-expanded", "false");
@@ -19,12 +19,12 @@ describe("PopoverMenu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("opens a card with the name, Edit, a divider and a red Delete, and no scrim", () => {
-    const { container } = render(<PopoverMenu label="More for Grocery" title="Grocery" items={items} />);
+  it("opens a card with Edit, a divider and a red Delete, no name at the top and no scrim (David, 24 Dec)", () => {
+    const { container } = render(<PopoverMenu label="More for Grocery" items={items} />);
     fireEvent.click(screen.getByRole("button", { name: "More for Grocery" }));
-    const menu = screen.getByRole("menu", { name: "Grocery" });
+    const menu = screen.getByRole("menu", { name: "More for Grocery" });
     expect(menu).toHaveClass("bg-card", "rounded-md", "shadow-float");
-    expect(screen.getByText("Grocery")).toHaveClass("text-caption", "text-muted");
+    expect(menu.querySelector("p")).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/budget/c1/edit");
     expect(screen.getByRole("menuitem", { name: "Delete category" })).toHaveClass("text-danger-fg");
     // Rows in a ⋯ menu are 44 tall, not the 52 of a picker row (D2, R79; 16 Dec).
@@ -37,8 +37,16 @@ describe("PopoverMenu", () => {
     expect(screen.getByRole("button", { name: "More for Grocery" })).toHaveClass("bg-card-raised");
   });
 
+  it("keeps every item on one line and fits the card to the longest (audit 24 Dec: Move to another fund wrapped)", () => {
+    render(<PopoverMenu label="More for Emergency savings" items={[...items, { label: "Move to another fund", icon: "move" as const, href: "/x" }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "More for Emergency savings" }));
+    expect(screen.getByRole("menu")).toHaveClass("w-max", "min-w-53");
+    expect(screen.getByRole("menu")).not.toHaveClass("w-53");
+    for (const item of screen.getAllByRole("menuitem")) expect(item).toHaveClass("whitespace-nowrap", "text-left");
+  });
+
   it("runs an item and closes; Escape closes too", () => {
-    render(<PopoverMenu label="More" title="Grocery" items={items} />);
+    render(<PopoverMenu label="More" items={items} />);
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete category" }));
     expect(onDelete).toHaveBeenCalled();

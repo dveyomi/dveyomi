@@ -97,8 +97,8 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
 
 /**
  * A trip's spending as bars (design-system-rules §3): a bar a day up to 6 weeks, a week up to 4 months,
- * else a month; a week or month bar is the average a day in it. Every day of the trip is drawn: nothing
- * spent is a stub, days still to come are dashed. While the trip runs, today's bar is picked out; once it
+ * else a month; a week or month bar is the average a day in it. Every day so far is drawn: nothing
+ * spent is a stub, and days still to come aren't drawn. While the trip runs, today's bar is picked out; once it
  * has ended, the biggest is, with its "Biggest …" line. The scale stops at about 3× the average (a taller
  * bar gets a break and its amount). Trips of 1 to 3 days keep fixed-width bars, centred. Tapping a week or
  * month opens its days or weeks (H5-2).
@@ -109,7 +109,8 @@ export function TripDayChart({ start, end, days, today, expensesHref }: { start:
   const size = chartBuckets(start, end);
   const byDate = new Map(days.map((d) => [d.date, d.pence]));
   const running = Boolean(today && today >= start && today <= end);
-  const buckets = bucketsOf(size, start, end, byDate, running ? today : undefined);
+  // While it runs, only the days so far: days still to come would squeeze the real ones into part of the card.
+  const buckets = bucketsOf(size, start, end, byDate, running ? today : undefined).filter((b) => !b.future);
   const biggest = buckets.reduce<Bucket | null>((best, b) => (b.total > (best?.total ?? 0) ? b : best), null);
   const highlight = running && today ? (buckets.find((b) => b.key === keyFor(size, today)) ?? null) : biggest;
   const [open, setOpen] = useState<Bucket | null>(null);

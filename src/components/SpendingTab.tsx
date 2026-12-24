@@ -292,7 +292,6 @@ function CategoryList({
         const menu = (
           <PopoverMenu
             label={b.moreFor(c.name)}
-            title={c.name}
             items={[
               { label: m.category.edit, icon: "edit", href: `/budget/${c.id}/edit` },
               // D13o: the same menu for every category, over or not (D2, D2o).

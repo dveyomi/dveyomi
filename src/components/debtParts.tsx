@@ -31,7 +31,6 @@ export function DebtMenu({ debt, debtCategoryId, returnTo, onOpen, look = "bare"
   return (
     <PopoverMenu
       label={d.moreFor(debt.name)}
-      title={debt.name}
       look={look}
       items={[
         { label: d.logPayment, icon: "pound", href: logPaymentHref(debt.id, debtCategoryId, returnTo) },
@@ -107,8 +106,8 @@ export function DeleteDebtSheet({ debt, onClose, onDone }: { debt: DebtView; onC
         <Button size="bottom" variant="danger" disabled={busy} onClick={() => void remove()}>
           {d.deleteConfirm}
         </Button>
-        <Button size="bottom" variant="tonal" onClick={onClose}>
-          {d.keep}
+        <Button size="bottom" variant="text" onClick={onClose}>
+          {m.common.keepIt}
         </Button>
       </div>
     </BottomSheet>

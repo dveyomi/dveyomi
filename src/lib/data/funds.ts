@@ -90,7 +90,7 @@ export class SavingsAlreadyMovedError extends Error {
 /** The split doesn't add up to the period's savings (they may have changed since the page loaded). */
 export class SplitTotalError extends Error {
   constructor() {
-    super("The amounts must add up to the savings for this period. Reload to see the latest figure.");
+    super("The amounts must add up to this budget's savings. Reload to see the latest figure.");
     this.name = "SplitTotalError";
   }
 }

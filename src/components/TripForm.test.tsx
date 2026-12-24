@@ -343,6 +343,13 @@ describe("Trip ⋯ (H4-6) and Delete (H4-7)", () => {
     expect(within(sheet).getByRole("button", { name: "Delete trip" })).toBeInTheDocument();
   });
 
+  it("on a trip with no budget, an expense from before opens the list of ones already in the app (H4-11, R139)", () => {
+    render(<TripMenu trip={{ ...TRIP, budgetPence: null, fundId: null }} expenseCount={3} pot={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Trip options" }));
+    const sheet = screen.getByRole("dialog", { name: "Taiwan" });
+    expect(within(sheet).getByRole("link", { name: "Add an expense from before the trip" })).toHaveAttribute("href", `/expenses/trips/${TRIP.id}/before`);
+  });
+
   it("asks first: the expenses stay, just without the trip, and Keep it", () => {
     render(<TripMenu trip={TRIP} expenseCount={23} pot={{ balancePence: 161760, name: "Taiwan trip" }} />);
     fireEvent.click(screen.getByRole("button", { name: "Trip options" }));

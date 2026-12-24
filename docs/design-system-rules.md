@@ -144,7 +144,9 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   one bar per day up to about 6 weeks ("Each day"), per week up to about 4 months ("Each week"),
   and per month after that ("Each month"). Tapping a week or month opens its days or weeks.
   A week bar is that week's average per day, so partial first and last weeks aren't short.
-  While the trip is running, the current day or week is highlighted and future ones are dashed.
+  While the trip is running, the current day or week is highlighted and days still to come aren't drawn,
+  so the days so far fill the card (David, 24 Dec: dashed future days squeezed 22 real days into half
+  the card). The trip's length still decides day, week or month bars.
   Once it has ended, the biggest day, week or month is highlighted, with a "Biggest …" line.
   Trips of 1 to 3 days keep fixed-width bars, centred. Days with nothing spent get a grey stub.
   Every day so far is drawn, not only days that have expenses: a gap must look like a gap
@@ -467,6 +469,11 @@ The Add expense form is the standard for every form (audit:
 - A row's ⋯ opens a `PopoverMenu` beside it (D2), with the item's name as its title and
   Delete last in red after a divider; it never opens a sheet. Its rows are 44 tall (`h-menu-row`), not
   the 52 of a picker row (R79, confirmed 16 Dec). **(tested: ds PopoverMenu)**
+  Every item stays on one line, left-aligned: the card is as wide as its longest item (the boards draw 210 to
+  236), never a fixed width (audit 24 Dec:
+  "Move to another fund" wrapped onto two centred lines). **(tested: ds PopoverMenu, e2e layout `wrappedButtons`, which checks menu items)**
+  No ⋯ menu has a name at the top. F1, F2, G1, G2 and G6 draw none; D2 and D2o draw the category's, but David chose none
+  for every menu (24 Dec), so the board loses there. `PopoverMenu` has no `title`. **(tested: ds PopoverMenu, savingTab, debts)**
 
 - Dates in English say "Sep", never ICU's "Sept": every month is three letters (R38). **(tested, calc/dates)**
 - A group in a list goes largest first unless the board says otherwise (E2), and a group's total is the sum of its own rows, never a figure from another group. **(tested, recurringScreens)**
@@ -474,6 +481,8 @@ The Add expense form is the standard for every form (audit:
 - A pill that does something (More) is an action pill: `CategoryPill` without `selected`, so it has no pressed state. **(tested, ds CategoryPill)**
 - A confirmation before something that can't be put back is a ds `BottomSheet` with `role="alertdialog"`. **(tested, ds BottomSheet)**
 - A confirmation sheet says what it will do in its body, passed as the sheet's `description` so it is the dialog's accessible description. **(tested, ds BottomSheet)**
+- Every confirmation has the same two buttons (H4-7): the ds `danger` button naming what goes ("Delete fund", "Delete payment", never a bare "Delete"), then a `text` button "Keep it" (`m.common.keepIt`; "Close" when there is nothing to confirm). Never a blue or grey button, never "Cancel" (audit 24 Dec: five confirmations differed). **(tested, design/confirmations)**
+- Remove from budget never asks first, wherever it is offered: it happens at once and the budget shows the toast with Undo (R131, R138). A category's ⋯ is the same on Budget and on its own screen: Edit · Move money · Remove from budget, or Delete category when nothing uses it (R12, D2o). **(tested, categoryScreen)**
 - A sheet that changes something (Pause until…) acts only on its own Done or confirm button. A tap outside, Escape or the close button only closes it (E7 paused on close). **(tested, ds DatePickerSheet `onDone`, recurringScreens)**
 - A list of rows sits in the ds `ListCard`, and a card that asks a question uses `BannerCard`'s surface (`bannerSurface`). Never rebuild a card from `rounded-lg bg-card shadow-card`. **(tested, ds ListCard)**
 - Any other white card (a summary, a chart, a calendar) is the ds `Card` (`padding` card, list or sides, `layout` for what is inside). Task 10 found seven hand-built in B and moved them; the files of flows still to do are listed in `src/design/cards.test.ts` and come off as their tasks run. **(tested, design/cards)**
@@ -511,4 +520,10 @@ The Add expense form is the standard for every form (audit:
   aside left its £131 Decathlon expense "From Taiwan", so it came out of neither the pot nor the budget
   and the left-over figure was £131 too high. The server checks it too (voice entries fall back to
   Spending money). **(tests: `src/components/ExpenseForm.test.tsx`, `src/lib/data/funds.db.test.ts`)**
+- Take out cash follows the same rule: on a trip's dates it defaults to the trip's pot only when the pot
+  holds the pounds, otherwise "My monthly budget"; a short pot picked by hand is refused with what it
+  holds. Cash itself is never blocked. **(tests: `src/components/cash.test.tsx`,
+  `src/app/(app)/expenses/cash/actions.test.ts`)**
+- A value the person can't change is shown, not offered: `PickerRow look="fixed"` (Card raised fill, no chevron, no button). H3-14n's Paid from on a trip with no budget is always "My monthly budget" (R141).
+- A trip with no budget shows its cash once, in the Balance card under the top card (R140, H3-5n); How you paid then says only “Cash £19.23”, never the cash left again. A trip with a budget keeps its Trip money and Cash mini cards. **(tested: `TripSummaryTab.test.tsx`, `BalanceCard.test.tsx`)**
 - A form that starts from its link (`?date=`, `?place=`, `?name=`) is keyed by that link. Next keeps a visited screen alive (cacheComponents), so without a key, tapping a day on the calendar reopened Add expense with the last visit's date (often today). `src/design/linkKeyedForms.test.ts` lists these screens.

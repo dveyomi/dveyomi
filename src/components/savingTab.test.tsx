@@ -120,6 +120,8 @@ describe("F2 · a fund's ⋯ menu", () => {
     const items = screen.getAllByRole("menuitem");
     expect(items.map((i) => i.textContent)).toEqual(["Add money", "Withdraw", "Move to another fund", "Edit", "Delete fund"]);
     expect(items.at(-1)).toHaveClass("text-danger-fg");
+    // No name at the top of a ⋯ menu (F2; David, 24 Dec, for every menu).
+    expect(screen.getByRole("menu").querySelector("p")).toBeNull();
   });
 
   it("Withdraw opens FA2 and its toast has Undo", async () => {
@@ -151,7 +153,9 @@ describe("F2 · a fund's ⋯ menu", () => {
     render(<SavingTab {...props} view={{ ...view, funds: [...view.funds, empty] }} />);
     fireEvent.click(screen.getByRole("button", { name: "More for Old fund" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete fund" }));
-    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Delete Old fund?" })).getByRole("button", { name: "Delete" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete Old fund?" });
+    expect(within(dialog).getByRole("button", { name: "Keep it" })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete fund" }));
     await waitFor(() => expect(actions.deleteFundAction).toHaveBeenCalledWith("old"));
   });
 });

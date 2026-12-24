@@ -5,9 +5,13 @@ type Props = {
   icon?: IconName;
   label: string;
   value: string;
-  onOpen: () => void;
-  /** "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between. */
-  look?: "field" | "grouped" | "select";
+  /** Not needed for "fixed". */
+  onOpen?: () => void;
+  /** "fixed": shown, not a choice (H3-14n's Paid from on a trip with no budget): no button, Card raised fill, no chevron.
+   * "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between. */
+  look?: "field" | "grouped" | "select" | "fixed";
+  /** For tests: data-testid on the row. */
+  testId?: string;
   /** Grouped only: label in Ink 2 and the value in ink 600, as F4's Target £2,000 and G5's rows. */
   strong?: boolean;
   /** Field only: the label takes the room it needs (at least 124) rather than truncating (A2's Home currency). */
@@ -19,7 +23,15 @@ type Props = {
  * fixed 124, value on the right with a chevron in Ink 3. A Date row opens the date picker (PK1) and a
  * pick-one row the list picker (PK2) (R73). The label never wraps; a long value truncates.
  */
-export function PickerRow({ icon, label, value, onOpen, look = "field", strong = false, wideLabel = false }: Props) {
+export function PickerRow({ icon, label, value, onOpen, look = "field", strong = false, wideLabel = false, testId }: Props) {
+  if (look === "fixed") {
+    return (
+      <div data-fixed data-testid={testId} className="flex h-picker w-full items-center justify-between gap-3 rounded-field bg-card-raised px-4 text-body">
+        <span className="min-w-0 truncate text-muted">{label}</span>
+        <span className="min-w-0 truncate font-medium text-text">{value}</span>
+      </div>
+    );
+  }
   if (look === "select") {
     // Setup's Payday (A2): the label above (14/500), the value alone in ink 16, a chevron.
     return (

@@ -273,7 +273,8 @@ describe("E7 · a payment's screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).toHaveTextContent("Delete Netflix?");
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete" })));
+    expect(within(dialog).getByRole("button", { name: "Keep it" })).toBeInTheDocument();
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete payment" })));
     expect(actions.deleteRuleAction).toHaveBeenCalledWith("Netflix");
     expect(router.push).toHaveBeenCalledWith("/expenses/recurring?tab=all");
   });

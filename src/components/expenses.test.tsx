@@ -121,7 +121,7 @@ describe("Calendar", () => {
     renderOverview(standard, { over: { range: "period", window: PERIOD_WINDOW } });
     expect(screen.getByRole("button", { name: "25 Oct – 24 Nov" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Spent: where it came from" })).toHaveTextContent(/^Spent$/);
-    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses?month=2026-09");
+    expect(screen.getByRole("link", { name: "Previous budget" })).toHaveAttribute("href", "/expenses?month=2026-09");
   });
 
   it("the period button offers this and last budget with their dates, and this and last month (B6)", () => {
@@ -318,7 +318,7 @@ describe("All expenses", () => {
   it("has a back link and the period picker, both for the same period", () => {
     renderAll(standard, { range: "period", window: PERIOD_WINDOW });
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/expenses?month=2026-10");
-    expect(screen.getByRole("link", { name: "Previous period" })).toHaveAttribute("href", "/expenses/all?month=2026-09");
+    expect(screen.getByRole("link", { name: "Previous budget" })).toHaveAttribute("href", "/expenses/all?month=2026-09");
   });
 
   it("with nothing in the period, the period card says so and offers Add expense (B12)", () => {

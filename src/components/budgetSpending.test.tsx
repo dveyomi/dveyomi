@@ -148,7 +148,7 @@ describe("Budget: Spending (D1)", () => {
   it("each category's ⋯ opens Edit and Delete category (D2)", () => {
     render(<BudgetOverview {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "More for Grocery" }));
-    const menu = screen.getByRole("menu", { name: "Grocery" });
+    const menu = screen.getByRole("menu", { name: "More for Grocery" });
     expect(within(menu).getByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/budget/grocery/edit");
     expect(within(menu).getByRole("menuitem", { name: "Delete category" })).toBeInTheDocument();
   });

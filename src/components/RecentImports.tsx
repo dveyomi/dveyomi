@@ -80,8 +80,8 @@ export function RecentImports({ imports }: { imports: RecentImport[] }) {
         <Button size="bottom" variant="danger" className="w-full" onClick={undo}>
           {w.undoImport}
         </Button>
-        <Button size="bottom" variant="tonal" onClick={() => setConfirming(null)}>
-          {m.common.cancel}
+        <Button size="bottom" variant="text" onClick={() => setConfirming(null)}>
+          {m.common.keepIt}
         </Button>
       </BottomSheet>
     </ListCard>

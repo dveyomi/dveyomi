@@ -74,6 +74,8 @@ describe("G1 · DebtsTab", () => {
     expect(items[0].getAttribute("href")).toBe("/expenses/new?category=cat-debts&debt=card&returnTo=%2Fbudget%3Ftab%3Ddebts");
     expect(items[2].getAttribute("href")).toBe("/budget/debts/card/edit");
     expect(items[3]).toHaveClass("text-danger-fg");
+    // No name at the top of a ⋯ menu (G2; David, 24 Dec, for every menu).
+    expect(screen.getByRole("menu").querySelector("p")).toBeNull();
     // G2's icons: £ for a payment, sliders for the balance.
     expect(items[0].querySelector("[data-icon]")?.getAttribute("data-icon") ?? items[0].innerHTML).toMatch(/pound|lucide-pound/);
   });

@@ -55,7 +55,9 @@ export function TripMenu({ trip, expenseCount, pot }: MenuProps) {
   const [deleting, startDeleting] = useTransition();
   const here = `/expenses/trips/${trip.id}`;
   const edit = `${here}/edit`;
-  const beforeHref = `/expenses/new?trip=${trip.id}&date=${addDays(trip.startDate, -1)}&returnTo=${encodeURIComponent(here)}`;
+  // With no budget, tick ones already in the app (H4-11, R139); with one, add it new until "which plan cost" (X-PC1) is approved.
+  const beforeHref =
+    trip.budgetPence === null ? `${here}/before` : `/expenses/new?trip=${trip.id}&date=${addDays(trip.startDate, -1)}&returnTo=${encodeURIComponent(here)}`;
 
   function confirmDelete() {
     startDeleting(async () => {
@@ -105,7 +107,7 @@ export function TripMenu({ trip, expenseCount, pot }: MenuProps) {
             {deleting ? t_.deleting : t_.deleteTrip}
           </Button>
           <Button size="bottom" variant="text" onClick={() => setConfirming(false)}>
-            {t_.keepIt}
+            {m.common.keepIt}
           </Button>
         </div>
       </BottomSheet>

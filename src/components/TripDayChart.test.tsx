@@ -27,12 +27,14 @@ describe("TripDayChart", () => {
     expect(screen.queryByText(/Biggest/)).not.toBeInTheDocument();
   });
 
-  it("draws every day of the trip, nothing logged as a stub and the days still to come dashed (§3)", () => {
+  it("while the trip runs, draws every day so far (nothing logged as a stub) and none still to come (§3)", () => {
     render(<TripDayChart start="2026-12-04" end="2027-01-15" today="2026-12-13" days={[{ date: "2026-12-12", pence: 850 }, { date: "2026-12-13", pence: 29850 }]} />);
     const bars = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
-    // 4–13 Dec so far, then 14 Dec – 15 Jan to come: all 43 days.
-    expect(bars).toHaveLength(43);
-    expect(Array.from(bars).filter((b) => b.hasAttribute("data-future"))).toHaveLength(33);
+    // 4–13 Dec so far: 10 bars that fill the card; 14 Dec – 15 Jan aren't drawn.
+    expect(bars).toHaveLength(10);
+    expect(Array.from(bars).filter((b) => b.hasAttribute("data-future"))).toHaveLength(0);
+    // The axis runs from the first day to today.
+    expect(screen.getByText("13")).toBeInTheDocument();
   });
 
   it("while the trip runs, highlights today's bar and names no biggest day (board J11)", () => {

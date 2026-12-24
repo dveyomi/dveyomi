@@ -81,7 +81,7 @@ export { suggestionFor } from "./suggestCategory";
 export type { Suggestion } from "./suggestCategory";
 export { monthlyToTarget } from "./fundPlan";
 export { debtLeft, debtPercent, looksLikeDebt, payoffMonth } from "./debts";
-export { chartBuckets, clipStops, knownCostsPence, monthlyToSave, monthsToSave, runOutDate, tripSavingPace, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSpentPence } from "./tripPlan";
+export { chartBuckets, clipStops, knownCostsPence, monthlyToSave, monthsToSave, runOutDate, splitPaidBefore, tripSavingPace, stopClash, stopSpending, stopTrimmedBy, tripPace, tripPlan, tripSpentPence } from "./tripPlan";
 export type { TripPlan } from "./tripPlan";
 export { flagFor, searchFlags } from "./flags";
 export { costKind } from "./costKind";

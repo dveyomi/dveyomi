@@ -231,7 +231,7 @@ describe("row 3 · the category ⋯ menu (D2, D2o, R12, R138)", () => {
   it("a category with expenses: Edit · Move money · Remove from budget, never Delete", () => {
     render(<BudgetOverview {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "More for Grocery" }));
-    const menu = screen.getByRole("menu", { name: "Grocery" });
+    const menu = screen.getByRole("menu", { name: "More for Grocery" });
     const items = within(menu).getAllByRole("menuitem").map((i) => i.textContent);
     expect(items).toEqual(["Edit", "Move money", "Remove from budget"]);
     expect(within(menu).getByRole("menuitem", { name: "Move money" })).toHaveAttribute("href", "/budget/cover?category=grocery");
@@ -240,7 +240,7 @@ describe("row 3 · the category ⋯ menu (D2, D2o, R12, R138)", () => {
   it("a category with nothing logged: Edit · Move money · Delete category", () => {
     render(<BudgetOverview {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "More for Shopping" }));
-    const items = within(screen.getByRole("menu", { name: "Shopping" }))
+    const items = within(screen.getByRole("menu", { name: "More for Shopping" }))
       .getAllByRole("menuitem")
       .map((i) => i.textContent);
     expect(items).toEqual(["Edit", "Move money", "Delete category"]);

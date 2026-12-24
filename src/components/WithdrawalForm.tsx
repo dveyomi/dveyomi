@@ -34,6 +34,8 @@ type WithdrawalFormProps = {
   today?: string;
   /** Trips with their own money: during one, cash is paid from it by default (option A). */
   tripMoney?: TripMoney[];
+  /** Opened from a trip with no budget (H3-14n, R141): there is nothing to choose, so Paid from is shown as My monthly budget. */
+  fromBudgetOnly?: boolean;
 };
 
 /**
@@ -41,7 +43,7 @@ type WithdrawalFormProps = {
  * local currency and what your bank charged, with the rate this gives. In the
  * home currency it's one amount.
  */
-export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: WithdrawalFormProps) {
+export function WithdrawalForm({ id, initial, used, today, tripMoney = [], fromBudgetOnly = false }: WithdrawalFormProps) {
   const i18n = useI18n();
   const { m, fmt, locale, currency: home } = i18n;
   const c = m.cash;
@@ -52,10 +54,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
   );
   const [homeText, setHomeText] = useState(() => (initial.homeAmount === null ? "" : fmt.inputText(initial.homeAmount)));
   const [note, setNote] = useState(initial.note);
-  const tripOn = (d: string) => tripMoney.find((t) => t.startDate <= d && d <= t.endDate)?.fundId ?? "";
-  const [paidFrom, setPaidFrom] = useState<string | null>(initial.fundId === undefined ? null : (initial.fundId ?? ""));
-  const fundId = paidFrom ?? tripOn(date);
-  const paidTrip = tripMoney.find((t) => t.fundId === fundId);
+  const [paidFrom, setPaidFrom] = useState<string | null>(fromBudgetOnly ? "" : initial.fundId === undefined ? null : (initial.fundId ?? ""));
   const [error, setError] = useState<{ message: string; field?: WithdrawalField } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, startBusy] = useTransition();
@@ -72,6 +71,14 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
   const isHome = code === home;
   const localAmount = isHome ? fmt.parse(localText) : parseLocal(localText, code);
   const homeAmount = isHome ? localAmount : fmt.parse(homeText);
+  // A trip's pot pays only what it holds: an empty pot (no money set aside), or one holding less than this
+  // cash, leaves it on the monthly budget, so the cash you spend still counts somewhere.
+  const covers = (t: TripMoney) => t.balancePence === undefined || (t.balancePence > 0 && (homeAmount ?? 0) <= t.balancePence);
+  const tripOn = (d: string) => tripMoney.find((t) => t.startDate <= d && d <= t.endDate && covers(t))?.fundId ?? "";
+  const fundId = paidFrom ?? tripOn(date);
+  const paidTrip = tripMoney.find((t) => t.fundId === fundId);
+  // Picked by hand on a new withdrawal (an edit keeping its pot is left alone).
+  const shortTrip = paidTrip && paidTrip.fundId !== initial.fundId && !covers(paidTrip) ? paidTrip : null;
   const fieldError = (field: WithdrawalField) => (error?.field === field ? error.message : null);
 
   function submit(e: FormEvent) {
@@ -80,6 +87,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
     const values = { date, currency: code, localAmount, homeAmount, note, ...(tripMoney.length > 0 || initial.fundId !== undefined ? { fundId: fundId || null } : {}) };
     const checked = validateWithdrawal(values, home, i18n);
     if (!checked.ok) return setError({ message: checked.error, field: checked.field });
+    if (shortTrip) return setError({ message: c.fundShort(shortTrip.name, fmt.money(Math.max(shortTrip.balancePence ?? 0, 0))) });
     setError(null);
     startBusy(async () => {
       const result = await saveWithdrawalAction(id, values);
@@ -99,8 +107,9 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
   const symbol = symbolOf(code, locale);
   const fmtHome = (pence: number) => fmt.money(pence);
   const tripLeft = paidTrip?.balancePence;
-  const moves =
-    homeAmount && homeAmount > 0
+  const moves = fromBudgetOnly
+    ? c.notSpendingYet
+    : homeAmount && homeAmount > 0
       ? paidTrip
         ? tripLeft !== undefined
           ? c.movesFromTrip(fmtHome(homeAmount), paidTrip.name, fmtHome(tripLeft - homeAmount))
@@ -154,7 +163,9 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
         </div>
       )}
       {used ? null : <PickerRow label={c.currency} value={`${code} · ${options.find((o) => o.value === code)?.name ?? code}`} onOpen={() => setSheet("currency")} />}
-      {tripMoney.length > 0 ? (
+      {fromBudgetOnly ? (
+        <PickerRow look="fixed" label={c.paidFrom} value={c.monthlyBudget} testId="paid-from" />
+      ) : tripMoney.length > 0 ? (
         <div role="group" aria-labelledby={fromId} className="flex flex-col gap-2">
           <span id={fromId} className="text-label font-semibold text-muted">
             {c.paidFrom}
@@ -179,15 +190,16 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
         autoComplete="off"
       />
       {used ? null : <Tip tone="info">{moves}</Tip>}
-      <div className="mt-auto flex flex-col gap-2 pt-4">
-        <Button size="bottom" variant="primary" type="submit" disabled={busy}>
-          {busy ? c.saving : id ? c.save : c.newTitle}
-        </Button>
+      {/* DSR §7: Delete beside Save is the ds danger button, as on an expense and a recurring payment. */}
+      <div className="mt-auto flex gap-2.5 pt-4">
         {id && !used ? (
-          <Button size="bottom" variant="text" onClick={() => setConfirming(true)} disabled={busy}>
-            {c.delete}
+          <Button size="bottom" variant="danger" onClick={() => setConfirming(true)} disabled={busy}>
+            {m.common.delete}
           </Button>
         ) : null}
+        <Button size="bottom" variant="primary" type="submit" className="flex-1" disabled={busy}>
+          {busy ? c.saving : id ? c.save : c.newTitle}
+        </Button>
       </div>
       <ListPickerSheet
         title={c.currency}
@@ -210,7 +222,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [] }: Wit
             {c.delete}
           </Button>
           <Button size="bottom" variant="text" onClick={() => setConfirming(false)}>
-            {c.keep}
+            {m.common.keepIt}
           </Button>
         </div>
       </BottomSheet>
