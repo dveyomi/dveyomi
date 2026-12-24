@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { enGB } from "@/i18n/messages/en-GB";
 import type { Trip, TripCostView, TripTxn } from "@/lib/data/trips";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -219,5 +220,123 @@ describe("paid before a trip with no budget (H4-15, R139)", () => {
     show({ trip: NO_BUDGET, costs: [], pot: null, paidBefore: [] });
     expect(screen.queryByText(/paid before ·/)).toBeNull();
     expect(screen.queryByRole("heading", { name: "Paid before the trip" })).toBeNull();
+  });
+});
+
+describe("the parts that depend on the stage and the budget", () => {
+  const NO_BUDGET = { ...TAIWAN, budgetPence: null, fundId: null };
+  const ENDED = "2027-01-16";
+  const t = enGB.trips;
+  const v = enGB.tripView;
+  const spent = (pence: number) => ({ spentPence: pence, txns: [txn("t1", pence, "2026-12-31")] });
+  const regions = () => screen.getAllByRole("region").map((r) => within(r).getByRole("heading").textContent);
+
+  it("a cost not booked yet is an estimate at its planned price, with nothing about paying", () => {
+    show({ costs: [cost("c1", "Museum", 4000, null, false)] });
+    const plan = screen.getByRole("region", { name: t.planTitle });
+    expect(plan).toHaveTextContent("£40");
+    expect(plan).toHaveTextContent(t.estimate);
+    expect(plan).not.toHaveTextContent(v.paid);
+  });
+
+  it.each(["2026-12-13", "2026-11-20"])("no budget but costs, on %s: the plan is the costs alone, with Add a cost", (today) => {
+    const onAddCost = vi.fn();
+    show({ trip: NO_BUDGET, today, pot: null, onAddCost });
+    const plan = screen.getByRole("region", { name: t.planTitle });
+    expect(plan).toHaveTextContent("£1,300");
+    expect(plan).not.toHaveTextContent(t.spendingMoney);
+    within(plan).getByRole("button", { name: t.addCost }).click();
+    expect(onAddCost).toHaveBeenCalled();
+  });
+
+  it("over the budget with no fund: nothing to top up, and no plan or money cards", () => {
+    show({ trip: { ...TAIWAN, fundId: null }, today: "2027-01-10", ...spent(201640), onTopUp: vi.fn() });
+    expect(screen.getByText(v.moneyRanOut)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: v.addMoney })).toBeNull();
+    expect(screen.queryByRole("region", { name: t.planTitle })).toBeNull();
+    expect(document.querySelector("[data-mini-card]")).toBeNull();
+  });
+
+  it("away with a budget and no pot: no trip money or cash cards", () => {
+    show({ pot: null });
+    expect(document.querySelector("[data-mini-card]")).toBeNull();
+    expect(screen.queryByRole("link", { name: v.takeOutCash })).toBeNull();
+  });
+
+  it("no other trips to compare: Set a budget stands alone", () => {
+    show({ trip: NO_BUDGET, costs: [], pot: null, othersAveragePence: null });
+    expect(screen.getByRole("link", { name: t.setBudget })).toBeInTheDocument();
+    expect(screen.queryByText(/Your other trips/)).toBeNull();
+  });
+
+  it("coming up with no fund yet has nowhere to set money aside; fully saved, nothing is left to say", () => {
+    const { unmount } = show({ trip: { ...JAPAN, fundId: null }, txns: [], spentPence: 0, costs: [], pot: null, cash: [] });
+    expect(screen.getByText("£0 of £2,000 · 0%")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: v.setAside })).toBeNull();
+    unmount();
+    show({ trip: JAPAN, txns: [], spentPence: 0, costs: [], pot: { balancePence: 200000, openingPence: 80000 }, cash: [] });
+    expect(screen.getByText("£2,000 of £2,000 · 100%")).toBeInTheDocument();
+    expect(screen.queryByText(/a month/)).toBeNull();
+  });
+
+  it.each([
+    ["2027-03-20", t.chartWeek],
+    ["2027-12-01", t.chartMonth],
+  ])("a trip to %s charts by %s", (endDate, title) => {
+    show({ trip: { ...TAIWAN, endDate } });
+    expect(screen.getByRole("region", { name: title })).toBeInTheDocument();
+  });
+
+  it("ended, a cost paid above its plan says how far over", () => {
+    show({ today: ENDED, costs: [cost("c1", "Flights", 70000, 75000, true)], ...spent(100000) });
+    const flights = within(screen.getByRole("region", { name: v.planVsSpent })).getByText("Flights").closest("li")!;
+    expect(flights).toHaveTextContent("£750");
+    expect(flights).toHaveTextContent("£50 over");
+  });
+
+  it("ended with a budget and nothing asking about the leftover: all in, and a day", () => {
+    show({ today: ENDED, ...spent(178180), endedRows: <p>Cash row</p> });
+    expect(screen.getByText(t.youSpent).closest("section, div")).toHaveTextContent("£3,081.80");
+    expect(screen.getByText("£71.67 a day")).toBeInTheDocument();
+    expect(screen.queryByText(/Your other trips/)).toBeNull();
+    expect(screen.getByText("Cash row")).toBeInTheDocument();
+  });
+
+  it.each([
+    [43 * 9200, t.sameADay],
+    [43 * 10200, t.moreADay("£10")],
+  ])("ended with no budget, %i spent against £92 a day says %s", (pence, says) => {
+    show({ trip: NO_BUDGET, today: ENDED, costs: [], pot: null, ...spent(pence) });
+    expect(screen.getByText(says)).toBeInTheDocument();
+  });
+
+  it("something paid before with no note shows its category; a trip with a budget never lists it", () => {
+    const paidBefore = [{ ...txn("p1", 68900, "2026-11-26"), name: "EVA Air", categoryName: "Transport" }];
+    const { unmount } = show({ trip: NO_BUDGET, costs: [], pot: null, paidBefore });
+    expect(screen.getByText("EVA Air").closest("li")).toHaveTextContent("Transport");
+    unmount();
+    show({ paidBefore });
+    expect(screen.queryByText("EVA Air")).toBeNull();
+  });
+
+  it("puts the sections in order: plan, stops, each day, how you paid; no chart before the trip", () => {
+    const stops = <section aria-label="Stops"><h2>Stops</h2></section>;
+    const { unmount } = show({ stops, changed: <p>Changed</p> });
+    expect(regions()).toEqual([t.planTitle, "Stops", t.chartDay, t.howPaid]);
+    expect(screen.getByText("Changed")).toBeInTheDocument();
+    unmount();
+    show({ stops, today: "2026-11-20", cashCards: <p>Cash cards</p> });
+    expect(regions()).toEqual([t.planTitle, "Stops", t.howPaid]);
+    expect(screen.queryByText("Cash cards")).toBeNull();
+  });
+
+  it("ended: Plan vs spent is last while the leftover asks, else straight after the top; no plan or stops", () => {
+    const stops = <section aria-label="Stops"><h2>Stops</h2></section>;
+    const { unmount } = show({ stops, today: ENDED, ...spent(178180), cashCards: <p>Cash cards</p> });
+    expect(regions()).toEqual([t.chartDay, t.howPaid, v.planVsSpent]);
+    expect(screen.getByText("Cash cards")).toBeInTheDocument();
+    unmount();
+    show({ stops, today: ENDED, ...spent(178180), vsSecond: true });
+    expect(regions()).toEqual([v.planVsSpent, t.chartDay, t.howPaid]);
   });
 });

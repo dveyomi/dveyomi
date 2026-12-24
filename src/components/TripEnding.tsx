@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n/client";
 import { FormError, LeftoverLine, LeftoverRow, ListPickerSheet, QuestionCard, Toast } from "@/components/ds";
 import type { TripCostView, TripEnding as Ending } from "@/lib/data/trips";
 import { CashAnswerRows } from "./TripCashEnding";
-import { TripSpentCard } from "./TripSummaryTab";
+import { TripSpentCard } from "./tripTopCards";
 
 type Change = { error?: string };
 
