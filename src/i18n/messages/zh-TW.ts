@@ -1055,7 +1055,7 @@ export const zhTW: Messages = {
     leftoverTitle: (code: string) => `剩下的 ${code} 現金`,
     leftoverBody: (left: string, cost: string) => `還剩 ${left}，成本 ${cost}。`,
     leftoverChoice: "剩下的現金後來呢？",
-    spentIt: "花掉了，但沒有記錄",
+    spentIt: "花掉了",
     spentItHint: "新增一筆現金支出，金額是全部剩下的，日期是今天。",
     exchangedIt: "換回來了",
     exchangedItHint: "輸入換回多少。若有損失，會記為一筆支出。",
@@ -1066,8 +1066,7 @@ export const zhTW: Messages = {
     noLoss: "沒有損失，預算不變。",
     spentName: "已花掉的現金（未記錄）",
     exchangeName: "換匯",
-    done: "完成",
-    cancel: "取消",
+    confirm: "確認",
     saving: "儲存中…",
     checks: {
       missing: "請填寫提領資料。",

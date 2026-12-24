@@ -23,7 +23,9 @@ type LeftoverCashSheetProps = {
  * Leftover cash (spec 2026-12-11): spent but not logged (one cash expense for
  * all of it, today) or exchanged back (any loss is an expense; a gain records
  * nothing). Nothing is asked at a trip's end; this is only opened by hand. No board draws it: built from
- * ds pieces (Task 14), its category as words-only pills, as C14's sheet has them.
+ * ds pieces (Task 14), its category as words-only pills, as C14's sheet has them. It reads like the trip's
+ * question (H4-8): the same answers, and one Confirm because it already happened (R17); the sheet's own
+ * Cancel closes it (DSR §7, a sheet with its own save button). Audit 24 Dec: it had Cancel + Done.
  */
 export function LeftoverCashSheet({ pot, categories, open, onClose }: LeftoverCashSheetProps) {
   const i18n = useI18n();
@@ -60,7 +62,7 @@ export function LeftoverCashSheet({ pot, categories, open, onClose }: LeftoverCa
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={c.leftoverTitle(pot.currency)} dismiss="none">
+    <BottomSheet open={open} onClose={onClose} title={c.leftoverTitle(pot.currency)} dismiss="cancel">
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <p className="text-label text-muted">{c.leftoverBody(formatLocal(pot.leftLocal, pot.currency, locale), fmt.money(pot.leftHome))}</p>
         {error && (!error.field || error.field === "how") ? (
@@ -99,12 +101,9 @@ export function LeftoverCashSheet({ pot, categories, open, onClose }: LeftoverCa
             {loss !== null ? <p className="text-label text-muted" aria-live="polite">{loss > 0 ? c.loss(fmt.money(loss)) : c.noLoss}</p> : null}
           </>
         ) : null}
-        <div className="flex gap-2 pb-4">
-          <Button size="card" variant="tonal" className="flex-1" onClick={onClose}>
-            {c.cancel}
-          </Button>
-          <Button size="card" variant="primary" className="flex-1" type="submit" disabled={busy}>
-            {busy ? c.saving : c.done}
+        <div className="pb-4">
+          <Button size="bottom" variant="primary" type="submit" disabled={busy}>
+            {busy ? c.saving : c.confirm}
           </Button>
         </div>
       </form>
