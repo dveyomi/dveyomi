@@ -266,7 +266,6 @@ export function FundMenu({ fund, canMove, onOpen, look = "bare" }: { fund: FundV
   return (
     <PopoverMenu
       label={sv.moreFor(fund.name)}
-      title={fund.name}
       look={look}
       items={[
         { label: sv.addMoney, icon: "plus", onSelect: () => onOpen("contribution") },

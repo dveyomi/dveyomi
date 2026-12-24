@@ -705,3 +705,7 @@ Built from the HO board. To check:
 - **The lint lock also catches `./ui` and `import("…ui")`** (`no-restricted-syntax`), as the unit test already did.
 - **The summary at the top is in plainer words**, with the technical names in brackets. Migration 0031 is now described as adding columns and functions, not changing stored data.
 - **Not changed:** the review list's order when two categories tie (seen in D9's compares). It predates the redesign and needs a tiebreaker in a later task.
+
+### Consistency audit · 24 Dec
+
+- **No ⋯ menu has a name at the top (David, 24 Dec).** D2 and D2o draw the category's name above Edit; F1, F2, G1, G2 and G6 draw none for funds and debts. David asked for none on every menu, categories included, so D2 and D2o lose on this one point. `PopoverMenu` lost its `title`. Cost if wrong: one line back in one component.

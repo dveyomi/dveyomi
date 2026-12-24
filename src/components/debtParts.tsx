@@ -31,7 +31,6 @@ export function DebtMenu({ debt, debtCategoryId, returnTo, onOpen, look = "bare"
   return (
     <PopoverMenu
       label={d.moreFor(debt.name)}
-      title={debt.name}
       look={look}
       items={[
         { label: d.logPayment, icon: "pound", href: logPaymentHref(debt.id, debtCategoryId, returnTo) },
