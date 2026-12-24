@@ -86,13 +86,104 @@ export function expenseDateRange(today: IsoDate): { min: IsoDate; max: IsoDate }
   return { min: `${year - 10}${rest}`, max: `${year + 1}${rest}` };
 }
 
-/** Optional text: trimmed, left out when empty, at most `max` characters. */
-function optionalText(raw: unknown, max: number): { ok: true; value?: string } | { ok: false } {
-  if (raw === undefined || raw === null) return { ok: true };
-  if (typeof raw !== "string") return { ok: false };
-  const value = raw.trim();
-  if (value.length > max) return { ok: false };
-  return value ? { ok: true, value } : { ok: true };
+type Failure = { ok: false; error: string; field?: ExpenseField };
+/** One field's check: its cleaned value, or the problem with it. */
+type Checked<T> = { ok: true; value: T } | Failure;
+
+const pass = <T>(value: T): Checked<T> => ({ ok: true, value });
+const fail = (error: string, field: ExpenseField): Failure => ({ ok: false, error, field });
+const isMissing = (v: unknown): v is null | undefined => v === undefined || v === null;
+
+const MAX_CASH_AMOUNT = 10_000_000_000;
+
+type Payment = Pick<ExpenseInput, "amountPence" | "paidWith" | "cash">;
+
+/** How it was paid, and how much: pence for card, the local amount for cash. */
+function checkPayment(raw: Record<string, unknown>, i18n: I18n): Checked<Payment> {
+  const { paidWith } = raw;
+  if (!isMissing(paidWith) && paidWith !== "card" && paidWith !== "cash") return fail(i18n.m.cash.checks.paidWith, "paidWith");
+  if (paidWith === "cash") {
+    const cash = checkCash(raw.cash, i18n);
+    // The server prices cash from the withdrawals; this placeholder is never stored.
+    return cash.ok ? pass({ amountPence: 1, paidWith, cash: cash.value }) : cash;
+  }
+  if (!isAmount(raw.amountPence, 1, i18n.currency)) return fail(amountRequiredError(i18n), "amount");
+  return pass({ amountPence: raw.amountPence, ...(paidWith === "card" ? { paidWith } : {}) });
+}
+
+function checkCash(raw: unknown, i18n: I18n): Checked<NonNullable<ExpenseInput["cash"]>> {
+  const problem = fail(i18n.m.cash.checks.cashAmount, "amount");
+  if (!isRecord(raw) || !isCashCurrency(raw.currency)) return problem;
+  const amount = raw.amount as number;
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_CASH_AMOUNT) return problem;
+  return pass({ currency: raw.currency, amount });
+}
+
+function checkName(raw: unknown, i18n: I18n): Checked<string> {
+  const name = typeof raw === "string" ? raw.trim() : "";
+  if (!name) return fail(i18n.m.expenseChecks.name, "name");
+  if (name.length > MAX_EXPENSE_NAME_LENGTH) return fail(i18n.m.expenseChecks.nameLength(MAX_EXPENSE_NAME_LENGTH), "name");
+  return pass(name);
+}
+
+function checkCategory(raw: unknown, i18n: I18n): Checked<ExpenseCategory> {
+  if (isRecord(raw) && "id" in raw && isId(raw.id)) return pass({ id: raw.id });
+  if (isRecord(raw) && !("id" in raw) && "name" in raw) return checkNewCategory(raw, i18n);
+  return fail(i18n.m.expenseChecks.category, "category");
+}
+
+function checkNewCategory(raw: Record<string, unknown>, i18n: I18n): Checked<ExpenseCategory> {
+  const name = checkCategoryName(raw.name, i18n);
+  if (!name.ok) {
+    const empty = typeof raw.name !== "string" || !raw.name.trim();
+    return fail(empty ? i18n.m.expenseChecks.newCategoryName : name.error, "newCategory");
+  }
+  if (raw.kind !== "need" && raw.kind !== "want") return fail(i18n.m.expenseChecks.markKind(name.value), "newCategory");
+  return pass({ name: name.value, kind: raw.kind });
+}
+
+function checkDate(raw: unknown, today: IsoDate, i18n: I18n): Checked<IsoDate> {
+  if (!isIsoDate(raw)) return fail(i18n.m.expenseChecks.date, "date");
+  const range = expenseDateRange(today);
+  if (raw < range.min || raw > range.max) return fail(i18n.m.expenseChecks.dateRange, "date");
+  return pass(raw);
+}
+
+/** A fund can't pay for a cash expense: the money already left it with the withdrawal. */
+function checkFund(raw: unknown, paidCash: boolean, i18n: I18n): Checked<string | null> {
+  if (isMissing(raw)) return pass(null);
+  if (!isId(raw)) return fail(i18n.m.expenseChecks.fund, "fund");
+  return paidCash ? fail(i18n.m.cash.checks.cashFund, "fund") : pass(raw);
+}
+
+/** Optional text: trimmed, undefined when empty, at most `max` characters. */
+function checkText(raw: unknown, max: number, error: string, field: ExpenseField): Checked<string | undefined> {
+  if (isMissing(raw)) return pass(undefined);
+  if (typeof raw !== "string" || raw.trim().length > max) return fail(error, field);
+  return pass(raw.trim() || undefined);
+}
+
+function checkRepeat(raw: unknown, paidCash: boolean, i18n: I18n): Checked<Frequency | undefined> {
+  if (isMissing(raw)) return pass(undefined);
+  if (!isFrequency(raw)) return fail(i18n.m.expenseChecks.repeat, "repeat");
+  return paidCash ? fail(i18n.m.cash.checks.cashRepeat, "repeat") : pass(raw);
+}
+
+function checkTrip(raw: unknown, i18n: I18n): Checked<string | undefined> {
+  if (isMissing(raw)) return pass(undefined);
+  return raw === "auto" || raw === "none" || isId(raw) ? pass(raw) : fail(i18n.m.expenseChecks.trip, "trip");
+}
+
+/** Null (no debt) and undefined (the form has no debt row) mean different things, so both are kept. */
+function checkDebt(raw: unknown, i18n: I18n): Checked<string | null | undefined> {
+  return isMissing(raw) || isId(raw) ? pass(raw) : fail(i18n.m.errors.debtNotFound, "debt");
+}
+
+const isAmountScope = (v: unknown): v is AmountScope => v === "this" || v === "this_and_future";
+
+/** The same fields without those that are undefined. */
+function withoutUndefined<T extends object>(fields: T): { [K in keyof T]: Exclude<T[K], undefined> } {
+  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) as { [K in keyof T]: Exclude<T[K], undefined> };
 }
 
 /**
@@ -102,77 +193,43 @@ function optionalText(raw: unknown, max: number): { ok: true; value?: string } |
  * rendered), an existing category id
  * or a new category's name and kind, an optional fund id, and optional
  * account label (≤50) and notes (≤500), and an optional repeat frequency. Returns the input cleaned, or the
- * first problem in words a person can act on, with its field.
+ * first problem in words a person can act on, with its field. The checks run in the form's order.
  */
 export function validateExpense(raw: unknown, today: IsoDate, i18n: I18n = DEFAULT_I18N): ExpenseValidation {
-  const fail = (error: string, field?: ExpenseField): ExpenseValidation => ({ ok: false, error, ...(field ? { field } : {}) });
-  if (!isRecord(raw)) return fail(i18n.m.expenseChecks.missing);
-
-  if (raw.paidWith !== undefined && raw.paidWith !== null && raw.paidWith !== "card" && raw.paidWith !== "cash")
-    return fail(i18n.m.cash.checks.paidWith, "paidWith");
+  const say = i18n.m.expenseChecks;
+  if (!isRecord(raw)) return { ok: false, error: say.missing };
   const paidCash = raw.paidWith === "cash";
-  let cash: ExpenseInput["cash"];
-  if (paidCash) {
-    const c = raw.cash;
-    if (!isRecord(c) || !isCashCurrency(c.currency) || !Number.isSafeInteger(c.amount) || (c.amount as number) < 1 || (c.amount as number) > 10_000_000_000)
-      return fail(i18n.m.cash.checks.cashAmount, "amount");
-    cash = { currency: c.currency, amount: c.amount as number };
-  } else if (!isAmount(raw.amountPence, 1, i18n.currency)) return fail(amountRequiredError(i18n), "amount");
-  const name = typeof raw.name === "string" ? raw.name.trim() : "";
-  if (!name) return fail(i18n.m.expenseChecks.name, "name");
-  if (name.length > MAX_EXPENSE_NAME_LENGTH) return fail(i18n.m.expenseChecks.nameLength(MAX_EXPENSE_NAME_LENGTH), "name");
 
-  let category: ExpenseCategory;
-  const c = raw.category;
-  if (isRecord(c) && "id" in c) {
-    if (!isId(c.id)) return fail(i18n.m.expenseChecks.category, "category");
-    category = { id: c.id };
-  } else if (isRecord(c) && "name" in c) {
-    const catName = checkCategoryName(c.name, i18n);
-    if (!catName.ok) {
-      const empty = typeof c.name !== "string" || !c.name.trim();
-      return fail(empty ? i18n.m.expenseChecks.newCategoryName : catName.error, "newCategory");
-    }
-    if (c.kind !== "need" && c.kind !== "want") return fail(i18n.m.expenseChecks.markKind(catName.value), "newCategory");
-    category = { name: catName.value, kind: c.kind };
-  } else {
-    return fail(i18n.m.expenseChecks.category, "category");
-  }
+  const payment = checkPayment(raw, i18n);
+  if (!payment.ok) return payment;
+  const name = checkName(raw.name, i18n);
+  if (!name.ok) return name;
+  const category = checkCategory(raw.category, i18n);
+  if (!category.ok) return category;
+  const date = checkDate(raw.date, today, i18n);
+  if (!date.ok) return date;
+  const fund = checkFund(raw.fundId, paidCash, i18n);
+  if (!fund.ok) return fund;
+  const accountLabel = checkText(raw.accountLabel, MAX_ACCOUNT_LABEL_LENGTH, say.accountLength(MAX_ACCOUNT_LABEL_LENGTH), "accountLabel");
+  if (!accountLabel.ok) return accountLabel;
+  const notes = checkText(raw.notes, MAX_NOTES_LENGTH, say.notesLength(MAX_NOTES_LENGTH), "notes");
+  if (!notes.ok) return notes;
+  const repeat = checkRepeat(raw.repeat, paidCash, i18n);
+  if (!repeat.ok) return repeat;
+  const trip = checkTrip(raw.trip, i18n);
+  if (!trip.ok) return trip;
+  const debt = checkDebt(raw.debtId, i18n);
+  if (!debt.ok) return debt;
 
-  if (!isIsoDate(raw.date)) return fail(i18n.m.expenseChecks.date, "date");
-  const range = expenseDateRange(today);
-  if (raw.date < range.min || raw.date > range.max) return fail(i18n.m.expenseChecks.dateRange, "date");
-  if (raw.fundId !== null && raw.fundId !== undefined && !isId(raw.fundId)) return fail(i18n.m.expenseChecks.fund, "fund");
-  if (paidCash && raw.fundId) return fail(i18n.m.cash.checks.cashFund, "fund");
-
-  const accountLabel = optionalText(raw.accountLabel, MAX_ACCOUNT_LABEL_LENGTH);
-  if (!accountLabel.ok) return fail(i18n.m.expenseChecks.accountLength(MAX_ACCOUNT_LABEL_LENGTH), "accountLabel");
-  const notes = optionalText(raw.notes, MAX_NOTES_LENGTH);
-  if (!notes.ok) return fail(i18n.m.expenseChecks.notesLength(MAX_NOTES_LENGTH), "notes");
-  if (raw.repeat !== undefined && raw.repeat !== null && !isFrequency(raw.repeat)) return fail(i18n.m.expenseChecks.repeat, "repeat");
-  if (paidCash && raw.repeat) return fail(i18n.m.cash.checks.cashRepeat, "repeat");
-  const trip = raw.trip;
-  if (trip !== undefined && trip !== null && trip !== "auto" && trip !== "none" && !isId(trip)) return fail(i18n.m.expenseChecks.trip, "trip");
-  if (raw.debtId !== undefined && raw.debtId !== null && !isId(raw.debtId)) return fail(i18n.m.errors.debtNotFound, "debt");
-
-  return {
-    ok: true,
-    input: {
-      name,
-      // Cash: the server prices it from the withdrawals; this placeholder is never stored.
-      amountPence: cash ? 1 : (raw.amountPence as number),
-      date: raw.date,
-      category,
-      fundId: (raw.fundId as string | null | undefined) ?? null,
-      ...(accountLabel.value ? { accountLabel: accountLabel.value } : {}),
-      ...(notes.value ? { notes: notes.value } : {}),
-      ...(isFrequency(raw.repeat) ? { repeat: raw.repeat } : {}),
-      ...(raw.amountScope === "this" || raw.amountScope === "this_and_future" ? { amountScope: raw.amountScope } : {}),
-      ...(typeof trip === "string" ? { trip } : {}),
-      ...(raw.debtId !== undefined ? { debtId: raw.debtId as string | null } : {}),
-      ...(cash ? { paidWith: "cash" as const, cash } : raw.paidWith === "card" ? { paidWith: "card" as const } : {}),
-    },
-  };
+  const optional: Partial<ExpenseInput> = withoutUndefined({
+    accountLabel: accountLabel.value,
+    notes: notes.value,
+    repeat: repeat.value,
+    amountScope: isAmountScope(raw.amountScope) ? raw.amountScope : undefined,
+    trip: trip.value,
+    debtId: debt.value,
+  });
+  return { ok: true, input: { name: name.value, date: date.value, category: category.value, fundId: fund.value, ...payment.value, ...optional } };
 }
 
 /** The form's fields as text, before checking. `categoryId` is null until one is chosen. */
