@@ -3,7 +3,7 @@
  * DS7), Light or Dark. It lives in the `theme` cookie and is applied as
  * <html data-theme="…">; src/design/tokens.css holds the colours for each.
  */
-export const THEMES = ["light", "dark", "system"] as const;
+const THEMES = ["light", "dark", "system"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export const THEME_COOKIE = "theme";
@@ -36,7 +36,7 @@ export function themeFromCookie(cookie: string): Theme {
  * chosen theme. Reading the cookie here (not with cookies() in the root layout)
  * keeps every page static.
  */
-export const themeScript = `try{document.documentElement.dataset.theme=(${themeFromCookie.toString()})(document.cookie)}catch(e){}`;
+export const themeScript = `try{ document.documentElement.dataset.theme=(${themeFromCookie.toString()})(document.cookie)}catch(e){ }`;
 
 /** Switches the page now (no reload) and remembers the choice. */
 export function applyTheme(theme: Theme): void {

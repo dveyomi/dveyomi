@@ -3,7 +3,7 @@
  * in this tab's sessionStorage for half a minute, like expenseToast.ts. The trip screen takes it once; a toast
  * kept for another trip, or too old, is dropped (R131 rule 1).
  */
-export const PAID_BEFORE_TOAST = "pocket:paid-before-toast";
+const PAID_BEFORE_TOAST = "pocket:paid-before-toast";
 const PAID_BEFORE_TOAST_MS = 30_000;
 
 export type PaidBeforeToast = { tripId: string; ids: string[]; count: number };

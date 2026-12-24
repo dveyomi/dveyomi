@@ -10,12 +10,11 @@ import { amountRequiredError, isAmount, isRecord } from "./common";
  */
 
 export const MAX_EXPENSE_NAME_LENGTH = 100;
-export const MAX_ACCOUNT_LABEL_LENGTH = 50;
+const MAX_ACCOUNT_LABEL_LENGTH = 50;
 export const MAX_NOTES_LENGTH = 500;
-export const AMOUNT_ERROR = "Enter an amount greater than £0.00, e.g. 12.50";
 
 /** An existing category by id, or a new one to create in the same save. */
-export type ExpenseCategory = { id: string } | { name: string; kind: Kind };
+type ExpenseCategory = { id: string } | { name: string; kind: Kind };
 
 /** A checked expense. Optional text is left out when empty. */
 export type ExpenseInput = {
@@ -40,7 +39,7 @@ export type ExpenseInput = {
   cash?: { currency: string; amount: number };
 };
 
-export type PaidWith = "card" | "cash";
+type PaidWith = "card" | "cash";
 
 export type AmountScope = "this" | "this_and_future";
 
@@ -86,7 +85,6 @@ export function expenseDateRange(today: IsoDate): { min: IsoDate; max: IsoDate }
   const rest = today.slice(4);
   return { min: `${year - 10}${rest}`, max: `${year + 1}${rest}` };
 }
-export const DATE_RANGE_ERROR = "Choose a date within the last 10 years or the next 12 months.";
 
 /** Optional text: trimmed, left out when empty, at most `max` characters. */
 function optionalText(raw: unknown, max: number): { ok: true; value?: string } | { ok: false } {

@@ -27,7 +27,7 @@ export { dismissUnassignedNudge } from "./budgetEdit";
 export type { LeftoverChoice } from "@/lib/validation/review";
 
 /** A category that went over budget in the reviewed period. */
-export type Overspend = { categoryId: string; name: string; overPence: number };
+type Overspend = { categoryId: string; name: string; overPence: number };
 
 /** A category over budget in two of the last three ended periods, with a budget to raise it to. */
 export type RaiseSuggestion = {
@@ -41,7 +41,7 @@ export type RaiseSuggestion = {
 };
 
 /** The current period's figures, for showing what a raise does to the total (allocationTotals). */
-export type CurrentFigures = {
+type CurrentFigures = {
   incomePence: number;
   savingsPence: number;
   allocations: (PlannedAllocation & { categoryId: string })[];
@@ -89,7 +89,7 @@ export type ReviewStatus = {
  * October", the change to this period's money, so −£40.00 for £40 more
  * spent), or money moved in from a fund ("from Emergency fund", positive).
  */
-export type CarryAdjustmentLine = { kind: "late_change" | "from_fund" | "to_fund" | "overspend"; label: string; amountPence: number };
+type CarryAdjustmentLine = { kind: "late_change" | "from_fund" | "to_fund" | "overspend"; label: string; amountPence: number };
 
 /** "from Emergency fund", or "from Rainy Day Fund" when the name already says fund. */
 export function fromFundLabel(name: string | null, i18n: I18n = DEFAULT_I18N): string {

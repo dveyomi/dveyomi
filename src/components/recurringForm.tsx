@@ -10,7 +10,7 @@ import { amountRequiredError, MAX_NAME_LENGTH } from "@/lib/validation/common";
 import type { Kind } from "@/lib/validation/budgetEdit";
 
 export type CategoryInfo = { id: string; name: string; kind: Kind; icon?: string | null; colour?: string | null };
-export type Named = { id: string; name: string };
+type Named = { id: string; name: string };
 /** What a payment's screen chooses from (E7, E8). */
 export type PaymentOptions = { categories: CategoryInfo[]; funds: Named[]; debts: Named[]; today: IsoDate };
 

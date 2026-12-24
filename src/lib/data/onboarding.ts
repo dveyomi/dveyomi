@@ -37,7 +37,7 @@ export class AlreadyOnboardedError extends Error {
   }
 }
 
-export { MAX_CATEGORIES, MAX_FUNDS, MAX_NAME_LENGTH, MAX_PENCE, type Check } from "@/lib/validation/common";
+export { type Check } from "@/lib/validation/common";
 
 /** Step 1: monthly income and start day. */
 export function checkBasics(

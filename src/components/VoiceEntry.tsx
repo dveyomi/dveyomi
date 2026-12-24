@@ -49,7 +49,7 @@ type VoiceEntryProps = {
 };
 
 /** One row on the check screen: where it counts, and whether it is ticked. */
-export type VoiceRow = Entry & { key: number; included: boolean; place: "trip" | "home" };
+type VoiceRow = Entry & { key: number; included: boolean; place: "trip" | "home" };
 /** Kept for Undo on the saved toast (B1s, H3-11s): the rows, what was said and the new expenses' ids. */
 export const VOICE_LAST = "voice-last";
 

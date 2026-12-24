@@ -74,7 +74,7 @@ export async function existingExpensesFor(supabase: Db, rows: Pick<ImportRow, "d
 }
 
 /** How many past imports the import page lists. */
-export const RECENT_IMPORTS = 20;
+const RECENT_IMPORTS = 20;
 
 /** The user's latest imports, newest first, with how many expenses each still has. */
 export async function listImports(supabase: Db): Promise<ImportBatch[]> {

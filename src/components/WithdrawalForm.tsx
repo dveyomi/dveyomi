@@ -10,7 +10,7 @@ import { cashCurrencyOptions, localToInputText, parseLocal, symbolOf } from "@/l
 import { CURRENCIES } from "@/lib/locale";
 import { MAX_NOTE_LENGTH, validateWithdrawal, type WithdrawalField } from "@/lib/validation/cash";
 
-export type WithdrawalFormValues = {
+type WithdrawalFormValues = {
   date: string;
   currency: string;
   /** Hundredths, or null for a new withdrawal. */
@@ -22,7 +22,7 @@ export type WithdrawalFormValues = {
 };
 
 /** A trip that has its own money, for Paid from. */
-export type TripMoney = { fundId: string; name: string; startDate: string; endDate: string; /** What is in the trip's pot now, for "The trip's money goes to …" (H3-14). */ balancePence?: number };
+type TripMoney = { fundId: string; name: string; startDate: string; endDate: string; /** What is in the trip's pot now, for "The trip's money goes to …" (H3-14). */ balancePence?: number };
 
 type WithdrawalFormProps = {
   /** null for a new withdrawal. */

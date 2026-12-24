@@ -60,7 +60,7 @@ export function formatStopRange(start: IsoDate, end: IsoDate, locale: Locale = "
 }
 
 /** Up to a month, the per-day list shows every day of the trip; longer trips show only days with spending. */
-export const LIST_EVERY_DAY_UP_TO = 31;
+const LIST_EVERY_DAY_UP_TO = 31;
 
 const share = (pence: number, total: number) => (total === 0 ? 0 : divRound(pence * 100, total));
 

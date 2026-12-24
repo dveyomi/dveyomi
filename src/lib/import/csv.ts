@@ -131,7 +131,7 @@ const YMD = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/;
 const XXY = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
 
 /** A date written in `format` (any of / - . as separators; a trailing time is ignored) as YYYY-MM-DD, or null. */
-export function parseDate(raw: string, format: DateFormat): IsoDate | null {
+function parseDate(raw: string, format: DateFormat): IsoDate | null {
   const text = raw.trim().split(/[ T]/)[0];
   let y: string, m: string, d: string;
   if (format === "YYYY-MM-DD") {
@@ -157,7 +157,7 @@ const AMOUNT = /^([+-]?)(?:£|NT\$)?([+-]?)([\d.,]+)(-?)$/;
  * trailing minus, or brackets for negative; thousands commas and spaces are
  * ignored. The digits go through parsePence. Returns signed pence.
  */
-export function parseAmount(raw: string | undefined, m: Messages = enGB): Amount {
+function parseAmount(raw: string | undefined, m: Messages = enGB): Amount {
   let text = (raw ?? "").replace(/\s+/g, "");
   if (!text) return { ok: false, reason: m.importer.amountMissing };
   let negative = false;
@@ -179,7 +179,7 @@ export function parseAmount(raw: string | undefined, m: Messages = enGB): Amount
 }
 
 /** A name as stored: runs of spaces collapsed, trimmed, and cut to 100 characters. */
-export function cleanName(raw: string | undefined): string {
+function cleanName(raw: string | undefined): string {
   return (raw ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_EXPENSE_NAME_LENGTH).trim();
 }
 
@@ -236,7 +236,7 @@ export function mapRows(
 }
 
 /** How many days either side of a row an existing expense with the same amount counts as the same payment (bank dates drift). */
-export const DUPLICATE_DAYS = 2;
+const DUPLICATE_DAYS = 2;
 
 const rowKey = (r: ImportRow) => `${r.date}|${r.amountPence}|${r.name.replace(/\s+/g, " ").trim().toLowerCase()}`;
 

@@ -38,7 +38,7 @@ export type Trip = {
 
 /** A known cost; `transactionId` is the expense it was paid with (R134), whose amount is its price. */
 export type TripCostView = TripCostInput & { id: string; transactionId?: string | null };
-export type TripStopView = TripStopInput & { id: string };
+type TripStopView = TripStopInput & { id: string };
 /** A trip's known costs (oldest first) and stops (in date order). */
 export type TripPlanRows = { costs: TripCostView[]; stops: TripStopView[] };
 
@@ -598,7 +598,7 @@ export type PaidBeforeChoice = {
 };
 
 /** How many expenses H4-11 offers at most: a year of them is plenty to tick from. */
-export const PAID_BEFORE_LIMIT = 300;
+const PAID_BEFORE_LIMIT = 300;
 
 /**
  * Expenses from the year before the trip starts that its dates don't decide by hand yet, newest first (R139):

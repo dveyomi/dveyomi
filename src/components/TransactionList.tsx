@@ -21,7 +21,7 @@ export function expenseSubtitle(m: Messages, t: Pick<ExpenseTxn, "categoryName" 
 }
 
 /** Under a row's amount: "Card", "Cash NT$80", or "From Holiday" when a fund paid (R60). */
-export function paidWithLabel(m: Messages, t: Pick<ExpenseTxn, "fundName" | "paidWith" | "cash">, locale: Locale): string {
+function paidWithLabel(m: Messages, t: Pick<ExpenseTxn, "fundName" | "paidWith" | "cash">, locale: Locale): string {
   if (t.fundName) return m.category.fromFundShort(t.fundName);
   if (t.paidWith === "cash") return t.cash ? `${m.cash.cashChoice} ${formatLocal(t.cash.amount, t.cash.currency, locale)}` : m.cash.cashChoice;
   return m.cash.card;

@@ -12,7 +12,7 @@ import { expenseDateRange, isIsoDate, MAX_EXPENSE_NAME_LENGTH } from "./expense"
  */
 
 /** A row to import, with its own category when it isn't the default. */
-export type ImportInputRow = ImportRow & { categoryId?: string };
+type ImportInputRow = ImportRow & { categoryId?: string };
 export type ImportInput = { filename: string; categoryId: string; rows: ImportInputRow[] };
 
 const fail = (error: string) => ({ ok: false as const, error });

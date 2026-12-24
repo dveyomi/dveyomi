@@ -25,7 +25,7 @@ function subscribeScheme(onChange: () => void) {
 }
 
 /** Whether the phone is dark right now (I8's "Follows your phone · light right now"). */
-export function usePhoneIsDark(): boolean {
+function usePhoneIsDark(): boolean {
   return useSyncExternalStore(subscribeScheme, () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false, () => false);
 }
 

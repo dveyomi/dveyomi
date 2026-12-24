@@ -50,7 +50,7 @@ export type FundView = {
 };
 
 /** An amount for one existing fund. */
-export type SplitLine = { fundId: string; amountPence: number };
+type SplitLine = { fundId: string; amountPence: number };
 
 /** A period's savings still waiting to be moved into funds. */
 export type WaitingPrompt = {

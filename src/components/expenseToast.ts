@@ -6,9 +6,9 @@
  */
 import type { DeletedExpense } from "@/lib/data/transactions";
 
-export const EXPENSE_TOAST = "pocket:expense-toast";
+const EXPENSE_TOAST = "pocket:expense-toast";
 /** How long a kept toast waits for its screen. */
-export const EXPENSE_TOAST_MS = 30_000;
+const EXPENSE_TOAST_MS = 30_000;
 
 /** "Deleted · Waitrose £12.50 / Thu 10 Dec · Grocery", and what its Undo puts back. */
 export type DeletedToast = { kind: "deleted"; name: string; amountPence: number; date: string; categoryName: string; deleted: DeletedExpense };

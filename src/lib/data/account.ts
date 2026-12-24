@@ -40,7 +40,7 @@ export type UserTable = keyof typeof TABLE_ORDER;
 export const USER_TABLES = Object.keys(TABLE_ORDER) as UserTable[];
 
 /** Rows asked for per request. At most PostgREST's max_rows (1,000); paging doesn't rely on it either way. */
-export const EXPORT_PAGE = PAGE_SIZE;
+const EXPORT_PAGE = PAGE_SIZE;
 
 export type UserData = Record<UserTable, Record<string, unknown>[]>;
 

@@ -26,8 +26,6 @@ import { categoryIcon } from "./categoryIcon";
 import { TripDayChart } from "./TripDayChart";
 import { costLook, percentOf } from "./tripLooks";
 
-export type { TripCash } from "@/lib/data/trips";
-
 type TripSummaryTabProps = {
   trip: Trip;
   today: IsoDate;

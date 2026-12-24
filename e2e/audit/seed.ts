@@ -16,7 +16,7 @@ import { seedSignedInUser, type SeededUser, type Stack } from "../session";
 // app reads as today, for a scenario that writes nothing through those functions.
 
 /** Today as the local database sees it (UTC), which the seeds' dates are offsets from by default. */
-export const realToday = (): IsoDate => new Date().toISOString().slice(0, 10);
+const realToday = (): IsoDate => new Date().toISOString().slice(0, 10);
 
 /** The date `daysFromToday` days from `today` (the real today unless given). */
 export const iso = (daysFromToday: number, today: IsoDate = realToday()): IsoDate => addDays(today, daysFromToday);
@@ -35,7 +35,7 @@ export const boardDays = {
 export type Seeded = { user: SeededUser | null; ids: Record<string, string> };
 
 /** A signed-in Supabase client for a seeded user (the session cookies @supabase/ssr wrote). */
-export async function clientFor(stack: Stack, u: SeededUser): Promise<SupabaseClient> {
+async function clientFor(stack: Stack, u: SeededUser): Promise<SupabaseClient> {
   const client = createClient(stack.url, stack.anonKey, { auth: { persistSession: false } });
   const token = JSON.parse(Buffer.from(u.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
   const set = await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
@@ -443,7 +443,7 @@ export async function seedNothingEntered(stack: Stack, admin: SupabaseClient, to
 }
 
 /** The Friday on or before `today` (0 = Sunday … 5 = Friday): D8m's start, a Sunday payday moved back. */
-export function lastFriday(today: IsoDate = realToday()): IsoDate {
+function lastFriday(today: IsoDate = realToday()): IsoDate {
   const day = new Date(`${today}T00:00:00Z`).getUTCDay();
   return addDays(today, -((day + 2) % 7));
 }

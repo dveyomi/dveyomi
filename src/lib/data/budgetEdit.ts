@@ -12,11 +12,7 @@ import type { Db, PeriodRow } from "./types";
 
 export {
   validateBudgetEdit,
-  type BudgetEditCategory,
   type BudgetEditInput,
-  type BudgetEditScope,
-  type BudgetFigures,
-  type EditorCategory,
 } from "@/lib/validation/budgetEdit";
 
 export type BudgetEditor = {
@@ -53,7 +49,7 @@ export type BudgetEditor = {
   lastToSavings: SavedTo[];
 };
 
-export type SavedTo = { name: string | null; amountPence: number };
+type SavedTo = { name: string | null; amountPence: number };
 
 /** to_fund adjustments by fund, positive, by name; a deleted fund last. */
 function savedTo(rows: { amount_pence: number; fund_id: string | null; funds: { name: string } | null }[]): SavedTo[] {

@@ -4,7 +4,7 @@ import { allRows } from "./paging";
 import type { Db } from "./types";
 
 /** One payment towards a debt: an expense linked to it. */
-export type DebtPayment = {
+type DebtPayment = {
   id: string;
   name: string;
   date: IsoDate;

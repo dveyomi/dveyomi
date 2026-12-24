@@ -28,7 +28,7 @@ export type CategoryFigure = {
 };
 /** A recurring payment due on one date, in a category (an upcoming DueItem is one). */
 export type Bill = { categoryId: string; date: IsoDate; pence: number };
-export type BudgetStatus = "on_track" | "spending_fast" | "tight" | "out_of_budget";
+type BudgetStatus = "on_track" | "spending_fast" | "tight" | "out_of_budget";
 export type BudgetSummary = {
   poolPence: number;
   spentPence: number;
