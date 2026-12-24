@@ -89,7 +89,6 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
           <PopoverMenu
             look="filled"
             label={c.moreActions}
-            title={category.name}
             items={items}
           />
         }
