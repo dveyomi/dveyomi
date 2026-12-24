@@ -472,6 +472,8 @@ The Add expense form is the standard for every form (audit:
   Every item stays on one line, left-aligned: the card is as wide as its longest item (the boards draw 210 to
   236), never a fixed width, and a long name in its heading ends in "…" instead of widening it (audit 24 Dec:
   "Move to another fund" wrapped onto two centred lines). **(tested: ds PopoverMenu, e2e layout `wrappedButtons`, which checks menu items)**
+  Only a category's ⋯ has its name at the top (D2, D2o); a fund's and a debt's have none (F1, F2, G1, G2, G6). Copy the
+  heading from the board, never by habit. **(tested: savingTab, debts)**
 
 - Dates in English say "Sep", never ICU's "Sept": every month is three letters (R38). **(tested, calc/dates)**
 - A group in a list goes largest first unless the board says otherwise (E2), and a group's total is the sum of its own rows, never a figure from another group. **(tested, recurringScreens)**

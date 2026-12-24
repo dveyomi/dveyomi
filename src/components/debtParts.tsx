@@ -31,7 +31,7 @@ export function DebtMenu({ debt, debtCategoryId, returnTo, onOpen, look = "bare"
   return (
     <PopoverMenu
       label={d.moreFor(debt.name)}
-      title={debt.name}
+      // No name at the top: G1, G2 and G6 draw none (only a category's menu has one, D2).
       look={look}
       items={[
         { label: d.logPayment, icon: "pound", href: logPaymentHref(debt.id, debtCategoryId, returnTo) },
