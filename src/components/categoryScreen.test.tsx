@@ -86,25 +86,59 @@ describe("Category screen (D3)", () => {
     expect(screen.getByRole("link", { name: "Add expense" })).toHaveAttribute("href", "/expenses/new?category=eating&returnTo=/budget/eating");
   });
 
-  it("the ⋯ has Edit and Delete category; deleting one in use offers to remove it from the budget", () => {
+  it("the ⋯ is the Budget row's: Edit, Move money, Remove from budget (R12, R138, D2o)", () => {
     render(<CategoryScreen {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Edit", "Move money", "Remove from budget"]);
     expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/budget/eating/edit");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Delete category" }));
-    const sheet = screen.getByRole("dialog", { name: "Eating out & Socialising is in use" });
-    expect(within(sheet).getByRole("button", { name: "Remove from budget" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Move money" })).toHaveAttribute("href", "/budget/cover?category=eating");
   });
 
-  it("Remove from budget opens the budget with D1r's toast and its Undo", async () => {
+  it("Remove from budget asks nothing and opens the budget with D1r's toast and its Undo (R131)", async () => {
     const removed = { categoryId: "eating", allocations: [{ periodId: "p1", amountPence: 16000 }] };
     actions.removeCategoryFromBudgetAction.mockResolvedValue({ removed, spentPence: 13850 });
     render(<CategoryScreen {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Delete category" }));
-    const sheet = screen.getByRole("dialog", { name: "Eating out & Socialising is in use" });
-    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Remove from budget" })));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Remove from budget" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/budget"));
     expect(JSON.parse(window.sessionStorage.getItem(BUDGET_TOAST)!)).toEqual({ kind: "removed", name: "Eating out & Socialising", spentPence: 13850, removed });
+  });
+
+  it("says why on the screen when Remove from budget fails", async () => {
+    actions.removeCategoryFromBudgetAction.mockResolvedValue({ error: "That didn't work." });
+    render(<CategoryScreen {...base} />);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Remove from budget" })));
+    expect(await screen.findByRole("alert")).toHaveTextContent("That didn't work.");
+  });
+
+  it("a category nothing uses offers Delete category, which asks first like every delete (H4-7)", async () => {
+    actions.deleteCategoryAction.mockResolvedValue(undefined);
+    render(<CategoryScreen {...base} inUse={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Edit", "Move money", "Delete category"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete category" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete Eating out & Socialising?" });
+    expect(within(dialog).getByRole("button", { name: "Keep it" })).toBeInTheDocument();
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete category" })));
+    expect(actions.deleteCategoryAction).toHaveBeenCalledWith("eating");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/budget"));
+  });
+
+  it("opens on the delete question from the list's Delete, but never for a category in use", () => {
+    const { unmount } = render(<CategoryScreen {...base} inUse={null} startDelete />);
+    expect(screen.getByRole("alertdialog", { name: "Delete Eating out & Socialising?" })).toBeInTheDocument();
+    unmount();
+    render(<CategoryScreen {...base} startDelete />);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("a category already out of this budget offers only Edit", () => {
+    render(<CategoryScreen {...base} category={{ ...eating, removed_from: "2026-11-24" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Edit"]);
   });
 });
 
