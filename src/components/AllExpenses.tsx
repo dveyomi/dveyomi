@@ -7,7 +7,7 @@ import { totalsByDay, type IsoDate } from "@/lib/calc";
 import type { ExpensesView } from "@/lib/data/expenses";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
-import { expensesHref } from "./ExpensesOverview";
+import { expensesHref } from "./expensesOverviewLogic";
 import { TransactionList } from "./TransactionList";
 import { KeptExpenseToast } from "./KeptExpenseToast";
 
