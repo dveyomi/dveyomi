@@ -14,108 +14,83 @@ type Details = {
   place?: string;
 };
 
+type Messages = I18n["m"]["errors"];
+type PlainKey = { [K in keyof Messages]: Messages[K] extends string ? K : never }[keyof Messages];
+
+/** Errors whose message is always the same: the error's name, and its message in `errors`. */
+const PLAIN = new Map<string, PlainKey>([
+  ["CategoryInUseError", "categoryInUse"],
+  ["SavingsMovedError", "savingsMoved"],
+  ["NoBudgetError", "noBudget"],
+  ["BudgetChangedError", "budgetChanged"],
+  ["SavingsAlreadyMovedError", "savingsAlreadyMoved"],
+  ["SplitTotalError", "splitTotal"],
+  ["FundNotFoundError", "fundNotFound"],
+  ["DebtNotFoundError", "debtNotFound"],
+  ["InsufficientFundsError", "insufficientFunds"],
+  ["SameFundError", "sameFund"],
+  ["FundChangeGoneError", "fundChangeGone"],
+  ["FundNotEmptyError", "fundNotEmpty"],
+  ["FundInUseError", "fundInUse"],
+  ["ImportBatchNotFoundError", "importNotFound"],
+  ["AlreadyOnboardedError", "alreadyOnboarded"],
+  ["RuleNotFoundError", "ruleNotFound"],
+  ["RecurringChangedError", "recurringChanged"],
+  ["NotRecurringError", "notRecurring"],
+  ["AlreadyReviewedError", "alreadyReviewed"],
+  ["PeriodNotEndedError", "periodNotEnded"],
+  ["ReviewNotFoundError", "reviewNotFound"],
+  ["OverspendChoiceError", "overspendChoice"],
+  ["RaiseRefusedError", "raiseRefused"],
+  ["SplitChoiceError", "splitChoice"],
+  ["UndoRefusedError", "undoRefused"],
+  ["MissingReferenceError", "missingReference"],
+  ["PaymentNotMatchedError", "paymentNotMatched"],
+  ["ExpenseUndoRefusedError", "expenseUndoRefused"],
+  ["TransactionNotFoundError", "transactionNotFound"],
+  ["DuplicateOccurrenceError", "duplicateOccurrence"],
+  ["TripNotFoundError", "tripNotFound"],
+  ["TripCostLinkedError", "tripCostLinked"],
+  ["WithdrawalUsedError", "withdrawalUsed"],
+  ["WithdrawalNotFoundError", "withdrawalNotFound"],
+  ["NoCashLeftError", "noCashLeft"],
+  ["TripNotCurrentError", "tripNotCurrent"],
+]);
+
+/** Errors whose message is built from the details they carry. */
+const DETAILED = new Map<string, (e: Error & Details, i18n: I18n) => string>([
+  ["NameTakenError", ({ takenName }, { m }) => (takenName ? m.errors.categoryTaken(takenName) : m.errors.categoryTakenAny)],
+  ["FundNameTakenError", ({ takenName }, { m }) => (takenName ? m.errors.fundTaken(takenName) : m.errors.fundTakenAny)],
+  ["DebtNameTakenError", ({ takenName }, { m }) => (takenName ? m.errors.debtTaken(takenName) : m.errors.debtTakenAny)],
+  ["FeedbackLimitError", feedbackLimit],
+  ["FundShortError", (e, { m, fmt }) => m.errors.fundShort(e.fundName ?? "", fmt.money(Math.max(0, e.balancePence ?? 0)))],
+  ["LeftoverChangedError", leftoverChanged],
+  ["TripOverlapError", tripOverlap],
+  ["StopOverlapError", (e, { m }) => m.errors.stopOverlap(e.place ?? "")],
+  ["NotEnoughCashError", (e, { m, locale }) => m.errors.notEnoughCash(formatLocal(e.left ?? 0, e.currency ?? "GBP", locale))],
+]);
+
+/** The limit is a number in the error's own message. */
+function feedbackLimit({ message }: Error, { m }: I18n): string {
+  const n = /\d+/.exec(message);
+  return n ? m.errors.feedbackLimit(Number(n[0])) : message;
+}
+
+function leftoverChanged({ overspendStart }: Details, { m, fmt }: I18n): string {
+  return overspendStart ? m.errors.overspendChanged(fmt.month(overspendStart.slice(0, 7))) : m.errors.leftoverChanged;
+}
+
+function tripOverlap({ other }: Details, { m, locale }: I18n): string {
+  return other ? m.errors.tripOverlap(other.name, formatTripRange(other.startDate, other.endDate, locale)) : m.errors.tripOverlapAny;
+}
+
 /**
  * A data-layer error's message in the user's language, matched by the error's
  * name. The classes keep their English messages (logs and tests); anything not
- * listed here keeps its own message.
+ * listed above keeps its own message.
  */
-export function localizeError(e: Error, { m, fmt, locale }: I18n): string {
-  const d = e as Error & Details;
-  const x = m.errors;
-  switch (e.name) {
-    case "NameTakenError":
-      return d.takenName ? x.categoryTaken(d.takenName) : x.categoryTakenAny;
-    case "CategoryInUseError":
-      return x.categoryInUse;
-    case "SavingsMovedError":
-      return x.savingsMoved;
-    case "NoBudgetError":
-      return x.noBudget;
-    case "BudgetChangedError":
-      return x.budgetChanged;
-    case "FeedbackLimitError": {
-      const n = /\d+/.exec(e.message);
-      return n ? x.feedbackLimit(Number(n[0])) : e.message;
-    }
-    case "SavingsAlreadyMovedError":
-      return x.savingsAlreadyMoved;
-    case "SplitTotalError":
-      return x.splitTotal;
-    case "FundNotFoundError":
-      return x.fundNotFound;
-    case "FundNameTakenError":
-      return d.takenName ? x.fundTaken(d.takenName) : x.fundTakenAny;
-    case "DebtNotFoundError":
-      return x.debtNotFound;
-    case "DebtNameTakenError":
-      return d.takenName ? x.debtTaken(d.takenName) : x.debtTakenAny;
-    case "InsufficientFundsError":
-      return x.insufficientFunds;
-    case "FundShortError":
-      return x.fundShort(d.fundName ?? "", fmt.money(Math.max(0, d.balancePence ?? 0)));
-    case "SameFundError":
-      return x.sameFund;
-    case "FundChangeGoneError":
-      return x.fundChangeGone;
-    case "FundNotEmptyError":
-      return x.fundNotEmpty;
-    case "FundInUseError":
-      return x.fundInUse;
-    case "ImportBatchNotFoundError":
-      return x.importNotFound;
-    case "AlreadyOnboardedError":
-      return x.alreadyOnboarded;
-    case "RuleNotFoundError":
-      return x.ruleNotFound;
-    case "RecurringChangedError":
-      return x.recurringChanged;
-    case "NotRecurringError":
-      return x.notRecurring;
-    case "AlreadyReviewedError":
-      return x.alreadyReviewed;
-    case "PeriodNotEndedError":
-      return x.periodNotEnded;
-    case "ReviewNotFoundError":
-      return x.reviewNotFound;
-    case "OverspendChoiceError":
-      return x.overspendChoice;
-    case "LeftoverChangedError":
-      return d.overspendStart ? x.overspendChanged(fmt.month(d.overspendStart.slice(0, 7))) : x.leftoverChanged;
-    case "RaiseRefusedError":
-      return x.raiseRefused;
-    case "SplitChoiceError":
-      return x.splitChoice;
-    case "UndoRefusedError":
-      return x.undoRefused;
-    case "MissingReferenceError":
-      return x.missingReference;
-    case "PaymentNotMatchedError":
-      return x.paymentNotMatched;
-    case "ExpenseUndoRefusedError":
-      return x.expenseUndoRefused;
-    case "TransactionNotFoundError":
-      return x.transactionNotFound;
-    case "DuplicateOccurrenceError":
-      return x.duplicateOccurrence;
-    case "TripOverlapError":
-      return d.other ? x.tripOverlap(d.other.name, formatTripRange(d.other.startDate, d.other.endDate, locale)) : x.tripOverlapAny;
-    case "StopOverlapError":
-      return x.stopOverlap(d.place ?? "");
-    case "TripNotFoundError":
-      return x.tripNotFound;
-    case "TripCostLinkedError":
-      return x.tripCostLinked;
-    case "NotEnoughCashError":
-      return x.notEnoughCash(formatLocal(d.left ?? 0, d.currency ?? "GBP", locale));
-    case "WithdrawalUsedError":
-      return x.withdrawalUsed;
-    case "WithdrawalNotFoundError":
-      return x.withdrawalNotFound;
-    case "NoCashLeftError":
-      return x.noCashLeft;
-    case "TripNotCurrentError":
-      return x.tripNotCurrent;
-    default:
-      return e.message;
-  }
+export function localizeError(e: Error, i18n: I18n): string {
+  const plain = PLAIN.get(e.name);
+  if (plain) return i18n.m.errors[plain];
+  return DETAILED.get(e.name)?.(e, i18n) ?? e.message;
 }
