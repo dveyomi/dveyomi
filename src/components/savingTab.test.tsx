@@ -120,7 +120,7 @@ describe("F2 · a fund's ⋯ menu", () => {
     const items = screen.getAllByRole("menuitem");
     expect(items.map((i) => i.textContent)).toEqual(["Add money", "Withdraw", "Move to another fund", "Edit", "Delete fund"]);
     expect(items.at(-1)).toHaveClass("text-danger-fg");
-    // F2 draws no name at the top of the menu (a category's menu has one, D2).
+    // No name at the top of a ⋯ menu (F2; David, 24 Dec, for every menu).
     expect(screen.getByRole("menu").querySelector("p")).toBeNull();
   });
 

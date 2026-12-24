@@ -12,8 +12,6 @@ export type PopoverMenuItem =
 type Props = {
   /** The ⋯ button's accessible name: "More for Grocery". */
   label: string;
-  /** The small heading at the top of the menu: the row's name (13/600, Ink 2). */
-  title?: string;
   items: PopoverMenuItem[];
   /** "filled": the grey 44 ⋯ of a screen header (D3); "bare" in a list row (D2). */
   look?: "bare" | "filled";
@@ -21,10 +19,10 @@ type Props = {
 
 /**
  * DS4 Popover menu (D2): a bare ⋯ (44 round, Fill only while open) and a small white card under it,
- * radius 16: the row's name, then 44 items with an icon (R79), and a divider before a red item (Delete). No
+ * radius 16: 44 items (no name at the top: David, 24 Dec, though D2 draws one) with an icon (R79), and a divider before a red item (Delete). No
  * scrim. Escape, a tap outside or picking an item closes it; the arrow keys move between items.
  */
-export function PopoverMenu({ label, title, items, look = "bare" }: Props) {
+export function PopoverMenu({ label, items, look = "bare" }: Props) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -81,12 +79,10 @@ export function PopoverMenu({ label, title, items, look = "bare" }: Props) {
           ref={menu}
           id={menuId}
           role="menu"
-          aria-label={title ?? label}
+          aria-label={label}
           onKeyDown={onKeyDown}
           className="absolute top-full right-0 z-30 mt-1 w-max min-w-53 rounded-md bg-card p-1.5 shadow-float"
         >
-          {/* w-0 min-w-full: a long name never widens the card; it ends in "…" instead. */}
-          {title ? <p className="w-0 min-w-full truncate px-2.5 pt-1 pb-1 text-caption font-semibold text-muted">{title}</p> : null}
           {items.map((it, i) => (
             <div key={it.label}>
               {it.tone === "danger" && i > 0 ? <div aria-hidden="true" className="mx-2 my-1 h-px bg-border" /> : null}

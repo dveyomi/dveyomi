@@ -65,7 +65,6 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
           <PopoverMenu
             look="filled"
             label={c.moreActions}
-            title={category.name}
             items={[
               { label: c.edit, icon: "edit", href: `/budget/${category.id}/edit` },
               { label: c.deleteCategory, icon: "trash", onSelect: () => setAsking(true), tone: "danger" },
