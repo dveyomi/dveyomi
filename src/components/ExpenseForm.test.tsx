@@ -232,6 +232,14 @@ describe("ExpenseForm (C2)", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ category: { name: "Presents", kind: "want" } }));
   });
 
+  it("tapping the New category pill opens the category sheet again", () => {
+    renderNew();
+    fill({ category: "new" });
+    expect(screen.queryByRole("dialog", { name: "Category" })).toBeNull();
+    fireEvent.click(pill("New category"));
+    expect(screen.getByRole("dialog", { name: "Category" })).toBeInTheDocument();
+  });
+
   it("shows a server error on its field", async () => {
     save.mockResolvedValue({ error: "You already have a category called Gifts.", field: "newCategory" });
     renderNew();
@@ -416,6 +424,16 @@ describe("ExpenseForm editing (B10)", () => {
       expect(save).toHaveBeenCalledWith(expect.objectContaining({ amountPence: 1299, amountScope: "this_and_future" }));
     });
 
+    it("Just this payment saves the new amount for this payment only", async () => {
+      renderEdit({ recurring: true });
+      fill({ amount: "12.99" });
+      await submit();
+      await act(async () => {
+        fireEvent.click(within(screen.getByRole("dialog", { name: /^Change the amount/ })).getByRole("button", { name: "Just this payment" }));
+      });
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ amountPence: 1299, amountScope: "this" }));
+    });
+
     it("doesn't ask when only other fields change, and has no Paid with", async () => {
       renderEdit({ recurring: true, cashSources: { THB: [] } });
       fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "family plan" } });
@@ -454,6 +472,14 @@ describe("ExpenseForm: paid with cash", () => {
     fireEvent.click(within(sheet).getByRole("radio", { name: /^Cash/ }));
     fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
   }
+
+  it("lists cash currencies newest withdrawal first", () => {
+    const older = { ...full, id: B, date: "2026-11-10" };
+    renderCash({ JPY: [older], THB: [full] });
+    openRow("Paid with");
+    const sheet = screen.getByRole("dialog", { name: "Paid with" });
+    expect(within(sheet).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Card", "Cash · THB", "Cash · JPY"]);
+  });
 
   it("prices cash from the withdrawal's rate, hides Paid from and Repeat, and sends the local amount", async () => {
     renderCash({ THB: [full] });
