@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { formatLocal } from "@/lib/cashCurrency";
 import { NameTakenError } from "@/lib/data/budgetEdit";
 import { FundShortError } from "@/lib/data/funds";
 import { LeftoverChangedError, SplitChoiceError, UndoRefusedError } from "@/lib/data/review";
@@ -40,4 +43,99 @@ describe("localizeError", () => {
   it("falls back to the error's own message for anything unknown", () => {
     expect(localizeError(new Error("boom"), zh)).toBe("boom");
   });
+});
+
+/** An error as the data layer throws it: a name, its own message, and any details. */
+const thrown = (name: string, details: object = {}, message = "own message") => Object.assign(new Error(message), { name }, details);
+
+const PLAIN = [
+  ["CategoryInUseError", "categoryInUse"],
+  ["SavingsMovedError", "savingsMoved"],
+  ["NoBudgetError", "noBudget"],
+  ["BudgetChangedError", "budgetChanged"],
+  ["SavingsAlreadyMovedError", "savingsAlreadyMoved"],
+  ["SplitTotalError", "splitTotal"],
+  ["FundNotFoundError", "fundNotFound"],
+  ["DebtNotFoundError", "debtNotFound"],
+  ["InsufficientFundsError", "insufficientFunds"],
+  ["SameFundError", "sameFund"],
+  ["FundChangeGoneError", "fundChangeGone"],
+  ["FundNotEmptyError", "fundNotEmpty"],
+  ["FundInUseError", "fundInUse"],
+  ["ImportBatchNotFoundError", "importNotFound"],
+  ["AlreadyOnboardedError", "alreadyOnboarded"],
+  ["RuleNotFoundError", "ruleNotFound"],
+  ["RecurringChangedError", "recurringChanged"],
+  ["NotRecurringError", "notRecurring"],
+  ["AlreadyReviewedError", "alreadyReviewed"],
+  ["PeriodNotEndedError", "periodNotEnded"],
+  ["ReviewNotFoundError", "reviewNotFound"],
+  ["OverspendChoiceError", "overspendChoice"],
+  ["RaiseRefusedError", "raiseRefused"],
+  ["SplitChoiceError", "splitChoice"],
+  ["UndoRefusedError", "undoRefused"],
+  ["MissingReferenceError", "missingReference"],
+  ["PaymentNotMatchedError", "paymentNotMatched"],
+  ["ExpenseUndoRefusedError", "expenseUndoRefused"],
+  ["TransactionNotFoundError", "transactionNotFound"],
+  ["DuplicateOccurrenceError", "duplicateOccurrence"],
+  ["TripNotFoundError", "tripNotFound"],
+  ["TripCostLinkedError", "tripCostLinked"],
+  ["WithdrawalUsedError", "withdrawalUsed"],
+  ["WithdrawalNotFoundError", "withdrawalNotFound"],
+  ["NoCashLeftError", "noCashLeft"],
+  ["TripNotCurrentError", "tripNotCurrent"],
+] as const;
+
+describe("localizeError: every error in both languages", () => {
+  it.each(PLAIN)("%s", (name, key) => {
+    for (const i18n of [DEFAULT_I18N, zh]) expect(localizeError(thrown(name), i18n)).toBe(i18n.m.errors[key]);
+  });
+
+  it.each([
+    ["NameTakenError", { takenName: "Rent" }, "You already have a category called Rent."],
+    ["NameTakenError", {}, "Another category already has that name."],
+    ["FundNameTakenError", { takenName: "Holiday" }, "You already have a fund called Holiday."],
+    ["FundNameTakenError", {}, "You already have a fund with that name."],
+    ["DebtNameTakenError", { takenName: "Card" }, "You already have a debt called Card."],
+    ["DebtNameTakenError", {}, "You already have a debt with that name."],
+    ["FundShortError", { fundName: "Holiday", balancePence: 1250 }, "Holiday only has £12.50."],
+    ["FundShortError", { fundName: "Holiday", balancePence: -5 }, "Holiday only has £0.00."],
+    ["LeftoverChangedError", { overspendStart: "2026-10-25" }, "Your October figures changed while you were reviewing. Check the new amount and try again."],
+    ["LeftoverChangedError", {}, "Your leftover changed while you were reviewing. Reload to see the latest figure."],
+    ["TripOverlapError", { other: null }, "These dates overlap another trip. Trips can't overlap."],
+    ["StopOverlapError", { place: "Taipei" }, "These dates overlap Taipei. Pick other dates, or remove Taipei first."],
+    ["NotEnoughCashError", { left: 112300, currency: "TWD" }, `You have ${formatLocal(112300, "TWD", "en-GB")} in cash. Take out more cash first, or lower the amount.`],
+  ])("%s with %j", (name, details, message) => {
+    expect(localizeError(thrown(name, details), DEFAULT_I18N)).toBe(message);
+  });
+
+  it("reads the daily feedback limit from the error, or keeps its message when there is no number", () => {
+    expect(localizeError(thrown("FeedbackLimitError", {}, "limit of 20 a day"), DEFAULT_I18N)).toBe(DEFAULT_I18N.m.errors.feedbackLimit(20));
+    expect(localizeError(thrown("FeedbackLimitError"), zh)).toBe("own message");
+  });
+
+  it.each(["constructor", "toString", "__proto__"])("treats an error named %s as unknown", (name) => {
+    expect(localizeError(thrown(name), zh)).toBe("own message");
+  });
+});
+
+/** Errors worded where they are caught, not in localizeError. A new one needs a reason here. */
+const WORDED_ELSEWHERE: Record<string, string> = {
+  BankHolidaysUnavailableError: "a server job; nobody sees it",
+  CategoryShortError: "budget/cover/actions.ts",
+  CoverChangedError: "budget/cover/actions.ts",
+  ImportFileError: "thrown with its message already in the user's language",
+  MoveChangedError: "budget/cover/actions.ts",
+  NextAlreadyAddedError: "expenses/recurring/actions.ts",
+  NotRepeatableError: "expenses/actions.ts",
+};
+
+it("no error class is left without a translated message", () => {
+  const names = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+    .flatMap((f) => [...readFileSync(join("src", f), "utf8").matchAll(/this\.name = "(\w+Error)"/g)].map((m) => m[1]));
+  expect(names.length).toBeGreaterThan(40);
+  const listed = (name: string) => localizeError(thrown(name, {}, "own 1 message"), zh) !== "own 1 message";
+  expect(names.filter((n) => !listed(n) && !(n in WORDED_ELSEWHERE))).toEqual([]);
 });
