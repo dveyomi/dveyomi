@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_I18N } from "@/i18n/format";
+import { enGB } from "@/i18n/messages/en-GB";
+import { amountRequiredError } from "./common";
 import { isIsoDate, validateExpense } from "./expense";
 
 const TODAY = "2026-11-21";
@@ -122,6 +125,77 @@ describe("validateExpense: paid with cash", () => {
     [{ ...valid, paidWith: "cheque" }, "paidWith"],
   ])("refuses %j on %s", (raw, field) => {
     expect(validateExpense(raw, TODAY)).toMatchObject({ ok: false, field });
+  });
+});
+
+describe("validateExpense: trip and amount scope", () => {
+  it.each(["auto", "none", HOLIDAY])("keeps the trip choice %s", (trip) => {
+    expect(validateExpense({ ...valid, trip }, TODAY)).toMatchObject({ ok: true, input: { trip } });
+  });
+
+  it.each([undefined, null])("leaves the trip out when it is %s", (trip) => {
+    const checked = validateExpense({ ...valid, trip }, TODAY);
+    expect(checked.ok && "trip" in checked.input).toBe(false);
+  });
+
+  it.each(["", "x", 7])("refuses the trip %j", (trip) => {
+    expect(validateExpense({ ...valid, trip }, TODAY)).toEqual({ ok: false, error: enGB.expenseChecks.trip, field: "trip" });
+  });
+
+  it.each(["this", "this_and_future"])("keeps the amount scope %s", (amountScope) => {
+    expect(validateExpense({ ...valid, amountScope }, TODAY)).toMatchObject({ ok: true, input: { amountScope } });
+  });
+
+  it("drops an amount scope it doesn't know, without refusing the expense", () => {
+    const checked = validateExpense({ ...valid, amountScope: "all" }, TODAY);
+    expect(checked.ok && "amountScope" in checked.input).toBe(false);
+    expect(checked.ok).toBe(true);
+  });
+});
+
+describe("validateExpense: the first problem is the one reported", () => {
+  // Every field wrong at once; each step fixes the field just reported, so the next one down the form is named.
+  const steps: [string | undefined, string, Record<string, unknown>][] = [
+    ["paidWith", enGB.cash.checks.paidWith, { paidWith: "card" }],
+    ["amount", amountRequiredError(DEFAULT_I18N), { amountPence: 100 }],
+    ["name", enGB.expenseChecks.name, { name: "Tesco" }],
+    ["category", enGB.expenseChecks.category, { category: { name: "Gifts" } }],
+    ["newCategory", enGB.expenseChecks.markKind("Gifts"), { category: { id: GROCERIES } }],
+    ["date", enGB.expenseChecks.date, { date: "1999-01-01" }],
+    ["date", enGB.expenseChecks.dateRange, { date: TODAY }],
+    ["fund", enGB.expenseChecks.fund, { fundId: HOLIDAY }],
+    ["accountLabel", enGB.expenseChecks.accountLength(50), { accountLabel: "Monzo" }],
+    ["notes", enGB.expenseChecks.notesLength(500), { notes: "Weekly shop" }],
+    ["repeat", enGB.expenseChecks.repeat, { repeat: "weekly" }],
+    ["trip", enGB.expenseChecks.trip, { trip: "auto" }],
+    ["debt", enGB.errors.debtNotFound, { debtId: null }],
+  ];
+
+  it("goes down the form in order, with each field's own message", () => {
+    let raw: Record<string, unknown> = {
+      paidWith: "cheque", amountPence: 0, name: "", category: "x", date: "x", fundId: "x", accountLabel: 1, notes: 1, repeat: "x", trip: "x", debtId: "x",
+    };
+    for (const [field, error, fix] of steps) {
+      expect(validateExpense(raw, TODAY)).toEqual({ ok: false, error, field });
+      raw = { ...raw, ...fix };
+    }
+    expect(validateExpense(raw, TODAY)).toEqual({
+      ok: true,
+      input: {
+        name: "Tesco", amountPence: 100, date: TODAY, category: { id: GROCERIES }, fundId: HOLIDAY, accountLabel: "Monzo",
+        notes: "Weekly shop", repeat: "weekly", trip: "auto", debtId: null, paidWith: "card",
+      },
+    });
+  });
+
+  it("says what is wrong with cash, a new category's name and a missing expense", () => {
+    const cash = { ...valid, paidWith: "cash", cash: { currency: "THB", amount: 20000 } };
+    expect(validateExpense({ ...cash, cash: { currency: "THB", amount: 10_000_000_001 } }, TODAY)).toMatchObject({ error: enGB.cash.checks.cashAmount });
+    expect(validateExpense({ ...cash, fundId: HOLIDAY }, TODAY)).toMatchObject({ error: enGB.cash.checks.cashFund });
+    expect(validateExpense({ ...cash, repeat: "weekly" }, TODAY)).toMatchObject({ error: enGB.cash.checks.cashRepeat });
+    expect(validateExpense({ ...valid, category: { name: " ", kind: "need" } }, TODAY)).toMatchObject({ error: enGB.expenseChecks.newCategoryName });
+    expect(validateExpense({ ...valid, name: "x".repeat(101) }, TODAY)).toMatchObject({ error: enGB.expenseChecks.nameLength(100) });
+    expect(validateExpense("x", TODAY)).toEqual({ ok: false, error: enGB.expenseChecks.missing });
   });
 });
 
