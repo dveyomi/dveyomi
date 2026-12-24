@@ -4,7 +4,7 @@ import type { TripCostInput, TripInput, TripStopInput } from "@/lib/validation/t
 import { loadSavingView } from "./funds";
 import { isAutomatic } from "./automatic";
 import type { ExpenseTxn } from "./expenses";
-import { MissingReferenceError, TransactionNotFoundError } from "./transactions";
+import { MissingReferenceError, TransactionNotFoundError } from "./errors";
 import { allRows } from "./paging";
 import { spendSourceReader } from "./spendSource";
 import type { Db } from "./types";
