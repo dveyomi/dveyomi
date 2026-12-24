@@ -22,18 +22,13 @@ so the canvas can be brought into line without touching the app again.
 | 6 | **New: delete questions with no board** | Same look as #5, the button naming what goes: **Delete category** ("Delete Grocery?"), **Delete fund** ("Delete Emergency savings?"), **Delete debt**, **Delete payment** (recurring, E7's ⋯ or form), **Delete withdrawal**, **Undo import** (C16's recent imports). A fund still holding money shows only **Close** | Not drawn | #46 |
 | 7 | **New: B10-style Delete on Edit withdrawal** (cash withdrawal form) | Delete is the ds danger button to the left of Save, hugging its label; Save fills the rest (as on an expense, B10, and a recurring payment, E7) | Not drawn | #46 |
 | 8 | **New: Leftover cash sheet from the Cash screen** | A sheet "Leftover TWD cash", Cancel top right. Body "NT$4,215 left, which cost £100.00." "What happened to it?": two choice cards, **I spent it** ("Adds one cash expense for all of it, dated today.") and **I changed it back** ("Enter what you got back. Any loss is added as an expense."). Then Category as words-only pills, then "You got back" (only for changed back), then one full-width **Confirm** | Not drawn (H4-8 is the trip's version, on a screen) | #48 |
+| 9 | **B5, B6, B8, D4** (wording) | "budget", not "period": D4 "Budget amount"; B5/B6 picker heading "Budgets" (next to "Calendar months"); B5/B8 arrows "Previous budget" / "Next budget". Chinese unchanged (期) | "Budget each period", "Budget periods", "Previous period", "Next period" | #50 |
 
 ## Not changed: kept on purpose
 
 - **Pence on spent money.** The audit said "£40" should be "£40.00". The boards drop ".00" on purpose (H4-2 "£690",
   D2 "£950 paid on 1 Dec", G2 "£80 of £160 paid"), and the app matches. Nothing to update.
 - **The trip ⋯ menu is a sheet** (H4-6), unlike the other ⋯ menus. The board draws it that way and the app matches.
-
-## Waiting for David
-
-- **"Period" on screen.** About 12 strings say "period" ("Budget each period", "Spent this period", "Previous period",
-  "Same as last period", "No expenses this period", "Pre-filled with last period's split"). If David picks "budget",
-  add those boards here. "This month's spending money" and "My monthly budget" are approved and stay.
 
 ## Older differences
 
@@ -93,6 +88,9 @@ and add one line to Flow-HO.dc.html under a new heading "Synced to live, 24 Dec"
    back. Any loss is added as an expense." Then "Category" with words-only pills, then a "You got
    back" row (placeholder £0.00), then one full-width primary "Confirm". Chinese: 花掉了 / 換回來了,
    確認.
+9. Wording, English only: D4's field label "Budget each period" becomes "Budget amount"; B5 and
+   B6's picker heading "Budget periods" becomes "Budgets"; B5 and B8's arrow labels become
+   "Previous budget" and "Next budget". Leave the Chinese (每期預算, 預算期間, 上一期) as it is.
 
 When you're done, list every board you changed or added, with its ID.
 ```
