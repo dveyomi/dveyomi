@@ -107,7 +107,7 @@ export function TripMenu({ trip, expenseCount, pot }: MenuProps) {
             {deleting ? t_.deleting : t_.deleteTrip}
           </Button>
           <Button size="bottom" variant="text" onClick={() => setConfirming(false)}>
-            {t_.keepIt}
+            {m.common.keepIt}
           </Button>
         </div>
       </BottomSheet>
