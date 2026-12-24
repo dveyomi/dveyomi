@@ -698,6 +698,16 @@ test("nothing spills out of a trip's ending, its cash, a stop, Edit trip or Take
         expect(await wrappedButtons(page), `${name}, ${locale}`).toEqual([]);
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/trip-${name}-${locale}.png`, fullPage: true });
       }
+      // The cash screen's Leftover cash sheet, read like H4-8 (audit 24 Dec), with its longest answer open.
+      const m = locale === "zh-TW" ? zhTW : en;
+      await page.goto("/expenses/cash");
+      await page.getByRole("button", { name: m.cash.leftover }).first().click();
+      const sheet = page.getByRole("dialog", { name: m.cash.leftoverTitle("TWD") });
+      await sheet.getByRole("radio", { name: rx(m.cash.exchangedIt, "start") }).click();
+      await expect(sheet.getByRole("button", { name: m.cash.confirm })).toBeVisible();
+      expect(await overflowing(page), `leftover cash, ${locale}`).toEqual([]);
+      expect(await wrappedButtons(page), `leftover cash, ${locale}`).toEqual([]);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/leftover-cash-${locale}.png`, fullPage: true });
     }
   } finally {
     await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);
