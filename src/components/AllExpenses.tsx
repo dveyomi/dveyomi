@@ -10,6 +10,9 @@ import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { expensesHref } from "./expensesOverviewLogic";
 import { TransactionList } from "./TransactionList";
 import { KeptExpenseToast } from "./KeptExpenseToast";
+import { ExpenseRowsCard } from "./ExpensesLoading";
+import { PeriodFigures } from "./PeriodFigures";
+import { usePeriodSwitch } from "./usePeriodSwitch";
 
 type PaidWith = "card" | "cash";
 
@@ -24,7 +27,8 @@ export function AllExpenses({ data, today }: { data: ExpensesView; today: IsoDat
   const { range, window: win } = data;
   const here = expensesHref({ range, month: win.month, path: "/expenses/all" });
   const inWindow = data.transactions.filter((t) => t.date >= win.current.start && t.date <= win.current.end);
-  const picker = <ExpensesPeriodPicker data={data} today={today} hrefFor={(r, mo) => expensesHref({ range: r, month: mo, path: "/expenses/all" })} />;
+  const period = usePeriodSwitch({ range, month: win.month });
+  const picker = <ExpensesPeriodPicker data={data} period={period} today={today} hrefFor={(r, mo) => expensesHref({ range: r, month: mo, path: "/expenses/all" })} />;
   return (
     <CategoryLooksProvider categories={data.categories}>
       <div className="flex flex-col gap-4">
@@ -32,12 +36,16 @@ export function AllExpenses({ data, today }: { data: ExpensesView; today: IsoDat
         <KeptExpenseToast today={today} />
         <Card padding="sides" layout="py-1.5">
           {picker}
-          {inWindow.length === 0 ? (
+          {inWindow.length === 0 && !period.loading ? (
             <EmptyState icon="receipt" title={o.noExpensesTitle} body={o.allEmptyBody} action={{ label: o.addExpense, href: `/expenses/new?returnTo=${encodeURIComponent(here)}` }} />
           ) : null}
         </Card>
         {/* Keyed by the window, so a new period starts with no search or filter. */}
-        {inWindow.length > 0 ? <Filtered key={`${range}-${win.month}`} data={data} today={today} here={here} /> : null}
+        {inWindow.length > 0 || period.loading ? (
+          <PeriodFigures loading={period.loading} skeleton={<ExpenseRowsCard />}>
+            <Filtered key={`${range}-${win.month}`} data={data} today={today} here={here} />
+          </PeriodFigures>
+        ) : null}
       </div>
     </CategoryLooksProvider>
   );

@@ -551,7 +551,11 @@ async function requireTrip(supabase: Db, tripId: string): Promise<Trip> {
  * by hand, plus any added by hand. Fund-paid expenses are included.
  */
 export async function tripTransactions(supabase: Db, tripId: string): Promise<TripTxn[]> {
-  const trip = await requireTrip(supabase, tripId);
+  return transactionsOf(supabase, await requireTrip(supabase, tripId));
+}
+
+/** The same for a trip already loaded, without reading it again. */
+function transactionsOf(supabase: Db, trip: Trip): Promise<TripTxn[]> {
   return selectTxns(
     supabase,
     `and(trip_override.is.false,date.gte.${trip.startDate},date.lte.${trip.endDate}),and(trip_override.is.true,trip_id.eq.${trip.id})`,
@@ -682,7 +686,7 @@ export async function loadTripBanner(
   const trip = await tripCovering(supabase, today);
   if (!trip) return null;
   const [txns, plan] = await Promise.all([
-    tripTransactions(supabase, trip.id),
+    transactionsOf(supabase, trip),
     trip.budgetPence !== null ? loadTripPlan(supabase, trip.id) : Promise.resolve(null),
   ]);
   // A cost's linked expense is in its known costs already (R134): it isn't spending as well.

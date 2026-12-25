@@ -13,8 +13,11 @@ import { CategoryLooksProvider } from "./CategoryLooks";
 import { ComingUp } from "./ComingUp";
 import { billsLine, dueOn, expensesHref, periodView, tripDaysIn, type ExpensesTab } from "./expensesOverviewLogic";
 import { AnalyticsPanel, DayPanel, NoBudgetBanner, RecentPanel, SpentTotal, TripsPanel } from "./expensesOverviewParts";
+import { CalendarSkeleton, ExpenseRowsCard } from "./ExpensesLoading";
 import { ExpensesPeriodPicker } from "./ExpensesPeriodPicker";
 import { KeptExpenseToast } from "./KeptExpenseToast";
+import { PeriodFigures } from "./PeriodFigures";
+import { usePeriodSwitch } from "./usePeriodSwitch";
 
 type ExpensesOverviewProps = {
   data: ExpensesView;
@@ -48,6 +51,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
   const [openDay, setOpenDay] = useState<IsoDate | null>(null);
   const { range, window: win, categories } = data;
   const { current } = win;
+  const period = usePeriodSwitch({ range, month: win.month });
   // A new period (picker or arrows) starts back on Recent.
   const windowKey = `${range}-${win.month}`;
   const [shownWindow, setShownWindow] = useState(windowKey);
@@ -66,7 +70,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
     window.history.replaceState(null, "", expensesHref({ range, month: win.month, view: next }));
   }
 
-  const picker = <ExpensesPeriodPicker data={data} today={today} hrefFor={(r, mo) => expensesHref({ range: r, month: mo, view })} />;
+  const picker = <ExpensesPeriodPicker data={data} period={period} today={today} hrefFor={(r, mo) => expensesHref({ range: r, month: mo, view })} />;
   const invite = !openDay && inviteRules ? <ComingUp items={[]} hasRules={false} /> : null;
 
   return (
@@ -92,53 +96,57 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
           <CategoryLooksProvider categories={categories}>
             <Card label={o.views.calendar} layout="flex flex-col gap-2.5">
               {view === "calendar" ? picker : null}
-              <SpentTotal
-                data={data}
-                totalPence={summary.totalPence}
-                bills={billsLine(m, fmt, dueNow, upcoming, noBudget)}
-                firstDayOf={firstDay && upcoming ? upcoming.period : null}
-                noBudget={noBudget}
-              />
-              <Calendar
-                period={current}
-                today={today}
-                dayTotals={summary.byDay}
-                dayCounts={dayCounts}
-                selected={openDay}
-                due={dueDays}
-                tripDays={tripDaysIn(trips, current)}
-                onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
-              />
+              <PeriodFigures loading={period.loading} skeleton={<CalendarSkeleton />} layout="flex flex-col gap-2.5">
+                <SpentTotal
+                  data={data}
+                  totalPence={summary.totalPence}
+                  bills={billsLine(m, fmt, dueNow, upcoming, noBudget)}
+                  firstDayOf={firstDay && upcoming ? upcoming.period : null}
+                  noBudget={noBudget}
+                />
+                <Calendar
+                  period={current}
+                  today={today}
+                  dayTotals={summary.byDay}
+                  dayCounts={dayCounts}
+                  selected={openDay}
+                  due={dueDays}
+                  tripDays={tripDaysIn(trips, current)}
+                  onSelect={(day) => setOpenDay((open) => (open === day ? null : day))}
+                />
+              </PeriodFigures>
             </Card>
-            {/* Nothing set up: Coming up stays as an invitation, above Recent (E3), or under it on A4's welcome. */}
-            {!welcome ? invite : null}
-            {openDay ? (
-              <DayPanel
-                day={openDay}
-                txns={inWindow.filter((t) => t.date === openDay)}
-                due={dueOn(openDay, today, dueNow, upcoming)}
-                returnTo={returnTo}
-                onShowRecent={() => setOpenDay(null)}
-              />
-            ) : (
-              <RecentPanel
-                txns={inWindow}
-                byDay={summary.byDay}
-                today={today}
-                welcome={welcome}
-                noBudget={noBudget}
-                isPeriod={range === "period"}
-                returnTo={returnTo}
-                addHref={addHref}
-                seeAllHref={expensesHref({ range, month: win.month, path: "/expenses/all" })}
-              />
-            )}
-            {welcome ? invite : null}
+            <PeriodFigures loading={period.loading} skeleton={<ExpenseRowsCard />}>
+              {/* Nothing set up: Coming up stays as an invitation, above Recent (E3), or under it on A4's welcome. */}
+              {!welcome ? invite : null}
+              {openDay ? (
+                <DayPanel
+                  day={openDay}
+                  txns={inWindow.filter((t) => t.date === openDay)}
+                  due={dueOn(openDay, today, dueNow, upcoming)}
+                  returnTo={returnTo}
+                  onShowRecent={() => setOpenDay(null)}
+                />
+              ) : (
+                <RecentPanel
+                  txns={inWindow}
+                  byDay={summary.byDay}
+                  today={today}
+                  welcome={welcome}
+                  noBudget={noBudget}
+                  isPeriod={range === "period"}
+                  returnTo={returnTo}
+                  addHref={addHref}
+                  seeAllHref={expensesHref({ range, month: win.month, path: "/expenses/all" })}
+                />
+              )}
+              {welcome ? invite : null}
+            </PeriodFigures>
           </CategoryLooksProvider>
           {!openDay && hasRules ? <ComingUp items={dueNow} hasRules /> : null}
         </div>
         <div className={`${view === "analytics" ? "flex" : "hidden lg:flex"} flex-col gap-4`}>
-          <AnalyticsPanel data={data} today={today} initialScope={initialScope} header={view === "analytics" ? picker : undefined} addHref={addHref} />
+          <AnalyticsPanel data={data} loading={period.loading} today={today} initialScope={initialScope} header={view === "analytics" ? picker : undefined} addHref={addHref} />
           {trips.length > 0 ? <TripsPanel trips={trips} today={today} /> : null}
         </div>
       </div>
