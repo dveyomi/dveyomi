@@ -50,7 +50,7 @@ Fill track, white selected pill with a small shadow. 40 tall inside cards, 44 at
 
 ### Icon buttons and the + button
 
-44 round, Fill grey. Back (‹) on pushed screens, Close (×) on forms and sheets. The + button is 64, brand gradient, always bottom right next to the nav.
+44 round, Fill grey. Back (‹) on pushed screens, Close (×) on forms and sheets. The + button is 64, brand gradient, always bottom right next to the nav. It shrinks to 92% while pressed. Its menu springs open: the + turns into ×, the actions rise out of it nearest first, 40 ms apart, widest action at the top; closing plays it backwards in 0.16 s. Tokens `--motion-fab-*`, `--ease-fab-spring`, `--scale-fab-press` (R41, R142, X-FAB-A).
 
 ### Category pills
 

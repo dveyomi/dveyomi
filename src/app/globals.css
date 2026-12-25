@@ -237,6 +237,24 @@
       opacity: 0;
     }
   }
+  /* The + menu (R142, X-FAB-A): the × turns in from +, the actions spring up nearest first; closing plays them backwards, quickly. */
+  --animate-fab-turn-in: fab-turn var(--motion-fab-turn) var(--ease-fab-spring) both;
+  --animate-fab-turn-out: fab-turn var(--motion-fab-out) ease-in reverse both;
+  --animate-fab-item-in: fab-item var(--motion-fab-item-in) var(--ease-fab-spring) both;
+  --animate-fab-item-out: fab-item var(--motion-fab-out) ease-in reverse both;
+  --animate-fab-scrim-in: fade var(--motion-fab-scrim-in) ease-out both;
+  --animate-fab-scrim-out: fade var(--motion-fab-out) ease-in reverse both;
+  @keyframes fab-turn {
+    from {
+      transform: rotate(-45deg);
+    }
+  }
+  @keyframes fab-item {
+    from {
+      transform: translateY(var(--offset-fab-item)) scale(var(--scale-fab-item));
+      opacity: 0;
+    }
+  }
   /* D8b's slim bar: slides up 12 px and fades in, 240 ms (R124). */
   --animate-slim-in: slim-in var(--motion-slim-in) var(--ease-short) both;
   @keyframes slim-in {
@@ -283,6 +301,20 @@
   transition: transform var(--motion-tab-slide) var(--ease-tab-slide);
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+  }
+}
+
+/* The + shrinks a little while pressed (R142); none with reduced motion. */
+@utility fab-press {
+  transition: transform var(--motion-fab-press) ease-out;
+  &:active {
+    transform: scale(var(--scale-fab-press));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
   }
 }
 
