@@ -14,6 +14,7 @@ import { CategoryLooksProvider } from "./CategoryLooks";
 import { categorySeries } from "./categoryIcon";
 import { DayExpenses, DueDay } from "./DayExpenses";
 import { analyticsView, spentCaptions } from "./expensesOverviewLogic";
+import { PeriodFigures } from "./PeriodFigures";
 import { SpentSourcesSheet } from "./SpentSourcesSheet";
 import { TransactionList } from "./TransactionList";
 import { TripList } from "./TripList";
@@ -166,7 +167,7 @@ export function RecentPanel({
 }
 
 /** Analytics: the ring and categories, counting Everything or Budget only (remembered, B7g), then Needs and wants. */
-export function AnalyticsPanel({ data, today, initialScope, header, addHref }: { data: ExpensesView; today: IsoDate; initialScope: AnalyticsScope; header: ReactNode; addHref: string }) {
+export function AnalyticsPanel({ data, loading, today, initialScope, header, addHref }: { data: ExpensesView; /** Another period is loading. */ loading: boolean; today: IsoDate; initialScope: AnalyticsScope; header: ReactNode; addHref: string }) {
   const { m, fmt } = useI18n();
   const o = m.overview;
   const [scope, setScope] = useState<AnalyticsScope>(initialScope);
@@ -185,6 +186,7 @@ export function AnalyticsPanel({ data, today, initialScope, header, addHref }: {
   return (
     <CategoryLooksProvider categories={categories}>
       <CategoryBreakdown
+        loading={loading}
         summary={a.shown}
         names={names}
         caption={scope === "budget" ? o.ringFromBudget : spentCaptions(m, fmt, data).ring}
@@ -196,7 +198,11 @@ export function AnalyticsPanel({ data, today, initialScope, header, addHref }: {
         sources={a.sources}
         scope={{ label: o.scope[scope], onOpen: () => setScopeOpen(true) }}
       />
-      {a.budget.totalPence > 0 ? <NeedsWantsCard summary={a.budget} kinds={kinds} names={names} incomePence={data.incomePence} /> : null}
+      {a.budget.totalPence > 0 ? (
+        <PeriodFigures loading={loading} skeleton={null}>
+          <NeedsWantsCard summary={a.budget} kinds={kinds} names={names} incomePence={data.incomePence} />
+        </PeriodFigures>
+      ) : null}
       <ListPickerSheet
         title={o.scope.title}
         open={scopeOpen}

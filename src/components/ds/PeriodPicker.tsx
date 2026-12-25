@@ -8,8 +8,10 @@ import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { RadioMark } from "./Radio";
 
-type Step = { href: string | null; label: string };
-type Item = { name: string; detail?: string; href: string; current: boolean };
+/** `go`: called in place of following the link, so the caller can show the tap at once. A new tab still opens the link. */
+type Go = { go?: () => void };
+type Step = Go & { href: string | null; label: string };
+type Item = Go & { name: string; detail?: string; href: string; current: boolean };
 
 type Props = {
   /** "24 Nov – 23 Dec", "December 2026". */
@@ -21,9 +23,17 @@ type Props = {
   groups: { label: string; items: Item[] }[];
 };
 
+const follow = (go?: () => void) =>
+  go
+    ? (event: { preventDefault: () => void }) => {
+        event.preventDefault();
+        go();
+      }
+    : undefined;
+
 function Arrow({ icon, step }: { icon: "back" | "forward"; step: Step }) {
   return step.href ? (
-    <IconButton icon={icon} label={step.label} href={step.href} tone="plain" />
+    <IconButton icon={icon} label={step.label} href={step.href} onNavigate={follow(step.go)} tone="plain" />
   ) : (
     <IconButton icon={icon} label={step.label} onClick={() => {}} disabled tone="plain" />
   );
@@ -57,6 +67,7 @@ export function PeriodPicker({ title, sheetTitle, prev, next, groups }: Props) {
               <Link
                 key={item.name}
                 href={item.href}
+                onNavigate={follow(item.go)}
                 aria-current={item.current ? "true" : undefined}
                 onClick={() => setOpen(false)}
                 className={`flex min-h-row items-center gap-3 border-b border-border py-2 ${focusRing}`}

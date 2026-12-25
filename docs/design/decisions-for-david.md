@@ -709,3 +709,7 @@ Built from the HO board. To check:
 ### Consistency audit · 24 Dec
 
 - **No ⋯ menu has a name at the top (David, 24 Dec).** D2 and D2o draw the category's name above Edit; F1, F2, G1, G2 and G6 draw none for funds and debts. David asked for none on every menu, categories included, so D2 and D2o lose on this one point. `PopoverMenu` lost its `title`. Cost if wrong: one line back in one component.
+
+### Moving between budgets · 25 Dec
+
+- **A tap on ‹ or › (or a budget in the picker) names the new budget at once; its figures follow (David, 25 Dec).** The old figures fade straight away and can't be tapped, so they never read as the new budget's. After 300 ms SL1's shapes take their place (R109, R110). No board draws the fade. It covers Calendar, Analytics and All expenses. Cost if wrong: one class in `PeriodFigures`.

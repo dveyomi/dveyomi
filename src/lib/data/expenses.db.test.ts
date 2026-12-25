@@ -97,6 +97,18 @@ describe("loadExpensesView", () => {
     ]);
   });
 
+  it("before setup (A5, R118), a screen that needs a budget gets the calendar month; with one stored, the period", async () => {
+    const { u } = await seed();
+    const before = await loadExpensesView(u.client, "2026-11-21", { range: "period", month: null, needsBudget: true });
+    expect(before.range).toBe("month");
+    expect(before.window.current).toEqual({ start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" });
+    const period = await u.client.from("budget_periods").insert({ start_date: "2026-10-25", end_date: "2026-11-24", income_pence: 200000, savings_pence: 0 });
+    if (period.error) throw period.error;
+    const after = await loadExpensesView(u.client, "2026-11-21", { range: "period", month: null, needsBudget: true });
+    expect(after.range).toBe("period");
+    expect(after.window.current.start).toBe("2026-10-25");
+  });
+
   it("names a trip's own money as the trip, not its fund (FX4s, B7e)", async () => {
     const { u, travel } = await seed();
     const pot = await u.client.from("funds").insert({ name: "Japan pot", kind: "trip" }).select("id").single();

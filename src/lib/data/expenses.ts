@@ -40,12 +40,13 @@ export type ExpensesView = {
 /**
  * What the Expenses tab shows for calendar month `month` (or, with range
  * "period", the budget period starting in it); null means the one containing
- * `today`. Fund-paid expenses are included: Expenses totals count them (§5.7).
+ * `today`. With `needsBudget`, a user with no budget yet gets the calendar month instead of a period
+ * (A5, R118): the pay dates say so already, without another request. Fund-paid expenses are included: Expenses totals count them (§5.7).
  */
 export async function loadExpensesView(
   supabase: Db,
   today: IsoDate,
-  { range, month }: { range: ExpenseRange; month: YearMonth | null },
+  { range: asked, month, needsBudget = false }: { range: ExpenseRange; month: YearMonth | null; needsBudget?: boolean },
 ): Promise<ExpensesView> {
   const [payContext, categoriesRes] = await Promise.all([
     loadPayContext(supabase),
@@ -54,6 +55,7 @@ export async function loadExpensesView(
   if (categoriesRes.error) throw categoriesRes.error;
 
   const { pay, holidays, stored } = payContext;
+  const range = needsBudget && stored.length === 0 ? "month" : asked;
   const window = expenseWindow(range, month, pay, holidays, today, stored);
   const income =
     range === "period"
