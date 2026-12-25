@@ -551,6 +551,42 @@ describe("tab motion (R80, MX7)", () => {
   });
 });
 
+describe("+ button motion (R142, X-FAB-A)", () => {
+  const globals = read(GLOBALS_FILE);
+  const utility = (name: string) => {
+    const start = globals.indexOf(`@utility ${name} {`);
+    return start === -1 ? "" : globals.slice(start, globals.indexOf("\n}", start));
+  };
+
+  it("keeps the timings in tokens: × turns 0.34 s, actions spring 0.38 s 40 ms apart, everything closes in 0.16 s", () => {
+    expect(tokensCss).toMatch(/--motion-fab-turn:\s*340ms;/);
+    expect(tokensCss).toMatch(/--motion-fab-item-in:\s*380ms;/);
+    expect(tokensCss).toMatch(/--stagger-fab-item:\s*40ms;/);
+    expect(tokensCss).toMatch(/--motion-fab-out:\s*160ms;/);
+    expect(tokensCss).toMatch(/--motion-fab-scrim-in:\s*220ms;/);
+    expect(tokensCss).toMatch(/--ease-fab-spring:\s*cubic-bezier\(0\.34, 1\.56, 0\.64, 1\);/);
+    expect(tokensCss).toMatch(/--scale-fab-press:\s*0\.92;/);
+  });
+
+  it("maps the animations, the spring only on the way in", () => {
+    const theme = themeBlock(globals);
+    expect(theme).toMatch(/--animate-fab-turn-in:\s*fab-turn var\(--motion-fab-turn\) var\(--ease-fab-spring\) both;/);
+    expect(theme).toMatch(/--animate-fab-turn-out:\s*fab-turn var\(--motion-fab-out\) ease-in reverse both;/);
+    expect(theme).toMatch(/--animate-fab-item-in:\s*fab-item var\(--motion-fab-item-in\) var\(--ease-fab-spring\) both;/);
+    expect(theme).toMatch(/--animate-fab-item-out:\s*fab-item var\(--motion-fab-out\) ease-in reverse both;/);
+    expect(theme).toMatch(/--animate-fab-scrim-in:\s*fade var\(--motion-fab-scrim-in\) ease-out both;/);
+    expect(theme).toMatch(/--animate-fab-scrim-out:\s*fade var\(--motion-fab-out\) ease-in reverse both;/);
+    expect(globals).toMatch(/@keyframes fab-turn\s*{\s*from\s*{\s*transform: rotate\(-45deg\);/);
+    expect(globals).toMatch(/@keyframes fab-item\s*{\s*from\s*{[^}]*translateY\(var\(--offset-fab-item\)\) scale\(var\(--scale-fab-item\)\)/);
+  });
+
+  it("fab-press uses the tokens and does nothing with reduced motion", () => {
+    const block = utility("fab-press");
+    expect(block).toMatch(/scale\(var\(--scale-fab-press\)\)/);
+    expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*transition: none/);
+  });
+});
+
 // Task 14: the old component set is gone and stays gone. Every screen is built from src/components/ds.
 describe("the old component set (src/components/ui)", () => {
   const ROOT = path.resolve(SRC, "..");

@@ -145,6 +145,18 @@
   --offset-short-in: -8px; /* from the left */
   --delay-short-in: 120ms; /* after the roll lands */
 
+  /* Motion: the + menu (R142, X-FAB-A). Springs in, closes quickly with no bounce; none with reduced motion. */
+  --motion-fab-turn: 340ms; /* the + turns into × */
+  --ease-fab-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* a small overshoot */
+  --motion-fab-item-in: 380ms; /* each action springs up out of the + */
+  --stagger-fab-item: 40ms; /* nearest the + first */
+  --offset-fab-item: 20px; /* from below */
+  --scale-fab-item: 0.6;
+  --motion-fab-scrim-in: 220ms;
+  --motion-fab-out: 160ms; /* the actions, the × and the scrim, all together */
+  --motion-fab-press: 120ms;
+  --scale-fab-press: 0.92; /* the + while pressed */
+
   /* Motion: D8b's slim bar slides up and fades in (R124). */
   --motion-slim-in: 240ms;
   --offset-slim-in: 12px;

@@ -32,6 +32,13 @@ Earlier PRs (Tasks 1–6, 8, 8b, 9) brought in the design snapshot, the colours 
 
 
 
+### 25 Dec · How the + menu moves, and its order (your decisions, R41, R142)
+
+- **You chose A, Spring stack** (board X-FAB-A, over B–E). Built as drawn: the × turns in with a spring, the actions pop up nearest the + first, 40 ms apart; closing is quick with no bounce; the + shrinks while pressed. All timings are tokens. With reduced motion it's instant.
+- **Widest action at the top** (you asked mid-build). The app measures the three labels on screen each time the menu opens, so it's right in Chinese and on trips too. In Chinese that moves 手動新增 to the bottom.
+- **My call: the desktop drop-down (Add expense on the left rail) doesn't animate.** X-FAB-A is a phone design and the drop-down has no board. If wrong: a small follow-up to give it a fade.
+- **My call: the menu stays on screen for 0.16 s after you tap an action**, playing its close while the next screen loads. If it feels slow when picking an action, it can go at once in that case only.
+
 ### 23 Dec · Trips with no budget: paid before, cash row, take out cash (R139–R141, PR #44)
 Built from the HO board. To check:
 - **Waiting for your yes: "Which plan cost is this?" (X-PC1, X-PC2).** On a trip with a budget, Pocket can't tell which Plan row an expense belongs to (EVA Air is Transport, not "Flights"), so after Add a sheet asks for each ticked expense: a Plan row, or "Its own row". A row already chosen is greyed out. Until you approve it, that menu row still opens a new expense on trips with a budget.
