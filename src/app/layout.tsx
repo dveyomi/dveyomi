@@ -14,12 +14,9 @@ const geistSans = Geist({
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getServerI18n();
-  // appleWebApp: opened from an iPhone's home screen it runs as an app, named as in the manifest. The status
-  // bar keeps iOS's default style, which the screens already leave room for.
   return {
     title: "Personal Finance OS",
     description: m.shell.tagline,
-    appleWebApp: { capable: true, title: "Finance OS" },
   };
 }
 
@@ -35,6 +32,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // Light or Dark before first paint and hydration, so React is told not to mind it.
     <html lang="en-GB" data-theme={DEFAULT_THEME} className={`${geistSans.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
+        {/* Written here, not in generateMetadata: that reads cookies, so Next streams its tags into <body>, and an
+            iPhone looks for the manifest in <head> only. Without it, iOS opens Expenses and Settings in a Safari
+            overlay. The status bar keeps iOS's default style, which the screens already leave room for. */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Finance OS" />
         {/* Applies the theme cookie before first paint (keeps pages static; see src/lib/theme.ts). */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* Sets <html lang> from the locale cookie before first paint. */}
