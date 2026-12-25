@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { enGB as en, zhTW, type Messages } from "../src/i18n/messages";
 import { ANY, rx } from "./audit/say";
@@ -378,6 +378,24 @@ test("nothing spills out of Add money, with where the money comes from", async (
     await page.getByRole("menuitem", { name: en.saving.addMoney }).click();
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet-dark.png`, fullPage: true });
   }
+});
+
+test("tapping a category pill moves none of the others, and Name is as tall as Date", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses/new");
+  const pills = page.getByRole("group", { name: en.expenseForm.category }).getByRole("button");
+  await expect(pills.first()).toBeVisible();
+  const places = () => pills.evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.x), Math.round(r.y), Math.round(r.width)]; }));
+  const before = await places();
+  // Every pill but More, which opens a sheet.
+  for (let i = 0; i < before.length - 1; i++) {
+    await pills.nth(i).click();
+    await expect(pills.nth(i)).toHaveAttribute("aria-pressed", "true");
+    expect(await places()).toEqual(before);
+  }
+  const height = async (field: Locator) => (await field.boundingBox())!.height;
+  expect(await height(page.getByPlaceholder(en.expenseForm.whatWasIt))).toBe(await height(page.getByRole("button", { name: rx(en.expenseForm.date, "start") })));
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-pills.png`, fullPage: true });
 });
 
 test("nothing spills out of the Add screen's Saving tab, with Where is it from? (C10s)", async ({ page, baseURL }) => {
