@@ -16,7 +16,7 @@ import { tripName, type Category, type DebtOption, type TripOption } from "./exp
 
 function Pill({ category, selected, onClick }: { category: Category; selected: boolean; onClick: () => void }) {
   const look = useCategoryLook(category.id);
-  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} colour={look?.series ?? "other"} selected={selected} onClick={onClick} />;
+  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} selected={selected} onClick={onClick} />;
 }
 
 type NewCategory = { name: string; kind: Kind };
@@ -57,8 +57,8 @@ export function CategoryField({
         {pills.map((c) => (
           <Pill key={c.id} category={c} selected={!newCategory && c.id === chosenId} onClick={() => onChoose(c.id)} />
         ))}
-        {newCategory ? <CategoryPill name={f.newCategoryShort} icon="plus" colour="brand" selected onClick={onMore} /> : null}
-        <CategoryPill name={f.more} icon="more" colour="other" onClick={onMore} />
+        {newCategory ? <CategoryPill name={f.newCategoryShort} icon="plus" selected onClick={onMore} /> : null}
+        <CategoryPill name={f.more} icon="more" onClick={onMore} />
       </div>
       {suggestion && suggestedName ? (
         <p className="flex items-center gap-1.5 text-caption text-accent-fg">
@@ -370,7 +370,7 @@ export function NameField({
       <span aria-hidden="true" className="text-label font-semibold text-muted">
         {f.name}
       </span>
-      <TextInput label={f.name} value={value} onChange={(e) => onChange(e.target.value)} error={error} maxLength={MAX_EXPENSE_NAME_LENGTH} autoComplete="off" placeholder={f.whatWasIt} />
+      <TextInput size="row" label={f.name} value={value} onChange={(e) => onChange(e.target.value)} error={error} maxLength={MAX_EXPENSE_NAME_LENGTH} autoComplete="off" placeholder={f.whatWasIt} />
       {countsAs ? (
         <Tip tone="info" action={{ label: f.differentPayment, onClick: onDifferent, inline: true }}>
           {f.countsAs(countsAs.name, fmt.shortDate(countsAs.date))}
@@ -454,7 +454,7 @@ export function NoteAndRepeat({
             autoComplete="off"
           />
         </div>
-        {showRepeat ? <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" colour="ink" selected={repeat !== null} onClick={onRepeat} /> : null}
+        {showRepeat ? <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" selected={repeat !== null} onClick={onRepeat} /> : null}
       </div>
       <FieldError announce>{errorFor("repeat")}</FieldError>
     </>

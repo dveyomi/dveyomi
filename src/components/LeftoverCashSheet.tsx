@@ -89,7 +89,7 @@ export function LeftoverCashSheet({ pot, categories, open, onClose }: LeftoverCa
             </span>
             <div role="group" aria-labelledby={categoryLabel} aria-describedby={fieldError("categoryId") ? categoryError : undefined} className="flex flex-wrap gap-2">
               {ordered.map((x) => (
-                <CategoryPill key={x.id} name={x.name} colour="other" selected={x.id === categoryId} onClick={() => setCategoryId(x.id)} />
+                <CategoryPill key={x.id} name={x.name} selected={x.id === categoryId} onClick={() => setCategoryId(x.id)} />
               ))}
             </div>
             {fieldError("categoryId") ? <FieldError id={categoryError}>{fieldError("categoryId")}</FieldError> : null}
