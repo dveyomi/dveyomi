@@ -256,7 +256,7 @@ describe("ExpenseForm Trip row (CT2, CT2j)", () => {
     renderForm([{ ...TAIWAN, flag: "🇹🇼" }]);
     expect(screen.getByRole("button", { name: "Trip 🇹🇼 Taiwan" })).toBeInTheDocument();
     expect(screen.getByText("In your Taiwan trip because of its date. Tap to leave it out if it was spent at home.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Paid with Card" })).toBeInTheDocument();
+    expect(within(screen.getByRole("radiogroup", { name: "Paid with" })).getByRole("radio", { name: "Card" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("on a trip's dates, a new expense is paid from the trip's money unless changed", async () => {

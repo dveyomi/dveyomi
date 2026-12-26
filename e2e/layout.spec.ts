@@ -398,6 +398,73 @@ test("tapping a category pill moves none of the others, and Name is as tall as D
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-pills.png`, fullPage: true });
 });
 
+test("card or cash under the amount: the switch stays put, two currencies make it a pill, and Note is as tall as Paid from", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const takeOut = async (currency: string, local_amount: number, home_amount: number) => {
+    const { error } = await client.from("cash_withdrawals").insert({ date: iso(-3), currency, local_amount, home_amount });
+    if (error) throw error;
+  };
+  const shot = async (name: string) => {
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png`, fullPage: true });
+  };
+  const amount = page.getByRole("textbox", { name: en.expenseForm.amount });
+  const place = async (l: Locator) => {
+    const b = (await l.boundingBox())!;
+    return [b.x, b.y, b.width, b.height].map(Math.round);
+  };
+  const clean = async () => {
+    expect(await overflowing(page)).toEqual([]);
+    expect(await wrappedButtons(page)).toEqual([]);
+  };
+  try {
+    await takeOut("TWD", 500000, 11800);
+    await signIn(page, baseURL!);
+    await page.goto("/expenses/new");
+    const paidWith = page.getByRole("radiogroup", { name: en.cash.paidWith });
+    await amount.fill("250");
+    await amount.blur();
+    const before = await place(paidWith);
+    const note = page.getByPlaceholder(en.expenseForm.notePlaceholder);
+    expect((await note.boundingBox())!.height).toBe((await page.getByRole("button", { name: rx(en.expenseForm.paidFrom, "start") }).boundingBox())!.height);
+    await clean();
+    await shot("paid-with-card");
+    await paidWith.getByRole("radio", { name: en.cash.cashChoice }).click();
+    await expect(amount).toHaveValue("NT$250");
+    expect(await place(paidWith)).toEqual(before);
+    await clean();
+    await shot("paid-with-cash");
+    await takeOut("JPY", 2000000, 10250);
+    await page.goto("/expenses/new");
+    const pill = page.getByRole("button", { name: rx(en.cash.paidWith, "start") });
+    await expect(pill).toBeVisible();
+    await clean();
+    await shot("paid-with-pill");
+    await pill.click();
+    await expect(page.getByRole("dialog", { name: en.cash.paidWith }).getByRole("radio")).toHaveCount(3);
+    await page.waitForTimeout(400);
+    await shot("paid-with-list");
+    await page.goto("/expenses/recurring/new");
+    await expect(page.getByRole("button", { name: rx(en.recurring.form.nextPayment, "start") })).toBeVisible();
+    await clean();
+    await shot("recurring-new");
+    if (process.env.E2E_SHOTS) {
+      await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
+      await page.goto("/expenses/new");
+      await expect(pill).toBeVisible();
+      await shot("paid-with-pill-dark");
+      await client.from("cash_withdrawals").delete().eq("currency", "JPY");
+      await page.reload();
+      await paidWith.getByRole("radio", { name: en.cash.cashChoice }).click();
+      await amount.fill("250");
+      await shot("paid-with-cash-dark");
+    }
+  } finally {
+    await client.from("cash_withdrawals").delete().in("currency", ["TWD", "JPY"]);
+  }
+});
+
 test("nothing spills out of the Add screen's Saving tab, with Where is it from? (C10s)", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");

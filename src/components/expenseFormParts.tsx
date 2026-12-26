@@ -1,14 +1,16 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useI18n } from "@/i18n/client";
-import { AmountHero, BottomSheet, Button, CategoryPill, DatePickerSheet, FieldError, FormError, Icon, ListPickerSheet, PickerRow, ScreenHeader, SegmentedControl, TextInput, Tip, Toast } from "@/components/ds";
+import type { Format } from "@/i18n/format";
+import type { Messages } from "@/i18n/messages";
+import { AmountHero, BottomSheet, Button, CategoryPill, DatePickerSheet, FieldError, FormError, Icon, ListPickerSheet, ScreenHeader, SegmentedControl, TextInput, Tip, Toast } from "@/components/ds";
 import { allocateCash, rateText, type CashSource, type DueItem, type Frequency, type IsoDate, type Suggestion } from "@/lib/calc";
 import { formatLocal, symbolOf } from "@/lib/cashCurrency";
-import { CURRENCIES } from "@/lib/locale";
+import { CURRENCIES, type CurrencyCode } from "@/lib/locale";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
-import { expenseDateRange, FREQUENCIES, isIsoDate, MAX_EXPENSE_NAME_LENGTH, MAX_NOTES_LENGTH, type AmountScope, type ExpenseField, type ExpenseFormValues } from "@/lib/validation/expense";
+import { expenseDateRange, FREQUENCIES, isIsoDate, MAX_EXPENSE_NAME_LENGTH, type AmountScope, type ExpenseField, type ExpenseFormValues } from "@/lib/validation/expense";
 import { useCategoryLook } from "./CategoryLooks";
 import { tripName, type Category, type DebtOption, type TripOption } from "./expenseFormLogic";
 
@@ -244,6 +246,19 @@ export function ScopeSheet({ name, open, onClose, onChoose }: { name: string; op
   );
 }
 
+/** "£1 = 42.37 TWD": the rate of one withdrawal. */
+function rateLine(m: Messages, sources: CashSource[], id: string, code: string, home: CurrencyCode): string {
+  const s = sources.find((x) => x.id === id);
+  return s ? m.cash.rate(`${CURRENCIES[home].symbol}1`, rateText(s.localAmount, s.homeAmount), code) : "";
+}
+
+/** What the cash cost ("≈ £5.90 at £1 = 42.37 TWD") when it all comes from one withdrawal: it takes the caption's place under the amount. */
+function cashCaption(m: Messages, fmt: Format, sources: CashSource[], code: string, local: number | null, home: CurrencyCode): string | null {
+  if (local === null || code === home) return null;
+  const result = allocateCash(sources, local);
+  return "short" in result || result.parts.length !== 1 ? null : m.cash.preview(fmt.money(result.home), rateLine(m, sources, result.parts[0].withdrawalId, code, home));
+}
+
 /**
  * What a cash amount costs at home, from the oldest cash first, at each
  * withdrawal's own rate. Before saving, so the server's figure is the one kept.
@@ -260,16 +275,9 @@ function CashPreview({ sources, code, local }: { sources: CashSource[]; code: st
   }
   // Cash in the home currency costs what it says.
   if (code === home) return null;
-  const rateOf = (id: string) => {
-    const s = sources.find((x) => x.id === id);
-    return s ? c.rate(`${CURRENCIES[home].symbol}1`, rateText(s.localAmount, s.homeAmount), code) : "";
-  };
-  if (result.parts.length === 1)
-    return (
-      <p className="-mt-2 text-center text-caption text-muted" aria-live="polite">
-        {c.preview(fmt.money(result.home), rateOf(result.parts[0].withdrawalId))}
-      </p>
-    );
+  // From one withdrawal it is the amount's own caption (cashCaption).
+  if (result.parts.length === 1) return null;
+  const rateOf = (id: string) => rateLine(m, sources, id, code, home);
   return (
     <div className="-mt-2 text-center text-caption text-muted" aria-live="polite">
       <ul>
@@ -303,6 +311,7 @@ export function AmountSection({
   sources,
   error,
   onChange,
+  children,
 }: {
   value: string;
   editing: boolean;
@@ -313,10 +322,13 @@ export function AmountSection({
   sources: CashSource[];
   error: string | undefined;
   onChange: (text: string) => void;
+  /** Card or cash: right under the amount, as it decides the amount's currency. */
+  children: ReactNode;
 }) {
-  const { m, locale, currency: home } = useI18n();
+  const { m, fmt, locale, currency: home } = useI18n();
   const f = m.expenseForm;
   const noCash = paidCash && !cashCode;
+  const cost = paidCash && cashCode ? cashCaption(m, fmt, sources, cashCode, cashLocal, home) : null;
   const symbol = paidCash && cashCode ? symbolOf(cashCode, locale) : CURRENCIES[home].symbol;
   return (
     <>
@@ -328,8 +340,8 @@ export function AmountSection({
         symbol={symbol}
         placeholder={`${symbol}0`}
         onChange={onChange}
-        caption={editing ? undefined : value.trim() ? f.tapToChange : f.tapToType}
-        typingCaption={editing ? undefined : f.typingOnPad}
+        caption={cost ?? (editing ? undefined : value.trim() ? f.tapToChange : f.tapToType)}
+        typingCaption={editing || cost ? undefined : f.typingOnPad}
         error={noCash ? undefined : error}
       />
       {automatic ? (
@@ -339,6 +351,7 @@ export function AmountSection({
         </p>
       ) : null}
       {paidCash && cashCode ? <CashPreview sources={sources} code={cashCode} local={cashLocal} /> : null}
+      {children}
       {noCash ? (
         <Tip tone="amber" action={{ label: m.cash.takeOut, href: "/expenses/cash/new" }}>
           {m.cash.noCash}
@@ -380,87 +393,6 @@ export function NameField({
   );
 }
 
-/** Date, then Trip, Paid with and Paid from when they apply, each opening its sheet. */
-export function DetailRows({
-  dateLabel,
-  trip,
-  paidWith,
-  paidFrom,
-  errorFor,
-  onOpen,
-}: {
-  dateLabel: string;
-  trip: { value: string; hint: string | null } | null;
-  paidWith: { cash: boolean; value: string } | null;
-  paidFrom: string | null;
-  errorFor: (field: ExpenseField) => string | undefined;
-  onOpen: (sheet: "date" | "trip" | "paidWith" | "from") => void;
-}) {
-  const { m } = useI18n();
-  const f = m.expenseForm;
-  return (
-    <>
-      <div className="flex flex-col gap-1.5">
-        <PickerRow icon="calendar" label={f.date} value={dateLabel} onOpen={() => onOpen("date")} />
-        <FieldError announce>{errorFor("date")}</FieldError>
-      </div>
-      {trip ? (
-        <div className="flex flex-col gap-1.5">
-          <PickerRow icon="plane" label={f.trip} value={trip.value} onOpen={() => onOpen("trip")} />
-          {trip.hint ? <p className="px-1 text-caption text-muted">{trip.hint}</p> : null}
-          <FieldError announce>{errorFor("trip")}</FieldError>
-        </div>
-      ) : null}
-      {paidWith ? <PickerRow icon={paidWith.cash ? "wallet" : "credit-card"} label={m.cash.paidWith} value={paidWith.value} onOpen={() => onOpen("paidWith")} /> : null}
-      {paidFrom !== null ? (
-        <div className="flex flex-col gap-1.5">
-          <PickerRow icon="savings" label={f.paidFrom} value={paidFrom} onOpen={() => onOpen("from")} />
-          <FieldError announce>{errorFor("fund")}</FieldError>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-/** Note, with Repeat beside it (not for cash). */
-export function NoteAndRepeat({
-  notes,
-  repeat,
-  showRepeat,
-  errorFor,
-  onNotes,
-  onRepeat,
-}: {
-  notes: string;
-  repeat: Frequency | null;
-  showRepeat: boolean;
-  errorFor: (field: ExpenseField) => string | undefined;
-  onNotes: (notes: string) => void;
-  onRepeat: () => void;
-}) {
-  const { m } = useI18n();
-  const f = m.expenseForm;
-  return (
-    <>
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <TextInput
-            label={f.notePlaceholder}
-            placeholder={f.notePlaceholder}
-            value={notes}
-            onChange={(e) => onNotes(e.target.value)}
-            error={errorFor("notes")}
-            maxLength={MAX_NOTES_LENGTH}
-            autoComplete="off"
-          />
-        </div>
-        {showRepeat ? <CategoryPill name={repeat ? m.repeat.chosen[repeat] : m.repeat.label} icon="repeat" selected={repeat !== null} onClick={onRepeat} /> : null}
-      </div>
-      <FieldError announce>{errorFor("repeat")}</FieldError>
-    </>
-  );
-}
-
 /** The Date, Trip, Paid with, Paid from and Repeat sheets. */
 export function PickerSheets({
   sheet,
@@ -475,6 +407,7 @@ export function PickerSheets({
   fundId,
   repeat,
   onChange,
+  onPaidWith,
   onFund,
   onRepeat,
 }: {
@@ -490,6 +423,7 @@ export function PickerSheets({
   fundId: string | null;
   repeat: Frequency | null;
   onChange: (patch: Partial<ExpenseFormValues>, field: ExpenseField) => void;
+  onPaidWith: (paidWith: "card" | "cash", code?: string) => void;
   onFund: (id: string | null) => void;
   onRepeat: (repeat: Frequency | null) => void;
 }) {
@@ -533,7 +467,7 @@ export function PickerSheets({
         value={paidWithValue}
         onChange={(picked) => {
           const [paidWith, code] = picked.split(":");
-          onChange({ paidWith: paidWith as "card" | "cash", ...(code ? { cashCurrency: code } : {}) }, "amount");
+          onPaidWith(paidWith as "card" | "cash", code);
         }}
       />
       {funds.length > 0 ? (
