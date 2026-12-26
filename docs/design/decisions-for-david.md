@@ -32,6 +32,11 @@ Earlier PRs (Tasks 1–6, 8, 8b, 9) brought in the design snapshot, the colours 
 
 
 
+### 26 Dec · Recurring payments stay out of trips (your report, R38a)
+
+- **Fixed:** a payment added on its due day (or with "Add it now") is saved as "not in a trip", so a bill like your phone bill no longer counts in Taiwan because it fell on the trip's dates.
+- **My call: this applies to every recurring payment, not only ones you first set as "not in a trip".** The app doesn't remember a trip choice on a recurring payment, and recurring payments are bills at home (the same as voice's "a bill like Spotify, rent" rule). If a repeat really belongs to a trip, edit that expense and pick the trip. If you want a per-payment trip setting instead, that needs a small database change.
+
 ### 25 Dec · How the + menu moves, and its order (your decisions, R41, R142)
 
 - **You chose A, Spring stack** (board X-FAB-A, over B–E). Built as drawn: the × turns in with a spring, the actions pop up nearest the + first, 40 ms apart; closing is quick with no bounce; the + shrinks while pressed. All timings are tokens. With reduced motion it's instant.

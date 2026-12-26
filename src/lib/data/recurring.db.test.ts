@@ -24,6 +24,7 @@ import {
   skipNext,
 } from "./recurring";
 import { createTransaction, DuplicateOccurrenceError, MissingReferenceError, saveExpense } from "./transactions";
+import { createTrip } from "./trips";
 
 const users: TestUser[] = [];
 afterEach(async () => {
@@ -105,6 +106,18 @@ describe("generateDue", () => {
     expect((await rows(u, ruleId)).every(isAutomatic)).toBe(true);
     const view = await loadBudgetView(u.client, "2026-11-10");
     expect(view.summary!.categories.find((c) => c.categoryId === categoryId)?.spentPence).toBe(6000);
+  });
+
+  it("a payment due during a trip is added at home, not to the trip (26 Dec): bills aren't trip spending", async () => {
+    const { u, ruleId } = await withRule({ name: "Phone bill", frequency: "monthly", anchorDate: "2026-11-25", amountPence: 5497 });
+    await createTrip(u.client, { name: "Taiwan", place: "Taiwan", startDate: "2026-12-04", endDate: "2027-01-15" });
+    await generateDue(u.client, u.id, LONDON, noon("2026-12-26"));
+    const { data, error } = await u.client.from("transactions").select("date, trip_override, trip_id").eq("recurring_rule_id", ruleId).order("date");
+    if (error) throw error;
+    expect(data).toEqual([
+      { date: "2026-11-25", trip_override: true, trip_id: null },
+      { date: "2026-12-25", trip_override: true, trip_id: null },
+    ]);
   });
 
   it("generates nothing while paused, then resumes on the pause's end date", async () => {
@@ -547,6 +560,15 @@ describe("loadUpcoming", () => {
 });
 
 describe("addEarly and skipDate", () => {
+  it("Add it now during a trip adds the payment at home, not to the trip", async () => {
+    const { u, ruleId } = await withRule({ name: "Gym", frequency: "monthly", anchorDate: "2026-06-18", amountPence: 3500 });
+    await createTrip(u.client, { name: "Taiwan", place: "Taiwan", startDate: "2026-12-04", endDate: "2027-01-15" });
+    await addEarly(u.client, ruleId, "2026-12-18", "2026-12-13");
+    const { data, error } = await u.client.from("transactions").select("trip_override, trip_id").eq("recurring_rule_id", ruleId);
+    if (error) throw error;
+    expect(data).toEqual([{ trip_override: true, trip_id: null }]);
+  });
+
   it("adds the payment today at that date's price and stops it being due", async () => {
     const { u, ruleId } = await withRule({ name: "Gym", frequency: "monthly", anchorDate: "2026-06-18", amountPence: 3500 });
     await addEarly(u.client, ruleId, "2026-12-18", "2026-12-13");

@@ -85,7 +85,7 @@ This covers money left in a budget and money left in a trip's pot.
   - Yes: the card goes and a toast "Netflix is now a recurring payment" appears, with Undo.
   - No: the card goes and a toast "Okay, we won't ask about Netflix again" appears, with Undo.
   - Neither opens the expense. *(E6, E6y, E6n)*
-- **R38a · Payments added automatically (decided 17 Dec).** A recurring payment added on its due day is an ordinary expense. The person already said yes to it (R38), so it asks nothing.
+- **R38a · Payments added automatically (decided 17 Dec).** A recurring payment added on its due day is an ordinary expense. The person already said yes to it (R38), so it asks nothing. It is never counted in a trip just because its date falls in one (26 Dec): a recurring payment is a bill at home, so it goes in as “not in a trip”, and “Add it now” does the same. To count one in a trip, edit it and pick the trip.
   - **Expenses row:** the repeat icon as usual, and "Automatic" (13 px, #5D5F6B) under the amount, where the account line goes. No chip, no calendar dot, no banner.
   - **Its expense screen (B10 layout):** one grey line, centred under the amount, with the repeat icon: "Added automatically on its due day". There is no Confirm and no "Mark as checked". If the amount was different, the person edits it and saves. If the payment never went out, they delete it.
   - **The `unchecked` flag is never shown:** no "unchecked" badge, no check-icon button on the day list, no "Mark as checked" in the form, and none of its toasts. The database column stays as it is.
