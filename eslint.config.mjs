@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import codeLimits from "./code-limits.json" with { type: "json" };
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -49,6 +50,23 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Size limits for app code (David, 26 Dec): code-limits.json holds both numbers and the files that were
+  // already over, which may shrink but never grow. src/design/codeLimits.test.ts checks that list.
+  { files: ["src/**/*.{ts,tsx}"], rules: { complexity: ["error", codeLimits.complexity] } },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    // Tests, generated types and the wording files are long on purpose.
+    ignores: ["**/*.test.{ts,tsx}", "src/db/database.types.ts", "src/i18n/messages/**"],
+    rules: { "max-lines": ["error", codeLimits.lines] },
+  },
+  ...Object.entries(codeLimits.exceptions).map(([file, over]) => ({
+    // [ ] and ( ) in a route's folder name are pattern characters.
+    files: [file.replace(/[[\]()]/g, "\\$&")],
+    rules: {
+      ...(over.complexity ? { complexity: ["error", Math.max(...over.complexity)] } : {}),
+      ...(over.lines ? { "max-lines": ["error", over.lines] } : {}),
+    },
+  })),
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

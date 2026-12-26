@@ -28,6 +28,7 @@ jobs:
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run lint
+      - run: npm run unused
       - run: npm test
 
   database:
