@@ -17,6 +17,7 @@ import {
   LeftoverRow,
   ListPickerSheet,
   ListRow,
+  PickerGroup,
   PickerRow,
   ProgressBar,
   QuestionCard,
@@ -149,6 +150,10 @@ export function DsGallery2() {
       <Block title="Picker row and input" id="ds-picker">
         <PickerRow label="Date" value={fmt.dateLabel(date, TODAY)} onOpen={() => setDateOpen(true)} />
         <PickerRow icon="wallet" label="Paid from" value={paidFrom.find((o) => o.value === from)!.name} onOpen={() => setListOpen(true)} />
+        <PickerGroup>
+          <PickerRow look="joined" icon="calendar" label="Date" value={fmt.dateLabel(date, TODAY)} onOpen={() => setDateOpen(true)} />
+          <PickerRow look="joined" icon="repeat" label="Repeat" value="Never" onOpen={() => {}} />
+        </PickerGroup>
         <TextInput label="Amount" defaultValue="£120.00" inputMode="decimal" aside="32% of £373.83" />
         <TextInput label="Category name" placeholder="e.g. Rent" />
       </Block>

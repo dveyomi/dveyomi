@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PickerRow } from "./PickerRow";
+import { PickerGroup, PickerRow } from "./PickerRow";
 import { TextInput } from "./TextInput";
 
 describe("PickerRow", () => {
@@ -135,5 +135,22 @@ describe("setup's fields (A2, A3b): the label above, 52 tall", () => {
     const row = screen.getByText("My monthly budget").closest("[data-fixed]")!;
     expect(row).toHaveClass("bg-card-raised", "h-picker", "rounded-field");
     expect(row).toHaveTextContent("Paid from");
+  });
+});
+
+describe("PickerGroup (Date with Repeat, option C)", () => {
+  it("puts its rows in one field box: the border is the box's, with a divider between the 52 rows", () => {
+    const { container } = render(
+      <PickerGroup>
+        <PickerRow look="joined" icon="calendar" label="Date" value="Today" onOpen={() => {}} />
+        <PickerRow look="joined" icon="repeat" label="Repeat" value="Never" onOpen={() => {}} />
+      </PickerGroup>,
+    );
+    expect(container.querySelector("[data-picker-group]")).toHaveClass("rounded-field", "border", "border-border-field", "bg-card");
+    for (const name of ["Date Today", "Repeat Never"]) {
+      const row = screen.getByRole("button", { name });
+      expect(row).toHaveClass("h-picker", "border-b", "border-border", "last:border-b-0");
+      expect(row).not.toHaveClass("rounded-field");
+    }
   });
 });

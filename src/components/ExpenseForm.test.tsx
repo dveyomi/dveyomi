@@ -272,6 +272,9 @@ describe("ExpenseForm (C2)", () => {
   it("Repeat shares Date's box and opens the how-often sheet with Never ticked (C8)", async () => {
     renderNew({ category: RENT });
     fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "family plan" } });
+    expect(screen.getByLabelText("Note (optional)")).toHaveClass("h-picker");
+    const box = screen.getByRole("button", { name: /^Date / }).closest("[data-picker-group]")!;
+    expect(within(box as HTMLElement).getByRole("button", { name: "Repeat Never" })).toBeInTheDocument();
     openRow("Repeat");
     const sheet = screen.getByRole("dialog", { name: "Repeat" });
     expect(sheet).toHaveTextContent("The app adds it for you on these dates. You can change or stop it in Recurring.");
@@ -574,6 +577,15 @@ describe("ExpenseForm: paid with cash", () => {
     pick("Cash");
     await submit();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ paidWith: "cash", cash: { currency: "THB", amount: 25000 } }));
+  });
+
+  it("what it costs takes the place of Tap to change, so the switch doesn't move under your finger", () => {
+    renderCash({ THB: [full] });
+    fill({ amount: "200" });
+    expect(screen.getByText("Tap to change")).toBeInTheDocument();
+    payCash();
+    expect(screen.queryByText("Tap to change")).toBeNull();
+    expect(amount()).toHaveAccessibleDescription("≈ £4.40 at £1 = 45.45 THB");
   });
 
   it("with two currencies in hand it is one pill that opens the list", () => {

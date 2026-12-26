@@ -731,3 +731,9 @@ Built from the HO board. To check:
 ### Moving between budgets · 25 Dec
 
 - **A tap on ‹ or › (or a budget in the picker) names the new budget at once; its figures follow (David, 25 Dec).** The old figures fade straight away and can't be tapped, so they never read as the new budget's. After 300 ms SL1's shapes take their place (R109, R110). No board draws the fade. It covers Calendar, Analytics and All expenses. Cost if wrong: one class in `PeriodFigures`.
+
+### Card or cash, and Repeat · 26 Dec
+
+- **Card or cash moved from the Paid with row to right under the amount (David, 26 Dec; board Cash-5).** One cash currency (or none yet): a small Card / Cash switch. Two or more: a pill that opens the same Paid with list. CT2 and B10's Paid with row is gone. Cost if wrong: one component.
+- **Repeat shares a box with Date (David, 26 Dec; boards Repeat-C).** It was a pill beside Note. New recurring payment does the same with Next payment and How often. Paid from stays on its own. C10s still draws a Repeat on Saving, which the app doesn't have.
+- **Switching keeps the number you typed.** £250 becomes NT$250. Claude's addition: an amount already saved is not carried over, so opening a saved NT$250 expense and tapping Card shows its saved pounds, not £250.

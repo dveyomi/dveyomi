@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { focusRing } from "./focus";
 import { Icon, type IconName } from "./Icon";
 
@@ -8,8 +9,9 @@ type Props = {
   /** Not needed for "fixed". */
   onOpen?: () => void;
   /** "fixed": shown, not a choice (H3-14n's Paid from on a trip with no budget): no button, Card raised fill, no chevron.
-   * "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between. */
-  look?: "field" | "grouped" | "select" | "fixed";
+   * "grouped": a row in a card of rows (E7): no border of its own, label in ink, value in Ink 2, a divider between.
+   * "joined": a field row inside a PickerGroup, whose box has the border. */
+  look?: "field" | "joined" | "grouped" | "select" | "fixed";
   /** For tests: data-testid on the row. */
   testId?: string;
   /** Grouped only: label in Ink 2 and the value in ink 600, as F4's Target £2,000 and G5's rows. */
@@ -81,7 +83,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
       type="button"
       onClick={onOpen}
       aria-label={`${label} ${value}`}
-      className={`flex h-picker w-full items-center gap-2 rounded-field border border-border-field bg-card px-3.5 text-row ${focusRing}`}
+      className={`flex h-picker w-full items-center gap-2 text-row ${look === "joined" ? "border-b border-border last:border-b-0" : "rounded-field border border-border-field bg-card px-3.5"} ${focusRing}`}
     >
       <span data-row-label className={`flex shrink-0 items-center gap-2 whitespace-nowrap text-muted ${wideLabel ? "min-w-label" : "w-label"}`}>
         {icon ? <Icon name={icon} size="sm" /> : null}
@@ -92,5 +94,14 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
         <Icon name="chevron-right" size="sm" />
       </span>
     </button>
+  );
+}
+
+/** Rows that answer one question in one field box: Date with Repeat, Next payment with How often (R42). */
+export function PickerGroup({ children }: { children: ReactNode }) {
+  return (
+    <div data-picker-group className="flex flex-col rounded-field border border-border-field bg-card px-3.5">
+      {children}
+    </div>
   );
 }

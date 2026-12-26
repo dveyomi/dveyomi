@@ -11,21 +11,20 @@ import { isIsoDate, validateExpense, type AmountScope, type ExpenseField, type E
 import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
 import type { DeletedExpense } from "@/lib/data/transactions";
 import { CategoryLooksProvider } from "./CategoryLooks";
-import { expenseFormView, expensePayload, type Category, type DebtOption, type TripOption } from "./expenseFormLogic";
+import { expenseFormView, switchPaidWith, expensePayload, type Category, type DebtOption, type TripOption } from "./expenseFormLogic";
 import {
   AmountSection,
   CategoryField,
   CategorySheet,
   DebtField,
-  DetailRows,
   FormFooter,
   FormHeader,
   NameField,
   NewCategoryFields,
-  NoteAndRepeat,
   PickerSheets,
   ScopeSheet,
 } from "./expenseFormParts";
+import { DetailRows, NoteField, PaidWithField } from "./expenseFormRows";
 import { keepExpenseToast } from "./expenseToast";
 
 /** What saving or deleting returns when it fails; on success it navigates away instead. */
@@ -131,6 +130,8 @@ function Form(props: ExpenseFormProps) {
     setValues((v) => ({ ...v, ...patch }));
     if (error?.field === field) setError(null);
   }
+
+  const payWith = (to: "card" | "cash", code?: string) => update(switchPaidWith(values, initial, editing, to, code), "amount");
 
   /** What the form picked from the name (not one you tapped), and why. */
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
@@ -297,7 +298,9 @@ function Form(props: ExpenseFormProps) {
         sources={view.cashSourcesNow}
         error={fieldError("amount")}
         onChange={(text) => update(paidCash ? { cashText: text } : { amountText: text }, "amount")}
-      />
+      >
+        <PaidWithField paidWith={view.paidWithRow} currencies={view.cashCurrencies} onPick={payWith} onOpen={() => setSheet("paidWith")} />
+      </AmountSection>
 
       <NameField
         value={values.name}
@@ -345,21 +348,15 @@ function Form(props: ExpenseFormProps) {
 
       <DetailRows
         dateLabel={isIsoDate(values.date) ? fmt.dateLabel(values.date, today) : ""}
+        canRepeat={!paidCash}
+        repeat={repeat}
         trip={view.tripRow}
-        paidWith={view.paidWithRow}
         paidFrom={view.paidFromRow}
         errorFor={fieldError}
         onOpen={setSheet}
       />
 
-      <NoteAndRepeat
-        notes={values.notes}
-        repeat={repeat}
-        showRepeat={!paidCash}
-        errorFor={fieldError}
-        onNotes={(notes) => update({ notes }, "notes")}
-        onRepeat={() => setSheet("repeat")}
-      />
+      <NoteField value={values.notes} error={fieldError("notes")} onChange={(notes) => update({ notes }, "notes")} />
 
       <FormFooter
         toast={toast}
@@ -397,6 +394,7 @@ function Form(props: ExpenseFormProps) {
         fundId={fund.fundId}
         repeat={repeat}
         onChange={update}
+        onPaidWith={payWith}
         onFund={(id) => {
           setFundTouched(true);
           update({ fundId: id }, "fund");

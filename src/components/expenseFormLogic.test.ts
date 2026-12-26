@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { enGB } from "@/i18n/messages/en-GB";
 import type { ExpenseFormValues } from "@/lib/validation/expense";
-import { cashCurrenciesFor, debtHint, expensePayload, fundChoice, paymentState, pickPills, tripState } from "./expenseFormLogic";
+import { cashCurrenciesFor, debtHint, expensePayload, fundChoice, paymentState, pickPills, switchPaidWith, tripState } from "./expenseFormLogic";
 
 const base: ExpenseFormValues = { name: "Tesco", amountText: "12.50", date: "2026-11-21", categoryId: "c1", fundId: null, accountLabel: "Monzo", notes: "" };
 const TAIWAN = { id: "t1", name: "Taiwan", startDate: "2026-11-18", endDate: "2026-11-28" };
@@ -109,5 +109,29 @@ describe("expensePayload", () => {
   it("sends Trip only when there are trips", () => {
     expect(send({ hasTrips: true })).toHaveProperty("trip", "auto");
     expect(send({ hasTrips: true, values: { ...base, trip: "none" } })).toHaveProperty("trip", "none");
+  });
+});
+
+describe("switchPaidWith", () => {
+  const empty = { ...base, amountText: "", cashText: "" };
+  const savedCash = { ...base, paidWith: "cash" as const, amountText: "5.90", cashText: "250", cashCurrency: "TWD" };
+
+  it("keeps the number you typed, whichever way you switch", () => {
+    expect(switchPaidWith({ ...empty, amountText: "250" }, empty, false, "cash")).toEqual({ paidWith: "cash", cashText: "250" });
+    expect(switchPaidWith({ ...empty, paidWith: "cash", cashText: "300" }, empty, false, "card")).toEqual({ paidWith: "card", amountText: "300" });
+  });
+  it("from one cash currency to another changes only the currency", () => {
+    expect(switchPaidWith({ ...empty, paidWith: "cash", cashText: "300", cashCurrency: "TWD" }, empty, false, "cash", "JPY")).toEqual({ paidWith: "cash", cashCurrency: "JPY" });
+  });
+  it("a saved cash expense goes back to its saved pounds, never NT$250 to £250, and back again", () => {
+    const toCard = switchPaidWith(savedCash, savedCash, true, "card");
+    expect(toCard).toEqual({ paidWith: "card" });
+    expect(switchPaidWith({ ...savedCash, ...toCard }, savedCash, true, "cash")).toEqual({ paidWith: "cash" });
+  });
+  it("editing, a number typed since is kept like any other", () => {
+    expect(switchPaidWith({ ...savedCash, cashText: "300" }, savedCash, true, "card")).toEqual({ paidWith: "card", amountText: "300" });
+  });
+  it("a saved card amount isn't taken for local cash", () => {
+    expect(switchPaidWith(base, base, true, "cash")).toEqual({ paidWith: "cash" });
   });
 });

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { RecurringActionResult } from "@/app/(app)/expenses/recurring/actions";
-import { DatePickerSheet, ListCard, ListPickerSheet, PickerRow, TextInput, type IconName } from "@/components/ds";
+import { DatePickerSheet, ListCard, ListPickerSheet, PickerGroup, PickerRow, TextInput, type IconName } from "@/components/ds";
 import type { Frequency, IsoDate } from "@/lib/calc";
 import { FREQUENCIES } from "@/lib/validation/expense";
 import { amountRequiredError, MAX_NAME_LENGTH } from "@/lib/validation/common";
@@ -52,8 +52,8 @@ export function placeError(result: RecurringActionResult): { errors: Partial<Rec
   return field ? { errors: { [field]: result.error } as Partial<Record<Field, string>>, general: null } : { errors: {}, general: result.error ?? null };
 }
 
-/** "Name" over its 44 field (E7, E8). */
-export function NameField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+/** "Name" over its field: 44 on a payment's screen (E7), 52 among E8's field rows. */
+export function NameField({ value, onChange, error, size }: { value: string; onChange: (v: string) => void; error?: string; size?: "full" | "row" }) {
   const f = useI18n().m.recurring.form;
   return (
     <div className="flex flex-col gap-2">
@@ -61,6 +61,7 @@ export function NameField({ value, onChange, error }: { value: string; onChange:
         {f.name}
       </span>
       <TextInput
+        size={size}
         label={f.name}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -75,7 +76,7 @@ export function NameField({ value, onChange, error }: { value: string; onChange:
 
 /**
  * The picker rows and their sheets. `rows` says which appear and in what order; `look` is "grouped" in E7's
- * card of rows and "field" for E8's separate rows. How often reads "Monthly" in E7 and "Every month" in E8.
+ * card of rows and "field" for E8's rows, whose first two (when it is next due, how often) share a box. How often reads "Monthly" in E7 and "Every month" in E8.
  */
 export function PaymentRows({
   rows,
@@ -110,11 +111,17 @@ export function PaymentRows({
     debt: { icon: "pound", label: f.paysOffDebt, value: debtName },
   };
 
-  const list = rows.map((key) => <PickerRow key={key} look={look} icon={row[key].icon} label={row[key].label} value={row[key].value} onOpen={() => setOpen(key)} />);
+  const draw = (keys: Sheet[], rowLook: "grouped" | "field" | "joined") =>
+    keys.map((key) => <PickerRow key={key} look={rowLook} icon={row[key].icon} label={row[key].label} value={row[key].value} onOpen={() => setOpen(key)} />);
 
   return (
     <>
-      {look === "grouped" ? <ListCard startsWith="row">{list}</ListCard> : <div className="flex flex-col gap-3">{list}</div>}
+      {look === "grouped" ? <ListCard startsWith="row">{draw(rows, look)}</ListCard> : (
+        <div className="flex flex-col gap-4">
+          <PickerGroup>{draw(rows.slice(0, 2), "joined")}</PickerGroup>
+          {draw(rows.slice(2), look)}
+        </div>
+      )}
       <ListPickerSheet
         title={f.howOften}
         open={open === "often"}

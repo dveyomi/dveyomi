@@ -135,6 +135,20 @@ export function paymentState(p: {
   return { cashCurrencies, paidCash, showPaidWith, cashCode, cashLocal };
 }
 
+/**
+ * What changes when you pick card or cash. The number you typed stays and only its currency changes (250 is
+ * £250, then NT$250). Editing, the amounts already saved are left as they are: a saved NT$250 goes back to
+ * its own £5.90, never to £250.
+ */
+export function switchPaidWith(values: ExpenseFormValues, initial: ExpenseFormValues, editing: boolean, to: "card" | "cash", code?: string): Partial<ExpenseFormValues> {
+  const next = { paidWith: to, ...(code ? { cashCurrency: code } : {}) };
+  const from = values.paidWith === "cash" ? "cash" : "card";
+  if (from === to) return next;
+  const [now, saved] = from === "cash" ? [values.cashText ?? "", initial.cashText ?? ""] : [values.amountText, initial.amountText];
+  if (editing && now === saved) return next;
+  return { ...next, ...(to === "cash" ? { cashText: now } : { amountText: now }) };
+}
+
 type FundOption = { id: string; name: string; balancePence?: number };
 
 /**

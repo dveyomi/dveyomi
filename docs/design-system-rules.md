@@ -104,10 +104,17 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - Expense forms (add, edit, voice check, add during a trip): the detail rows sit right
   after Date and look exactly like the Date row (white, 1px border, no shadow, icon and
   grey label on the left, value and chevron on the right). Only rows that apply show:
-  Trip (only with a current or coming trip), Paid with (only when the expense counts
-  toward a trip with cash), and Paid from (always; "Spending money", or a saving fund
-  such as Emergency savings or a trip). There is no Account row. Then Note + Repeat.
-  The Saving tab has none of these rows, but has Repeat next to Note like the Expense tab.
+  Trip (only with a current or coming trip) and Paid from ("Spending money", or a saving fund
+  such as Emergency savings or a trip; not for cash). There is no Account row. Then Note, 52 like
+  the rows (ds `TextInput size="row"`, on Saving too).
+- Date and Repeat share one box (ds `PickerGroup` with `PickerRow look="joined"`), as do Next payment
+  and How often on New recurring payment. Cash can't repeat, so Date is then a row on its own. Only rows
+  that answer one question are joined: Paid from never goes in the box. The Saving tab has no Repeat.
+- Card or cash sits right under the amount, because it decides the amount's currency: ds
+  `SegmentedControl size="inline"`, or with two cash currencies or more ds `SelectPill`, which opens
+  the Paid with list. Switching keeps the number just typed, but never turns an amount already saved
+  into another currency (`switchPaidWith`). What the cash cost takes the caption's place, so the switch
+  doesn't move. **(tested: ExpenseForm.test.tsx, expenseFormLogic.test.ts; e2e layout "card or cash")**
 
 ## 2. Reuse before you build
 - Add category and Add fund share ds `IconPicker` and `ColourSwatches`; a new "add a thing with a
@@ -124,14 +131,14 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   and an optional round action (⋯) on the right. A screen's options live in that ⋯ sheet, not in a
   row of Edit / Delete buttons.
 - The ds pieces include `SegmentedControl`, `ChoiceCards`, `ChoicePills`, `CategoryPill`, `Chip`,
-  `SearchField`, `PickerRow`, `TextInput`, `RowInput`, `TextArea`, `AmountHero`, `Switch`, `Checkbox`,
+  `SearchField`, `PickerRow`, `PickerGroup`, `SelectPill`, `TextInput`, `RowInput`, `TextArea`, `AmountHero`, `Switch`, `Checkbox`,
   `Radio`, `ScreenHeader`, `BottomSheet`, `DatePickerSheet`, `DateRangeSheet`, `ListPickerSheet`,
   `PopoverMenu`, `PeriodPicker`, `Card`, `ListCard`, `ListRow`, `ExpenseRow`, `SummaryCard`, `ProgressBar`,
   `Tip`, `Toast` and `EmptyState`; the list is `src/components/ds/index.ts`.
 
 ## 3. One look per control
 
-- **Tabs and switches:** only ds `SegmentedControl` (44 at the top of a screen, 40 in a card). Never a
+- **Tabs and switches:** only ds `SegmentedControl` (44 at the top of a screen, 40 in a card, "inline" for Paid with). Never a
   one-off tab style or size.
 - **The same action looks the same everywhere.** Example: "add an expense on
   this day" is the same dashed row whether the day is empty or full.
