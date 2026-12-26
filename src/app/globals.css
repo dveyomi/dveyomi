@@ -271,6 +271,18 @@
   }
 }
 
+/* A name that turns bold when picked keeps the bold width all along, so picking it moves nothing. The
+   element carries its words in data-name (ds CategoryPill). */
+@utility keep-bold-width {
+  &::after {
+    content: attr(data-name);
+    display: block;
+    height: 0;
+    visibility: hidden;
+    font-weight: 600;
+  }
+}
+
 /* A skeleton placeholder's slow sweep (R110), Fill to the screen grey and back; none with reduced motion. */
 @utility skeleton-sweep {
   background-image: linear-gradient(90deg, var(--card-raised) 0%, var(--bg) 40%, var(--card-raised) 80%);

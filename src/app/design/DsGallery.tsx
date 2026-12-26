@@ -42,10 +42,10 @@ function Block({
 }
 
 const pills = [
-  { name: "Grocery", icon: "cart", colour: 6 },
-  { name: "Eating out & Socialising", icon: "utensils", colour: 5 },
-  { name: "Transport", icon: "bus", colour: 1 },
-  { name: "Shopping", icon: "bag", colour: 4 },
+  { name: "Grocery", icon: "cart" },
+  { name: "Eating out & Socialising", icon: "utensils" },
+  { name: "Transport", icon: "bus" },
+  { name: "Shopping", icon: "bag" },
 ] as const;
 
 /** The design system set (src/components/ds), laid out like the DS2 board and DS3's tips, toast and tooltip. */
@@ -141,7 +141,6 @@ export function DsGallery() {
           <CategoryPill
             name="More"
             icon="more"
-            colour="other"
             selected={false}
             onClick={() => {}}
           />

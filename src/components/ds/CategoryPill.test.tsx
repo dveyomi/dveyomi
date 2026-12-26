@@ -5,39 +5,33 @@ import { has44Target } from "./testing";
 
 describe("CategoryPill", () => {
   it("unselected is 40 tall, white with the light Control border", () => {
-    render(<CategoryPill name="Grocery" icon="cart" colour={6} selected={false} onClick={() => {}} />);
+    render(<CategoryPill name="Grocery" icon="cart" selected={false} onClick={() => {}} />);
     const pill = screen.getByRole("button", { name: "Grocery" });
     expect(pill).toHaveClass("h-pill", "rounded-pill", "bg-card", "border-border-control", "text-text");
     expect(pill).toHaveAttribute("aria-pressed", "false");
   });
 
   it("selected is brand tint, brand border and brand-dark text", () => {
-    render(<CategoryPill name="Eating out & Socialising" icon="utensils" colour={5} selected onClick={() => {}} />);
+    render(<CategoryPill name="Eating out & Socialising" icon="utensils" selected onClick={() => {}} />);
     const pill = screen.getByRole("button", { name: "Eating out & Socialising" });
     expect(pill).toHaveClass("bg-accent-tint", "border-accent-selected", "text-accent-tint-ink", "font-semibold");
     expect(pill).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("has its icon on the left in the category's colour", () => {
-    render(<CategoryPill name="Transport" icon="bus" colour={1} selected={false} onClick={() => {}} />);
+  it("has its icon on the left, in the pill's own text colour, selected or not (C2, B10, E8)", () => {
+    const { rerender } = render(<CategoryPill name="Transport" icon="bus" selected={false} onClick={() => {}} />);
     const pill = screen.getByRole("button", { name: "Transport" });
-    const icon = pill.firstElementChild!;
-    expect(icon).toHaveClass("text-chart-1");
-    expect(icon.querySelector("svg")?.getAttribute("class")).toContain("lucide-bus");
-  });
-
-  it("ink: an option that isn't a category (C2's Repeat) has its icon in the pill's own text colour, both themes (C2, DK-C2)", () => {
-    const { rerender } = render(<CategoryPill name="Repeat" icon="repeat" colour="ink" selected={false} onClick={() => {}} />);
-    const icon = screen.getByRole("button", { name: "Repeat" }).firstElementChild!;
-    expect(icon.getAttribute("class") ?? "").toBe("");
-    expect(screen.getByRole("button", { name: "Repeat" })).toHaveClass("text-text");
-    rerender(<CategoryPill name="Monthly" icon="repeat" colour="ink" selected onClick={() => {}} />);
-    expect(screen.getByRole("button", { name: "Monthly" })).toHaveClass("text-accent-tint-ink");
+    expect(pill.firstElementChild!.getAttribute("class") ?? "").toBe("");
+    expect(pill.firstElementChild!.querySelector("svg")?.getAttribute("class")).toContain("lucide-bus");
+    expect(pill).toHaveClass("text-text");
+    rerender(<CategoryPill name="Transport" icon="bus" selected onClick={() => {}} />);
+    expect(pill.firstElementChild!.getAttribute("class") ?? "").toBe("");
+    expect(pill).toHaveClass("text-accent-tint-ink");
   });
 
   it("taps, by keyboard too, with a 44 target", () => {
     const onClick = vi.fn();
-    render(<CategoryPill name="Shopping" icon="bag" colour={4} selected={false} onClick={onClick} />);
+    render(<CategoryPill name="Shopping" icon="bag" selected={false} onClick={onClick} />);
     const pill = screen.getByRole("button", { name: "Shopping" });
     fireEvent.click(pill);
     expect(onClick).toHaveBeenCalledOnce();

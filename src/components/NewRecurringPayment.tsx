@@ -23,7 +23,7 @@ type Props = PaymentOptions & {
 
 function Pill({ category, selected, onClick }: { category: CategoryInfo; selected: boolean; onClick: () => void }) {
   const look = useCategoryLook(category.id);
-  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} colour={look?.series ?? "other"} selected={selected} onClick={onClick} />;
+  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} selected={selected} onClick={onClick} />;
 }
 
 /**
@@ -122,7 +122,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
           {pills.map((c) => (
             <Pill key={c.id} category={c} selected={c.id === categoryId} onClick={() => pick(c.id)} />
           ))}
-          <CategoryPill name={f.more} icon="more" colour="other" onClick={() => setMore(true)} />
+          <CategoryPill name={f.more} icon="more" onClick={() => setMore(true)} />
         </div>
         {showSuggested ? (
           <p className="flex items-center gap-1.5 text-caption text-accent-fg">
