@@ -58,7 +58,7 @@ describe("Toast (TS2): the look", () => {
     expect(tick).toHaveClass("check-draw");
   });
 
-  it("title 15/500, second line 13 in the soft inverse ink", () => {
+  it("title 16/500, second line 13 in the soft inverse ink", () => {
     render(<Toast message="6 expenses saved · £94.84" subline="They’re in Recent, dated Sat 12 Dec" onUndo={() => {}} />);
     expect(screen.getByText("6 expenses saved · £94.84")).toHaveClass("text-row", "font-medium");
     expect(screen.getByText("They’re in Recent, dated Sat 12 Dec")).toHaveClass("text-caption", "text-inverse-soft");
@@ -72,7 +72,7 @@ describe("Toast (TS2): the look", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Flights cost £100 less, so £100 went to spending money.");
   });
 
-  it("Undo is accent-inverse (R131's periwinkle, checked in tokens.test), 15/600, with a 44 target, and calls onUndo", () => {
+  it("Undo is accent-inverse (R131's periwinkle, checked in tokens.test), 16/600, with a 44 target, and calls onUndo", () => {
     const onUndo = vi.fn();
     render(<Toast message="Moved £12.40 to Eating out" onUndo={onUndo} />);
     const undo = screen.getByRole("button", { name: "Undo" });

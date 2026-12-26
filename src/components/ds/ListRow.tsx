@@ -26,7 +26,7 @@ type Props = {
   tag?: ReactNode;
   /** Paused (E2): the icon fades and the words turn Ink 2, still 4.5:1. */
   paused?: boolean;
-  /** An add row (B2): the name in brand 15/600 beside a brand + circle. */
+  /** An add row (B2): the name in brand 16/600 beside a brand + circle. */
   action?: boolean;
   /** Under the amount, 13 Ink 2: a category's share on Analytics (B7a). */
   amountDetail?: ReactNode;
@@ -52,8 +52,8 @@ const detailTones = { muted: "text-muted", more: "text-warning-fg", less: "text-
 const amountTones = { default: "text-text", left: "text-positive-fg", over: "text-danger-fg", due: "text-accent-tint-ink" };
 
 /**
- * DS3 List row. 64 for a name and one line of detail; 72 with a bar or two lines (R59). Name 15/500
- * (truncates) over detail 13 Ink 2, amount right 15/600 (never wraps). Rows of one group sit together
+ * DS3 List row. 64 for a name and one line of detail; 72 with a bar or two lines (R59). Name 16/500
+ * (truncates) over detail 13 Ink 2, amount right 16/600 (never wraps). Rows of one group sit together
  * in one parent: the last one has no divider (R61).
  */
 export function ListRow({ icon, title, amount, amountTone = "default", detail, secondLine, bar, trailing, href, onClick, chevron, tag, paused, action = false, amountDetail, amountDetailTone = "muted", pressed, faded = false, actionLabel, wrapDetail = false, strong = false, detailEnd, value }: Props) {

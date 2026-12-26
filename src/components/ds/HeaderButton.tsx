@@ -11,7 +11,7 @@ type Props = { icon: IconName; children: ReactNode } & (
 
 const look = `inline-flex h-icon-button shrink-0 items-center gap-1.5 rounded-pill bg-card-raised pr-3.5 pl-3 text-row font-semibold whitespace-nowrap text-text ${focusRing}`;
 
-/** DS4 a tab header's labelled action (B1 Trips): a 44 grey pill, icon then label (15/600). */
+/** DS4 a tab header's labelled action (B1 Trips): a 44 grey pill, icon then label (16/600). */
 export function HeaderButton({ href, icon, children, onClick, label, menu }: Props) {
   if (href === undefined)
     return (

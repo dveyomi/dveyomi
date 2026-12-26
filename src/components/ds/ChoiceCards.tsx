@@ -15,7 +15,7 @@ type Props<T extends string> = {
 };
 
 /**
- * C10s "Where is it from?": a labelled radio group of full-width cards, each a 15/600 title over a 13
+ * C10s "Where is it from?": a labelled radio group of full-width cards, each a 16/600 title over a 13
  * line. Picked: brand tint, a 1.5 brand edge, brand ink; the rest: Control edge on card, Ink 2 line.
  * A disabled card keeps its ink (its line says why) and can't be picked.
  */

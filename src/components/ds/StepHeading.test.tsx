@@ -33,7 +33,7 @@ describe("setup's step pieces (A1b, A2, A3, A3b)", () => {
     expect(parts[2]).toHaveClass("bg-track", "h-1", "rounded-pill");
   });
 
-  it("MarkCircle: a 40 brand-tint circle with the number 15/600 in brand ink", () => {
+  it("MarkCircle: a 40 brand-tint circle with the number 16/600 in brand ink", () => {
     render(<MarkCircle>1</MarkCircle>);
     expect(screen.getByText("1")).toHaveClass("size-icon-circle", "bg-accent-tint", "text-accent-tint-ink", "text-row", "font-semibold", "tabular-nums");
   });

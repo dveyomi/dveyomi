@@ -76,7 +76,7 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
             {title}
           </h2>
           {dismiss !== "none" ? (
-            // A text action (15/600, brand) with a 44 × 64 tap area, as D6 draws it (R76).
+            // A text action (16/600, brand) with a 44 × 64 tap area, as D6 draws it (R76).
             <button
               type="button"
               onClick={onClose}

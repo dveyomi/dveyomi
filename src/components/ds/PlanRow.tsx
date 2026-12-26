@@ -15,8 +15,8 @@ type Props = {
 };
 
 /**
- * DS3 Plan row (a trip's plan, H2-2, H3-5; Plan vs spent, H4-2): a 40 circle, then the name (15/500) and
- * the amount (15/600) on one line, and under them a detail on each side; optionally a 6 bar. 12 above
+ * DS3 Plan row (a trip's plan, H2-2, H3-5; Plan vs spent, H4-2): a 40 circle, then the name (16/500) and
+ * the amount (16/600) on one line, and under them a detail on each side; optionally a 6 bar. 12 above
  * and below; rows of one card are divided by a line (R61).
  */
 export function PlanRow({ icon, title, amount, detail, detailEnd, bar }: Props) {
