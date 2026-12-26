@@ -32,6 +32,12 @@ Earlier PRs (Tasks 1–6, 8, 8b, 9) brought in the design snapshot, the colours 
 
 
 
+### 26 Dec · Tapping a field no longer zooms the screen, and one 16 px size (your recording, your decision)
+
+- **Fixed:** on iPhone, tapping "Your bank took" on Take out cash zoomed the whole screen in. iPhone does that for any field whose text is under 16 px, and that row used the 15 px list-row size. A test now reads every field in the app and fails if one is under 16 px.
+- **You decided: one size, 16 px, everywhere 15 px was used.** The list-row size (`--text-row`) is gone; every list row, field row, menu action and picker row now uses the 16 px body size, so the design system has one text size there instead of 15 and 16.
+- **Different from the boards:** they were drawn at 15 px. Before: 15 px. Now: 16 px. Why: one size, and no zoom on tap. Screens get a little taller and long names wrap a touch sooner.
+
 ### 26 Dec · Recurring payments stay out of trips (your report, R38a)
 
 - **Fixed:** a payment added on its due day (or with "Add it now") is saved as "not in a trip", so a bill like your phone bill no longer counts in Taiwan because it fell on the trip's dates.

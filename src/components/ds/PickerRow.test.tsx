@@ -4,7 +4,7 @@ import { PickerRow } from "./PickerRow";
 import { TextInput } from "./TextInput";
 
 describe("PickerRow", () => {
-  it("is 52, white, Field border, radius 12; label 124 wide; chevron Ink 3", () => {
+  it("is 52, white, Field border, radius 12; label 132 wide; chevron Ink 3", () => {
     const onOpen = vi.fn();
     render(<PickerRow icon="calendar" label="Date" value="Today, 13 Dec" onOpen={onOpen} />);
     const row = screen.getByRole("button", { name: "Date Today, 13 Dec" });
@@ -71,7 +71,7 @@ describe("TextInput", () => {
     expect(screen.getByText("Enter £0.00 or more, e.g. 12.50")).toHaveClass("text-danger-fg");
   });
 
-  it("shows an aside 124 wide beside it", () => {
+  it("shows an aside 132 wide beside it", () => {
     render(<TextInput label="Amount" defaultValue="120.00" aside="32% of £373.83" />);
     expect(screen.getByText("32% of £373.83")).toHaveClass("w-label", "text-right");
   });
@@ -96,7 +96,7 @@ describe("PickerRow in a card (E7)", () => {
 });
 
 describe("setup's fields (A2, A3b): the label above, 52 tall", () => {
-  it("wideLabel: Home currency is never cut; the label is at least 124", () => {
+  it("wideLabel: Home currency is never cut; the label is at least 132", () => {
     render(<PickerRow wideLabel icon="coins" label="Home currency" value="£ Pound sterling" onOpen={() => {}} />);
     expect(screen.getByText("Home currency").closest("[data-row-label]")).toHaveClass("min-w-label", "shrink-0");
     expect(screen.getByText("Home currency").closest("[data-row-label]")).not.toHaveClass("w-label");

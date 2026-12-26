@@ -8,11 +8,11 @@ type Props = {
   hideLabel?: boolean;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  /** "row" (A3's categories): a 64 list row, the circle, the name 15/500 and the box at the end; the row ticks. */
+  /** "row" (A3's categories): a 64 list row, the circle, the name 16/500 and the box at the end; the row ticks. */
   look?: "box" | "row" | "lead";
   /** "lead" (H4-11's expenses): the second line, 13 Ink 2: "London–Taipei · Transport". */
   line?: string;
-  /** "lead": what ends the row, 15/600: "£689.00". */
+  /** "lead": what ends the row, 16/600: "£689.00". */
   end?: string;
   icon?: IconName;
   tone?: CircleTone;
