@@ -14,6 +14,14 @@ export function buildCanvasCss(tokensCss: string, globalsCss: string): string {
     .replace(/:root\[data-theme="system"\]/g, '[data-theme="system"]')
     .trim();
 
+  // The app steps headings and big amounts up at 768px. A board wider than that (DS boards are 860) that
+  // shows the phone app sets data-size="phone" on its root, which puts back the phone sizes.
+  const wide = tokensCss.match(/@media \(min-width: 768px\) \{\s*:root \{([^}]*)\}/)?.[1] ?? "";
+  const phone = [...wide.matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => {
+    const value = tokensCss.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
+    return `  ${name}: ${value};`;
+  });
+
   const styles = [...globalsCss.matchAll(/--text-([a-z-]+)--line-height:\s*var\(--(leading-[a-z-]+)\);/g)].map(
     ([, name, leading]) => `.pk-text-${name} { font-size: var(--text-${name}); line-height: var(--${leading}); }`,
   );
@@ -26,6 +34,9 @@ export function buildCanvasCss(tokensCss: string, globalsCss: string): string {
     ' * Dark: data-theme="dark" on the board\'s root element. */',
     "",
     tokens,
+    "",
+    "/* Phone sizes on a wide board: data-size=\"phone\" on its root element. */",
+    `[data-size="phone"] {\n${phone.join("\n")}\n}`,
     "",
     "/* Text styles: a size and its line height together, as the app's text-* classes. */",
     ...styles,

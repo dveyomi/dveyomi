@@ -20,6 +20,14 @@ describe("the design canvas's shared style file (pocket.css)", () => {
     expect(built).not.toMatch(/font-geist-sans/);
   });
 
+  it("lets a wide board (DS boards are 860) show phone sizes: data-size=\"phone\" undoes the 768px step", () => {
+    const phone = built.match(/\[data-size="phone"\] \{([^}]*)\}/)?.[1] ?? "";
+    expect(phone).toMatch(/--text-title: 20px;/);
+    expect(phone).toMatch(/--text-heading: 17px;/);
+    expect(phone).toMatch(/--text-hero: 44px;/);
+    expect(phone).not.toMatch(/--text-row/);
+  });
+
   it("loads nothing from the network (the canvas allows only each board's own font link)", () => {
     expect(built).not.toMatch(/@import|url\(\s*["']?https?:/);
   });
