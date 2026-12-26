@@ -52,6 +52,11 @@ test if it can be checked automatically) so it doesn't happen again.
   own messages (`enGB.x.y` in an English-only test, `words(page)` from `e2e/audit/say.ts` in one that runs in
   both languages): a typed "Add money" goes stale when the string changes and isn't on the Chinese screen.
   `src/design/e2eWords.test.ts` fails on a locator given a copy of an app string, or any Chinese.
-- **GitHub runs every check** (types, lint, unit and database tests) on each pull request and once
+- **Code has size limits.** `npm run lint` fails on a function scoring over 20 for complexity or an app
+  file over 400 lines (tests, generated types and the wording files have no length limit). Split it; don't
+  raise the number. Code that was already over is listed in `code-limits.json`: it may shrink, never grow.
+  When you bring it down, lower or remove its entry. Raising or adding one needs David's yes.
+- **No unused code.** `npm run unused` (Knip) fails on files, exports and packages nothing uses.
+- **GitHub runs every check** (types, lint, unused code, unit and database tests) on each pull request and once
   a day (`.github/workflows/checks.yml`). Don't merge with a red check, and don't call a failing
   test "already failing on main": find out why.
