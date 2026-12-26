@@ -32,7 +32,7 @@
   --text-cell: 11px; /* a day's amount on a calendar tile (B1) */
   --text-micro: 12px; /* bar dates, "Today" */
   --text-label: 14px; /* chips, switches, text buttons */
-  --text-row: 15px; /* list rows */
+  --text-row: 16px; /* list rows, field rows, menu actions, pickers: the same size as body, tighter lines (26 Dec: no 15 px) */
   --text-heading: 17px; /* section headings: Categories, Recent */
   --text-total: 36px; /* spent this month, on the calendar */
   --text-amount: 56px; /* the amount being typed, on Add expense */
@@ -101,7 +101,7 @@
   --size-switch-thumb: 27px;
   --size-radio: 22px;
   --size-checkbox: 24px;
-  --size-label: 124px; /* labels next to inputs (R73) */
+  --size-label: 132px; /* labels next to inputs (R73); 124 at 15 px text, widened with the text to 16 px (26 Dec) */
   --size-textarea: 188px; /* what you spent, typed or said (C11) */
   --size-textarea-short: 120px; /* a short message: I5's Send feedback */
   --size-nav: 278px; /* the floating nav pill */

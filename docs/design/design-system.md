@@ -16,6 +16,8 @@ One brand colour, three inks, greys for surfaces, borders and lines; every text 
 
 Geist only. Weights 400, 500 and 600; no 700. Money uses tabular figures so columns line up.
 
+No 15 px (26 Dec): body text and list rows are both 16 px (`--text-body`, `--text-row`); rows keep tighter lines (1.3 against 1.5). Every field's typed text is 16 px or more, or iPhone zooms in when it's tapped. Where a board or a spec below says 15 (a row title, “title 15/600”), build 16.
+
 ### Category colours
 
 Every category has a tint for its icon circle and an ink for the icon. Same pair everywhere: list rows, pills, charts.
@@ -110,7 +112,7 @@ Used on: B1, B1s, B5, H3-11, H3-11s, H3-11b
 
 ### Picker row and input
 
-Picker: 52 tall everywhere (decided 15 Dec), white, Field border (#8A8C99), radius 12; label left with icon, value right with a chevron. Typed input: 44 tall everywhere, including the new-category name (was 48); same border; selected = brand border 1.5. Next to inputs, labels are a fixed 124 wide.
+Picker: 52 tall everywhere (decided 15 Dec), white, Field border (#8A8C99), radius 12; label left with icon, value right with a chevron. Typed input: 44 tall everywhere, including the new-category name (was 48); same border; selected = brand border 1.5. Next to inputs, labels are a fixed 132 wide (124 at the old 15 px).
 
 ### Trip / At home tag
 

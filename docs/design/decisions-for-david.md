@@ -32,6 +32,12 @@ Earlier PRs (Tasks 1–6, 8, 8b, 9) brought in the design snapshot, the colours 
 
 
 
+### 26 Dec · Tapping a field no longer zooms the screen, and one 16 px size (your recording, your decision)
+
+- **Fixed:** on iPhone, tapping "Your bank took" on Take out cash zoomed the whole screen in. iPhone does that for any field whose text is under 16 px, and that row used the 15 px list-row size. A test now reads every field in the app and fails if one is under 16 px.
+- **You decided: one size, 16 px, everywhere 15 px was used.** The list-row size (`--text-row`) is gone; every list row, field row, menu action and picker row now uses the 16 px body size, so the design system has one text size there instead of 15 and 16.
+- **Different from the boards:** they were drawn at 15 px. Before: 15 px. Now: 16 px. Why: one size, and no zoom on tap. Screens get a little taller and long names wrap a touch sooner.
+
 ### 25 Dec · How the + menu moves, and its order (your decisions, R41, R142)
 
 - **You chose A, Spring stack** (board X-FAB-A, over B–E). Built as drawn: the × turns in with a spring, the actions pop up nearest the + first, 40 ms apart; closing is quick with no bounce; the + shrinks while pressed. All timings are tokens. With reduced motion it's instant.
