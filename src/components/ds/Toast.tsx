@@ -42,7 +42,7 @@ type Props = {
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 /**
- * The one toast (R131, TS2, TS3): Ink, radius 16, a brand circle whose check draws in, the title 15/500
+ * The one toast (R131, TS2, TS3): Ink, radius 16, a brand circle whose check draws in, the title 16/500
  * and an optional second line 13, Undo in accent-inverse with a 44 target, and a thin line showing the time left.
  * It springs in and sinks out (reduced motion: a fade), is read out politely (role="status"), and goes
  * after 4 s, or 8 s with Undo. Pressing it pauses the time; dragging it down closes it. With a screen

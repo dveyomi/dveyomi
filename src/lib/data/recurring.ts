@@ -173,7 +173,7 @@ async function updateRule(
  * left off (its anchor at first) up to the user's local today in `timezone`
  * at `now`. Paused, skipped and post-end dates are left out; amounts come
  * from the price history via amountOn. Payments are added unchecked, source
- * 'recurring', and `on conflict do nothing` means none is added twice.
+ * 'recurring', not in a trip (AT_HOME), and `on conflict do nothing` means none is added twice.
  * Each rule's generated_through then moves to today, so a payment the user
  * deleted is not added again. A due date with no price yet (which the RPCs
  * never create) stops that rule there: it is logged, nothing from it on is
@@ -191,6 +191,14 @@ async function updateRule(
  * `supabase` is the user's own client (RLS) or the service role (the hourly
  * job); either way only `userId`'s rules and rows are touched.
  */
+/**
+ * A recurring payment is a bill at home (rent, phone, Netflix), so one added for you (on its due day, or
+ * with "Add it now") is never counted in a trip because its date falls in one: it goes in as "not in a
+ * trip". To count one in a trip, edit it and pick the trip. (26 Dec, David: "if I put it initially as not
+ * part of a trip, it should not be part of the trip when it falls on the trip date".)
+ */
+const AT_HOME = { trip_override: true, trip_id: null } as const;
+
 export async function generateDue(supabase: Db, userId: string, timezone: string, now: Date): Promise<number> {
   const today = todayIn(timezone, now);
   const { data, error } = await supabase
@@ -223,6 +231,7 @@ export async function generateDue(supabase: Db, userId: string, timezone: string
         amount_pence: amountOn(prices, date),
         unchecked: true,
         source: "recurring",
+        ...AT_HOME,
       });
     }
     const markTo = unpriced >= 0 ? addDays(due[unpriced], -1) : today;
@@ -357,6 +366,7 @@ export async function addEarly(supabase: Db, id: string, date: IsoDate, today: I
       amount_pence: amountOn(toPrices(row), date),
       unchecked: false,
       source: SOURCE_ADDED_EARLY,
+      ...AT_HOME,
     })
     .select("id")
     .single();

@@ -37,7 +37,7 @@ describe("Checkbox", () => {
     expect(has44Target(input.closest("label")!)).toBe(true);
   });
 
-  it("look=row (A3): a 64 row of its own, category circle, name 15/500, the box at the end; the whole row ticks", () => {
+  it("look=row (A3): a 64 row of its own, category circle, name 16/500, the box at the end; the whole row ticks", () => {
     const onChange = vi.fn();
     render(<Checkbox look="row" icon="gift" tone={5} label="Gifts" checked={false} onChange={onChange} />);
     const box = screen.getByRole("checkbox", { name: "Gifts" });

@@ -229,6 +229,12 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 The Add expense form is the standard for every form (audit:
 `docs/superpowers/specs/2026-12-13-form-audit.md`).
 
+- Text you type is 16 px or bigger, in every field. iPhone Safari zooms the whole screen into a
+  field whose text is under 16 px when you tap it (David's recording, 26 Dec: "Your bank took" on
+  Take out cash, then 15 px like a list row). The row size is now 16 px too, so there is no 15 px
+  anywhere (David, 26 Dec); a label beside a field can be smaller, the typed text can't. Don't stop the zoom with `maximum-scale` in the viewport: that also stops people
+  pinching to zoom on Android. **(tested: src/design/inputZoom.test.ts reads every input and
+  textarea)**
 - Every field shows focus on its own, not only through a caption some screens pass. The hero
   amount (AmountHero) has no box, so a brand line under it lights while it has focus; at rest it is
   invisible and takes no room, so the boards don't move. B10, C10, E7 and E8 had no focus cue but
@@ -434,7 +440,7 @@ The Add expense form is the standard for every form (audit:
   already has Cancel/Done or it is a confirmation (`role="alertdialog"`
   defaults to none).
 
-- A sheet's Done (or Cancel) is a text action, 15/600 in brand, never a filled pill, with a 44 × 64
+- A sheet's Done (or Cancel) is a text action, 16/600 in brand, never a filled pill, with a 44 × 64
   tap area (`h-icon-button min-w-sheet-action`; R76, D6). The icon picker offers all 45
   `CATEGORY_ICONS`. **(tested: ds BottomSheet, categoryIcon)**
 

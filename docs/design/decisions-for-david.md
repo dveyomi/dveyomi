@@ -32,6 +32,24 @@ Earlier PRs (Tasks 1–6, 8, 8b, 9) brought in the design snapshot, the colours 
 
 
 
+### 26 Dec · Tapping a field no longer zooms the screen, and one 16 px size (your recording, your decision)
+
+- **Fixed:** on iPhone, tapping "Your bank took" on Take out cash zoomed the whole screen in. iPhone does that for any field whose text is under 16 px, and that row used the 15 px list-row size. A test now reads every field in the app and fails if one is under 16 px.
+- **You decided: one size, 16 px, everywhere 15 px was used.** The list-row size (`--text-row`) is gone; every list row, field row, menu action and picker row now uses the 16 px body size, so the design system has one text size there instead of 15 and 16.
+- **Different from the boards:** they were drawn at 15 px. Before: 15 px. Now: 16 px. Why: one size, and no zoom on tap. Screens get a little taller and long names wrap a touch sooner.
+
+### 26 Dec · Recurring payments stay out of trips (your report, R38a)
+
+- **Fixed:** a payment added on its due day (or with "Add it now") is saved as "not in a trip", so a bill like your phone bill no longer counts in Taiwan because it fell on the trip's dates.
+- **My call: this applies to every recurring payment, not only ones you first set as "not in a trip".** The app doesn't remember a trip choice on a recurring payment, and recurring payments are bills at home (the same as voice's "a bill like Spotify, rent" rule). If a repeat really belongs to a trip, edit that expense and pick the trip. If you want a per-payment trip setting instead, that needs a small database change.
+
+### 25 Dec · How the + menu moves, and its order (your decisions, R41, R142)
+
+- **You chose A, Spring stack** (board X-FAB-A, over B–E). Built as drawn: the × turns in with a spring, the actions pop up nearest the + first, 40 ms apart; closing is quick with no bounce; the + shrinks while pressed. All timings are tokens. With reduced motion it's instant.
+- **Widest action at the top** (you asked mid-build). The app measures the three labels on screen each time the menu opens, so it's right in Chinese and on trips too. In Chinese that moves 手動新增 to the bottom.
+- **My call: the desktop drop-down (Add expense on the left rail) doesn't animate.** X-FAB-A is a phone design and the drop-down has no board. If wrong: a small follow-up to give it a fade.
+- **My call: the menu stays on screen for 0.16 s after you tap an action**, playing its close while the next screen loads. If it feels slow when picking an action, it can go at once in that case only.
+
 ### 23 Dec · Trips with no budget: paid before, cash row, take out cash (R139–R141, PR #44)
 Built from the HO board. To check:
 - **Waiting for your yes: "Which plan cost is this?" (X-PC1, X-PC2).** On a trip with a budget, Pocket can't tell which Plan row an expense belongs to (EVA Air is Transport, not "Flights"), so after Add a sheet asks for each ticked expense: a Plan row, or "Its own row". A row already chosen is greyed out. Until you approve it, that menu row still opens a new expense on trips with a budget.
@@ -709,3 +727,7 @@ Built from the HO board. To check:
 ### Consistency audit · 24 Dec
 
 - **No ⋯ menu has a name at the top (David, 24 Dec).** D2 and D2o draw the category's name above Edit; F1, F2, G1, G2 and G6 draw none for funds and debts. David asked for none on every menu, categories included, so D2 and D2o lose on this one point. `PopoverMenu` lost its `title`. Cost if wrong: one line back in one component.
+
+### Moving between budgets · 25 Dec
+
+- **A tap on ‹ or › (or a budget in the picker) names the new budget at once; its figures follow (David, 25 Dec).** The old figures fade straight away and can't be tapped, so they never read as the new budget's. After 300 ms SL1's shapes take their place (R109, R110). No board draws the fade. It covers Calendar, Analytics and All expenses. Cost if wrong: one class in `PeriodFigures`.

@@ -27,4 +27,9 @@ describe("Fab", () => {
     expect(screen.getByRole("button")).toHaveAttribute("data-active");
     expect(screen.getByRole("button")).toHaveClass("brightness-90");
   });
+
+  it("shrinks to 92% while pressed (R142), none with reduced motion", () => {
+    render(<Fab label="Add expense" onClick={() => {}} />);
+    expect(screen.getByRole("button")).toHaveClass("fab-press");
+  });
 });

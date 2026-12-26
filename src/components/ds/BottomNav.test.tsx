@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
 import { BottomNav, BottomNavBar } from "./BottomNav";
@@ -191,12 +191,13 @@ describe("BottomNav", () => {
     expect(within(menu).queryByRole("link", { name: "Add manually" })).toBeNull();
   });
 
-  it("Escape closes the + menu and focus returns to the +", () => {
+  it("Escape closes the + menu and focus returns to the +", async () => {
     render(<BottomNav />);
     const plus = screen.getByRole("button", { name: "Add expense" });
     fireEvent.click(plus);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+    // It stays 160 ms to animate out (R142).
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Add" })).toBeNull());
     expect(screen.getByRole("button", { name: "Add expense" })).toHaveFocus();
   });
 
@@ -223,12 +224,13 @@ describe("BottomNav", () => {
     expect(screen.getByRole("button", { name: "Add expense" })).not.toHaveAttribute("aria-current");
   });
 
-  it("on the phone, tapping the + again (now ×) closes the menu and focus returns to the +", () => {
+  it("on the phone, tapping the + again (now ×) closes the menu and focus returns to the +", async () => {
     render(<BottomNav />);
     fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
     expect(screen.getByRole("group", { name: "Add" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("group", { name: "Add" })).toBeNull();
+    // It stays 160 ms to animate out (R142).
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Add" })).toBeNull());
     expect(screen.getByRole("button", { name: "Add expense" })).toHaveFocus();
   });
 

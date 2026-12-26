@@ -97,7 +97,7 @@ describe("Button hug (C2 Add another)", () => {
     expect(screen.getByRole("button", { name: "Keep it" })).toHaveClass("w-full");
   });
 
-  it("danger text (I1's Sign out): red 15/600 words, 44 tall, no fill", () => {
+  it("danger text (I1's Sign out): red 16/600 words, 44 tall, no fill", () => {
     render(<Button size="card" variant="dangerText">Sign out</Button>);
     const b = screen.getByRole("button", { name: "Sign out" });
     expect(b).toHaveClass("text-danger-fg", "font-semibold", "min-h-icon-button", "text-row");

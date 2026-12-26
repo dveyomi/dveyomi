@@ -2,10 +2,12 @@
 
 import { useI18n } from "@/i18n/client";
 import { useId, useState, type ReactNode } from "react";
-import { Card, Donut, EmptyState, Icon, IconCircle, ListCard, ListRow, Money, ProgressBar, Tip, focusRing, type Series } from "@/components/ds";
+import { Card, Donut, EmptyState, Icon, IconCircle, ListCard, ListRow, Money, ProgressBar, Skeleton, Tip, focusRing, type Series } from "@/components/ds";
 import { foldCategories, needsWants, type CategoryChange, type CategorySource, type ExpensesSummary, type NeedsWantsSide } from "@/lib/calc";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { useCategoryLook } from "./CategoryLooks";
+import { ExpenseRowsCard } from "./ExpensesLoading";
+import { PeriodFigures } from "./PeriodFigures";
 
 /** The ring shows this many categories; the rest share one "Other" slice. */
 const SLICES = 8;
@@ -36,6 +38,8 @@ type CategoryBreakdownProps = {
   sources?: Map<string, CategorySource>;
   /** The Categories card's header button, "Everything ⌄" (B7e): it opens Count spending from (B7g). */
   scope?: { label: string; onOpen: () => void };
+  /** Another period is loading: these figures are the last one's. */
+  loading?: boolean;
 };
 
 type SliceView = { key: string; categoryId: string | null; label: string; pence: number; percent: number; series: Series };
@@ -47,7 +51,7 @@ type SliceView = { key: string; categoryId: string | null; label: string; pence:
  * colour. Tapping a row or a slice focuses it (B8): its slice grows, the rest fade, and the ring's
  * centre shows its icon, name, amount and share. Tapping it again goes back to the total.
  */
-export function CategoryBreakdown({ summary, names, caption, colours, counts, header, addHref, comparison, sources, scope }: CategoryBreakdownProps) {
+export function CategoryBreakdown({ summary, names, caption, colours, counts, header, addHref, comparison, sources, scope, loading = false }: CategoryBreakdownProps) {
   const { m, fmt } = useI18n();
   const o = m.overview;
   const listId = useId();
@@ -69,90 +73,102 @@ export function CategoryBreakdown({ summary, names, caption, colours, counts, he
     <>
       <Card label={o.byCategory} layout="flex flex-col items-center gap-3">
         {header ? <div className="w-full">{header}</div> : null}
-        <Donut label={o.byCategory} slices={slices} selected={focus?.key ?? null} onSelect={pick}>
-          {focus ? (
-            <FocusCentre slice={focus} share={o.shareOfSpending(focus.percent)} />
-          ) : (
-            <>
-              <span className="text-caption text-muted">{caption}</span>
-              <Money pence={summary.totalPence} size="fitRing" />
-              {comparison ? (
-                comparison.total ? <span className="text-caption text-muted">{comparison.total}</span> : null
-              ) : summary.categories.length > 0 ? (
-                <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span>
-              ) : null}
-            </>
-          )}
-        </Donut>
-        {comparison?.against ? <span className="text-caption text-muted">{comparison.against}</span> : null}
+        <PeriodFigures loading={loading} skeleton={<RingSkeleton />} layout="flex flex-col items-center gap-3">
+          <Donut label={o.byCategory} slices={slices} selected={focus?.key ?? null} onSelect={pick}>
+            {focus ? (
+              <FocusCentre slice={focus} share={o.shareOfSpending(focus.percent)} />
+            ) : (
+              <>
+                <span className="text-caption text-muted">{caption}</span>
+                <Money pence={summary.totalPence} size="fitRing" />
+                {comparison ? (
+                  comparison.total ? <span className="text-caption text-muted">{comparison.total}</span> : null
+                ) : summary.categories.length > 0 ? (
+                  <span className="text-caption text-muted">{o.categoryCount(summary.categories.length)}</span>
+                ) : null}
+              </>
+            )}
+          </Donut>
+          {comparison?.against ? <span className="text-caption text-muted">{comparison.against}</span> : null}
+        </PeriodFigures>
       </Card>
-      {slices.length === 0 ? (
-        <ListCard startsWith="row">
-          <EmptyState icon="pie" title={o.nothingSpentTitle} body={o.nothingSpentBody} action={addHref ? { label: o.addExpense, href: addHref } : undefined} />
-        </ListCard>
-      ) : (
-        <Card labelledBy={listId} padding="list">
-          {comparison ? (
-            <div className="flex min-h-icon-button items-center justify-between gap-3 pt-2">
-              <h2 id={listId} className="text-row font-semibold">
+      <PeriodFigures loading={loading} skeleton={<ExpenseRowsCard />}>
+        {slices.length === 0 ? (
+          <ListCard startsWith="row">
+            <EmptyState icon="pie" title={o.nothingSpentTitle} body={o.nothingSpentBody} action={addHref ? { label: o.addExpense, href: addHref } : undefined} />
+          </ListCard>
+        ) : (
+          <Card labelledBy={listId} padding="list">
+            {comparison ? (
+              <div className="flex min-h-icon-button items-center justify-between gap-3 pt-2">
+                <h2 id={listId} className="text-row font-semibold">
+                  {o.categories}
+                </h2>
+                {scope ? (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={scope.onOpen}
+                    className={`inline-flex min-h-icon-button items-center gap-1 text-row font-semibold text-accent-tint-ink ${focusRing}`}
+                  >
+                    {scope.label}
+                    <Icon name="chevron-down" size="sm" />
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <h2 id={listId} className="sr-only">
                 {o.categories}
               </h2>
-              {scope ? (
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={scope.onOpen}
-                  className={`inline-flex min-h-icon-button items-center gap-1 text-row font-semibold text-accent-tint-ink ${focusRing}`}
-                >
-                  {scope.label}
-                  <Icon name="chevron-down" size="sm" />
-                </button>
-              ) : null}
-            </div>
-          ) : (
-            <h2 id={listId} className="sr-only">
-              {o.categories}
-            </h2>
-          )}
-          <ul aria-label={o.categories}>
-            {slices.map((s, i) => {
-              const line = s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : undefined;
-              const source = s.categoryId === null ? undefined : sources?.get(s.categoryId);
-              const sourceLine = !source
-                ? line
-                : source.kind === "all"
-                  ? source.source.kind === "trip"
-                    ? o.source.fromTrip(source.source.name)
-                    : o.source.fromFund(source.source.name)
-                  : source.from === "savings"
-                    ? o.source.partSavings(fmt.money(source.pence))
-                    : source.from === "elsewhere"
-                      ? o.source.partMixed(fmt.money(source.pence))
-                      : o.source.partTrip(fmt.money(source.pence), source.from.trip);
-              const change = s.categoryId === null ? undefined : comparison?.changes?.get(s.categoryId);
-              return (
-                <li key={s.key} className={i > 0 ? "border-t border-border" : undefined}>
-                  <CategoryRow
-                    slice={s}
-                    detail={comparison ? o.withShare(sourceLine ?? "", s.percent) : line}
-                    amountDetail={comparison ? (change ? changeText(change) : undefined) : `${s.percent}%`}
-                    amountDetailTone={change?.kind === "more" ? "more" : change?.kind === "less" ? "less" : "muted"}
-                    pressed={picked === s.key}
-                    faded={picked !== null && picked !== s.key}
-                    onPick={() => pick(s.key)}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
+            )}
+            <ul aria-label={o.categories}>
+              {slices.map((s, i) => {
+                const line = s.categoryId === null ? folded.join(", ") : counts ? o.count(counts.get(s.categoryId) ?? 0) : undefined;
+                const source = s.categoryId === null ? undefined : sources?.get(s.categoryId);
+                const sourceLine = !source
+                  ? line
+                  : source.kind === "all"
+                    ? source.source.kind === "trip"
+                      ? o.source.fromTrip(source.source.name)
+                      : o.source.fromFund(source.source.name)
+                    : source.from === "savings"
+                      ? o.source.partSavings(fmt.money(source.pence))
+                      : source.from === "elsewhere"
+                        ? o.source.partMixed(fmt.money(source.pence))
+                        : o.source.partTrip(fmt.money(source.pence), source.from.trip);
+                const change = s.categoryId === null ? undefined : comparison?.changes?.get(s.categoryId);
+                return (
+                  <li key={s.key} className={i > 0 ? "border-t border-border" : undefined}>
+                    <CategoryRow
+                      slice={s}
+                      detail={comparison ? o.withShare(sourceLine ?? "", s.percent) : line}
+                      amountDetail={comparison ? (change ? changeText(change) : undefined) : `${s.percent}%`}
+                      amountDetailTone={change?.kind === "more" ? "more" : change?.kind === "less" ? "less" : "muted"}
+                      pressed={picked === s.key}
+                      faded={picked !== null && picked !== s.key}
+                      onPick={() => pick(s.key)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
+      </PeriodFigures>
     </>
   );
 
   function changeText(c: CategoryChange): string {
     return c.kind === "more" ? o.change.more(fmt.money(c.pence)) : c.kind === "less" ? o.change.less(fmt.money(c.pence)) : c.kind === "same" ? o.change.same : o.change.new;
   }
+}
+
+function RingSkeleton() {
+  return (
+    <div className="flex justify-center">
+      <Skeleton shape="circle" height="size-59" />
+    </div>
+  );
 }
 
 type CategoryRowProps = {
