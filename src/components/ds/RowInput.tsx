@@ -10,7 +10,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "size"> &
 
 /**
  * DS3 Row input (H1-3, H4-10): a 52 white box with the Field border and radius 12, its label on the left in
- * Ink 2, the value typed on the right (600 once filled), and an optional end slot. Focused = a 1.5 brand
+ * Ink 2, the value typed on the right at the row size, 16 px (600 once filled; under 16 px iPhone zooms in on tap), and an
+ * optional end slot. Focused = a 1.5 brand
  * border. An error turns the border red and says why under it.
  */
 export function RowInput({ label, end, error, ...input }: Props) {
@@ -29,7 +30,7 @@ export function RowInput({ label, end, error, ...input }: Props) {
           aria-label={label}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`min-w-0 flex-1 bg-transparent text-right outline-none placeholder:font-normal placeholder:text-muted ${input.value ? "font-semibold text-text" : "text-text"}`}
+          className={`min-w-0 flex-1 bg-transparent text-right text-row outline-none placeholder:font-normal placeholder:text-muted ${input.value ? "font-semibold text-text" : "text-text"}`}
         />
         {end}
       </label>

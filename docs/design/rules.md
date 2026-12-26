@@ -144,7 +144,7 @@ This covers money left in a budget and money left in a trip's pot.
 - **R70 · Action inside a tip** is a brand text link (14/600), not a pill.
 - **R71 · Tips have no icon.** *(D10, H3-10)*
 - **R72 · Chips.** 24 tall for chips you read (status, tags, "🇹🇼 Trip"); 28 for chips you tap ("£122.98 in bills by 23 Dec"); 40 for category pills.
-- **R73 · Pickers and inputs.** Picker rows are 52 everywhere and typed inputs 44. Labels next to inputs are a fixed 124 wide. Every Date row opens the date picker (PK1) and every pick-one row opens the list picker (PK2). There are no browser date boxes.
+- **R73 · Pickers and inputs.** Picker rows are 52 everywhere and typed inputs 44. Labels next to inputs are a fixed 132 wide (124 until 26 Dec, widened with the text from 15 to 16 px). Every Date row opens the date picker (PK1) and every pick-one row opens the list picker (PK2). There are no browser date boxes.
 - **R74 · Switch, radio and checkbox.** Switch 51×31 for on/off; its off track is the Field grey #8A8C99 (16 Dec). Radio 22: a filled brand ring when picked, a 2px #8A8C99 ring when empty. Checkbox 24 (radius 6) for picking many; empty, it has the 2px #8A8C99 edge (16 Dec).
 - **R75 · Segmented control.** 44 at the top of a screen and 40 inside a card. It sits next to what it changes.
 - **R76 · Bottom sheets.** Radius 24 on the top corners, a grab handle, title 20/600, and the screen behind dimmed. Anything longer than one sentence opens in a sheet. Done at the top right is a text action (15/600, brand) with a 44 × 64 tap area. The icon picker offers every category icon the app has (45).
