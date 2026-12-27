@@ -713,3 +713,17 @@ describe("what changed after you add an expense (R147 to R149, Motion board 27 D
     expect(theme).toMatch(/--animate-amount-out:\s*fade var\(--motion-amount-fade\) ease-out reverse both;/);
   });
 });
+
+describe("opening a screen and going back (R150, Motion board 27 Dec)", () => {
+  const globals = read(GLOBALS_FILE);
+
+  it("slides in from the right in 0.3 s as the old one moves 30% left, and back again", () => {
+    expect(tokensCss).toMatch(/--motion-screen:\s*300ms;/);
+    expect(globals).toMatch(/@keyframes screen-right\s*{\s*from\s*{\s*transform: translateX\(100%\);/);
+    expect(globals).toMatch(/@keyframes screen-aside\s*{\s*from\s*{\s*transform: translateX\(-30%\);/);
+  });
+
+  it("never swallows a tap while it slides", () => {
+    expect(globals).toMatch(/::view-transition\s*{\s*pointer-events: none;/);
+  });
+});

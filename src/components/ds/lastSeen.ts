@@ -16,10 +16,14 @@ export function forgetSeen(): void {
   seen.clear();
 }
 
+/** While a screen slides in, what changed on it waits for it to land (R150). */
+export const afterSlide = () => (document.documentElement.dataset.slide ? "var(--motion-screen)" : "");
+
 /** Plays a CSS animation class from its start, once: a kept screen shown again must not repeat it. */
 export function playOnce(el: HTMLElement, name: string): void {
   el.classList.remove(name);
   void el.offsetWidth;
+  el.style.animationDelay = afterSlide();
   el.classList.add(name);
   el.addEventListener("animationend", () => el.classList.remove(name), { once: true });
 }

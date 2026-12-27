@@ -748,3 +748,9 @@ Built from the HO board. To check:
 - **5B, 6B and 8B from the Motion board (R147 to R149).** They compare with what you last saw on that screen, kept in memory while the app is open and cleared on signing out.
 - **The new row waits for you to scroll to it.** On Expenses, Recent sits below the calendar, so the tint would have faded before you saw it. Claude's addition. Cost if wrong: one observer in `ExpenseRow`.
 - **Left out: Analytics and the budget plan's bar.** Their figures change with what you pick or type, not with an expense. Cost if wrong: one `remember` each.
+
+### Screens slide across · 27 Dec
+
+- **7B from the Motion board (R150).** Which way it goes comes from the addresses (`src/lib/screenSlide.ts`), so no link needs marking.
+- **Phones only, and not between tabs.** Claude's reading: the board drew a phone opening a category. Cost if wrong: one line in `ScreenSlide`.
+- **Close on Take out cash, New trip and Edit trip, and Back on Import, don't slide.** They use the browser's back, which must not slide or an iPhone's swipe would play twice.

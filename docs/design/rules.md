@@ -275,8 +275,9 @@ These were R112–R118 in the 20 Dec pack's draft. They're renumbered because R1
 - **R147 · A progress bar moves only when its amount changed.** Bars are right from the start. One that isn't where you last saw it slides to its new length in 0.4 s, with no bounce: the Budget card, categories, funds, debts and trips. The app remembers while it is open, not after a reload. *(Motion 5B, chosen 27 Dec)*
 - **R148 · The expense you just added is tinted.** Its row is brand tint for 0.7 s, then fades over 0.9 s, once. Further down the page, it waits until you scroll to it, for up to half a minute. So is one Undo puts back, and those saved by voice. An edited one is not. *(Motion 6B, chosen 27 Dec)*
 - **R149 · A big amount fades to its new value.** The old one fades out in its place in 0.18 s. A budget that starts short keeps its roll (R113), the only time digits roll. *(Motion 8B, chosen 27 Dec)*
+- **R150 · Screens slide across.** Opening a screen brings it in from the right in 0.3 s as the old one moves 30% left; going back is the reverse. The nav stays put. Changing tab doesn't slide, nor does the browser's own back or an iPhone's swipe, which has its own. Phones only. A bar or amount that changed waits for the slide to land. *(Motion 7B, chosen 27 Dec)*
 
-  R143 to R149: with reduced motion nothing moves; a pressed row still turns grey and a new row is still tinted.
+  R143 to R150: with reduced motion nothing moves; a pressed row still turns grey and a new row is still tinted.
 
 ### Money in and out of funds
 - **R132 · Every way into savings asks where the money is from.** Saving mid-budget (C10s), a fund's Add money (FA1) and a trip's Add money (H3-10) ask "Where is it from?":
