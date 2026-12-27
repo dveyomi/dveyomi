@@ -1,0 +1,12 @@
+#!/bin/sh
+# Pocket's push guard (AGENTS.md, "Before you write code"). Before anything leaves this machine it runs
+# what GitHub checks first: types, lint (complexity 20, files 400 lines) and unused code. A push that
+# would fail on GitHub stops here instead. Turned on by `npm install` (package.json "prepare").
+echo "Push guard: checking types, lint and unused code (about a minute)..."
+if ! npm run -s check:push; then
+  echo "" >&2
+  echo "Push stopped: GitHub would reject this. Fix what's listed above, commit, and push again." >&2
+  echo "Split a long file or function rather than raising a limit (AGENTS.md)." >&2
+  exit 1
+fi
+echo "Push guard: all clear."
