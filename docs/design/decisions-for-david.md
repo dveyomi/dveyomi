@@ -753,4 +753,4 @@ Built from the HO board. To check:
 
 - **7B from the Motion board (R150).** Which way it goes comes from the addresses (`src/lib/screenSlide.ts`), so no link needs marking.
 - **Phones only, and not between tabs.** Claude's reading: the board drew a phone opening a category. Cost if wrong: one line in `ScreenSlide`.
-- **Close on Take out cash, New trip and Edit trip, and Back on Import, don't slide.** They use the browser's back, which must not slide or an iPhone's swipe would play twice.
+- **Back and Close go back in the history (R151).** They opened the screen again before, so a long list started from the top. After Save or Delete the app still opens the screen afresh.

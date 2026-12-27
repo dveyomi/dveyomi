@@ -563,5 +563,7 @@ The Add expense form is the standard for every form (audit:
   `slideBetween`. A new focused screen goes in `focusedRoutes`, which also makes it slide in as deeper. Don't add
   another `<ViewTransition>` without rerunning e2e motion.spec: the whole-page picture is shown against React's
   default. **(tested: screenSlide, ScreenSlide; e2e motion.spec)**
+- **Back and Close: give `ScreenHeader` a `backHref`, never `router.push` (R151).** It goes back in the history
+  when you came from that screen, which keeps its place. **(tested: trail, slideBack, ScreenHeader; e2e back.spec)**
 - **Anything new you can tap takes `press`, or `press-row` for a row in a card and `press-fill` for a row with its own
   box (R145).** Never write a one-off `active:` style. **(tested: ds press)**

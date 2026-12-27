@@ -291,10 +291,10 @@ function CashPreview({ sources, code, local }: { sources: CashSource[]; code: st
 }
 
 /** The header: none under the Add screen's tabs, Back when editing, else Close. */
-export function FormHeader({ inTabs, editing, returnTo, onClose }: { inTabs: boolean; editing: boolean; returnTo: string; onClose: () => void }) {
+export function FormHeader({ inTabs, editing, returnTo }: { inTabs: boolean; editing: boolean; returnTo: string }) {
   const f = useI18n().m.expenseForm;
   if (inTabs) return null;
-  return editing ? <ScreenHeader kind="back" title={f.expenseTitle} backHref={returnTo} /> : <ScreenHeader kind="close" title={f.addTitle} onClose={onClose} />;
+  return <ScreenHeader kind={editing ? "back" : "close"} title={editing ? f.expenseTitle : f.addTitle} backHref={returnTo} />;
 }
 
 /**

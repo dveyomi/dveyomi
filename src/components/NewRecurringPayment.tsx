@@ -103,7 +103,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
         add();
       }}
     >
-      <ScreenHeader kind="close" title={f.newTitle} onClose={() => router.push("/expenses/recurring")} />
+      <ScreenHeader kind="close" title={f.newTitle} backHref="/expenses/recurring" />
       <AmountHero
         label={f.amount}
         size="form"
