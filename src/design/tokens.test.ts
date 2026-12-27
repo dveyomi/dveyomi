@@ -319,9 +319,9 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
  */
 describe("category pairs (DS7)", () => {
   const pairs: Record<number, { light: [ink: string | null, tint: string]; dark: [ink: string, tint: string] }> = {
-    1: { light: [null, "#E3EEF9"], dark: ["#6FB2EE", "#18304A"] },
-    2: { light: [null, "#EEEBFC"], dark: ["#AFA2FF", "#2E2850"] },
-    3: { light: [null, "#E1F2F4"], dark: ["#5CC3D3", "#14363A"] },
+    1: { light: ["#2F7FC0", "#E3EEF9"], dark: ["#6FB2EE", "#18304A"] },
+    2: { light: ["#7A68E0", "#EEEBFC"], dark: ["#AFA2FF", "#2E2850"] },
+    3: { light: ["#2F8A9B", "#E1F2F4"], dark: ["#5CC3D3", "#14363A"] },
     4: { light: ["#B0477A", "#F7E6EF"], dark: ["#E487B5", "#43202F"] },
     5: { light: ["#C98A12", "#FBF1DD"], dark: ["#F0B24A", "#3A2E15"] },
     6: { light: ["#3F8F4F", "#E6F2E8"], dark: ["#6CC47E", "#16352A"] },
@@ -725,5 +725,35 @@ describe("opening a screen and going back (R150, Motion board 27 Dec)", () => {
 
   it("never swallows a tap while it slides", () => {
     expect(globals).toMatch(/::view-transition\s*{\s*pointer-events: none;/);
+  });
+});
+
+/**
+ * A bar split into two parts of one whole (How you paid). The two parts must read as two colours: at least 15
+ * apart in OKLab (×100), the dataviz floor for full colour vision, and the first part at least 3:1 on the card.
+ * The old cash colour, #8B7BEA beside #4A5BD9, was 12.9 apart (26 Dec).
+ */
+describe("split pair (two parts of one whole)", () => {
+  const oklab = (h: string): [number, number, number] => {
+    const lin = [1, 3, 5].map((i) => {
+      const c = parseInt(h.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    const [r, g, b] = lin;
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const apart = (a: string, b: string) => Math.hypot(...oklab(a).map((v, i) => (v - oklab(b)[i]) * 100));
+
+  it.each(["light", "dark"] as const)("%s: the two parts are at least 15 apart, and the first is 3:1 on the card", (name) => {
+    const t = themes[name];
+    expect(apart(hex(t, "--split-1"), hex(t, "--split-2"))).toBeGreaterThanOrEqual(15);
+    expect(contrast(hex(t, "--split-1"), hex(t, "--card"))).toBeGreaterThanOrEqual(3);
   });
 });

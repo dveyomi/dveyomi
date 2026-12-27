@@ -248,15 +248,20 @@
 
   /* Chart series (categorical, fixed order): cool hues that sit with the periwinkle,
      plus one warm amber so neighbours stay distinct. Fills for marks only. */
-  --chart-1: #2F74B5;
-  --chart-2: #7556D1;
-  --chart-3: #2A7F86;
+  --chart-1: #2F7FC0;
+  --chart-2: #7A68E0;
+  --chart-3: #2F8A9B;
   --chart-4: #B0477A;
   --chart-5: #C98A12;
   --chart-6: #3F8F4F;
   --chart-7: #C4573A;
   --chart-8: #5A6B85;
   --chart-other: #C9CBD6; /* everything folded into "Other": a deliberate neutral */
+  /* A bar split into two parts of one whole (How you paid: card, then cash). Two brand shades checked for
+     colour blindness (26 Dec): never the gradient, which would blur where one part ends. Each part has a
+     swatch and its amount beside the bar, so the light part may sit below 3:1 on the card. */
+  --split-1: #4A5BD9;
+  --split-2: #9AA4EE;
 
   /* Category icon circles (DS7 "Category pairs"): the tint behind each slot's icon, which is in --chart-N.
      Slots 1-6 are DS7's pairs (Transport, Investment, Health and fitness, Shopping, Eating out, Grocery);
@@ -334,6 +339,8 @@
   --chart-6: #6CC47E;
   --chart-7: #F08A6C;
   --chart-8: #9AA8C2;
+  --split-1: #5361E3;
+  --split-2: #8A95EC;
   --chart-other: #45475A;
 
   /* Category icon circles: DS7's deep tints (7 and 8: Task 13). */
@@ -414,6 +421,8 @@
     --chart-6: #6CC47E;
     --chart-7: #F08A6C;
     --chart-8: #9AA8C2;
+    --split-1: #5361E3;
+    --split-2: #8A95EC;
     --chart-other: #45475A;
 
     /* Category icon circles: DS7's deep tints (7 and 8: Task 13). */
