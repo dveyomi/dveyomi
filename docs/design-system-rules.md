@@ -22,6 +22,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   On 27 Dec the canvas missed #67's and #69's motion settings for a day because nobody copied them.
   `canvasCss.test.ts` fails when the repo copy is stale and `changes.test.ts` when no change file carries
   its fingerprint.
+- **A token name means one thing.** A motion or layout setting never reuses a colour's name. On 27 Dec the
+  bar slide stored its starting width in `--bar-from`, the bar's starting colour, so every gradient bar that
+  slid to a new amount drew blank (fixed as `--bar-move-from`). `tokens.test.ts` ("one name, one meaning")
+  fails when a name in the shared block is also a colour.
 - **One to one, never "closest".** If a board shows a component, build that component from
   `docs/design/design-system.md` in `src/components/ds/`. Never stand in the nearest existing piece for it.
 - **`src/components/ui/` is gone (Task 14) and stays gone.** Every screen is built from

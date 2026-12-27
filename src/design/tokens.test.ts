@@ -696,7 +696,7 @@ describe("what changed after you add an expense (R147 to R149, Motion board 27 D
     expect(tokensCss).toMatch(/--motion-bar-move:\s*400ms;/);
     expect(tokensCss).toMatch(/--ease-bar-move:\s*cubic-bezier\(0\.2, 0\.8, 0\.2, 1\);/);
     expect(theme).toMatch(/--animate-bar-move:\s*bar-move var\(--motion-bar-move\) var\(--ease-bar-move\) backwards;/);
-    expect(globals).toMatch(/@keyframes bar-move\s*{\s*from\s*{\s*width: var\(--bar-from\);/);
+    expect(globals).toMatch(/@keyframes bar-move\s*{\s*from\s*{\s*width: var\(--bar-move-from\);/);
   });
 
   it("the new row's tint holds, then fades, 1.6 s in all", () => {
@@ -743,3 +743,20 @@ describe("split pair (two parts of one whole)", () => {
     expect(contrast(hex(t, "--split-1"), hex(t, "--card"))).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("one name, one meaning", () => {
+  // 27 Dec: --bar-from was both the slide's starting width (shared block) and the bar's starting colour
+  // (each theme), so a bar that slid to a new amount drew blank.
+  const css = readFileSync(TOKENS_FILE, "utf8");
+  const block = (start: string) => css.slice(css.indexOf(start), css.indexOf("\n}", css.indexOf(start)));
+  const names = (text: string) => new Set([...text.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]));
+
+  it("no setting shared by both themes has the name of a colour", () => {
+    const shared = names(block("/* Shared by both themes */"));
+    const light = names(block("/* Light (default) */"));
+    expect(shared.size).toBeGreaterThan(50);
+    expect(light.size).toBeGreaterThan(50);
+    expect([...shared].filter((n) => light.has(n))).toEqual([]);
+  });
+});
+

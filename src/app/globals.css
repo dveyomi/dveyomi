@@ -289,7 +289,7 @@
   --animate-bar-move: bar-move var(--motion-bar-move) var(--ease-bar-move) backwards;
   @keyframes bar-move {
     from {
-      width: var(--bar-from);
+      width: var(--bar-move-from);
     }
   }
   /* A big amount (R149): the old one fades out in place as the new one fades in. */
