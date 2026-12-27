@@ -16,6 +16,8 @@ type Change = {
   pr: number;
   /** The pocket.css fingerprint (first 12 of its SHA-256), when the change touched it. */
   fingerprint?: string;
+  /** What its pocket.css line says about the canvas copy: "updated, version …" or "not yet". */
+  canvas?: string;
   problems: string[];
 };
 
@@ -43,7 +45,8 @@ export function parseChange(file: string, text: string): Change {
   const fingerprint = pocket?.match(/^`([0-9a-f]{12})`/)?.[1];
   const pr = Math.max(0, ...[...(line(text, "Pull request") ?? "").matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
   const title = text.match(/^# (.+)$/m)?.[1]?.trim() ?? "";
-  return { file, title, date, touched, pr, ...(fingerprint ? { fingerprint } : {}), problems };
+  const canvas = pocket?.match(/ · Canvas: (.+)$/)?.[1]?.trim();
+  return { file, title, date, touched, pr, ...(fingerprint ? { fingerprint } : {}), ...(canvas ? { canvas } : {}), problems };
 }
 
 /** Every change in the folder, newest first (same day: highest pull request first, then by file name). */
@@ -52,4 +55,16 @@ export function readChanges(dir: string): Change[] {
     .filter((f) => f.endsWith(".md") && f !== "README.md")
     .map((f) => parseChange(f, readFileSync(path.join(dir, f), "utf8")))
     .sort((a, b) => b.date.localeCompare(a.date) || b.pr - a.pr || b.file.localeCompare(a.file));
+}
+
+/**
+ * Where the canvas copy of pocket.css stands, from the newest change that touched it (changes newest
+ * first). `copy` is true when that change says the file isn't on the canvas yet. A session reads this
+ * instead of opening the canvas (npm run changes -- --canvas).
+ */
+export function canvasStatus(changes: Change[]): { file: string; canvas: string; copy: boolean } | undefined {
+  const newest = changes.find((c) => c.touched.includes("pocket.css"));
+  if (!newest) return undefined;
+  const canvas = newest.canvas ?? "";
+  return { file: newest.file, canvas, copy: !canvas.startsWith("updated") };
 }

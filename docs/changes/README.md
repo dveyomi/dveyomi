@@ -38,6 +38,11 @@ the same file and never clash.
 - **Details** is optional. Long write-ups, such as the canvas change briefs in `docs/design/`, stay in their
   own files and are linked from here.
 
+`npm run changes -- --canvas` reads the newest `pocket.css` change and says in one line whether the
+canvas still needs the file. Every session runs it at the start (`CLAUDE.md`), so a `not yet` is picked up
+without anyone opening the canvas to compare. It trusts what the change file says: a copy marked
+`updated` that was never made isn't caught.
+
 `src/design/changes.test.ts` fails when a file is missing a part, and when `pocket.css` has changed with no
 entry carrying its new fingerprint.
 

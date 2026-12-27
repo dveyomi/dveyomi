@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseChange, readChanges, TOUCHED } from "./changes";
+import { canvasStatus, parseChange, readChanges, TOUCHED } from "./changes";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const fingerprint = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
@@ -28,6 +28,7 @@ describe("one change file (parseChange)", () => {
       touched: ["App", "pocket.css"],
       pr: 71,
       fingerprint: "e8154035b07e",
+      canvas: "updated, version `1798370583-83b2`",
       problems: [],
     });
   });
@@ -80,5 +81,27 @@ describe("the changes folder (docs/changes)", () => {
 
   it("knows the areas a change can touch", () => {
     expect(TOUCHED).toEqual(["App", "Canvas", "pocket.css", "Database", "Docs", "Code"]);
+  });
+});
+
+describe("where the canvas copy of pocket.css stands (canvasStatus, npm run changes -- --canvas)", () => {
+  const change = (file: string, canvas: string) =>
+    parseChange(file, sample.replace("Canvas: updated, version `1798370583-83b2`", canvas));
+
+  it("reads the newest pocket.css change: copied, so nothing to do", () => {
+    expect(canvasStatus([change("2026-12-27-b.md", "Canvas: updated, version `v2`"), change("2026-12-26-a.md", "Canvas: not yet")])).toEqual({
+      file: "2026-12-27-b.md",
+      canvas: "updated, version `v2`",
+      copy: false,
+    });
+  });
+
+  it("says to copy the file when the newest one isn't on the canvas yet", () => {
+    expect(canvasStatus([change("2026-12-27-b.md", "Canvas: not yet")])).toMatchObject({ copy: true });
+  });
+
+  it("ignores changes that didn't touch pocket.css", () => {
+    const docs = parseChange("2026-12-28-docs.md", sample.replace(" · pocket.css", "").replace(/- \*\*pocket\.css:\*\*.*\n/, ""));
+    expect(canvasStatus([docs, change("2026-12-27-b.md", "Canvas: not yet")])?.file).toBe("2026-12-27-b.md");
   });
 });

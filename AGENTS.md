@@ -24,7 +24,7 @@ Every pull request adds one file to `docs/changes/` saying what changed and why 
 them newest first. Any change to the design system's tokens also changes `docs/design/canvas/pocket.css`:
 copy that file to the design canvas (`project/pocket.css` on https://claude.ai/artifact/VgmZWp2TVTz2jsjHknRrct)
 in the same step, so the app and the canvas always match, and put its fingerprint and the canvas version in
-the change file. `src/design/changes.test.ts` fails on a change file missing a part, and when `pocket.css`
+the change file. `npm run changes -- --canvas` says in one line whether the canvas is behind. `src/design/changes.test.ts` fails on a change file missing a part, and when `pocket.css`
 changed with no change file for it.
 
 ## Tests
