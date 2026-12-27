@@ -753,4 +753,6 @@ Built from the HO board. To check:
 
 - **R111 changed.** David's choice: loaders come back on every screen that lost one, forms included, and what a tapped row already knows shows at once. First the expense, Add expense, the recurring list, a payment and a new payment; the other 28 screens follow (`src/design/noBlankScreens.test.ts` lists them).
 - **Nothing can be typed until the form has loaded.** Claude's choice: typing into the placeholder would be lost when the real form replaces it. Cost if wrong: one `inert`.
+- **Two lines of category pills, whatever the names (David, 27 Dec; R43).** With long names three show, then More. The chosen and suggested ones always do.
+- **The app's frame loads what the forms need, behind the screen.** Without it the loading screen can't know you are on a trip, and jumps. Cost: about 14 small database requests when the app opens or something is saved, none of which a screen waits for on opening.
 - **Boards to add:** the expense form and a payment while they load (DS3's note still says "never on a form").

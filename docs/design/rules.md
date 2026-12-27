@@ -206,7 +206,7 @@ This covers money left in a budget and money left in a trip's pot.
 
 - **R109 · Skeletons show only data loading.** Titles, tabs, card titles, the nav and + are real from the first frame; each placeholder has the exact shape of what replaces it (40 circles, 64/72 rows, the 34 amount, the 8 bar, calendar cells). *(SL1, SL2, SL3, DS3)*
 - **R110 · How skeletons behave.** Fill colour (#EDEDF3, dark #2A2B35) with a slow sweep, none with reduced motion. Shown only after 300 ms; replaced all at once. Screen readers hear "Loading" once (`aria-busy`). *(DS3)*
-- **R111 · No screen opens blank.** (Changed 27 Dec; until then forms showed nothing while they loaded.) A screen that opens something you've saved shows what the tapped row already knew (name, amount, category, date) at once, and shapes for the rest. A new, empty form shows its real title, labels and layout at once, with shapes only for what loads, such as your categories. Until it has loaded, nothing on it but Back or Close can be tapped, and Save is off. Never a skeleton for an action: Save keeps the button's own spinner.
+- **R111 · No screen opens blank.** (Changed 27 Dec; until then forms showed nothing while they loaded.) A screen that opens something you've saved shows what the tapped row already knew (name, amount, category, date) at once, and shapes for the rest. A new form shows itself, greyed out, from what the app's frame has already loaded (`FormFactsLoader`); shapes stand in only when that isn't there yet. Nothing moves when the rest arrives: lay a loading form out with the form's own code. Until it has loaded, nothing on it but Back or Close can be tapped, and Save is off. Never a skeleton for an action: Save keeps the button's own spinner.
 
 ## 17. Starts short (decided 17 Dec)
 
