@@ -7,7 +7,9 @@ colours and sizes, so a change to the design system reaches every board.
 
 `pocket.css` is made from the app's own tokens (`src/design/tokens.css`) by `npm run canvas:css`. Never edit
 it on the canvas: change the app's tokens, regenerate, copy the file up. `src/design/canvasCss.test.ts`
-fails while the repo copy is out of date.
+fails while the repo copy is out of date. Every change is logged in `docs/changes/` (Touched: pocket.css), with
+the canvas version it was copied to; check the newest one before you start (`npm run changes`), so you know
+the canvas copy is current.
 
 ## What the converter does
 
