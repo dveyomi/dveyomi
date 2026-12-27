@@ -10,14 +10,15 @@ if (!from || !to) throw new Error("usage: npm run canvas:convert -- <boards fold
 const root = path.resolve(import.meta.dirname, "../..");
 const css = readFileSync(path.join(root, "docs/design/canvas/pocket.css"), "utf8");
 // Every flow board is a phone screen, so each gets data-size="phone" (undoes the 768px step on wide boards).
-// Boards left alone: explorations (X-), desktop, and copies marked not editable yet.
+// Boards left alone: explorations (X-) and desktop. The "NOT EDITABLE YET" copies (Flow-Copy-…) are saved
+// pages with ordinary inline styles, so they are converted too.
 const SKIP = /^Flow-(X-|Desktop-)/;
 mkdirSync(to, { recursive: true });
 
 const report: Record<string, unknown> = {};
 for (const name of readdirSync(from).filter((f) => /^Flow-.*\.dc\.html$/.test(f)).sort()) {
   const html = readFileSync(path.join(from, name), "utf8");
-  if (SKIP.test(name) || /NOT EDITABLE/i.test(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "")) {
+  if (SKIP.test(name)) {
     report[name] = "skipped";
     continue;
   }
@@ -26,7 +27,7 @@ for (const name of readdirSync(from).filter((f) => /^Flow-.*\.dc\.html$/.test(f)
     continue;
   }
   try {
-    const out = convertBoard(css, html, { theme: name.startsWith("Flow-DK-") ? "dark" : "light", phone: true });
+    const out = convertBoard(css, html, { theme: /^Flow-(Copy-)?DK-/.test(name) ? "dark" : "light", phone: true });
     writeFileSync(path.join(to, name), out.html);
     report[name] = { changed: out.changed, kept: out.kept };
   } catch (e) {

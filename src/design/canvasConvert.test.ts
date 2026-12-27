@@ -59,3 +59,17 @@ describe("convertBoard: points a canvas board at pocket.css", () => {
     expect(() => convertBoard(css, editable("").replace("</title>", `</title>${LINK}`))).toThrow(/already links/);
   });
 });
+
+describe("convertBoard: the saved \"NOT EDITABLE YET\" copies", () => {
+  const page = (body: string) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>DP</title><style>body{margin:0}</style></head><body>${body}</body></html>`;
+
+  it("reads three-digit colours (#fff) and shadows written with a bare decimal (.06)", () => {
+    const { html, kept } = convertBoard(
+      css,
+      page('<div style="width: 390px; background: #fff; box-shadow: 0 1px 2px rgba(30,31,43,.06), 0 4px 16px rgba(30,31,43,.05)">x</div>'),
+    );
+    expect(html).toContain("background: var(--card)");
+    expect(html).toContain("box-shadow: var(--shadow-card)");
+    expect(kept).toEqual({});
+  });
+});

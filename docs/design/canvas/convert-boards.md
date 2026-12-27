@@ -22,8 +22,14 @@ fails while the repo copy is out of date.
 - Every board gets `data-size="phone"`, so a wide board shows phone text sizes.
 - Links `pocket.css` after the board's `support.js` line (or after `<title>` on a saved page).
 
-Left alone: explorations (`Flow-X-…`), desktop boards (`Flow-Desktop-…`), boards titled "NOT EDITABLE",
-and boards that already link `pocket.css` (DS1 does).
+- Reads colours written as `#fff` or `rgb(…)` and shadows written as `.06`.
+
+The 22 "NOT EDITABLE YET" copies (`Flow-Copy-…`, dark ones `Flow-Copy-DK-…`) are converted too: they are
+saved pages with ordinary inline styles, not pictures. Their yellow design notes keep their own colours,
+which aren't part of the app, and show up in the report.
+
+Left alone: explorations (`Flow-X-…`), desktop boards (`Flow-Desktop-…`), and boards that already link
+`pocket.css` (DS1 does).
 
 ## Steps
 

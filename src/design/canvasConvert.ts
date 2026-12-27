@@ -34,7 +34,8 @@ const norm = (v: string) =>
   v
     .toLowerCase()
     .replace(/rgba?\(([^)]*)\)/g, (_, inner: string) => `rgb(${inner.trim().split(/[\s,/]+/).filter(Boolean).join(",")})`)
-    .replace(/\s+/g, "");
+    .replace(/\s+/g, "")
+    .replace(/(?<![\d.])\.(\d)/g, "0.$1"); // .06 and 0.06 are the same number
 const toHex = (r: string, g: string, b: string) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
 
 export function convertBoard(pocketCss: string, html: string, opts: { theme?: Theme; phone?: boolean } = {}): ConvertResult {
@@ -96,6 +97,7 @@ export function convertBoard(pocketCss: string, html: string, opts: { theme?: Th
       return keep(`colour ${hex.toUpperCase()} (${p})`), all;
     };
     return v
+      .replace(/#([0-9a-f])([0-9a-f])([0-9a-f])\b/gi, (all, r: string, g: string, b: string) => swap(all, `#${r}${r}${g}${g}${b}${b}`))
       .replace(/rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)/g, (all, r: string, g: string, b: string) => swap(all, toHex(r, g, b)))
       .replace(/#[0-9a-f]{6}\b/gi, (all) => swap(all, all));
   };
