@@ -12,9 +12,9 @@ import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
 import type { DeletedExpense } from "@/lib/data/transactions";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { expenseFormView, switchPaidWith, expensePayload, type Category, type DebtOption, type TripOption } from "./expenseFormLogic";
+import { CategoryField } from "./CategoryField";
 import {
   AmountSection,
-  CategoryField,
   CategorySheet,
   DebtField,
   FormFooter,

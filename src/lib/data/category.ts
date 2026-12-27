@@ -1,3 +1,4 @@
+import { isAutomatic } from "./automatic";
 import type { BudgetSummary, CategoryFigure, IsoDate, Period } from "@/lib/calc";
 import { loadBudgetView } from "./budget";
 import { categoryUse, NameTakenError, type CategoryUse } from "./budgetEdit";
@@ -15,6 +16,9 @@ export type CategoryTxn = {
   /** How it was paid, for the row's second line: "Card", "Cash ¥1,500". */
   paidWith: "card" | "cash";
   cash: { amount: number; currency: string } | null;
+  /** Added by a recurring payment on its due day (R38a). */
+  automatic: boolean;
+  debtId: string | null;
 };
 
 export type CategoryView = {
@@ -48,7 +52,7 @@ export async function loadCategoryView(supabase: Db, today: IsoDate, categoryId:
     allRows((count) =>
       supabase
         .from("transactions")
-        .select("id, name, amount_pence, date, paid_with, cash_amount, cash_currency, funds(name)", count)
+        .select("id, name, amount_pence, date, paid_with, cash_amount, cash_currency, source, recurring_rule_id, debt_id, funds(name)", count)
         .eq("category_id", categoryId)
         .gte("date", period.start)
         .lte("date", period.end)
@@ -70,6 +74,8 @@ export async function loadCategoryView(supabase: Db, today: IsoDate, categoryId:
       amountPence: t.amount_pence,
       date: t.date,
       fundName: t.funds?.name ?? null,
+      automatic: isAutomatic(t),
+      debtId: t.debt_id,
       paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
       cash: t.cash_amount !== null && t.cash_currency ? { amount: t.cash_amount, currency: t.cash_currency } : null,
     })),

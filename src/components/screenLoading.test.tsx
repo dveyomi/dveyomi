@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { keepOpened, openedRow } from "@/lib/openedRow";
+import { forgetFormFacts, keepFormFacts, type FormFacts } from "@/lib/formFacts";
 import { ExpenseRow, ListRow } from "./ds";
 import { ExpenseLoading, NewExpenseLoading } from "./ExpenseLoading";
 import { NewPaymentLoading, PaymentLoading, RecurringLoading } from "./RecurringLoading";
@@ -21,7 +22,51 @@ describe("screens while they load (R111)", () => {
     vi.useFakeTimers();
     nav.query = "";
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    forgetFormFacts();
+  });
+
+  const facts: FormFacts = {
+    today: "2026-12-28",
+    categories: [
+      { id: "g", name: "Grocery", kind: "need" },
+      { id: "d", name: "Debts", kind: "need" },
+    ],
+    funds: [{ id: "f", name: "Rainy day", balancePence: 5000 }],
+    trips: [{ id: "t", name: "Taiwan", startDate: "2026-12-04", endDate: "2027-01-15", fundId: null, flag: null }],
+    cashSources: {},
+    debts: [{ id: "c", name: "Clearpay", leftPence: 20000 }],
+    usage: { g: 3 },
+  };
+
+  it("Add expense on a trip has the form's own Card or Cash, categories and Trip row, greyed out", () => {
+    keepFormFacts(facts);
+    nav.path = "/expenses/new";
+    const { container } = render(<NewExpenseLoading />);
+    for (const words of ["Card", "Cash", "Grocery", "Debts", "Trip", "Taiwan", "Spending money"]) expect(screen.getByText(words)).toBeInTheDocument();
+    expect(sweeps(container)).toHaveLength(0);
+    expect(screen.getByText("Save").closest("button")).toBeDisabled();
+  });
+
+  it("an expense has its Trip and debt rows, with shapes only for what its row can't know", () => {
+    keepFormFacts(facts);
+    nav.path = "/expenses/3";
+    keepOpened("/expenses/3", { name: "Card payment", pence: 2500, cash: null, expense: { date: "2026-12-28", categoryId: "d", paidWith: "card", automatic: false, fundName: null, debtId: null } });
+    const { container } = render(<ExpenseLoading />);
+    for (const words of ["Cash", "Which debt?", "Clearpay", "Trip", "Spending money", "Repeat"]) expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.queryByText("Never")).toBeNull();
+    expect(sweeps(container)).toHaveLength(2);
+  });
+
+  it("an automatic payment says so, and has no Card or Cash, as the form", () => {
+    keepFormFacts(facts);
+    nav.path = "/expenses/4";
+    keepOpened("/expenses/4", { name: "Netflix", pence: 1099, cash: null, expense: { date: "2026-12-28", categoryId: "g", paidWith: "card", automatic: true, fundName: null, debtId: null } });
+    render(<ExpenseLoading />);
+    expect(screen.getByText("Added automatically on its due day")).toBeInTheDocument();
+    expect(screen.queryByText("Cash")).toBeNull();
+  });
 
   it("an expense shows what its row knew at once: name, amount, category and date", () => {
     nav.path = "/expenses/1";

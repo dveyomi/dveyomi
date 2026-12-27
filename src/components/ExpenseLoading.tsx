@@ -1,14 +1,19 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { Button, PickerGroup, ScreenHeader, SegmentedControl, SkeletonForm, TextInput } from "@/components/ds";
 import { localToInputText, symbolOf } from "@/lib/cashCurrency";
 import { CURRENCIES } from "@/lib/locale";
 import { openedRow, type OpenedRow } from "@/lib/openedRow";
 import { safeNext } from "@/lib/safeNext";
+import { FREQUENCIES, newExpenseValues } from "@/lib/validation/expense";
+import { formFacts, type FormFacts } from "@/lib/formFacts";
+import { ExpenseForm } from "./ExpenseForm";
+import { ExpenseKnown } from "./ExpenseKnown";
 import { AmountLoading, NameLoading, NoteLoading, PillsLoading, RowLoading } from "./formLoading";
+import { SavingEntry } from "./SavingEntry";
 
 /**
  * An expense (B10) while it loads: the form with what the tapped row already showed, and shapes for the rest (R111).
@@ -31,6 +36,7 @@ function OpenedExpense() {
 function ExpenseShapes({ row, backHref }: { row: OpenedRow | null; backHref: string }) {
   const { m, fmt, locale } = useI18n();
   const f = m.expenseForm;
+  const facts = formFacts();
   const cash = row?.cash;
   const amount = cash ? localToInputText(cash.amount, cash.currency) : row?.pence !== undefined ? fmt.inputText(row.pence) : undefined;
   return (
@@ -38,17 +44,23 @@ function ExpenseShapes({ row, backHref }: { row: OpenedRow | null; backHref: str
       <ScreenHeader kind="back" title={f.expenseTitle} backHref={backHref} />
       <SkeletonForm>
         <AmountLoading size="form" value={amount} symbol={cash ? symbolOf(cash.currency, locale) : undefined} />
-        <NameLoading label={f.name} value={row?.name} />
-        <PillsLoading label={f.category} chosen={row?.category} last={{ name: f.more, icon: "more" }} />
-        {cash ? (
-          <RowLoading icon="calendar" label={f.date} value={row?.dateLabel} />
+        {row?.expense && facts ? (
+          <ExpenseKnown name={row.name} pence={row.pence ?? 0} cash={cash ?? null} expense={row.expense} facts={facts} />
         ) : (
-          <PickerGroup>
-            <RowLoading look="joined" icon="calendar" label={f.date} value={row?.dateLabel} />
-            <RowLoading look="joined" icon="repeat" label={m.repeat.label} />
-          </PickerGroup>
+          <>
+            <NameLoading label={f.name} value={row?.name} />
+            <PillsLoading label={f.category} chosen={row?.category} last={{ name: f.more, icon: "more" }} />
+            {cash ? (
+              <RowLoading icon="calendar" label={f.date} value={row?.dateLabel} />
+            ) : (
+              <PickerGroup>
+                <RowLoading look="joined" icon="calendar" label={f.date} value={row?.dateLabel} />
+                <RowLoading look="joined" icon="repeat" label={m.repeat.label} />
+              </PickerGroup>
+            )}
+            <RowLoading icon="savings" label={f.paidFrom} />
+          </>
         )}
-        <RowLoading icon="savings" label={f.paidFrom} />
         <NoteLoading />
         <div className="sticky bottom-0 mt-auto flex gap-2.5 bg-bg pt-4 pb-4">
           <Button size="bottom" variant="danger" disabled>
@@ -63,10 +75,10 @@ function ExpenseShapes({ row, backHref }: { row: OpenedRow | null; backHref: str
   );
 }
 
-/** Add expense (C2), or Saving (C10) with ?entry=saving, while it loads: only the categories, funds and date wait. */
+/** Add expense (C2), or Saving (C10) with ?entry=saving, while it loads: the form itself, not ready to use yet (R111). */
 export function NewExpenseLoading() {
   return (
-    <Suspense fallback={<NewShapes saving={false} backHref="/expenses" />}>
+    <Suspense fallback={<NewScreen saving={false} backHref="/expenses" form={<NewShapes saving={false} />} />}>
       <NewFromLink />
     </Suspense>
   );
@@ -74,13 +86,34 @@ export function NewExpenseLoading() {
 
 function NewFromLink() {
   const query = useSearchParams();
-  return <NewShapes saving={query.get("entry") === "saving"} backHref={safeNext(query.get("returnTo"), "/expenses")} />;
+  const facts = formFacts();
+  const saving = query.get("entry") === "saving";
+  const backHref = safeNext(query.get("returnTo"), "/expenses");
+  return <NewScreen saving={saving} backHref={backHref} form={facts ? <NewForm saving={saving} facts={facts} query={query} /> : <NewShapes saving={saving} />} />;
 }
 
-function NewShapes({ saving, backHref }: { saving: boolean; backHref: string }) {
-  const { m, currency } = useI18n();
+/** The real form, from what the app's frame has loaded: nothing can be sent from it. */
+function NewForm({ saving, facts, query }: { saving: boolean; facts: FormFacts; query: URLSearchParams }) {
+  const { categories, debts, trips, today, usage } = facts;
+  if (saving) return <SavingEntry funds={facts.funds} trips={trips} today={today} returnTo="" initialFundId={query.get("fund") ?? undefined} />;
+  const none = () => Promise.resolve({ error: "" });
+  return (
+    <ExpenseForm
+      {...facts}
+      initial={newExpenseValues(Object.fromEntries(query), categories, today, debts, trips)}
+      initialRepeat={FREQUENCIES.find((f) => f === query.get("repeat")) ?? null}
+      hints={{ usage, lastByName: {} }}
+      returnTo=""
+      save={none}
+      addAnother={none}
+      inTabs
+    />
+  );
+}
+
+function NewScreen({ saving, backHref, form }: { saving: boolean; backHref: string; form: ReactNode }) {
+  const f = useI18n().m.expenseForm;
   const router = useRouter();
-  const f = m.expenseForm;
   return (
     <div className="flex flex-1 flex-col gap-4">
       <ScreenHeader kind="close" title={<span className="sr-only">{f.addTitle}</span>} onClose={() => router.push(backHref)} />
@@ -95,6 +128,18 @@ function NewShapes({ saving, backHref }: { saving: boolean; backHref: string }) 
             { value: "saving", label: f.entryTypes.saving },
           ]}
         />
+        {form}
+      </SkeletonForm>
+    </div>
+  );
+}
+
+/** Before the frame has loaded what the form is laid out from: only the categories, funds and date wait. */
+function NewShapes({ saving }: { saving: boolean }) {
+  const { m, currency } = useI18n();
+  const f = m.expenseForm;
+  return (
+    <>
         <AmountLoading size="form" placeholder={`${CURRENCIES[currency].symbol}0`} caption={f.tapToType} />
         {saving ? null : <NameLoading label={f.name} placeholder={f.whatWasIt} />}
         <PillsLoading label={saving ? f.intoFund : f.category} last={saving ? { name: f.newFund, icon: "plus" } : { name: f.more, icon: "more" }} />
@@ -120,7 +165,6 @@ function NewShapes({ saving, backHref }: { saving: boolean; backHref: string }) 
             {saving ? f.setAside : f.saveShort}
           </Button>
         </div>
-      </SkeletonForm>
-    </div>
+    </>
   );
 }

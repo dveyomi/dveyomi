@@ -4,8 +4,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useI18n } from "@/i18n/client";
 import { Button, Card, IconButton, ListCard, PickerGroup, ScreenHeader, SegmentedControl, Skeleton, SkeletonForm } from "@/components/ds";
+import { formFacts } from "@/lib/formFacts";
 import { openedRow, type OpenedRow } from "@/lib/openedRow";
 import { AmountLoading, NameLoading, PillsLoading, RowLoading } from "./formLoading";
+import { NewRecurringPayment } from "./NewRecurringPayment";
 
 /** Recurring payments (E1) while it loads: the title, + and tabs are real; the totals and rows are shapes (R109). */
 export function RecurringLoading() {
@@ -94,15 +96,26 @@ function PaymentShapes({ row }: { row: OpenedRow | null }) {
   );
 }
 
-/** New recurring payment (E8) while it loads: only the categories, date and funds wait. */
+/** New recurring payment (E8) while it loads: the form itself, not ready to use yet (R111). */
 export function NewPaymentLoading() {
-  const { m, fmt } = useI18n();
+  const { m } = useI18n();
+  const known = formFacts();
   const f = m.recurring.form;
   const router = useRouter();
   return (
     <div className="flex flex-1 flex-col gap-4">
       <ScreenHeader kind="close" title={f.newTitle} onClose={() => router.push("/expenses/recurring")} />
-      <SkeletonForm>
+      <SkeletonForm>{known ? <NewRecurringPayment {...known} loading /> : <NewPaymentShapes />}</SkeletonForm>
+    </div>
+  );
+}
+
+/** Before the frame has loaded what the form is laid out from. */
+function NewPaymentShapes() {
+  const { m, fmt } = useI18n();
+  const f = m.recurring.form;
+  return (
+    <>
         <AmountLoading size="form" placeholder={fmt.money(0)} caption={f.tapToChange} />
         <NameLoading label={f.name} placeholder={f.namePlaceholder} />
         <PillsLoading label={f.category} last={{ name: f.more, icon: "more" }} />
@@ -117,7 +130,6 @@ export function NewPaymentLoading() {
             {f.add}
           </Button>
         </div>
-      </SkeletonForm>
-    </div>
+    </>
   );
 }

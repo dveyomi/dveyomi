@@ -18,7 +18,7 @@ const period: Period = { start: "2026-11-24", end: "2026-12-23", nextStart: "202
 const eating: CategoryRow = { id: "eating", name: "Eating out & Socialising", kind: "want", icon: "utensils", colour: null, removed_from: null, user_id: "u" };
 const figure: CategoryFigure = { categoryId: "eating", kind: "want", allocatedPence: 16000, spentPence: 13850, leftPence: 2150, overPence: 0, noBudget: false };
 
-const txn = (name: string, pence: number, date: string): CategoryTxn => ({ id: `${name}-${date}`, name, amountPence: pence, date, fundName: null, paidWith: "card", cash: null });
+const txn = (name: string, pence: number, date: string): CategoryTxn => ({ id: `${name}-${date}`, name, amountPence: pence, date, fundName: null, paidWith: "card", cash: null, automatic: false, debtId: null });
 const nine = [
   txn("Pret A Manger", 640, "2026-12-13"),
   txn("Costa Coffee", 960, "2026-12-08"),

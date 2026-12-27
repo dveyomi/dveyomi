@@ -42,7 +42,7 @@ export function TxnRow({ txn, today, returnTo }: { txn: ExpenseTxn; today: IsoDa
       colour={look?.series ?? "other"}
       paidWith={txn.automatic ? m.overview.automatic : paidWithLabel(m, txn, locale)}
       href={href}
-      onOpen={() => keepOpened(href, { name: txn.name, pence: txn.amountPence, cash: txn.cash, category: { name: txn.categoryName, icon }, dateLabel: fmt.dateLabel(txn.date, today) })}
+      onOpen={() => keepOpened(href, { name: txn.name, pence: txn.amountPence, cash: txn.cash, category: { name: txn.categoryName, icon }, dateLabel: fmt.dateLabel(txn.date, today), expense: txn })}
     />
   );
 }

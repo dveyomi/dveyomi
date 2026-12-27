@@ -130,7 +130,7 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
                     detail={paidWith(t)}
                     paidWith={t.date === today ? m.dates.today : fmt.shortDate(t.date)}
                     href={editHref(t.id, `/budget/${category.id}`)}
-                    onOpen={() => keepOpened(editHref(t.id, ""), { name: t.name, pence: t.amountPence, cash: t.cash, category: { name: category.name, icon }, dateLabel: fmt.dateLabel(t.date, today) })}
+                    onOpen={() => keepOpened(editHref(t.id, ""), { name: t.name, pence: t.amountPence, cash: t.cash, category: { name: category.name, icon }, dateLabel: fmt.dateLabel(t.date, today), expense: { ...t, categoryId: category.id } })}
                   />
                 </li>
               ))}

@@ -309,7 +309,7 @@ for (const locale of ["en-GB", "zh-TW"] as const) {
       await page.goto("/expenses/new");
       const group = page.getByRole("group").first();
       await expect(group.getByRole("button").first()).toBeVisible();
-      const lines = await group.evaluate((el) => new Set([...el.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size);
+      const lines = await group.evaluate((el) => new Set([...el.querySelectorAll("button")].filter((b) => b.checkVisibility({ visibilityProperty: true })).map((b) => Math.round(b.getBoundingClientRect().top))).size);
       expect(lines).toBeLessThanOrEqual(2);
     } finally {
       await admin.from("profiles").update({ language: "en-GB" }).eq("user_id", user!.id);

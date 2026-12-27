@@ -1,77 +1,19 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import type { Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { AmountHero, BottomSheet, Button, CategoryPill, DatePickerSheet, FieldError, FormError, Icon, ListPickerSheet, ScreenHeader, SegmentedControl, TextInput, Tip, Toast } from "@/components/ds";
-import { allocateCash, rateText, type CashSource, type DueItem, type Frequency, type IsoDate, type Suggestion } from "@/lib/calc";
+import { allocateCash, rateText, type CashSource, type DueItem, type Frequency, type IsoDate } from "@/lib/calc";
 import { formatLocal, symbolOf } from "@/lib/cashCurrency";
 import { CURRENCIES, type CurrencyCode } from "@/lib/locale";
-import type { Kind } from "@/lib/validation/budgetEdit";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { expenseDateRange, FREQUENCIES, isIsoDate, MAX_EXPENSE_NAME_LENGTH, type AmountScope, type ExpenseField, type ExpenseFormValues } from "@/lib/validation/expense";
-import { useCategoryLook } from "./CategoryLooks";
+import { CategoryChoicePill, type NewCategory } from "./CategoryField";
 import { tripName, type Category, type DebtOption, type TripOption } from "./expenseFormLogic";
 
 /** The expense form's sections and sheets (ExpenseForm.tsx), each drawn from what the form passes in. */
-
-function Pill({ category, selected, onClick }: { category: Category; selected: boolean; onClick: () => void }) {
-  const look = useCategoryLook(category.id);
-  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} selected={selected} onClick={onClick} />;
-}
-
-type NewCategory = { name: string; kind: Kind };
-
-/** Category: four pills (the suggestion first), New category while one is being made, More; then why it was suggested. */
-export function CategoryField({
-  labelId,
-  groupRef,
-  pills,
-  chosenId,
-  newCategory,
-  suggestion,
-  suggestedName,
-  name,
-  error,
-  onChoose,
-  onMore,
-}: {
-  labelId: string;
-  groupRef: RefObject<HTMLDivElement | null>;
-  pills: Category[];
-  chosenId: string | null;
-  newCategory: NewCategory | null;
-  suggestion: Suggestion | null;
-  suggestedName: string | undefined;
-  name: string;
-  error: string | undefined;
-  onChoose: (id: string) => void;
-  onMore: () => void;
-}) {
-  const f = useI18n().m.expenseForm;
-  return (
-    <div className="flex flex-col gap-2">
-      <span id={labelId} className="text-label font-semibold text-muted">
-        {f.category}
-      </span>
-      <div ref={groupRef} role="group" aria-labelledby={labelId} tabIndex={-1} className="flex flex-wrap gap-2 rounded-field outline-none">
-        {pills.map((c) => (
-          <Pill key={c.id} category={c} selected={!newCategory && c.id === chosenId} onClick={() => onChoose(c.id)} />
-        ))}
-        {newCategory ? <CategoryPill name={f.newCategoryShort} icon="plus" selected onClick={onMore} /> : null}
-        <CategoryPill name={f.more} icon="more" onClick={onMore} />
-      </div>
-      {suggestion && suggestedName ? (
-        <p className="flex items-center gap-1.5 text-caption text-accent-fg">
-          <Icon name="history" size="sm" />
-          {suggestion.why === "history" ? f.suggestedHistory(suggestedName, name.trim()) : f.suggestedWord(suggestion.word)}
-        </p>
-      ) : null}
-      <FieldError announce>{error}</FieldError>
-    </div>
-  );
-}
 
 /** New category's name and Need or Want, in a box under the pills. */
 export function NewCategoryFields({ value, error, onChange }: { value: NewCategory; error: string | undefined; onChange: (next: NewCategory, nameChanged: boolean) => void }) {
@@ -218,7 +160,7 @@ export function CategorySheet({
             </span>
             <div role="group" aria-label={label} className="flex flex-wrap gap-2">
               {list.map((c) => (
-                <Pill key={c.id} category={c} selected={!newCategory && c.id === chosenId} onClick={() => onChoose(c.id)} />
+                <CategoryChoicePill key={c.id} category={c} selected={!newCategory && c.id === chosenId} onClick={() => onChoose(c.id)} />
               ))}
             </div>
           </div>

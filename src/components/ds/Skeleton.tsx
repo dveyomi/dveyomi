@@ -73,8 +73,11 @@ export function SkeletonForm({ children }: { children: ReactNode }) {
       <span role="status" className="sr-only">
         {shown ? m.ds.loading : null}
       </span>
-      <div aria-busy="true" inert className="flex flex-1 flex-col gap-4">
-        <Waiting value={!shown}>{children}</Waiting>
+      <div aria-busy="true" inert className="flex flex-1 flex-col">
+        {/* Greys out Save and the rest until it has loaded. */}
+        <fieldset disabled className="flex min-w-0 flex-1 flex-col gap-4">
+          <Waiting value={!shown}>{children}</Waiting>
+        </fieldset>
       </div>
     </>
   );

@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/ds";
-import type { Frequency } from "@/lib/calc";
+import type { Frequency, IsoDate } from "@/lib/calc";
 
 /** What a tapped row already showed about the thing it opens. Only what the row is sure of: the rest loads. */
 export type OpenedRow = {
@@ -8,6 +8,8 @@ export type OpenedRow = {
   /** Paid with cash: the local amount, which the form shows instead. */
   cash?: { currency: string; amount: number } | null;
   category?: { name: string; icon: IconName };
+  /** An expense's own row: enough, with the form's facts, to lay the form out exactly. */
+  expense?: { date: IsoDate; categoryId: string; paidWith: "card" | "cash"; automatic: boolean; fundName: string | null; debtId?: string | null };
   /** The date as the form writes it ("Yesterday, 12 Dec"). */
   dateLabel?: string;
   frequency?: Frequency;
