@@ -17,11 +17,11 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
 - **`pocket.css` is changed in the app and on the canvas together, and logged.** The canvas boards use
   `project/pocket.css`, a copy of the app's design system made by `npm run canvas:css`. Whenever
   `docs/design/canvas/pocket.css` changes (any token in `tokens.css` or `globals.css`), copy the new file to
-  the canvas in the same step, and add an entry at the top of `docs/design/canvas/CHANGELOG.md`: the date,
-  the file's fingerprint, what changed and why, and the canvas version. If you can't reach the canvas, write
-  `Canvas: not yet` and tell David. On 27 Dec the canvas missed #67's and #69's motion settings for a day
-  because nobody copied them. `canvasCss.test.ts` fails when the repo copy is stale and
-  `canvasChangelog.test.ts` when the log's newest entry isn't for the file.
+  the canvas in the same step, and add a change file in `docs/changes/` (Touched: pocket.css) with the file's
+  fingerprint and the canvas version. If you can't reach the canvas, write `Canvas: not yet` and tell David.
+  On 27 Dec the canvas missed #67's and #69's motion settings for a day because nobody copied them.
+  `canvasCss.test.ts` fails when the repo copy is stale and `changes.test.ts` when no change file carries
+  its fingerprint.
 - **One to one, never "closest".** If a board shows a component, build that component from
   `docs/design/design-system.md` in `src/components/ds/`. Never stand in the nearest existing piece for it.
 - **`src/components/ui/` is gone (Task 14) and stays gone.** Every screen is built from
