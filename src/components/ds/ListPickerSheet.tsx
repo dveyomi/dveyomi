@@ -64,7 +64,7 @@ export function ListPickerSheet<T extends string>({ title, subtitle, open, onClo
                 onChange(o.value);
                 if (pickCloses) onClose();
               }}
-              className={`flex min-h-row items-center gap-3 border-b border-border py-3 text-left last:border-b-0 ${focusRing}`}
+              className={`press-row flex min-h-row items-center gap-3 border-b border-border py-3 text-left last:border-b-0 ${focusRing}`}
             >
               {o.icon ? <IconCircle icon={o.icon} tone={o.tint ?? "brand"} /> : null}
               {o.mark !== undefined || o.flag !== undefined ? (

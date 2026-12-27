@@ -544,3 +544,9 @@ The Add expense form is the standard for every form (audit:
 - A value the person can't change is shown, not offered: `PickerRow look="fixed"` (Card raised fill, no chevron, no button). H3-14n's Paid from on a trip with no budget is always "My monthly budget" (R141).
 - A trip with no budget shows its cash once, in the Balance card under the top card (R140, H3-5n); How you paid then says only “Cash £19.23”, never the cash left again. A trip with a budget keeps its Trip money and Cash mini cards. **(tested: `TripSummaryTab.test.tsx`, `BalanceCard.test.tsx`)**
 - A form that starts from its link (`?date=`, `?place=`, `?name=`) is keyed by that link. Next keeps a visited screen alive (cacheComponents), so without a key, tapping a day on the calendar reopened Add expense with the last visit's date (often today). `src/design/linkKeyedForms.test.ts` lists these screens.
+- **A sheet or menu that closes leaves a copy to animate out (`leaveBehind`, R143, R146).** Most screens close a sheet
+  by no longer rendering it, so the real one can't stay. It goes at once, as before, and a copy that can't be tapped,
+  focused or read out slides away. Never keep a closed sheet mounted for its exit, and never add a timer for it.
+  **(tested: ds leaveBehind, BottomSheet, PopoverMenu; e2e motion.spec)**
+- **Anything new you can tap takes `press`, or `press-row` for a row in a card and `press-fill` for a row with its own
+  box (R145).** Never write a one-off `active:` style. **(tested: ds press)**

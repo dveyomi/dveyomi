@@ -587,6 +587,60 @@ describe("+ button motion (R142, X-FAB-A)", () => {
   });
 });
 
+describe("sheets, switches, pressing and menus (R143 to R146, Motion board 27 Dec)", () => {
+  const globals = read(GLOBALS_FILE);
+  const theme = themeBlock(globals);
+  const utility = (name: string) => {
+    const start = globals.indexOf(`@utility ${name} {`);
+    return start === -1 ? "" : globals.slice(start, globals.indexOf("\n}", start));
+  };
+
+  it("a sheet springs up in 0.32 s with the toast's spring and slides down in 0.2 s with none", () => {
+    expect(tokensCss).toMatch(/--motion-sheet-in:\s*320ms;/);
+    expect(tokensCss).toMatch(/--motion-sheet-out:\s*200ms;/);
+    expect(theme).toMatch(/--animate-sheet-in:\s*sheet var\(--motion-sheet-in\) var\(--ease-toast-in\) backwards;/);
+    expect(theme).toMatch(/--animate-sheet-out:\s*sheet var\(--motion-sheet-out\) ease-in reverse both;/);
+    expect(theme).toMatch(/--animate-sheet-scrim-in:\s*fade var\(--motion-sheet-in\) ease-out backwards;/);
+    expect(theme).toMatch(/--animate-sheet-scrim-out:\s*fade var\(--motion-sheet-out\) ease-in reverse both;/);
+    expect(globals).toMatch(/@keyframes sheet\s*{\s*from\s*{\s*transform: translateY\(100%\);/);
+  });
+
+  it("the switch's pill slides in 0.22 s, the menu grows from 92% in 0.16 s and goes in 0.11 s", () => {
+    expect(tokensCss).toMatch(/--motion-pill-slide:\s*220ms;/);
+    expect(theme).toMatch(/--animate-pill-slide:\s*pill-slide var\(--motion-pill-slide\) var\(--ease-tab-slide\) backwards;/);
+    expect(tokensCss).toMatch(/--motion-menu-in:\s*160ms;/);
+    expect(tokensCss).toMatch(/--motion-menu-out:\s*110ms;/);
+    expect(tokensCss).toMatch(/--scale-menu:\s*0\.92;/);
+    expect(theme).toMatch(/--animate-menu-in:\s*menu var\(--motion-menu-in\) var\(--ease-tab-slide\) backwards;/);
+    expect(theme).toMatch(/--animate-menu-out:\s*menu var\(--motion-menu-out\) ease-in reverse both;/);
+  });
+
+  it("a press shrinks to 97% in 0.08 s and back in 0.15 s, not when disabled, and not with reduced motion", () => {
+    expect(tokensCss).toMatch(/--scale-press:\s*0\.97;/);
+    expect(tokensCss).toMatch(/--motion-press-in:\s*80ms;/);
+    expect(tokensCss).toMatch(/--motion-press-out:\s*150ms;/);
+    const block = utility("press");
+    expect(block).toMatch(/&:active:not\(:disabled, \[aria-disabled="true"\]\)\s*{[^}]*scale\(var\(--scale-press\)\)/);
+    expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*transition: none/);
+  });
+
+  it("press-fill turns the row the raised grey", () => {
+    expect(utility("press-fill")).toMatch(/&:active:not\(:disabled, \[aria-disabled="true"\]\)\s*{[^}]*background-color: var\(--card-raised\)/);
+  });
+
+  it("press-row puts a rounded grey behind the words, 8 past them on both sides", () => {
+    const behind = /&:active:not\(:disabled, \[aria-disabled="true"\]\)::before\s*{([^}]*)}/.exec(utility("press-row"))?.[1] ?? "";
+    expect(behind).toMatch(/background-color: var\(--card-raised\)/);
+    expect(behind).toMatch(/inset: 0 calc\(var\(--space-2\) \* -1\)/);
+    expect(behind).toMatch(/border-radius: var\(--radius-field\)/);
+    expect(behind).toMatch(/z-index: -1/);
+  });
+
+  it("the white under a sheet is painted over the sheet's shadow, not under it", () => {
+    expect(utility("sheet-shadow")).toMatch(/box-shadow: 0 calc\(var\(--space-8\) \* 2\) 0 var\(--card\), var\(--shadow-sheet\);/);
+  });
+});
+
 // Task 14: the old component set is gone and stays gone. Every screen is built from src/components/ds.
 describe("the old component set (src/components/ui)", () => {
   const ROOT = path.resolve(SRC, "..");

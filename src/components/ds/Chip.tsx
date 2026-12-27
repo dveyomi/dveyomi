@@ -29,7 +29,7 @@ export function Chip({ size, tone, children, onClick, href }: Props) {
   const classes = `inline-flex shrink-0 items-center gap-1 rounded-pill font-semibold whitespace-nowrap ${sizes[size]} ${tones[tone]}`;
   if (href !== undefined)
     return (
-      <Link href={href} className={`${hitArea} ${classes} ${focusRing}`}>
+      <Link href={href} className={`${hitArea} press ${classes} ${focusRing}`}>
         {children}
       </Link>
     );
@@ -41,7 +41,7 @@ export function Chip({ size, tone, children, onClick, href }: Props) {
       </span>
     );
   return (
-    <button type="button" onClick={onClick} className={`${hitArea} ${classes} ${focusRing}`}>
+    <button type="button" onClick={onClick} className={`${hitArea} press ${classes} ${focusRing}`}>
       {children}
     </button>
   );

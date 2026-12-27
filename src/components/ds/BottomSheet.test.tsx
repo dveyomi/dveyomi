@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BottomSheet } from "./BottomSheet";
+import { stubLeaving } from "./testing";
 
 describe("BottomSheet", () => {
   it("renders into document.body, outside its parent", () => {
@@ -76,5 +77,69 @@ describe("BottomSheet description", () => {
       </BottomSheet>,
     );
     expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription("Payments already added stay.");
+  });
+});
+
+describe("BottomSheet motion (R143, Motion 1B)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.querySelectorAll("[data-leaving]").forEach((el) => el.remove());
+  });
+  const sheet = (open: boolean) => (
+    <BottomSheet title="Paid from" open={open} onClose={() => {}} dismiss="done">
+      <p>Rainy day</p>
+    </BottomSheet>
+  );
+  const copy = () => document.querySelector("[data-leaving]");
+
+  it("slides up as the screen dims, and neither moves with reduced motion", () => {
+    render(sheet(true));
+    expect(screen.getByRole("dialog")).toHaveClass("animate-sheet-in", "motion-reduce:animate-none");
+    expect(document.querySelector("[data-scrim]")).toHaveClass("animate-sheet-scrim-in", "motion-reduce:animate-none");
+  });
+
+  it("closed by its screen, it is gone at once and a copy slides down", async () => {
+    const end = stubLeaving();
+    const { rerender } = render(sheet(true));
+    rerender(sheet(false));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector("[data-scrim]")).toBeNull();
+    expect(copy()).toHaveTextContent("Rainy day");
+    expect(copy()!.querySelector(".animate-sheet-out")).not.toBeNull();
+    expect(copy()!.querySelector(".animate-sheet-scrim-out")).not.toBeNull();
+    await end();
+    expect(copy()).toBeNull();
+  });
+
+  it("does the same when its screen simply removes it", () => {
+    stubLeaving();
+    const { rerender } = render(sheet(true));
+    rerender(<p>Screen</p>);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(copy()).toHaveTextContent("Rainy day");
+  });
+
+  it("the copy stays scrolled to where the sheet was", () => {
+    stubLeaving();
+    // jsdom lays nothing out, so it never scrolls: keep what each element is set to.
+    const tops = new WeakMap<Element, number>();
+    vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(function (this: Element) {
+      return tops.get(this) ?? 0;
+    });
+    vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation(function (this: Element, top: number) {
+      tops.set(this, top);
+    });
+    const { rerender } = render(sheet(true));
+    const panel = screen.getByRole("dialog");
+    panel.scrollTop = 120;
+    fireEvent.scroll(panel);
+    rerender(sheet(false));
+    expect(copy()!.querySelector(".animate-sheet-out")!.scrollTop).toBe(120);
+  });
+
+  it("takes focus without scrolling the page to a sheet still below it", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    render(sheet(true));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 });

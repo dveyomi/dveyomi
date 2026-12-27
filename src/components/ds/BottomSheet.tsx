@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/i18n/client";
 import { focusRing } from "./focus";
+import { leaveBehind } from "./leaveBehind";
 import { useClientReady } from "./usePortal";
+
+const LEAVE = { "animate-sheet-in": "animate-sheet-out", "animate-sheet-scrim-in": "animate-sheet-scrim-out" };
 
 type Props = {
   title: string;
@@ -27,13 +30,15 @@ type Props = {
 /**
  * DS4 Bottom sheet. Renders into document.body so no parent's styles reach it. Dims the screen
  * (scrim), white, radius 24 on top, a grab handle, the title (20/600), then the content (R76). The
- * scrim and Escape close it; focus moves into it and back to where it was.
+ * scrim and Escape close it; focus moves into it and back to where it was. It springs up as the screen dims;
+ * once closed, however its screen closes it, a copy slides down (R143). With reduced motion neither moves.
  */
 export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dialog", description, children }: Props) {
   const { m } = useI18n();
   const ready = useClientReady();
   const titleId = useId();
   const descriptionId = useId();
+  const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -43,7 +48,8 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
+    // It is still below the screen as it starts to rise: focusing it mustn't scroll the page to it.
+    panel.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRef.current();
     };
@@ -57,10 +63,26 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
     };
   }, [open]);
 
+  useLayoutEffect(() => {
+    const [node, sheet] = [box.current, panel.current];
+    if (!open || !ready || !node || !sheet) return;
+    // By the time it closes it may be out of the page, where it no longer knows how far it was scrolled.
+    let top = sheet.scrollTop;
+    const onScroll = () => {
+      top = sheet.scrollTop;
+    };
+    sheet.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      sheet.removeEventListener("scroll", onScroll);
+      const copy = leaveBehind(node, document.body, LEAVE);
+      if (copy?.lastElementChild) copy.lastElementChild.scrollTop = top;
+    };
+  }, [open, ready]);
+
   if (!open || !ready) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col justify-end">
-      <div data-scrim aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-scrim" />
+    <div ref={box} className="fixed inset-0 z-50 flex flex-col justify-end">
+      <div data-scrim aria-hidden="true" onClick={onClose} className="absolute inset-0 animate-sheet-scrim-in bg-scrim motion-reduce:animate-none" />
       <div
         ref={panel}
         role={role}
@@ -68,7 +90,7 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="relative mx-auto mt-12 flex max-h-full w-full max-w-phone flex-col gap-3.5 overflow-y-auto rounded-t-sheet bg-card px-5 pt-3 pb-safe shadow-sheet outline-none"
+        className="relative mx-auto animate-sheet-in motion-reduce:animate-none mt-12 flex max-h-full w-full max-w-phone flex-col gap-3.5 overflow-y-auto rounded-t-sheet bg-card px-5 pt-3 pb-safe sheet-shadow outline-none"
       >
         <span data-handle aria-hidden="true" className="h-1 w-10 shrink-0 self-center rounded-pill bg-border-line" />
         <div className="flex items-center justify-between gap-3">

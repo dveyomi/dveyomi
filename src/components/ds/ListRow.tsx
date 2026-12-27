@@ -136,11 +136,11 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
   const inner = "flex min-w-0 flex-1 items-center gap-3 self-stretch text-left";
   const main =
     href !== undefined ? (
-      <Link href={href} className={`${inner} ${focusRing}`}>
+      <Link href={href} className={`${inner} press-row ${focusRing}`}>
         {body}
       </Link>
     ) : onClick ? (
-      <button type="button" onClick={onClick} aria-pressed={pressed} aria-label={actionLabel} className={`${inner} ${focusRing}`}>
+      <button type="button" onClick={onClick} aria-pressed={pressed} aria-label={actionLabel} className={`${inner} press-row ${focusRing}`}>
         {body}
       </button>
     ) : (

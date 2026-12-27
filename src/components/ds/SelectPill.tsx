@@ -17,7 +17,7 @@ export function SelectPill({ icon, label, value, onOpen }: Props) {
       onClick={onOpen}
       aria-label={`${label} ${value}`}
       aria-haspopup="dialog"
-      className={`flex h-segment max-w-full items-center gap-2 self-center rounded-pill border border-border-control bg-card px-3.5 text-label font-semibold text-text ${focusRing}`}
+      className={`press flex h-segment max-w-full items-center gap-2 self-center rounded-pill border border-border-control bg-card px-3.5 text-label font-semibold text-text ${focusRing}`}
     >
       <Icon name={icon} size="sm" />
       <span className="truncate">{value}</span>

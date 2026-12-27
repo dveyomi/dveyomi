@@ -255,6 +255,33 @@
       opacity: 0;
     }
   }
+  /* A bottom sheet (R143): springs up as the screen dims, slides down with no bounce. */
+  --animate-sheet-in: sheet var(--motion-sheet-in) var(--ease-toast-in) backwards;
+  --animate-sheet-out: sheet var(--motion-sheet-out) ease-in reverse both;
+  --animate-sheet-scrim-in: fade var(--motion-sheet-in) ease-out backwards;
+  --animate-sheet-scrim-out: fade var(--motion-sheet-out) ease-in reverse both;
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  /* A switch's white pill (R144): from the old option's edges to its own. */
+  --animate-pill-slide: pill-slide var(--motion-pill-slide) var(--ease-tab-slide) backwards;
+  @keyframes pill-slide {
+    from {
+      left: var(--pill-from-left);
+      right: var(--pill-from-right);
+    }
+  }
+  /* A ⋯ menu (R146): grows out of its button, shrinks back into it. */
+  --animate-menu-in: menu var(--motion-menu-in) var(--ease-tab-slide) backwards;
+  --animate-menu-out: menu var(--motion-menu-out) ease-in reverse both;
+  @keyframes menu {
+    from {
+      transform: scale(var(--scale-menu));
+      opacity: 0;
+    }
+  }
   /* D8b's slim bar: slides up 12 px and fades in, 240 ms (R124). */
   --animate-slim-in: slim-in var(--motion-slim-in) var(--ease-short) both;
   @keyframes slim-in {
@@ -349,6 +376,54 @@
       transform: none;
       transition: none;
     }
+  }
+}
+
+/* A sheet's shadow, with its own white carried on below: the spring lifts it a little past the bottom edge (R143). */
+@utility sheet-shadow {
+  box-shadow: 0 calc(var(--space-8) * 2) 0 var(--card), var(--shadow-sheet);
+}
+
+/* A ⋯ menu grows from the middle of the 44 round button above its right corner (R146). */
+@utility origin-menu {
+  transform-origin: calc(100% - var(--size-icon-button) / 2) 0;
+}
+
+/* Buttons and pills shrink a little while pressed (R145); none with reduced motion. */
+@utility press {
+  transition: transform var(--motion-press-out) ease-out;
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(var(--scale-press));
+    transition-duration: var(--motion-press-in);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      transform: none;
+    }
+  }
+}
+
+/* A row turns grey while pressed, a little past its words on both sides (R145): full width, it would look odd shrinking. */
+@utility press-row {
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    position: relative;
+    isolation: isolate;
+  }
+  &:active:not(:disabled, [aria-disabled="true"])::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--space-2) * -1);
+    z-index: -1;
+    border-radius: var(--radius-field);
+    background-color: var(--card-raised);
+  }
+}
+
+/* The same for a row with its own box, or in a menu: it fills to its edges. */
+@utility press-fill {
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--card-raised);
   }
 }
 

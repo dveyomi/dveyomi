@@ -7,7 +7,7 @@ const glyphs = { back: "chevron-left", forward: "chevron-right", close: "close",
 
 type Props = { icon: keyof typeof glyphs; label: string; disabled?: boolean; /** "brand": the filled + that adds on a pushed screen (E1). */ tone?: "fill" | "brand" | "plain" } & ({ onClick: () => void; href?: undefined; onNavigate?: undefined } | { href: string; onClick?: undefined; /** Called as the link is followed inside the app; preventDefault to go there yourself. */ onNavigate?: ComponentProps<typeof Link>["onNavigate"] });
 
-const base = `inline-flex size-icon-button shrink-0 items-center justify-center rounded-pill disabled:text-muted-2 ${focusRing}`;
+const base = `press inline-flex size-icon-button shrink-0 items-center justify-center rounded-pill disabled:text-muted-2 ${focusRing}`;
 const tones = { fill: "bg-card-raised text-text", brand: "bg-accent text-accent-ink", plain: "text-text" };
 
 /** DS2 icon button: 44 round, Fill grey (or "plain", no fill: the period arrows, B1). Back on pushed screens, Close on forms and sheets, ⋯ for a screen's options. */

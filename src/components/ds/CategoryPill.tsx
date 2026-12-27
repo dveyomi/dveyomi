@@ -27,7 +27,7 @@ type Props = {
  * selected keeps room for its bold name, so tapping one never moves the pills after it.
  */
 export function CategoryPill({ name, icon, colour = "ink", selected, onClick, href, add = false, flag }: Props) {
-  const shape = `${hitArea} inline-flex h-pill max-w-full shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-label whitespace-nowrap ${focusRing}`;
+  const shape = `${hitArea} press inline-flex h-pill max-w-full shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-label whitespace-nowrap ${focusRing}`;
   const content = (
     <>
       {flag ? (

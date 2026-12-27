@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { focusRing } from "./focus";
 import { Icon, type IconName } from "./Icon";
+import { leaveBehind } from "./leaveBehind";
 
 export type PopoverMenuItem =
   | { label: string; icon: IconName; href: string; tone?: "danger" }
@@ -20,7 +21,7 @@ type Props = {
 /**
  * DS4 Popover menu (D2): a bare ⋯ (44 round, Fill only while open) and a small white card under it,
  * radius 16: 44 items (no name at the top: David, 24 Dec, though D2 draws one) with an icon (R79), and a divider before a red item (Delete). No
- * scrim. Escape, a tap outside or picking an item closes it; the arrow keys move between items.
+ * scrim. Escape, a tap outside or picking an item closes it; the arrow keys move between items. It grows out of the ⋯ and shrinks back into it (R146).
  */
 export function PopoverMenu({ label, items, look = "bare" }: Props) {
   const [open, setOpen] = useState(false);
@@ -37,6 +38,12 @@ export function PopoverMenu({ label, items, look = "bare" }: Props) {
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const [node, parent] = [menu.current, root.current];
+    if (!open || !node || !parent) return;
+    return () => void leaveBehind(node, parent, { "animate-menu-in": "animate-menu-out" });
   }, [open]);
 
   function close(refocus: boolean) {
@@ -58,7 +65,7 @@ export function PopoverMenu({ label, items, look = "bare" }: Props) {
   // another fund" onto two centred lines (audit 24 Dec). The boards' cards are 210 to 236 wide for the
   // same reason, all with 6 padding, items 10 from the edge and a 10 gap.
   const itemClass = (danger: boolean) =>
-    `flex h-menu-row w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-row font-medium whitespace-nowrap ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
+    `flex h-menu-row w-full items-center gap-2.5 rounded-sm px-2.5 press-fill text-left text-row font-medium whitespace-nowrap ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
 
   return (
     <div ref={root} className="relative shrink-0">
@@ -70,7 +77,7 @@ export function PopoverMenu({ label, items, look = "bare" }: Props) {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`flex size-icon-button items-center justify-center rounded-pill text-text ${look === "bare" ? "-mr-2.5" : ""} ${open || look === "filled" ? "bg-card-raised" : ""} ${focusRing}`}
+        className={`flex size-icon-button items-center justify-center rounded-pill text-text ${look === "bare" ? "-mr-2.5" : ""} ${open || look === "filled" ? "bg-card-raised" : ""} press ${focusRing}`}
       >
         <Icon name="more" />
       </button>
@@ -81,7 +88,7 @@ export function PopoverMenu({ label, items, look = "bare" }: Props) {
           role="menu"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="absolute top-full right-0 z-30 mt-1 w-max min-w-53 rounded-md bg-card p-1.5 shadow-float"
+          className="absolute top-full right-0 z-30 mt-1 origin-menu animate-menu-in motion-reduce:animate-none w-max min-w-53 rounded-md bg-card p-1.5 shadow-float"
         >
           {items.map((it, i) => (
             <div key={it.label}>
