@@ -13,3 +13,6 @@ Please convert the boards on my "Voice entries journey" canvas
    way the guide doesn't list, stop and tell me which.
 5. When done, tell me how many boards were converted, skipped and failed, and list the 20 most common
    typed values the converter kept (from report.json).
+6. Record it: on a new branch from claude/gallant-maxwell-2gontg, add
+   docs/changes/<today>-boards-use-pocket-css.md (Touched: Canvas, following docs/changes/README.md) with the
+   counts and the canvas version after the upload, and open a pull request. Don't merge it.
