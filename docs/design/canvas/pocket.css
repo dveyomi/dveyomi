@@ -184,7 +184,7 @@
   /* Motion: what changed after you add an expense (R147 to R149, Motion board). */
   --motion-bar-move: 400ms; /* a bar whose amount changed slides to its new length */
   --ease-bar-move: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --bar-from: 0%; /* where it starts from; set as it moves */
+  --bar-move-from: 0%; /* where it starts from; set as it moves. Not --bar-from, the bar's colour (27 Dec) */
   --motion-row-added: 1600ms; /* the new row's tint: holds, then fades */
   --motion-amount-fade: 180ms; /* the old big amount fades into the new */
 
