@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "boards:compare": "E2E_AUDIT=compare playwright test e2e/audit --trace off",
     "audit:contrast": "E2E_AUDIT=contrast playwright test e2e/audit/contrast.spec.ts --trace off",
-    "canvas:css": "npx tsx src/design/writeCanvasCss.ts"
+    "canvas:css": "npx tsx src/design/writeCanvasCss.ts",
+    "canvas:convert": "npx tsx src/design/runCanvasConvert.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
