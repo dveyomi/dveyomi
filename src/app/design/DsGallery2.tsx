@@ -24,6 +24,8 @@ import {
   ScreenHeader,
   Skeleton,
   SkeletonGroup,
+  SplitBar,
+  SplitSwatch,
   SummaryCard,
   TextInput,
   TripTag,
@@ -172,6 +174,16 @@ export function DsGallery2() {
         <ProgressBar valuePercent={100} size="summary" tone="over" />
         <ProgressBar valuePercent={38} beforePercent={45} size="row" colour={3} />
         <ProgressBar valuePercent={36} size="calendar" />
+        <ProgressBar valuePercent={31} size="summary" guidePercent={50} />
+        <ProgressBar valuePercent={33} size="summary" tone="over" guidePercent={30} />
+      </Block>
+
+      <Block title="Split bar" id="ds-split">
+        <SplitBar firstPercent={72} />
+        <div className="flex justify-between text-caption text-muted">
+          <span className="inline-flex items-center gap-1.5"><SplitSwatch part={1} />Card £2,225.15</span>
+          <span className="inline-flex items-center gap-1.5"><SplitSwatch part={2} />Cash £846.65</span>
+        </div>
       </Block>
 
       <Block title="Skeleton loader" id="ds-skeleton">
