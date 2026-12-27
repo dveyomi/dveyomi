@@ -33,6 +33,7 @@ export function TxnRow({ txn, returnTo }: { txn: ExpenseTxn; returnTo: string })
   const look = useCategoryLook(txn.categoryId);
   return (
     <ExpenseRow
+      id={txn.id}
       expense={txn}
       icon={look?.icon ?? "tag"}
       colour={look?.series ?? "other"}

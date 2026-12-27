@@ -33,7 +33,7 @@ function ComingUpCard({ trip, today, view, pot, onAddCost }: TopCardProps) {
   const { m, fmt } = useI18n();
   if (view.plan) return <SavingCard trip={trip} today={today} pot={pot} />;
   return (
-    <SpentSoFarCard view={view} line={<p className="-mt-1 text-caption text-muted">{m.tripView.addedFrom(fmt.dayMonth(trip.startDate))}</p>}>
+    <SpentSoFarCard id={trip.id} view={view} line={<p className="-mt-1 text-caption text-muted">{m.tripView.addedFrom(fmt.dayMonth(trip.startDate))}</p>}>
       <Row action={<TextAction label={m.trips.addCost} onClick={onAddCost} />}>{m.tripView.paidFlightsAlready}</Row>
     </SpentSoFarCard>
   );
@@ -42,10 +42,10 @@ function ComingUpCard({ trip, today, view, pot, onAddCost }: TopCardProps) {
 function AwayCard({ trip, today, view, othersAveragePence, onAddCost, onTopUp }: TopCardProps) {
   const { m, fmt } = useI18n();
   const { plan, spentPence } = view;
-  if (plan && view.over) return <OverCard plan={plan} spentPence={spentPence} onTopUp={trip.fundId ? onTopUp : undefined} />;
-  if (plan) return <PotCard plan={plan} spentPence={spentPence} daysSoFar={view.daysSoFar} today={today} onAddCost={onAddCost} />;
+  if (plan && view.over) return <OverCard id={trip.id} plan={plan} spentPence={spentPence} onTopUp={trip.fundId ? onTopUp : undefined} />;
+  if (plan) return <PotCard id={trip.id} plan={plan} spentPence={spentPence} daysSoFar={view.daysSoFar} today={today} onAddCost={onAddCost} />;
   return (
-    <SpentSoFarCard view={view} line={<p className="-mt-1 text-label">{m.trips.aDayToday(fmt.money(view.perDayPence), fmt.money(view.todayPence))}</p>}>
+    <SpentSoFarCard id={trip.id} view={view} line={<p className="-mt-1 text-label">{m.trips.aDayToday(fmt.money(view.perDayPence), fmt.money(view.todayPence))}</p>}>
       <Row action={<TextAction label={m.trips.setBudget} href={`/expenses/trips/${trip.id}/edit?budget=1`} />}>
         <span className="text-muted">{othersAveragePence !== null ? m.trips.otherTrips(fmt.moneyWhole(othersAveragePence)) : null}</span>
       </Row>
@@ -57,7 +57,7 @@ function EndedCard({ trip, costs, view, othersAveragePence, ending, endedRows }:
   const { plan, spentPence } = view;
   if (plan && view.over)
     return (
-      <OverCard plan={plan} spentPence={spentPence} ended budgetPence={trip.budgetPence ?? 0}>
+      <OverCard id={trip.id} plan={plan} spentPence={spentPence} ended budgetPence={trip.budgetPence ?? 0}>
         {endedRows}
       </OverCard>
     );
@@ -72,13 +72,13 @@ function EndedCard({ trip, costs, view, othersAveragePence, ending, endedRows }:
 }
 
 /** No budget, before or during the trip (H2-1, H3-5n): what's spent, and under it what was paid before (H4-15). */
-function SpentSoFarCard({ view, line, children }: { view: TripSummaryView; line: ReactNode; children: ReactNode }) {
+function SpentSoFarCard({ id, view, line, children }: { id: string; view: TripSummaryView; line: ReactNode; children: ReactNode }) {
   const { m, fmt } = useI18n();
   return (
     <Card layout="flex flex-col gap-3">
       <div className="flex flex-col">
         <span className="text-caption text-muted">{m.trips.spentSoFar}</span>
-        <Money pence={view.spentPence} size="card" />
+        <Money pence={view.spentPence} size="card" remember={`trip-so-far:${id}`} />
         {view.before.length > 0 ? (
           <span className="mt-0.5 text-caption text-muted">{m.paidBefore.paidLine(fmt.money(view.beforePence), fmt.money(view.spentPence + view.beforePence))}</span>
         ) : null}
@@ -132,7 +132,7 @@ function SavingCard({ trip, today, pot }: { trip: Trip; today: IsoDate; pot: { b
       <div className="flex items-start justify-between gap-3">
         <span className="flex flex-col">
           <span className="text-caption text-muted">{v.savedForTrip}</span>
-          <Money pence={saved} size="card" />
+          <Money pence={saved} size="card" remember={`trip-saved:${trip.id}`} />
         </span>
         {status === "behind" ? (
           <Chip size="tap" tone="warning">
@@ -145,7 +145,7 @@ function SavingCard({ trip, today, pot }: { trip: Trip; today: IsoDate; pot: { b
           </Chip>
         )}
       </div>
-      <ProgressBar valuePercent={budget > 0 ? (saved / budget) * 100 : 0} size="summary" tone={status === "behind" ? "fast" : "default"} />
+      <ProgressBar valuePercent={budget > 0 ? (saved / budget) * 100 : 0} size="summary" tone={status === "behind" ? "fast" : "default"} remember={`trip-saved:${trip.id}`} />
       <p className="-mt-1 text-caption text-muted">{v.savedOfPct(fmt.moneyWhole(saved), fmt.moneyWhole(budget), percentOf(saved, budget))}</p>
       {toGo > 0 ? (
         <Row action={setAside ? <TextAction label={v.setAside} href={setAside} /> : undefined}>
@@ -158,7 +158,7 @@ function SavingCard({ trip, today, pot }: { trip: Trip; today: IsoDate; pot: { b
 }
 
 /** Away, with a budget (H3-5, H3-6, H3-9, H3-19): the spending money left, on track or fast, a day, and Add a cost. */
-function PotCard({ plan, spentPence, daysSoFar, today, onAddCost }: { plan: TripPlan; spentPence: number; daysSoFar: number; today: IsoDate; onAddCost: () => void }) {
+function PotCard({ id, plan, spentPence, daysSoFar, today, onAddCost }: { id: string; plan: TripPlan; spentPence: number; daysSoFar: number; today: IsoDate; onAddCost: () => void }) {
   const { m, fmt } = useI18n();
   const v = m.tripView;
   const fast = tripPace({ potPence: plan.spendingPence, spentPence, dayIndex: plan.dayIndex, days: plan.days }) === "spending_fast";
@@ -168,6 +168,7 @@ function PotCard({ plan, spentPence, daysSoFar, today, onAddCost }: { plan: Trip
     <SummaryCard
       label={m.trips.spendingLeft}
       amountPence={plan.leftPence}
+      remember={`trip-left:${id}`}
       status={
         fast ? (
           <Chip size="tap" tone="warning">
@@ -181,7 +182,7 @@ function PotCard({ plan, spentPence, daysSoFar, today, onAddCost }: { plan: Trip
         )
       }
     >
-      <ProgressBar valuePercent={plan.spendingPence > 0 ? (spentPence / plan.spendingPence) * 100 : 0} size="summary" tone={fast ? "fast" : "default"} />
+      <ProgressBar valuePercent={plan.spendingPence > 0 ? (spentPence / plan.spendingPence) * 100 : 0} size="summary" tone={fast ? "fast" : "default"} remember={`trip-spent:${id}`} />
       <p className="-mt-1 text-caption text-muted">
         {fast
           ? v.spentOfPct(fmt.moneyTrim(spentPence), fmt.moneyWhole(plan.spendingPence), percentOf(spentPence, plan.spendingPence))
@@ -197,6 +198,7 @@ function PotCard({ plan, spentPence, daysSoFar, today, onAddCost }: { plan: Trip
 
 /** Over the budget: while away, the trip's money has run out and Add money tops it up (H3-10); once ended, how far over (H4-4). */
 function OverCard({
+  id,
   plan,
   spentPence,
   ended = false,
@@ -204,6 +206,7 @@ function OverCard({
   onTopUp,
   children,
 }: {
+  id: string;
   plan: TripPlan;
   spentPence: number;
   ended?: boolean;
@@ -220,6 +223,7 @@ function OverCard({
     <SummaryCard
       label={v.overTheBudgetBy}
       amountPence={overBy}
+      remember={`trip-over:${id}`}
       status={
         <Chip size="tap" tone="danger">
           {m.trips.overBudget}

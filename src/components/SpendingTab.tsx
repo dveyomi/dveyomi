@@ -141,7 +141,7 @@ export function SpendingTab({ period, summary, categories: all, today, review, u
         label={over > 0 ? b.overByTitle : b.leftToSpend}
         amountPence={over > 0 ? over : summary.leftToSpendPence}
         amountTone={over > 0 ? "over" : "default"}
-        bar={{ spentPence: summary.spentPence, totalPence: summary.poolPence, elapsedShare, tone: over > 0 ? "over" : "default", ofBudget: true }}
+        bar={{ spentPence: summary.spentPence, totalPence: summary.poolPence, elapsedShare, tone: over > 0 ? "over" : "default", ofBudget: true }} remember={`left:${period.start}`}
         line={line}
         amountAside={over === 0 && short.shown ? <ShortBy pence={startsShort!.pence} after={short.roll ? rollEnd(rolledDigits(fmt.money(summary.leftToSpendPence + startsShort!.pence), fmt.money(summary.leftToSpendPence))) : undefined} onOpen={() => onExplain(true)} /> : undefined}
         amountRollFrom={over === 0 && short.roll ? summary.leftToSpendPence + startsShort!.pence : undefined}
@@ -347,7 +347,7 @@ function CategoryList({
               )
             }
             amountTone={f.overPence > 0 ? "over" : "default"}
-            bar={{ valuePercent: spentShare, size: "row", colour, tone: f.overPence > 0 ? "over" : "default" }}
+            bar={{ remember: `row:${period.start}:${c.id}`, valuePercent: spentShare, size: "row", colour, tone: f.overPence > 0 ? "over" : "default" }}
             detail={
               f.overPence > 0 ? (
                 <span className="tabular-nums">{b.rowSpentOf(fmt.money(f.spentPence), fmt.moneyTrim(f.allocatedPence))}</span>

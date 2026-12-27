@@ -78,7 +78,7 @@ export function DebtsTab({ view, debtCategoryId, today }: DebtsTabProps) {
                 {d.leftToPay}
               </h2>
               <span className="-mt-1.5">
-                <Money pence={left} size="card" tone="neutral" />
+                <Money pence={left} size="card" tone="neutral" remember="debts" />
               </span>
               <p className="-mt-1.5 text-caption text-muted tabular-nums">
                 {d.summary(fmt.moneyTrim(paid), view.debts.length)}
@@ -86,6 +86,7 @@ export function DebtsTab({ view, debtCategoryId, today }: DebtsTabProps) {
               <ProgressBar
                 valuePercent={owed > 0 ? Math.min(100, (paid / owed) * 100) : 0}
                 size="summary"
+                remember="debts"
               />
             </div>
           </Card>
@@ -237,6 +238,7 @@ export function DebtRow({
         valuePercent: Math.max(0, Math.min(100, debt.percent)),
         size: "row",
         colour,
+        remember: `debt-row:${debt.id}`,
       }}
       detail={d.paidOf(
         fmt.moneyTrim(Math.max(0, debt.paidPence)),

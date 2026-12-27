@@ -4,7 +4,7 @@ import { enGB as en } from "../src/i18n/messages";
 import { rx } from "./audit/say";
 import { adminClient, localStack, seedSignedInUser, STACK_MISSING, type SeededUser } from "./session";
 
-// Sheets, switches, pressing and ⋯ menus really move (R143 to R146), frame by frame at phone width, and
+// Sheets, switches, pressing, ⋯ menus and what changed after an expense really move (R143 to R149), frame by frame at phone width, and
 // don't with reduced motion. Class names alone can't show that: see the design-system rules on motion.
 
 const stack = localStack();
@@ -127,4 +127,47 @@ test("with reduced motion nothing moves and no copy is left", async ({ page, bas
   expect(different(up.map((f) => f?.y))).toBe(1);
   const copy = await frames(page, "[data-leaving]", () => page.keyboard.press("Escape"), 400);
   expect(copy.every((f) => f === null)).toBe(true);
+});
+
+test("after adding an expense its row is tinted once, then Budget's bar and amount move to their new values", async ({ page, baseURL }) => {
+  await page.context().addCookies(user!.cookies.map((c) => ({ ...c, url: baseURL! })));
+  await page.goto("/budget");
+  const bar = "main section [data-fill].animate-bar-move";
+  const left = page.getByText("£2,000.00", { exact: true }).filter({ visible: true }).first();
+  await expect(left).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Through the app, not by address: what you last saw is kept in memory.
+  await page.getByRole("button", { name: en.voice.menu }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: en.voice.manually }).filter({ visible: true }).click();
+  await page.locator("input[inputmode=decimal]").filter({ visible: true }).fill("500");
+  await page.getByRole("group", { name: en.expenseForm.category }).getByRole("button", { name: /Grocery/ }).click();
+  await page.getByPlaceholder(en.expenseForm.whatWasIt).fill("Big shop");
+  await page.getByRole("button", { name: en.expenseForm.saveShort, exact: true }).filter({ visible: true }).click();
+
+  const row = page.locator("[data-expense-row].row-added").filter({ visible: true });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Big shop");
+  expect(await row.evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("row-added");
+  expect(page.url()).not.toContain("#");
+  // Below the calendar: still tinted when you scroll down to it.
+  await page.waitForTimeout(2000);
+  await expect(row).toHaveCount(1);
+  await row.scrollIntoViewIfNeeded();
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/motion-new-row.png` });
+  await expect(row).toHaveCount(0);
+
+  const budget = page.getByRole("navigation", { name: en.shell.mainNav }).getByRole("link", { name: en.shell.tabs.budget });
+  const [widths, old] = await Promise.all([
+    frames(page, bar, async () => undefined, 2500),
+    frames(page, "main [data-leaving]", () => budget.click(), 2500),
+  ]);
+  await expect(page.getByText("£1,500.00", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  const moved = widths.filter((f) => f !== null).map((f) => f!.w);
+  expect(different(moved)).toBeGreaterThan(4);
+  expect(moved.at(-1)!).toBeGreaterThan(moved[0] + 40);
+  // The old amount was there for a moment, in its place, and has gone.
+  expect(old.some((f) => f !== null)).toBe(true);
+  expect(old.at(-1)).toBeNull();
 });

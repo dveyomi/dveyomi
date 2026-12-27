@@ -3,7 +3,7 @@
 import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
-import { FormError } from "@/components/ds";
+import { FormError, markAdded } from "@/components/ds";
 import { suggestionFor, type CashSource, type DueItem, type Frequency, type IsoDate, type Suggestion } from "@/lib/calc";
 import type { CategoryHints } from "@/lib/data/transactions";
 import type { Kind } from "@/lib/validation/budgetEdit";
@@ -231,6 +231,7 @@ function Form(props: ExpenseFormProps) {
       const result = await addAnother(raw);
       if ("error" in result) return setError({ message: result.error, field: result.field });
       const { id, safePerDayPence, until } = result.saved;
+      markAdded([id]);
       setToast({
         id,
         message: f.savedLine(fmt.money(savedPence), what),
@@ -246,11 +247,10 @@ function Form(props: ExpenseFormProps) {
 
   // Undo closes the toast (it closes itself) and you are typing the amount again (C9).
   function undoLast() {
-    const last = toast;
-    if (!last || !undo) return;
+    if (!toast || !undo) return;
     formRef.current?.querySelector<HTMLInputElement>("input[inputmode]")?.focus();
     startSaving(async () => {
-      const result = await undo(last.id);
+      const result = await undo(toast.id);
       if (result.error) return setError({ message: result.error });
     });
   }

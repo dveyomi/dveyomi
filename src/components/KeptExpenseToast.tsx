@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { undoDeleteExpenseAction } from "@/app/(app)/expenses/actions";
-import { FormError, Toast } from "@/components/ds";
+import { FormError, markAdded, Toast } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import type { IsoDate } from "@/lib/calc";
 import { takeExpenseToast, type DeletedToast } from "./expenseToast";
@@ -34,6 +34,7 @@ export function KeptExpenseToast({ today }: { today: IsoDate }) {
     start(async () => {
       const result = await undoDeleteExpenseAction(t.deleted);
       if (result.error) setProblem(result.error);
+      if (result.id) markAdded([result.id]);
       router.refresh();
     });
   }

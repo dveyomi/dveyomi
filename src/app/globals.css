@@ -284,6 +284,16 @@
       opacity: 0;
     }
   }
+  /* A bar whose amount changed (R147): from where you last saw it. */
+  --animate-bar-move: bar-move var(--motion-bar-move) var(--ease-bar-move) backwards;
+  @keyframes bar-move {
+    from {
+      width: var(--bar-from);
+    }
+  }
+  /* A big amount (R149): the old one fades out in place as the new one fades in. */
+  --animate-amount-in: fade var(--motion-amount-fade) ease-out backwards;
+  --animate-amount-out: fade var(--motion-amount-fade) ease-out reverse both;
   /* D8b's slim bar: slides up 12 px and fades in, 240 ms (R124). */
   --animate-slim-in: slim-in var(--motion-slim-in) var(--ease-short) both;
   @keyframes slim-in {
@@ -419,6 +429,33 @@
     z-index: -1;
     border-radius: var(--radius-field);
     background-color: var(--card-raised);
+  }
+}
+
+/* The expense you just added or put back (R148): tinted, then fading. A colour, not a movement, so reduced motion keeps it. */
+@utility row-added {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--space-2) * -1);
+    z-index: -1;
+    border-radius: var(--radius-field);
+    animation: row-added var(--motion-row-added) ease-out both;
+  }
+  /* Further down the page it waits, tinted, until you scroll to it. */
+  &:not([data-seen])::before {
+    animation-play-state: paused;
+  }
+}
+@keyframes row-added {
+  0%,
+  45% {
+    background-color: var(--accent-tint);
+  }
+  100% {
+    background-color: transparent;
   }
 }
 

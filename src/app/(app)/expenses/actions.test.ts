@@ -140,6 +140,11 @@ describe("saveExpenseAction", () => {
     expect(saveExpense).toHaveBeenCalledWith({}, null, checked);
   });
 
+  it("names a new expense in the link back, for its row's tint, but not an edited one (R148)", async () => {
+    await expect(saveExpenseAction({ returnTo: "/budget/abc" }, valid)).rejects.toThrow(`NEXT_REDIRECT:/budget/abc#added-${TXN}`);
+    await expect(saveExpenseAction({ id: TXN, returnTo: "/budget/abc" }, valid)).rejects.toThrow(/^NEXT_REDIRECT:\/budget\/abc$/);
+  });
+
   it.each([undefined, "", "https://evil.test", "//evil.test", "/\\evil.test", "budget"])(
     "returns to /expenses when returnTo is %s",
     async (returnTo) => {
@@ -322,7 +327,7 @@ describe("deleteExpenseAction (B1d: no confirm, a toast with Undo)", () => {
   });
 
   it("Undo puts it back and refreshes the pages", async () => {
-    expect(await undoDeleteExpenseAction(SNAPSHOT)).toEqual({});
+    expect(await undoDeleteExpenseAction(SNAPSHOT)).toEqual({ id: TXN });
     expect(undoDeleteExpense).toHaveBeenCalledWith({}, SNAPSHOT);
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });

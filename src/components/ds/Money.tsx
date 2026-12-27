@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import type { CSSProperties } from "react";
+import { FadingAmount } from "./FadingAmount";
 
 const sizes = {
   inherit: "",
@@ -33,6 +34,8 @@ type MoneyProps = {
    * nothing shifts. Screen readers get the amount as text. Reduced motion: the amount at once.
    */
   rollFrom?: number;
+  /** Names this amount, so a new value fades in over the one you last saw (R149). Not with `rollFrom`, which has its own way in. */
+  remember?: string;
 };
 
 /**
@@ -44,11 +47,12 @@ const fitTo = (text: string, cap = "--text-display"): CSSProperties => ({
   fontSize: `min(var(${cap}), calc(100cqi / ${(text.length * 0.6).toFixed(2)}))`,
 });
 
-export function Money({ pence, tone = "auto", size = "inherit", rollFrom }: MoneyProps) {
+export function Money({ pence, tone = "auto", size = "inherit", rollFrom, remember }: MoneyProps) {
   const { fmt } = useI18n();
   const danger = tone === "auto" && pence < 0;
   const text = fmt.money(pence);
   if (rollFrom !== undefined) return <Roll from={fmt.money(rollFrom)} to={text} className={sizes[size]} />;
+  if (remember !== undefined) return <FadingAmount text={text} remember={remember} className={`${sizes[size]} ${danger ? "text-danger-fg" : ""}`} />;
   if (size === "hero") {
     const dot = text.search(/[.,]\d{2}$/);
     return (

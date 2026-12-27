@@ -40,6 +40,8 @@ type Props = {
   icon?: ReactNode;
   /** A status chip at the top right ("On track"). */
   status?: ReactNode;
+  /** Names the card's amount and bar, so they move when they change ("left:2026-12-01", R147, R149). */
+  remember?: string;
   /** After the line: a LeftoverLine (D9c), a LeftoverRow (D9r). */
   children?: ReactNode;
 };
@@ -50,7 +52,7 @@ const pct = (n: number) => Math.min(100, Math.max(0, n * 100));
  * DS3 Summary card: white, radius 20. Label (13, Ink 2), the amount (34), the bar, then one line (14).
  * Tapping the bar shows "£1,529.25 spent of £3,886.23" (R78). Bills row at the bottom.
  */
-export function SummaryCard({ label, amountPence = 0, figures, amountSize = "card", amountTone = "default", icon, bar, line, bills, invite, status, amountAside, amountRollFrom, children }: Props) {
+export function SummaryCard({ label, amountPence = 0, figures, amountSize = "card", amountTone = "default", icon, bar, line, bills, invite, status, amountAside, amountRollFrom, remember, children }: Props) {
   const { m, fmt } = useI18n();
   const [tip, setTip] = useState(false);
   const spentShare = bar ? (bar.totalPence > 0 ? (bar.spentPence / bar.totalPence) * 100 : 0) : 0;
@@ -64,7 +66,7 @@ export function SummaryCard({ label, amountPence = 0, figures, amountSize = "car
           <span className="flex min-w-0 flex-col">
             <span className="text-caption text-muted">{label}</span>
             <span className={amountTone === "over" ? "text-danger-fg" : ""}>
-              <Money pence={amountPence} size="card" />
+              <Money pence={amountPence} size="card" remember={remember} />
             </span>
           </span>
         </div>
@@ -103,13 +105,13 @@ export function SummaryCard({ label, amountPence = 0, figures, amountSize = "car
           {amountAside ? (
             <span className="-mt-1.5 flex items-center gap-2.5">
               <span className={amountTone === "over" ? "text-danger-fg" : ""}>
-                <Money pence={amountPence} size="card" rollFrom={amountRollFrom} />
+                <Money pence={amountPence} size="card" rollFrom={amountRollFrom} remember={remember} />
               </span>
               {amountAside}
             </span>
           ) : (
             <span className={`-mt-1.5 ${amountTone === "over" ? "text-danger-fg" : ""}`}>
-              <Money pence={amountPence} size="card" />
+              <Money pence={amountPence} size="card" remember={remember} />
             </span>
           )}
         </>
@@ -123,7 +125,7 @@ export function SummaryCard({ label, amountPence = 0, figures, amountSize = "car
             onClick={() => setTip((o) => !o)}
             className={`${hitArea} block w-full rounded-pill ${focusRing}`}
           >
-            <ProgressBar valuePercent={spentShare} size="summary" tone={bar.tone} />
+            <ProgressBar valuePercent={spentShare} size="summary" tone={bar.tone} remember={remember} />
             <span
               data-elapsed
               aria-hidden="true"

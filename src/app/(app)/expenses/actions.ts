@@ -35,6 +35,7 @@ import {
   setExpenseRepeat,
   TransactionNotFoundError,
 } from "@/lib/data/transactions";
+import { withAdded } from "@/lib/addedLink";
 import { safeNext } from "@/lib/safeNext";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -81,7 +82,9 @@ export async function saveExpenseAction(rawTarget: Target, raw: unknown): Promis
   const saved = await saveChecked(id ?? null, raw);
   if ("error" in saved) return saved;
   revalidatePath("/", "layout");
-  redirect(safeNext(target.returnTo, DEFAULT_RETURN));
+  const back = safeNext(target.returnTo, DEFAULT_RETURN);
+  // A new one goes back named in the link, so its row can be tinted (R148).
+  redirect(id ? back : withAdded(back, saved.id));
 }
 
 /** The recurring payment a new expense is (C2n): `countsAs: { ruleId, date }` from the form, or null. */
@@ -201,17 +204,18 @@ export async function deleteExpenseAction(rawTarget: Target): Promise<ExpenseAct
 }
 
 /** The deleted toast's Undo (B1d): puts the expense back as it was. A refusal is said on the screen (R131). */
-export async function undoDeleteExpenseAction(deleted: unknown): Promise<{ error?: string }> {
+export async function undoDeleteExpenseAction(deleted: unknown): Promise<{ error?: string; id?: string }> {
   if (!(await getUserId())) redirect("/login");
+  let id: string;
   try {
-    await undoDeleteExpense(await createClient(), deleted as DeletedExpense);
+    id = await undoDeleteExpense(await createClient(), deleted as DeletedExpense);
   } catch (e) {
     if (e instanceof ExpenseUndoRefusedError) return { error: localizeError(e, await getServerI18n()) };
     console.error("undoDeleteExpense failed", e);
     return { error: (await getServerI18n()).m.actions.failed((await getServerI18n()).m.actions.what.undoDelete) };
   }
   revalidatePath("/", "layout");
-  return {};
+  return { id };
 }
 
 /**
