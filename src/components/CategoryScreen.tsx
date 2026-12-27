@@ -100,6 +100,7 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
         label={over > 0 ? b.overByTitle : b.leftToSpend}
         amountPence={over > 0 ? over : allocated - spent}
         amountTone={over > 0 ? "over" : "default"}
+        remember={`category:${period.start}:${category.id}`}
         bar={{ spentPence: spent, totalPence: allocated, elapsedShare: elapsed(period, daysLeft), tone: over > 0 ? "over" : "default" }}
         line={<span className="text-caption text-muted">{b.spentOfLine(fmt.money(spent), fmt.money(allocated), fmt.daysLeft(daysLeft))}</span>}
       />
@@ -121,6 +122,7 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
               {shown.map((t, i) => (
                 <li key={t.id} className={i < shown.length - 1 || transactions.length > FIRST ? "border-b border-border" : undefined}>
                   <ExpenseRow
+                    id={t.id}
                     expense={{ name: t.name, categoryName: category.name, amountPence: t.amountPence }}
                     icon={icon}
                     colour={colour}

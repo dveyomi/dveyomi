@@ -687,3 +687,29 @@ describe("deleted tokens stay deleted", () => {
     expect(read(GLOBALS_FILE)).not.toMatch(new RegExp(`${name.replace("--", "--(?:color-)?")}\\b`));
   });
 });
+
+describe("what changed after you add an expense (R147 to R149, Motion board 27 Dec)", () => {
+  const globals = read(GLOBALS_FILE);
+  const theme = themeBlock(globals);
+
+  it("a bar slides from its old length in 0.4 s, with no bounce", () => {
+    expect(tokensCss).toMatch(/--motion-bar-move:\s*400ms;/);
+    expect(tokensCss).toMatch(/--ease-bar-move:\s*cubic-bezier\(0\.2, 0\.8, 0\.2, 1\);/);
+    expect(theme).toMatch(/--animate-bar-move:\s*bar-move var\(--motion-bar-move\) var\(--ease-bar-move\) backwards;/);
+    expect(globals).toMatch(/@keyframes bar-move\s*{\s*from\s*{\s*width: var\(--bar-from\);/);
+  });
+
+  it("the new row's tint holds, then fades, 1.6 s in all", () => {
+    expect(tokensCss).toMatch(/--motion-row-added:\s*1600ms;/);
+    expect(globals).toMatch(/animation: row-added var\(--motion-row-added\) ease-out both;/);
+    // Paused, tinted, until the row is on screen.
+    expect(globals).toMatch(/&:not\(\[data-seen\]\)::before\s*{\s*animation-play-state: paused;/);
+    expect(globals).toMatch(/@keyframes row-added\s*{\s*0%,\s*45%\s*{\s*background-color: var\(--accent-tint\);/);
+  });
+
+  it("a big amount fades over in 0.18 s", () => {
+    expect(tokensCss).toMatch(/--motion-amount-fade:\s*180ms;/);
+    expect(theme).toMatch(/--animate-amount-in:\s*fade var\(--motion-amount-fade\) ease-out backwards;/);
+    expect(theme).toMatch(/--animate-amount-out:\s*fade var\(--motion-amount-fade\) ease-out reverse both;/);
+  });
+});

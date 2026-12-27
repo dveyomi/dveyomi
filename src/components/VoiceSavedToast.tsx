@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Toast } from "@/components/ds";
+import { markAdded, Toast } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import { isIsoDate } from "@/lib/validation/expense";
 import { VOICE_LAST } from "./VoiceEntry";
@@ -35,7 +35,9 @@ export function VoiceSavedToast({ tripName }: { tripName?: string }) {
     setSaved({ count, totalPence, on: on && isIsoDate(on) ? on : null, toTrip: toTrip === null ? null : Number(toTrip), toBudget: Number(url.searchParams.get("toBudget") ?? 0) });
     try {
       const last = JSON.parse(window.sessionStorage.getItem(VOICE_LAST) ?? "null") as { ids?: unknown } | null;
-      if (Array.isArray(last?.ids)) setIds(last.ids.filter((id): id is string => typeof id === "string"));
+      const kept = Array.isArray(last?.ids) ? last.ids.filter((id): id is string => typeof id === "string") : [];
+      setIds(kept);
+      markAdded(kept);
     } catch {
       // No Undo without the kept rows.
     }

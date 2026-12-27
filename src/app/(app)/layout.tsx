@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { BottomNavBar } from "@/components/ds";
+import { JustAddedFromLink } from "@/components/JustAddedFromLink";
 import { PageMemory } from "@/components/PageMemory";
 import { SkipLink } from "./SkipLink";
 import { ProfilePrefs } from "./ProfilePrefs";
@@ -25,6 +26,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       {/* Remembers the page for "the page you came from" in a bug report. */}
       <Suspense fallback={null}>
         <PageMemory />
+      </Suspense>
+      {/* The expense just added, named in the link back to its list: tints its row once. */}
+      <Suspense fallback={null}>
+        <JustAddedFromLink />
       </Suspense>
       {/* Reads the session, so it streams in rather than holding up the shell. */}
       <Suspense fallback={null}>

@@ -1,4 +1,8 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
 import { categoryFill } from "./categoryInk";
+import { changedFrom, playOnce } from "./lastSeen";
 import type { Series } from "./series";
 
 export type ProgressBarProps = {
@@ -13,6 +17,8 @@ export type ProgressBarProps = {
   beforePercent?: number;
   /** Needs and wants (B7a): where the guide's share sits, a 2 Ink marker standing 4 out of the bar. */
   guidePercent?: number;
+  /** Names this bar ("row:<budget>:<category>"), so it slides when it isn't where you last saw it (R147). Without it, it never moves. */
+  remember?: string;
 };
 
 const heights = { summary: "h-bar", row: "h-bar-row", calendar: "h-bar-cal" };
@@ -40,17 +46,27 @@ function drawnAs(tone: ProgressBarProps["tone"], colour: Series | undefined): st
  * DS3 Progress bar on the soft track. It only draws: the words beside it carry the meaning, so it is
  * hidden from screen readers (status is never colour alone, R87).
  */
-export function ProgressBar({ valuePercent, size, tone = "default", colour, beforePercent, guidePercent }: ProgressBarProps) {
+export function ProgressBar({ valuePercent, size, tone = "default", colour, beforePercent, guidePercent, remember }: ProgressBarProps) {
+  const fill = useRef<HTMLSpanElement>(null);
+  const width = `${clamp(valuePercent)}%`;
+  useLayoutEffect(() => {
+    if (remember === undefined || !fill.current) return;
+    const was = changedFrom(`bar:${remember}`, width);
+    if (was === undefined) return;
+    fill.current.style.setProperty("--bar-from", was);
+    playOnce(fill.current, "animate-bar-move");
+  }, [remember, width]);
   const bar = (
     <span data-progress aria-hidden="true" className={`relative block w-full overflow-hidden rounded-pill bg-track ${heights[size]}`}>
       {beforePercent !== undefined ? (
         <span data-before data-drawn="before-share" className="absolute inset-y-0 left-0 bg-accent-soft" style={{ width: `${clamp(beforePercent)}%` }} />
       ) : null}
       <span
+        ref={fill}
         data-fill
         data-drawn={drawnAs(tone, colour)}
-        className={`absolute inset-y-0 left-0 rounded-pill ${fillClass(tone, colour)}`}
-        style={{ width: `${clamp(valuePercent)}%` }}
+        className={`absolute inset-y-0 left-0 rounded-pill motion-reduce:animate-none ${fillClass(tone, colour)}`}
+        style={{ width }}
       />
     </span>
   );

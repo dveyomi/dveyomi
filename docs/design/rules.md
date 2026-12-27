@@ -272,8 +272,11 @@ These were R112–R118 in the 20 Dec pack's draft. They're renumbered because R1
 - **R144 · How a switch moves.** The white pill slides from the old option to the new one in 0.22 s, eased like the bottom nav's tint, under the words. It never slides when a screen opens. *(Motion 2A, chosen 27 Dec)*
 - **R145 · Pressing.** Buttons and pills shrink to 97% while pressed (0.08 s down, 0.15 s back), not when they are off. Rows turn Card raised grey instead: full width, they would look odd shrinking. The + (92%, R142) and the nav's tabs (96%, R80) keep their own. *(Motion 3A, chosen 27 Dec)*
 - **R146 · How a ⋯ menu moves.** It grows out of the ⋯ from 92% in 0.16 s and goes back in 0.11 s. *(Motion 4A, chosen 27 Dec)*
+- **R147 · A progress bar moves only when its amount changed.** Bars are right from the start. One that isn't where you last saw it slides to its new length in 0.4 s, with no bounce: the Budget card, categories, funds, debts and trips. The app remembers while it is open, not after a reload. *(Motion 5B, chosen 27 Dec)*
+- **R148 · The expense you just added is tinted.** Its row is brand tint for 0.7 s, then fades over 0.9 s, once. Further down the page, it waits until you scroll to it, for up to half a minute. So is one Undo puts back, and those saved by voice. An edited one is not. *(Motion 6B, chosen 27 Dec)*
+- **R149 · A big amount fades to its new value.** The old one fades out in its place in 0.18 s. A budget that starts short keeps its roll (R113), the only time digits roll. *(Motion 8B, chosen 27 Dec)*
 
-  R143 to R146: with reduced motion nothing moves; a pressed row still turns grey.
+  R143 to R149: with reduced motion nothing moves; a pressed row still turns grey and a new row is still tinted.
 
 ### Money in and out of funds
 - **R132 · Every way into savings asks where the money is from.** Saving mid-budget (C10s), a fund's Add money (FA1) and a trip's Add money (H3-10) ask "Where is it from?":

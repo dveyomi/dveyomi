@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { Button, Card, FormError, IconButton, IconCircle, ListCard, ProgressBar, Tip } from "@/components/ds";
+import { Button, Card, FadingAmount, FormError, IconButton, IconCircle, ListCard, ProgressBar, Tip } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { monthlyToTarget, type IsoDate, type YearMonth } from "@/lib/calc";
@@ -80,7 +80,7 @@ export function FundScreen({
         <IconCircle icon={fundIcon(fund)} tone={colour} size="xl" />
         <h1 className="mt-2 max-w-full truncate text-heading font-semibold">{fund.name}</h1>
         <span className="mt-2.5 text-caption text-muted">{sv.saved}</span>
-        <span className={`text-hero font-semibold tracking-tight tabular-nums ${fund.balancePence < 0 ? "text-danger-fg" : ""}`}>{fmt.money(fund.balancePence)}</span>
+        <FadingAmount className={`text-hero font-semibold tracking-tight tabular-nums ${fund.balancePence < 0 ? "text-danger-fg" : ""}`} text={fmt.money(fund.balancePence)} remember={`fund:${fund.id}`} />
       </div>
 
       <Card>
@@ -89,7 +89,7 @@ export function FundScreen({
             <span className="min-w-0 truncate font-semibold">{left}</span>
             {right ? <span className="shrink-0 text-muted">{right}</span> : null}
           </div>
-          <ProgressBar valuePercent={pct} size="summary" colour={colour} />
+          <ProgressBar valuePercent={pct} size="summary" colour={colour} remember={`fund-bar:${fund.id}`} />
           {plan ? <Tip tone="info">{plan}</Tip> : null}
         </div>
       </Card>

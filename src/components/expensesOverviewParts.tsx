@@ -80,7 +80,7 @@ export function SpentTotal({
         )}
         {/* Its own line, so the bills chip sits under it for any amount and either language (R38a, B1). */}
         <span data-spent-total className="block">
-          <Money pence={totalPence} size="card" />
+          <Money pence={totalPence} size="card" remember={`spent:${data.window.current.start}`} />
         </span>
         {bills ? (
           <span className="mt-1.5">

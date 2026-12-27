@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { Button, Card, Icon, IconButton, IconCircle, ListCard, ProgressBar, Tip, Toast, focusRing } from "@/components/ds";
+import { Button, Card, FadingAmount, Icon, IconButton, IconCircle, ListCard, ProgressBar, Tip, Toast, focusRing } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import { payoffMonth, type IsoDate } from "@/lib/calc";
 import type { DebtView } from "@/lib/data/debts";
@@ -45,7 +45,7 @@ export function DebtScreen({ debt, today, debtCategoryId }: { debt: DebtView; to
         <IconCircle icon={debtIcon(debt)} tone={colour} size="xl" />
         <h1 className="mt-2 max-w-full truncate text-heading font-semibold">{debt.name}</h1>
         <span className="mt-2.5 text-caption text-muted">{debt.leftPence === 0 ? d.paidOffOn : d.leftToPay}</span>
-        <span className="text-hero font-semibold tracking-tight tabular-nums">{fmt.money(debt.leftPence)}</span>
+        <FadingAmount className="text-hero font-semibold tracking-tight tabular-nums" text={fmt.money(debt.leftPence)} remember={`debt:${debt.id}`} />
       </div>
 
       <Card>
@@ -54,7 +54,7 @@ export function DebtScreen({ debt, today, debtCategoryId }: { debt: DebtView; to
             <span className="min-w-0 truncate font-semibold">{d.paidOfCard(fmt.moneyTrim(Math.max(0, debt.paidPence)), fmt.moneyTrim(debt.owedPence))}</span>
             {debt.monthlyPence ? <span className="shrink-0 text-muted">{d.perMonth(fmt.moneyTrim(debt.monthlyPence))}</span> : null}
           </div>
-          <ProgressBar valuePercent={Math.max(0, Math.min(100, debt.percent))} size="summary" colour={colour} />
+          <ProgressBar valuePercent={Math.max(0, Math.min(100, debt.percent))} size="summary" colour={colour} remember={`debt-bar:${debt.id}`} />
           {month && debt.monthlyPence && debt.leftPence > 0 ? <Tip tone="info" plain>{d.plan(fmt.moneyTrim(debt.monthlyPence), fmt.monthYear(month))}</Tip> : null}
         </div>
       </Card>

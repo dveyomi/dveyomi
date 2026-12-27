@@ -742,3 +742,9 @@ Built from the HO board. To check:
 
 - **David chose 1B, 2A, 3A, 4A, 5B, 6B, 7B and 8B from the Motion board.** This change builds the first four (R143 to R146), as drawn there.
 - **The box around a picker row (Date, Paid from) turns grey rather than shrinking.** The board drew buttons, pills and rows, not this one; Claude read it as a row. Cost if wrong: one class in `PickerRow`.
+
+### Bars, new rows and big amounts show what changed · 27 Dec
+
+- **5B, 6B and 8B from the Motion board (R147 to R149).** They compare with what you last saw on that screen, kept in memory while the app is open and cleared on signing out.
+- **The new row waits for you to scroll to it.** On Expenses, Recent sits below the calendar, so the tint would have faded before you saw it. Claude's addition. Cost if wrong: one observer in `ExpenseRow`.
+- **Left out: Analytics and the budget plan's bar.** Their figures change with what you pick or type, not with an expense. Cost if wrong: one `remember` each.

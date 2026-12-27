@@ -100,7 +100,7 @@ export function SavingTab({ view, today, leftToSpendPence, trips, tripPromptFund
             {noFunds ? sv.savingThisBudget : sv.savedInFundsAndTrips}
           </h2>
           <span className="-mt-1.5">
-            <Money pence={noFunds ? thisBudget : total} size="card" />
+            <Money pence={noFunds ? thisBudget : total} size="card" remember="saving" />
           </span>
           {noFunds ? <p className="text-caption text-muted">{sv.addFundToDecide}</p> : line ? <p className="text-caption text-muted">{line}</p> : null}
           {noFunds ? null : view.waiting.map((p) => <WaitingRow key={p.periodId} prompt={p} today={today} />)}
@@ -169,7 +169,7 @@ export function SavingTab({ view, today, leftToSpendPence, trips, tripPromptFund
                 title={now.name}
                 strong
                 amount={now.leftPence !== null ? sv.tripLeft(fmt.money(now.leftPence)) : sv.tripSpent(fmt.money(now.spentPence))}
-                bar={{ valuePercent: now.leftPence !== null ? share(now.leftPence, now.leftPence + now.spentPence) : 100, size: "row" }}
+                bar={{ valuePercent: now.leftPence !== null ? share(now.leftPence, now.leftPence + now.spentPence) : 100, size: "row", remember: `trip-row:${now.id}` }}
                 detail={sv.spendingNow(now.dayIndex, now.days)}
                 detailEnd={now.perDayPence !== null ? sv.aDay(fmt.moneyWhole(Math.floor(now.perDayPence / 100) * 100)) : undefined}
                 chevron
@@ -183,7 +183,7 @@ export function SavingTab({ view, today, leftToSpendPence, trips, tripPromptFund
                 title={t.name}
                 strong
                 amount={fmt.money(t.savedPence)}
-                bar={{ valuePercent: t.budgetPence !== null ? share(t.savedPence, t.budgetPence) : 0, size: "row" }}
+                bar={{ valuePercent: t.budgetPence !== null ? share(t.savedPence, t.budgetPence) : 0, size: "row", remember: `trip-row:${t.id}` }}
                 detail={t.budgetPence !== null ? sv.savingFor(fmt.moneyWhole(t.savedPence), fmt.moneyWhole(t.budgetPence)) : sv.savingNoBudget}
                 detailEnd={sv.inDays(daysBetween(today, t.startDate))}
                 chevron
@@ -250,7 +250,7 @@ function FundRow({ fund, colour, canMove, onOpen }: { fund: FundView; colour: Se
       strong
       amount={fmt.money(fund.balancePence)}
       amountTone={fund.balancePence < 0 ? "over" : "default"}
-      bar={{ valuePercent: pct, size: "row", colour }}
+      bar={{ valuePercent: pct, size: "row", colour, remember: `fund-row:${fund.id}` }}
       detail={left}
       detailEnd={right}
       trailing={<FundMenu fund={fund} canMove={canMove && holds} onOpen={onOpen} />}

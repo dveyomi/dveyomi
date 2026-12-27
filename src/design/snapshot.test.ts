@@ -29,7 +29,7 @@ describe("the 21 Dec design snapshot", () => {
       Number(m[1]),
     );
     expect([...numbers].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 146 }, (_, i) => i + 1),
+      Array.from({ length: 149 }, (_, i) => i + 1),
     );
   });
 
