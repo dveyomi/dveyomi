@@ -296,7 +296,10 @@ describe("E8 · a new recurring payment", () => {
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { pressed: false }).length).toBeLessThanOrEqual(4);
     expect(screen.getByRole("button", { name: /^How often/ })).toHaveTextContent("Every month");
-    expect(screen.getByRole("button", { name: /^Next payment/ })).toBeInTheDocument();
+    const next = screen.getByRole("button", { name: /^Next payment/ });
+    const box = next.closest("[data-picker-group]")!;
+    expect([...box.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")!.replace(/ (Every|Sun|Mon|Tue|Wed|Thu|Fri|Sat).*/, ""))).toEqual(["Next payment", "How often"]);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveClass("h-picker");
     expect(screen.getByRole("button", { name: /^Paid from/ })).toHaveTextContent("Spending money");
     expect(screen.getByText("It shows in Coming up and comes out of your budget on the day.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add payment" })).toHaveClass("h-button");

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { enGB as en, zhTW, type Messages } from "../src/i18n/messages";
 import { ANY, rx } from "./audit/say";
@@ -377,6 +377,91 @@ test("nothing spills out of Add money, with where the money comes from", async (
     await page.getByRole("button", { name: rx(en.saving.moreFor("Taiwan trip"), "start") }).first().click();
     await page.getByRole("menuitem", { name: en.saving.addMoney }).click();
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-money-sheet-dark.png`, fullPage: true });
+  }
+});
+
+test("tapping a category pill moves none of the others, and Name is as tall as Date", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/expenses/new");
+  const pills = page.getByRole("group", { name: en.expenseForm.category }).getByRole("button");
+  await expect(pills.first()).toBeVisible();
+  const places = () => pills.evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.x), Math.round(r.y), Math.round(r.width)]; }));
+  const before = await places();
+  // Every pill but More, which opens a sheet.
+  for (let i = 0; i < before.length - 1; i++) {
+    await pills.nth(i).click();
+    await expect(pills.nth(i)).toHaveAttribute("aria-pressed", "true");
+    expect(await places()).toEqual(before);
+  }
+  const height = async (field: Locator) => (await field.boundingBox())!.height;
+  expect(await height(page.getByPlaceholder(en.expenseForm.whatWasIt))).toBe(await height(page.getByRole("button", { name: rx(en.expenseForm.date, "start") })));
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-pills.png`, fullPage: true });
+});
+
+test("card or cash under the amount: the switch stays put, two currencies make it a pill, and Note is as tall as Paid from", async ({ page, baseURL }) => {
+  const client = createClient(stack!.url, stack!.anonKey, { auth: { persistSession: false } });
+  const token = JSON.parse(Buffer.from(user!.cookies.map((c) => c.value).join("").replace(/^base64-/, ""), "base64").toString());
+  await client.auth.setSession({ access_token: token.access_token, refresh_token: token.refresh_token });
+  const takeOut = async (currency: string, local_amount: number, home_amount: number) => {
+    const { error } = await client.from("cash_withdrawals").insert({ date: iso(-3), currency, local_amount, home_amount });
+    if (error) throw error;
+  };
+  const shot = async (name: string) => {
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png`, fullPage: true });
+  };
+  const amount = page.getByRole("textbox", { name: en.expenseForm.amount });
+  const place = async (l: Locator) => {
+    const b = (await l.boundingBox())!;
+    return [b.x, b.y, b.width, b.height].map(Math.round);
+  };
+  const clean = async () => {
+    expect(await overflowing(page)).toEqual([]);
+    expect(await wrappedButtons(page)).toEqual([]);
+  };
+  try {
+    await takeOut("TWD", 500000, 11800);
+    await signIn(page, baseURL!);
+    await page.goto("/expenses/new");
+    const paidWith = page.getByRole("radiogroup", { name: en.cash.paidWith });
+    await amount.fill("250");
+    await amount.blur();
+    const before = await place(paidWith);
+    const note = page.getByPlaceholder(en.expenseForm.notePlaceholder);
+    expect((await note.boundingBox())!.height).toBe((await page.getByRole("button", { name: rx(en.expenseForm.paidFrom, "start") }).boundingBox())!.height);
+    await clean();
+    await shot("paid-with-card");
+    await paidWith.getByRole("radio", { name: en.cash.cashChoice }).click();
+    await expect(amount).toHaveValue("NT$250");
+    expect(await place(paidWith)).toEqual(before);
+    await clean();
+    await shot("paid-with-cash");
+    await takeOut("JPY", 2000000, 10250);
+    await page.goto("/expenses/new");
+    const pill = page.getByRole("button", { name: rx(en.cash.paidWith, "start") });
+    await expect(pill).toBeVisible();
+    await clean();
+    await shot("paid-with-pill");
+    await pill.click();
+    await expect(page.getByRole("dialog", { name: en.cash.paidWith }).getByRole("radio")).toHaveCount(3);
+    await page.waitForTimeout(400);
+    await shot("paid-with-list");
+    await page.goto("/expenses/recurring/new");
+    await expect(page.getByRole("button", { name: rx(en.recurring.form.nextPayment, "start") })).toBeVisible();
+    await clean();
+    await shot("recurring-new");
+    if (process.env.E2E_SHOTS) {
+      await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
+      await page.goto("/expenses/new");
+      await expect(pill).toBeVisible();
+      await shot("paid-with-pill-dark");
+      await client.from("cash_withdrawals").delete().eq("currency", "JPY");
+      await page.reload();
+      await paidWith.getByRole("radio", { name: en.cash.cashChoice }).click();
+      await amount.fill("250");
+      await shot("paid-with-cash-dark");
+    }
+  } finally {
+    await client.from("cash_withdrawals").delete().in("currency", ["TWD", "JPY"]);
   }
 });
 

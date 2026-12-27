@@ -23,7 +23,7 @@ type Props = PaymentOptions & {
 
 function Pill({ category, selected, onClick }: { category: CategoryInfo; selected: boolean; onClick: () => void }) {
   const look = useCategoryLook(category.id);
-  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} colour={look?.series ?? "other"} selected={selected} onClick={onClick} />;
+  return <CategoryPill name={category.name} icon={look?.icon ?? "tag"} selected={selected} onClick={onClick} />;
 }
 
 /**
@@ -113,7 +113,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
         caption={f.tapToChange}
         error={errors.amount}
       />
-      <NameField value={values.name} onChange={(name) => set({ name })} error={errors.name} />
+      <NameField size="row" value={values.name} onChange={(name) => set({ name })} error={errors.name} />
       <div className="flex flex-col gap-2">
         <span id="new-recurring-category" className="text-label font-semibold text-muted">
           {f.category}
@@ -122,7 +122,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
           {pills.map((c) => (
             <Pill key={c.id} category={c} selected={c.id === categoryId} onClick={() => pick(c.id)} />
           ))}
-          <CategoryPill name={f.more} icon="more" colour="other" onClick={() => setMore(true)} />
+          <CategoryPill name={f.more} icon="more" onClick={() => setMore(true)} />
         </div>
         {showSuggested ? (
           <p className="flex items-center gap-1.5 text-caption text-accent-fg">
@@ -132,7 +132,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
         ) : null}
         {errors.category ? <FieldError announce>{errors.category}</FieldError> : null}
       </div>
-      <PaymentRows rows={["often", "next", "from"]} look="field" values={values} set={set} options={options} oftenWords={m.recurring.upcoming.groups} />
+      <PaymentRows rows={["next", "often", "from"]} look="field" values={values} set={set} options={options} oftenWords={m.recurring.upcoming.groups} />
       {errors.next ? <FieldError announce>{errors.next}</FieldError> : null}
       <p className="-mt-1 px-1 text-caption text-muted">{f.explain}</p>
       {general ? (

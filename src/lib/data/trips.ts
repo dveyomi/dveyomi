@@ -173,12 +173,7 @@ export async function loadTrip(supabase: Db, id: string): Promise<Trip | null> {
 
 /** The trip whose dates include `date`, or null. */
 export async function tripCovering(supabase: Db, date: IsoDate): Promise<Trip | null> {
-  const { data, error } = await supabase
-    .from("trips")
-    .select(TRIP_COLUMNS)
-    .lte("start_date", date)
-    .gte("end_date", date)
-    .maybeSingle();
+  const { data, error } = await supabase.from("trips").select(TRIP_COLUMNS).lte("start_date", date).gte("end_date", date).maybeSingle();
   if (error) throw error;
   return data ? toTrip(data) : null;
 }
@@ -682,8 +677,10 @@ export function resetTripOverride(supabase: Db, txnId: string): Promise<void> {
 export async function loadTripBanner(
   supabase: Db,
   today: IsoDate,
+  /** The trip on today, when the caller has it. */
+  covering = tripCovering(supabase, today),
 ): Promise<{ trip: Trip; dayIndex: number; days: number; spentPence: number; leftPence: number | null; perDayPence: number | null } | null> {
-  const trip = await tripCovering(supabase, today);
+  const trip = await covering;
   if (!trip) return null;
   const [txns, plan] = await Promise.all([
     transactionsOf(supabase, trip),

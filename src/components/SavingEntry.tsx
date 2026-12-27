@@ -4,11 +4,11 @@ import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { addToFundAction } from "@/app/(app)/budget/fundActions";
-import { AmountHero, Button, CategoryPill, ChoiceCards, DatePickerSheet, FieldError, FormError, PickerRow, TextInput, Tip } from "@/components/ds";
+import { AmountHero, Button, CategoryPill, ChoiceCards, DatePickerSheet, FieldError, FormError, PickerRow, Tip } from "@/components/ds";
 import type { IsoDate } from "@/lib/calc";
 import { CURRENCIES } from "@/lib/locale";
 import { amountRequiredError } from "@/lib/validation/common";
-import { MAX_NOTES_LENGTH } from "@/lib/validation/expense";
+import { NoteField } from "./expenseFormRows";
 import type { ContributionSource } from "@/lib/validation/funds";
 
 type TripPot = { id: string; name: string; flag: string | null; startDate: IsoDate; fundId: string | null };
@@ -129,15 +129,7 @@ export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPen
         <PickerRow icon="calendar" label={f.date} value={fmt.dateLabel(date, today)} onOpen={() => setPicking("date")} />
         <FieldError announce>{error("date")}</FieldError>
       </div>
-      <TextInput
-        label={f.notePlaceholder}
-        placeholder={f.notePlaceholder}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        error={error("note")}
-        maxLength={MAX_NOTES_LENGTH}
-        autoComplete="off"
-      />
+      <NoteField value={note} error={error("note")} onChange={setNote} />
       {amountPence === null ? (
         <Tip tone="info">{hint}</Tip>
       ) : (

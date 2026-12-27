@@ -531,9 +531,9 @@ function FixRow({
           </span>
           <div role="group" aria-labelledby={categoryLabel} className="flex flex-wrap gap-2">
             {pills.map((c) => (
-              <CategoryPill key={c.id} name={c.name} colour="other" selected={c.id === categoryId} onClick={() => setCategoryId(c.id)} />
+              <CategoryPill key={c.id} name={c.name} selected={c.id === categoryId} onClick={() => setCategoryId(c.id)} />
             ))}
-            {all || categories.length <= PILLS ? null : <CategoryPill name={v.moreCategories} colour="other" onClick={() => setAll(true)} />}
+            {all || categories.length <= PILLS ? null : <CategoryPill name={v.moreCategories} onClick={() => setAll(true)} />}
           </div>
         </div>
         <PickerRow icon="calendar" label={v.date} value={isIsoDate(date) ? fmt.dateLabel(date, today) : ""} onOpen={() => setDating(true)} />

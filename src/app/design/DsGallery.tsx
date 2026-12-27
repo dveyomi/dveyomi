@@ -10,6 +10,7 @@ import {
   IconButton,
   Radio,
   SegmentedControl,
+  SelectPill,
   Switch,
   Tip,
   Toast,
@@ -42,10 +43,10 @@ function Block({
 }
 
 const pills = [
-  { name: "Grocery", icon: "cart", colour: 6 },
-  { name: "Eating out & Socialising", icon: "utensils", colour: 5 },
-  { name: "Transport", icon: "bus", colour: 1 },
-  { name: "Shopping", icon: "bag", colour: 4 },
+  { name: "Grocery", icon: "cart" },
+  { name: "Eating out & Socialising", icon: "utensils" },
+  { name: "Transport", icon: "bus" },
+  { name: "Shopping", icon: "bag" },
 ] as const;
 
 /** The design system set (src/components/ds), laid out like the DS2 board and DS3's tips, toast and tooltip. */
@@ -59,6 +60,7 @@ const TOASTS = [
 export function DsGallery() {
   const [view, setView] = useState<"spending" | "saving" | "debts">("spending");
   const [split, setSplit] = useState<"amount" | "percentage">("amount");
+  const [paid, setPaid] = useState<"card" | "cash">("card");
   const [pill, setPill] = useState<string>("Eating out & Socialising");
   const [on, setOn] = useState(true);
   const [off, setOff] = useState(false);
@@ -118,6 +120,17 @@ export function DsGallery() {
             { value: "percentage", label: "Percentage" },
           ]}
         />
+        <SegmentedControl
+          label="Paid with"
+          size="inline"
+          value={paid}
+          onChange={setPaid}
+          options={[
+            { value: "card", label: "Card", icon: "credit-card" },
+            { value: "cash", label: "Cash", icon: "wallet" },
+          ]}
+        />
+        <SelectPill icon="wallet" label="Paid with" value="Cash · TWD" onOpen={() => {}} />
       </Block>
 
       <Block title="Icon buttons and the + button" id="ds-icon-buttons">
@@ -141,7 +154,6 @@ export function DsGallery() {
           <CategoryPill
             name="More"
             icon="more"
-            colour="other"
             selected={false}
             onClick={() => {}}
           />

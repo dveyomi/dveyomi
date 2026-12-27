@@ -74,3 +74,30 @@ describe("SegmentedControl", () => {
     expect(screen.getByRole("radio", { name: "Spending" }).querySelector("[data-dot]")).toBeNull();
   });
 });
+
+describe("SegmentedControl inline (Paid with, Cash-5)", () => {
+  it("is 44, as wide as its words, with an icon on each, and picking one moves nothing", () => {
+    render(
+      <SegmentedControl
+        label="Paid with"
+        size="inline"
+        value="card"
+        onChange={() => {}}
+        options={[
+          { value: "card", label: "Card", icon: "credit-card" },
+          { value: "cash", label: "Cash", icon: "wallet" },
+        ]}
+      />,
+    );
+    const group = screen.getByRole("radiogroup", { name: "Paid with" });
+    expect(group).toHaveClass("h-segment", "self-center");
+    expect(group).not.toHaveClass("w-full");
+    for (const name of ["Card", "Cash"]) {
+      const option = screen.getByRole("radio", { name });
+      expect(option.querySelector("svg")).not.toBeNull();
+      expect(option).not.toHaveClass("flex-1");
+      expect(screen.getByText(name)).toHaveClass("keep-bold-width");
+      expect(has44Target(option)).toBe(true);
+    }
+  });
+});

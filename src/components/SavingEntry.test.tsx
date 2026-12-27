@@ -46,7 +46,8 @@ describe("SavingEntry (C10)", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Or towards a trip" })).getByRole("button", { name: "Japan" }));
     expect(screen.getByText("Puts money aside for your Japan trip. Next, choose where it’s from.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Money from/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Repeat/ })).toBeNull();
+    expect(screen.getByLabelText("Note (optional)")).toHaveClass("h-picker");
   });
 
   it("C10s: with an amount, Where is it from? shows Left to spend going down; Money I already had leaves it", async () => {

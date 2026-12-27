@@ -25,7 +25,7 @@ type Props = {
 };
 
 /** How long the menu stays on screen while it closes: --motion-fab-out in tokens.css. */
-export const FAB_OUT_MS = 160;
+const FAB_OUT_MS = 160;
 
 type Key = "import" | "manual" | "voice";
 const ACTIONS: { href: string; icon: IconName; key: Key }[] = [

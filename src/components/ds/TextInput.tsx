@@ -8,9 +8,10 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "size"> &
   aside?: ReactNode;
   /**
    * "full" fills its column; "amount" is the 112 field at the end of a row (D8, D13); "tall" is setup's
-   * field (A2, A3b): its label shows above (14/500), and it is 52 with 16 padding.
+   * field (A2, A3b): its label shows above (14/500), and it is 52 with 16 padding; "row" is 52 like the
+   * picker rows it sits with (the expense form's Name: C2, B10, E8).
    */
-  size?: "full" | "amount" | "tall";
+  size?: "full" | "amount" | "tall" | "row";
   /** Tall only: a symbol before the value, in Ink 2 ("£"). */
   prefix?: string;
   /** Where the text sits: amounts in a row read from the right. */
@@ -26,7 +27,7 @@ const ring = "focus:border-accent-selected focus:border-selected";
 const text = "text-body font-medium text-text tabular-nums placeholder:font-normal placeholder:text-muted-2 outline-none";
 
 /**
- * DS3 Typed input: 44 everywhere, white, Field border, radius 12; focused = a 1.5 brand border (R73).
+ * DS3 Typed input: 44 (52 among picker rows), white, Field border, radius 12; focused = a 1.5 brand border (R73).
  * The brand border is the focus ring. Placeholders in Ink 3. An error turns the border red and says
  * why under the field; in a row (`flex flex-wrap`) the words take a line of their own.
  */
@@ -61,7 +62,7 @@ export function TextInput({ label, aside, size = "full", align = "start", leadin
       <input {...props} className={`ml-auto w-24 min-w-0 bg-transparent ${text} ${alignment}`} />
     </label>
   ) : (
-    <input {...props} className={`h-input ${width} ${look} ${border} ${ring} ${text} ${alignment}`} />
+    <input {...props} className={`${size === "row" ? "h-picker" : "h-input"} ${width} ${look} ${border} ${ring} ${text} ${alignment}`} />
   );
 
   const withAside =

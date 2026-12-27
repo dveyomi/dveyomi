@@ -13,14 +13,19 @@ const { loadBudgetView, loadSavingView, loadReviewStatus, loadUpcoming, loadDebt
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}), getUserId }));
 vi.mock("@/lib/today", () => ({ getToday: async () => "2026-11-21" }));
-vi.mock("@/lib/data/budget", () => ({ loadBudgetView, loadStartsShort: async () => null }));
-vi.mock("@/lib/data/budgetEdit", () => ({ categoriesInUse: async () => new Set(["c1"]) }));
+// What loadBudgetHome reads, and in which order, is budgetHome.db.test.ts.
+vi.mock("@/lib/data/budgetHome", () => ({
+  loadBudgetHome: vi.fn(async (...args: unknown[]) => {
+    const view = await loadBudgetView(...args.slice(0, 2));
+    const [saving, debts] = [await loadSavingView(...args.slice(0, 2)), await loadDebts()];
+    if (!view.summary) return { view, saving, debts, current: null };
+    return {
+      view, saving, debts,
+      current: { trips: [], tripBanner: null, review: await loadReviewStatus(...args), upcoming: await loadUpcoming(), inUse: new Set(["c1"]), startsShort: null },
+    };
+  }),
+}));
 vi.mock("@/lib/data/cover", () => ({ loadCoverablePence: async () => 0 }));
-vi.mock("@/lib/data/funds", () => ({ loadSavingView }));
-vi.mock("@/lib/data/review", () => ({ loadReviewStatus }));
-vi.mock("@/lib/data/recurring", () => ({ loadUpcoming }));
-vi.mock("@/lib/data/debts", () => ({ loadDebts }));
-vi.mock("@/lib/data/trips", () => ({ loadTripBanner: async () => null, listTrips: async () => [] }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/navigation", () => ({ redirect }));
 
