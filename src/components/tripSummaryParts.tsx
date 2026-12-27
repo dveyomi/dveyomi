@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
-import { BalanceCard, Button, Card, EmptyState, Icon, IconCircle, MiniCard, PlanRow, SplitBar, focusRing } from "@/components/ds";
+import { BalanceCard, Button, Card, EmptyState, Icon, IconCircle, MiniCard, PlanRow, SplitBar, SplitSwatch, focusRing } from "@/components/ds";
 import { chartBuckets, paidSplit, summariseTrip, type IsoDate, type TripPlan } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
 import type { Trip, TripCash, TripCostView, TripTxn } from "@/lib/data/trips";
@@ -298,8 +298,16 @@ export function HowPaidCard({ txns, cash, view }: { txns: TripTxn[]; cash: TripC
       </div>
       <SplitBar firstPercent={paidCash ? split.cardPercent : 100} />
       <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-caption text-muted">
-        <span>{m.trips.cardAmount(fmt.money(split.cardPence))}</span>
-        {paidCash ? <span>{showLeft ? `${cashAmount} · ${m.tripView.cashLeft(cashText)}` : cashAmount}</span> : null}
+        <span className="inline-flex items-center gap-1.5">
+          {paidCash ? <SplitSwatch part={1} /> : null}
+          {m.trips.cardAmount(fmt.money(split.cardPence))}
+        </span>
+        {paidCash ? (
+          <span className="inline-flex items-center gap-1.5">
+            <SplitSwatch part={2} />
+            {showLeft ? `${cashAmount} · ${m.tripView.cashLeft(cashText)}` : cashAmount}
+          </span>
+        ) : null}
       </div>
     </Card>
   );

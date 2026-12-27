@@ -5,8 +5,8 @@ export type ProgressBarProps = {
   valuePercent: number;
   /** 8 in summary cards, 6 in rows, 3 on calendar cells (R86). */
   size: "summary" | "row" | "calendar";
-  /** Amber when spending fast, red when over; the default is the periwinkle gradient. */
-  tone?: "default" | "fast" | "over" | "needs" | "wants" | "plain";
+  /** Amber when spending fast, red when over; the default is the periwinkle gradient (a one-value bar, 26 Dec). */
+  tone?: "default" | "fast" | "over" | "plain";
   /** A category's own colour, for its row (D1). Fast and over still win. */
   colour?: Series;
   /** Two-tone "before → after": the earlier share, in brand soft, behind the fill. */
@@ -22,8 +22,6 @@ const clamp = (n: number) => Math.min(100, Math.max(0, n));
 function fillClass(tone: ProgressBarProps["tone"], colour: Series | undefined): string {
   if (tone === "over") return "bg-danger-fg";
   if (tone === "fast") return "bg-warning-fg";
-  if (tone === "needs") return "bg-bar-from";
-  if (tone === "wants") return "bg-bar-to";
   // D8's split (R124): neutral, one brand fill: money not in a category isn't a problem.
   if (tone === "plain") return "bg-bar-from";
   if (colour !== undefined) return categoryFill(colour);
@@ -32,7 +30,7 @@ function fillClass(tone: ProgressBarProps["tone"], colour: Series | undefined): 
 
 /** Which drawn mark the fill is (src/design/drawnBelow.ts): a category's colour, or the default gradient. */
 function drawnAs(tone: ProgressBarProps["tone"], colour: Series | undefined): string | undefined {
-  if (tone === "over" || tone === "fast" || tone === "needs" || tone === "wants" || tone === "plain") return undefined;
+  if (tone === "over" || tone === "fast" || tone === "plain") return undefined;
   return colour !== undefined ? "category" : "progress-gradient";
 }
 

@@ -27,7 +27,7 @@ export { GoogleMark } from "./GoogleMark";
 export { Emphasis } from "./Emphasis";
 export { MiniCard } from "./MiniCard";
 export { PlanRow } from "./PlanRow";
-export { SplitBar } from "./SplitBar";
+export { SplitBar, SplitSwatch } from "./SplitBar";
 export { ExpenseRow } from "./ExpenseRow";
 export { Fab } from "./Fab";
 export { focusRing } from "./focus";

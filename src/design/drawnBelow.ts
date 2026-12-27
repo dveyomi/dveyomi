@@ -20,6 +20,9 @@ export const drawnBelow: DrawnBelow[] = [
   { theme: "dark", drawn: "before-share", fg: "--accent-soft", bg: "--track", boards: ["DS3 two-tone bar (no screen uses it yet)"], why: "a two-tone bar's earlier share" },
   { theme: "light", drawn: "trip-day-bar", fg: "--accent-banner-border", bg: "--card", boards: ["H4-2", "H3-5n"], why: "a trip's past day bars, 1.4:1" },
   { theme: "dark", drawn: "trip-day-bar", fg: "--accent-banner-border", bg: "--card", boards: ["DK-H4-2"], why: "a trip's past day bars, 1.8:1" },
-  { theme: "dark", drawn: "split-bar", fg: "--accent", bg: "--track", boards: ["DK-H4-2"], why: "How you paid: the card share, brand on the track, 2.35:1" },
-  { theme: "light", drawn: "split-bar", fg: "--accent-2", bg: "--track", boards: ["H3-5n", "H4-1", "H4-2"], why: "How you paid: the cash share, brand 2 on the track, 2.82:1" },
+  // How you paid (26 Dec): the split pair is picked to tell card from cash, colour blindness included; each part
+  // has a swatch and its amount beside the bar, so a part may sit below 3:1 on the track or the card.
+  { theme: "dark", drawn: "split-bar", fg: "--split-1", bg: "--track", boards: ["DK-H4-2"], why: "How you paid: the card share on the track, 2.6:1" },
+  { theme: "light", drawn: "split-bar", fg: "--split-2", bg: "--track", boards: ["H3-5n", "H4-1", "H4-2", "H4-15"], why: "How you paid: the cash share on the track, 1.9:1" },
+  { theme: "light", drawn: "split-bar", fg: "--split-2", bg: "--card", boards: ["H3-5n", "H4-1", "H4-2", "H4-15"], why: "How you paid: the cash swatch on the card, 2.35:1" },
 ];
