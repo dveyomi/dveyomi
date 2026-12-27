@@ -180,6 +180,8 @@
   --motion-menu-out: 110ms;
   --scale-menu: 0.92;
 
+  --motion-screen: 300ms; /* a screen slides in, or back out (R150) */
+
   /* Motion: what changed after you add an expense (R147 to R149, Motion board). */
   --motion-bar-move: 400ms; /* a bar whose amount changed slides to its new length */
   --ease-bar-move: cubic-bezier(0.2, 0.8, 0.2, 1);
