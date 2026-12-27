@@ -115,21 +115,31 @@ export function convertBoard(pocketCss: string, html: string, opts: { theme?: Th
       .join(";");
 
   if (html.includes(LINK)) throw new Error("this board already links pocket.css");
-  const editable = html.includes("<x-dc>");
-  const [head, rest] = editable ? splitAt(html, "<x-dc>") : splitAt(html, "<body>");
-  const [inner, tail] = editable ? splitAt(rest, "</x-dc>") : splitAt(rest, "</body>");
-  const helmetEnd = editable ? inner.indexOf("</helmet>") : -1;
-  const kept0 = helmetEnd >= 0 ? inner.slice(0, helmetEnd) : "";
-  let markup = (helmetEnd >= 0 ? inner.slice(helmetEnd) : inner).replace(/style="([^"]*)"/g, (_, s: string) => `style="${style(s)}"`);
-
+  const parts = splitBoard(html);
+  let markup = parts.markup.replace(/style="([^"]*)"/g, (_, s: string) => `style="${style(s)}"`);
   const root = [theme === "dark" ? 'data-theme="dark"' : "", opts.phone ? 'data-size="phone"' : ""].filter(Boolean).join(" ");
   if (root) markup = markup.replace(/<div((?: [a-z-]+="[^"]*")*?) style="(?=[^"]*width:)/, `<div$1 ${root} style="`);
+  return { html: parts.join(linkPocketCss(parts.head), markup), changed, kept };
+}
 
-  const linked = head.includes('<script src="./support.js"></script>')
-    ? head.replace('<script src="./support.js"></script>', `<script src="./support.js"></script>\n${LINK}`)
-    : head.replace(/(<\/title>)/, `$1\n${LINK}`);
+/** The board's parts: its head, the markup to convert, and the rest (helmet, scripts) to keep as it is. */
+function splitBoard(html: string) {
+  const editable = html.includes("<x-dc>");
+  const [open, close] = editable ? ["<x-dc>", "</x-dc>"] : ["<body>", "</body>"];
+  const [head, rest] = splitAt(html, open);
+  const [inner, tail] = splitAt(rest, close);
+  const helmetEnd = editable ? inner.indexOf("</helmet>") : -1;
+  const kept = helmetEnd >= 0 ? inner.slice(0, helmetEnd) : "";
+  const markup = helmetEnd >= 0 ? inner.slice(helmetEnd) : inner;
+  return { head, markup, join: (newHead: string, newMarkup: string) => newHead + open + kept + newMarkup + close + tail };
+}
+
+/** Links pocket.css after the board's support.js line, or after <title> on a saved page. */
+function linkPocketCss(head: string): string {
+  const support = '<script src="./support.js"></script>';
+  const linked = head.includes(support) ? head.replace(support, `${support}\n${LINK}`) : head.replace(/(<\/title>)/, `$1\n${LINK}`);
   if (linked === head) throw new Error("no support.js line or <title> to put the pocket.css link after");
-  return { html: linked + (editable ? "<x-dc>" : "<body>") + kept0 + markup + (editable ? "</x-dc>" : "</body>") + tail, changed, kept };
+  return linked;
 }
 
 function splitAt(text: string, marker: string): [string, string] {
