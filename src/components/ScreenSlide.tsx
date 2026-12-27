@@ -38,6 +38,8 @@ export function ScreenSlide() {
       delete html.dataset.slide;
     };
   }, [way, count]);
+  // Nothing until the first slide: a ViewTransition in the first page would hold up how it loads.
+  if (count === 0) return null;
   return (
     <ViewTransition key={count} default="none" enter="auto">
       <span aria-hidden="true" className="pointer-events-none fixed top-0 left-0 size-px" />

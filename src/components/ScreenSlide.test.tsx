@@ -43,6 +43,14 @@ describe("ScreenSlide (R150, Motion 7B)", () => {
     expect(slide()).toBe("back");
   });
 
+  it("asks the browser for nothing until the first slide, so a page loads as before", () => {
+    const view = go("/budget");
+    expect(view.container).toBeEmptyDOMElement();
+    nav.path = "/budget/edit";
+    view.rerender(<ScreenSlide />);
+    expect(view.container).not.toBeEmptyDOMElement();
+  });
+
   it("does nothing on opening the app, or on a change of tab", () => {
     go("/budget/edit");
     expect(slide()).toBeUndefined();

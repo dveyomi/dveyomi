@@ -202,6 +202,8 @@ test("a screen slides in from the right and back out, only on a tap that opens o
   const BACK = ["new screen-aside, old screen-right-out, seen 1"];
   await page.goto("/budget");
   await page.waitForLoadState("networkidle");
+  // Loading a page never slides, or holds the page up for one.
+  expect(await page.evaluate(() => (window as unknown as { slides: string[] }).slides)).toEqual([]);
   const nav = page.getByRole("navigation", { name: en.shell.mainNav });
   const trips = page.getByRole("link", { name: en.overview.trips, exact: true }).filter({ visible: true }).first();
 
