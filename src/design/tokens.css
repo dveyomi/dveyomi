@@ -161,6 +161,19 @@
   --motion-slim-in: 240ms;
   --offset-slim-in: 12px;
 
+  /* Motion: sheets, switches, pressing and ⋯ menus (R143 to R146, Motion board). None of it runs with reduced motion. */
+  --motion-sheet-in: 320ms; /* springs up, with the toast's spring */
+  --motion-sheet-out: 200ms; /* slides down, no bounce */
+  --motion-pill-slide: 220ms; /* a switch's white pill, eased like the bottom nav's tint */
+  --pill-from-left: 0px; /* where the pill starts from; set as an option is picked */
+  --pill-from-right: 0px;
+  --motion-press-in: 80ms;
+  --motion-press-out: 150ms;
+  --scale-press: 0.97; /* a button or pill while pressed */
+  --motion-menu-in: 160ms; /* grows out of the ⋯ */
+  --motion-menu-out: 110ms;
+  --scale-menu: 0.92;
+
   /* Layout */
   --width-phone: 390px; /* iPhone layout width; the design gallery previews at it */
 }

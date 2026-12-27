@@ -45,7 +45,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
           type="button"
           onClick={onOpen}
           aria-label={`${label} ${value}`}
-          className={`flex h-picker w-full items-center justify-between gap-1.5 rounded-field border border-border-field bg-card px-4 text-body ${focusRing}`}
+          className={`press-fill flex h-picker w-full items-center justify-between gap-1.5 rounded-field border border-border-field bg-card px-4 text-body ${focusRing}`}
         >
           <span className="min-w-0 truncate text-left text-text">{value}</span>
           <span data-chevron className="text-muted">
@@ -61,7 +61,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
         type="button"
         onClick={onOpen}
         aria-label={`${label} ${value}`}
-        className={`flex min-h-picker w-full items-center gap-3 border-b border-border text-row last:border-b-0 ${focusRing}`}
+        className={`press-row flex min-h-picker w-full items-center gap-3 border-b border-border text-row last:border-b-0 ${focusRing}`}
       >
         {icon ? (
           <span className="text-muted">
@@ -83,7 +83,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
       type="button"
       onClick={onOpen}
       aria-label={`${label} ${value}`}
-      className={`flex h-picker w-full items-center gap-2 text-row ${look === "joined" ? "border-b border-border last:border-b-0" : "rounded-field border border-border-field bg-card px-3.5"} ${focusRing}`}
+      className={`flex h-picker w-full items-center gap-2 text-row ${look === "joined" ? "press-row border-b border-border last:border-b-0" : "press-fill rounded-field border border-border-field bg-card px-3.5"} ${focusRing}`}
     >
       <span data-row-label className={`flex shrink-0 items-center gap-2 whitespace-nowrap text-muted ${wideLabel ? "min-w-label" : "w-label"}`}>
         {icon ? <Icon name={icon} size="sm" /> : null}

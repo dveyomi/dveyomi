@@ -268,6 +268,12 @@ These were R112–R118 in the 20 Dec pack's draft. They're renumbered because R1
 - **R140 · One Cash row on a trip with no budget.** Under the top card, one Balance card: the pounds, “NT$4,215 cash left” and a Take out cash button (H3-5n). How you paid then says only “Cash £19.23”. Trips with a budget keep their Trip money and Cash cards.
 - **R141 · Take out cash on a trip with no budget.** Paid from is a fixed grey row, “My monthly budget”, not a choice, with the note “This isn’t spending yet. Your Left to spend goes down when you log what you pay for in cash.” (H3-14n). Taking cash out never lowers Left to spend.
 - **R142 · How the + menu moves.** Tapping + turns it into × with a small spring (0.34 s, `cubic-bezier(.34,1.56,.64,1)`); the scrim fades in (0.22 s); the actions spring up out of the + from 20 px below at 60%, nearest the + first, 40 ms apart (0.38 s each, same spring). Closing (×, the scrim, Escape or picking an action) plays it all backwards in 0.16 s, ease-in, with no bounce; the menu stays on screen until then and can’t be tapped. The + shrinks to 92% while pressed (0.12 s). With reduced motion none of it runs and the menu goes at once. The desktop drop-down doesn’t animate. *(X-FAB-A, chosen 25 Dec over B–E)*
+- **R143 · How a sheet moves.** It slides up from below in 0.32 s with the toast's spring (`cubic-bezier(.34,1.3,.64,1)`) while the screen dims, and slides down in 0.2 s, ease-in, with no bounce. The spring lifts it a little past its place; its own white carries on below, so no gap shows. *(Motion 1B, chosen 27 Dec)*
+- **R144 · How a switch moves.** The white pill slides from the old option to the new one in 0.22 s, eased like the bottom nav's tint, under the words. It never slides when a screen opens. *(Motion 2A, chosen 27 Dec)*
+- **R145 · Pressing.** Buttons and pills shrink to 97% while pressed (0.08 s down, 0.15 s back), not when they are off. Rows turn Card raised grey instead: full width, they would look odd shrinking. The + (92%, R142) and the nav's tabs (96%, R80) keep their own. *(Motion 3A, chosen 27 Dec)*
+- **R146 · How a ⋯ menu moves.** It grows out of the ⋯ from 92% in 0.16 s and goes back in 0.11 s. *(Motion 4A, chosen 27 Dec)*
+
+  R143 to R146: with reduced motion nothing moves; a pressed row still turns grey.
 
 ### Money in and out of funds
 - **R132 · Every way into savings asks where the money is from.** Saving mid-budget (C10s), a fund's Add money (FA1) and a trip's Add money (H3-10) ask "Where is it from?":

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PopoverMenu } from "./PopoverMenu";
-import { has44Target } from "./testing";
+import { has44Target, stubLeaving } from "./testing";
 
 describe("PopoverMenu", () => {
   const onDelete = vi.fn();
@@ -54,5 +54,17 @@ describe("PopoverMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("grows out of the ⋯, and a copy shrinks back into it on close (R146, Motion 4A)", async () => {
+    const end = stubLeaving();
+    const { container } = render(<PopoverMenu label="More" items={items} />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("menu")).toHaveClass("animate-menu-in", "origin-menu", "motion-reduce:animate-none");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(container.querySelector("[data-leaving]")).toHaveClass("animate-menu-out");
+    await end();
+    expect(container.querySelector("[data-leaving]")).toBeNull();
   });
 });

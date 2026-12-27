@@ -38,7 +38,7 @@ export function ExpenseRow({ expense, icon, colour, paidWith, detail, href }: Pr
   );
   const classes = "flex h-row items-center gap-3";
   return href !== undefined ? (
-    <Link data-expense-row href={href} className={`${classes} ${focusRing}`}>
+    <Link data-expense-row href={href} className={`${classes} press-row ${focusRing}`}>
       {body}
     </Link>
   ) : (

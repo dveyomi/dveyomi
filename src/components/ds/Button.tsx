@@ -40,7 +40,7 @@ const looks: Record<ButtonVariant, string> = {
 /** Classes for a ds button; exported for the rare control that must look like one (a file input's label). */
 export function buttonClasses(size: ButtonSize, variant: ButtonVariant, hug = false): string {
   return [
-    "inline-flex shrink-0 items-center justify-center rounded-pill whitespace-nowrap",
+    "press inline-flex shrink-0 items-center justify-center rounded-pill whitespace-nowrap",
     // The red tint fades instead (I3): grey would read as a different button.
     variant === "dangerTint" || variant === "outlineInk" ? "" : "disabled:bg-card-raised disabled:text-muted-2 aria-disabled:bg-card-raised aria-disabled:text-muted-2",
     variant === "text" || variant === "dangerText" ? "disabled:bg-transparent" : "",

@@ -737,3 +737,8 @@ Built from the HO board. To check:
 - **Card or cash moved from the Paid with row to right under the amount (David, 26 Dec; board Cash-5).** One cash currency (or none yet): a small Card / Cash switch. Two or more: a pill that opens the same Paid with list. CT2 and B10's Paid with row is gone. Cost if wrong: one component.
 - **Repeat shares a box with Date (David, 26 Dec; boards Repeat-C).** It was a pill beside Note. New recurring payment does the same with Next payment and How often. Paid from stays on its own. C10s still draws a Repeat on Saving, which the app doesn't have.
 - **Switching keeps the number you typed.** £250 becomes NT$250. Claude's addition: an amount already saved is not carried over, so opening a saved NT$250 expense and tapping Card shows its saved pounds, not £250.
+
+### Sheets, switches, pressing and ⋯ menus move · 27 Dec
+
+- **David chose 1B, 2A, 3A, 4A, 5B, 6B, 7B and 8B from the Motion board.** This change builds the first four (R143 to R146), as drawn there.
+- **The box around a picker row (Date, Paid from) turns grey rather than shrinking.** The board drew buttons, pills and rows, not this one; Claude read it as a row. Cost if wrong: one class in `PickerRow`.
