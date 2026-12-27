@@ -292,7 +292,7 @@ test("nothing spills out of a day ahead with a payment due", async ({ page, base
 test("typing a shop name suggests a category, and nothing spills out", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/expenses/new");
-  await page.getByPlaceholder(en.expenseForm.whatWasIt).fill("Tesco Metro");
+  await page.getByPlaceholder(en.expenseForm.whatWasIt).filter({ visible: true }).fill("Tesco Metro");
   await expect(page.getByText(rx([en.expenseForm.suggestedHistory(ANY, ANY), en.expenseForm.suggestedWord(ANY)]))).toBeVisible();
   await expect(page.getByRole("group", { name: en.expenseForm.category }).getByRole("button", { name: /Grocery/, pressed: true })).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
@@ -394,7 +394,7 @@ test("tapping a category pill moves none of the others, and Name is as tall as D
     expect(await places()).toEqual(before);
   }
   const height = async (field: Locator) => (await field.boundingBox())!.height;
-  expect(await height(page.getByPlaceholder(en.expenseForm.whatWasIt))).toBe(await height(page.getByRole("button", { name: rx(en.expenseForm.date, "start") })));
+  expect(await height(page.getByPlaceholder(en.expenseForm.whatWasIt).filter({ visible: true }))).toBe(await height(page.getByRole("button", { name: rx(en.expenseForm.date, "start") })));
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/add-pills.png`, fullPage: true });
 });
 

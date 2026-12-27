@@ -96,9 +96,13 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   category row is two lines beside the circle with the amount centred, and the bar under them
   from the text's edge (12 padding, 8 above the bar). **(tested: BudgetLoading.test.tsx)**
 - A `loading.tsx` wraps every route under its folder, so a tab's skeleton sits in a route group
-  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). A form
-  never shows a skeleton (R111): `/expenses/loading.tsx` once put SL1 on the add form.
-  **(tested: src/design/loadingScope.test.ts)**
+  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). `/expenses/loading.tsx`
+  once put SL1 on the add form. **(tested: src/design/loadingScope.test.ts)**
+- No screen opens blank (R111): a page's `Suspense` always has a `fallback` that draws the screen. A form's
+  is a ds `SkeletonForm` made of `formLoading.tsx`'s parts, in the same order and sizes as the form so nothing
+  moves when it arrives. A row that opens a saved thing calls `keepOpened` as it is tapped, so the fallback
+  shows what the row knew. `fallback={null}` left 33 screens empty for over a second on a slow connection.
+  **(tested: src/design/noBlankScreens.test.ts, screenLoading.test.tsx, e2e/loading.spec.ts)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.

@@ -7,6 +7,7 @@ import type { IsoDate } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
 import type { ExpenseTxn } from "@/lib/data/expenses";
 import type { Locale } from "@/lib/locale";
+import { keepOpened } from "@/lib/openedRow";
 import { useCategoryLook } from "./CategoryLooks";
 
 /** The edit form for an expense, coming back to `returnTo` afterwards. */
@@ -28,17 +29,20 @@ function paidWithLabel(m: Messages, t: Pick<ExpenseTxn, "fundName" | "paidWith" 
 }
 
 /** One expense as a ds ExpenseRow that opens its edit form; a payment added on its due day reads Automatic (R38a). */
-export function TxnRow({ txn, returnTo }: { txn: ExpenseTxn; returnTo: string }) {
-  const { m, locale } = useI18n();
+export function TxnRow({ txn, today, returnTo }: { txn: ExpenseTxn; today: IsoDate; returnTo: string }) {
+  const { m, fmt, locale } = useI18n();
   const look = useCategoryLook(txn.categoryId);
+  const href = editHref(txn.id, returnTo);
+  const icon = look?.icon ?? "tag";
   return (
     <ExpenseRow
       id={txn.id}
       expense={txn}
-      icon={look?.icon ?? "tag"}
+      icon={icon}
       colour={look?.series ?? "other"}
       paidWith={txn.automatic ? m.overview.automatic : paidWithLabel(m, txn, locale)}
-      href={editHref(txn.id, returnTo)}
+      href={href}
+      onOpen={() => keepOpened(href, { name: txn.name, pence: txn.amountPence, cash: txn.cash, category: { name: txn.categoryName, icon }, dateLabel: fmt.dateLabel(txn.date, today) })}
     />
   );
 }
@@ -71,7 +75,7 @@ export function TransactionList({ txns, dayTotals, today, returnTo }: Transactio
           <ul>
             {g.txns.map((t, i) => (
               <li key={t.id} className={i > 0 ? "border-t border-border" : undefined}>
-                <TxnRow txn={t} returnTo={returnTo} />
+                <TxnRow txn={t} today={today} returnTo={returnTo} />
               </li>
             ))}
           </ul>

@@ -19,6 +19,7 @@ type Props = {
   /** Sits outside the row's link or button, at the end (⋯). */
   trailing?: ReactNode;
   href?: string;
+  /** On a row with `href`, runs as it is tapped, before its screen opens (R111). */
   onClick?: () => void;
   /** An Ink 3 chevron after the amount, inside the link: the row opens a screen (E1, E2). */
   chevron?: boolean;
@@ -136,7 +137,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
   const inner = "flex min-w-0 flex-1 items-center gap-3 self-stretch text-left";
   const main =
     href !== undefined ? (
-      <Link href={href} className={`${inner} press-row ${focusRing}`}>
+      <Link href={href} onClick={onClick} className={`${inner} press-row ${focusRing}`}>
         {body}
       </Link>
     ) : onClick ? (

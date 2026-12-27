@@ -58,7 +58,7 @@ export { ProgressBar, type ProgressBarProps } from "./ProgressBar";
 export { QuestionCard } from "./QuestionCard";
 export { Radio, RadioMark } from "./Radio";
 export { SERIES, type Series } from "./series";
-export { Skeleton, SkeletonGroup } from "./Skeleton";
+export { Skeleton, SkeletonForm, SkeletonGroup } from "./Skeleton";
 export { StepHeading, StepProgress } from "./StepHeading";
 export { ScreenHeader } from "./ScreenHeader";
 export { SearchField } from "./SearchField";

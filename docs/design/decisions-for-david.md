@@ -748,3 +748,9 @@ Built from the HO board. To check:
 - **5B, 6B and 8B from the Motion board (R147 to R149).** They compare with what you last saw on that screen, kept in memory while the app is open and cleared on signing out.
 - **The new row waits for you to scroll to it.** On Expenses, Recent sits below the calendar, so the tint would have faded before you saw it. Claude's addition. Cost if wrong: one observer in `ExpenseRow`.
 - **Left out: Analytics and the budget plan's bar.** Their figures change with what you pick or type, not with an expense. Cost if wrong: one `remember` each.
+
+### No screen opens blank (27 Dec)
+
+- **R111 changed.** David's choice: loaders come back on every screen that lost one, forms included, and what a tapped row already knows shows at once. First the expense, Add expense, the recurring list, a payment and a new payment; the other 28 screens follow (`src/design/noBlankScreens.test.ts` lists them).
+- **Nothing can be typed until the form has loaded.** Claude's choice: typing into the placeholder would be lost when the real form replaces it. Cost if wrong: one `inert`.
+- **Boards to add:** the expense form and a payment while they load (DS3's note still says "never on a form").

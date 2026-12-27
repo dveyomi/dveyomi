@@ -7,12 +7,22 @@ import { leftToPay, type DueItem, type IsoDate } from "@/lib/calc";
 import type { RecurringItem, UpcomingView } from "@/lib/data/recurring";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
+import { keepOpened } from "@/lib/openedRow";
 import { groupRules, groupTotal, instalments, monthlyAndYearly, scheduleLine } from "./recurringLines";
 
 type Tab = "upcoming" | "all";
 type CategoryInfo = { id: string; name: string; kind: Kind; icon?: string | null; colour?: string | null };
 
 const paymentHref = (id: string) => `/expenses/recurring/${encodeURIComponent(id)}`;
+
+/** Tapping a payment's row hands over what is already known about it (R111). */
+function useOpenPayment() {
+  const { fmt } = useI18n();
+  return (rule: RecurringItem | undefined) => {
+    if (!rule?.nextDue) return;
+    keepOpened(paymentHref(rule.id), { name: rule.name, pence: rule.nextPence, frequency: rule.frequency, dateLabel: fmt.shortDate(rule.nextDue) });
+  };
+}
 
 /** A payment's category circle (40), or the brand repeat circle while categories load. */
 export function PaymentIcon({ categoryId }: { categoryId: string }) {
@@ -34,6 +44,7 @@ function DebtTag({ rule, short = false }: { rule: RecurringItem | undefined; sho
 function DueRows({ items, rules }: { items: DueItem[]; rules: Map<string, RecurringItem> }) {
   const { fmt, m } = useI18n();
   const u = m.recurring.upcoming;
+  const open = useOpenPayment();
   return items.map((item) => {
     const rule = rules.get(item.ruleId);
     const left = rule ? instalments(rule, item.date, m) : null;
@@ -46,6 +57,7 @@ function DueRows({ items, rules }: { items: DueItem[]; rules: Map<string, Recurr
         tag={rule?.debt ? <DebtTag rule={rule} /> : undefined}
         amount={fmt.money(item.pence)}
         href={paymentHref(item.ruleId)}
+        onClick={() => open(rule)}
         chevron
       />
     );
@@ -56,6 +68,7 @@ function DueRows({ items, rules }: { items: DueItem[]; rules: Map<string, Recurr
 function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: RecurringItem[] }) {
   const { fmt, m } = useI18n();
   const u = m.recurring.upcoming;
+  const open = useOpenPayment();
   const byId = new Map(rules.map((r) => [r.id, r]));
   const left = leftToPay(upcoming.due).totalPence;
   const paid = upcoming.paid.reduce((sum, p) => sum + p.pence, 0);
@@ -101,6 +114,7 @@ function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: Recurrin
                 detail={u.paidLine(fmt.shortDate(p.date))}
                 amount={fmt.money(p.pence)}
                 href={paymentHref(p.ruleId)}
+                onClick={() => open(byId.get(p.ruleId))}
                 chevron
               />
             ))}
@@ -115,6 +129,7 @@ function Upcoming({ upcoming, rules }: { upcoming: UpcomingView; rules: Recurrin
 function All({ rules, today }: { rules: RecurringItem[]; today: IsoDate }) {
   const { fmt, m } = useI18n();
   const u = m.recurring.upcoming;
+  const open = useOpenPayment();
   const { monthPence, yearPence } = monthlyAndYearly(rules);
   return (
     <>
@@ -132,6 +147,7 @@ function All({ rules, today }: { rules: RecurringItem[]; today: IsoDate }) {
                   tag={r.debt ? <DebtTag rule={r} short /> : undefined}
                   amount={fmt.money(r.nextPence)}
                   href={paymentHref(r.id)}
+                  onClick={() => open(r)}
                   paused={g.key === "paused"}
                   chevron
                 />

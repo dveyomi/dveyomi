@@ -32,6 +32,7 @@ function DayLine({ label, onShowRecent, showRecent = true }: { label: string; on
 
 type DayExpensesProps = {
   day: IsoDate;
+  today: IsoDate;
   /** That day's expenses. */
   txns: ExpenseTxn[];
   /** This view's URL, to come back to after adding or editing. */
@@ -44,7 +45,7 @@ type DayExpensesProps = {
  * Show recent, its rows (each opens its edit form), then Add expense
  * on that day. Long days show six and "Show N more".
  */
-export function DayExpenses({ day, txns, returnTo, onShowRecent }: DayExpensesProps) {
+export function DayExpenses({ day, today, txns, returnTo, onShowRecent }: DayExpensesProps) {
   const { fmt, m } = useI18n();
   const o = m.overview;
   const headingId = useId();
@@ -63,7 +64,7 @@ export function DayExpenses({ day, txns, returnTo, onShowRecent }: DayExpensesPr
       <ul aria-label={fmt.weekdayDate(day)}>
         {shown.map((t) => (
           <li key={t.id} className="border-b border-border">
-            <TxnRow txn={t} returnTo={returnTo} />
+            <TxnRow txn={t} today={today} returnTo={returnTo} />
           </li>
         ))}
       </ul>
