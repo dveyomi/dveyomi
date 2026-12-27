@@ -1,18 +1,12 @@
 import { getServerI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { BudgetOverview, NoBudgetOverview } from "@/components/BudgetOverview";
-import { loadBudgetView, loadStartsShort } from "@/lib/data/budget";
-import { categoriesInUse } from "@/lib/data/budgetEdit";
+import { loadBudgetHome } from "@/lib/data/budgetHome";
 import { loadCoverablePence } from "@/lib/data/cover";
-import { loadSavingView } from "@/lib/data/funds";
-import { listTrips, loadTripBanner } from "@/lib/data/trips";
 import { cookies } from "next/headers";
 import type { SavingTrips } from "@/components/SavingTab";
 import { flagFor } from "@/lib/calc";
 import { KEPT_FUNDS_COOKIE, keptFunds } from "@/lib/keptFunds";
-import { loadDebts } from "@/lib/data/debts";
-import { loadUpcoming } from "@/lib/data/recurring";
-import { loadReviewStatus } from "@/lib/data/review";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -25,27 +19,12 @@ type BudgetContentProps = {
 /** Renews the current period if due; with no budget yet, Saving and Debts still open (A6, R118). */
 export async function BudgetContent({ searchParams }: BudgetContentProps) {
   if (!(await getUserId())) redirect("/login");
-  const [supabase, today, { tab }] = await Promise.all([createClient(), getToday(), searchParams]);
-  const view = await loadBudgetView(supabase, today);
+  const [supabase, today, { tab }, i18n, cookieStore] = await Promise.all([createClient(), getToday(), searchParams, getServerI18n(), cookies()]);
+  const { view, saving, debts, current } = await loadBudgetHome(supabase, today, i18n);
   const summary = view.summary;
   const tabName = tab === "saving" || tab === "debts" ? tab : "spending";
-  if (!summary) {
-    const [saving, debts] = await Promise.all([loadSavingView(supabase, today), loadDebts(supabase)]);
-    return <NoBudgetOverview tab={tabName} saving={saving} debts={debts} today={today} />;
-  }
-  // After loadBudgetView: it renews the period if due, which can create this period's savings prompt
-  // and is the period carried leftovers are read for.
-  const [saving, review, upcoming, debts, tripBanner, inUse, startsShort, trips, cookieStore] = await Promise.all([
-    loadSavingView(supabase, today),
-    loadReviewStatus(supabase, today, await getServerI18n()),
-    loadUpcoming(supabase, today),
-    loadDebts(supabase),
-    loadTripBanner(supabase, today),
-    categoriesInUse(supabase, view.period.start),
-    loadStartsShort(supabase, view.period.start),
-    listTrips(supabase),
-    cookies(),
-  ]);
+  if (!summary || !current) return <NoBudgetOverview tab={tabName} saving={saving} debts={debts} today={today} />;
+  const { review, upcoming, tripBanner, inUse, startsShort, trips } = current;
   const balances = new Map(saving.funds.map((f) => [f.id, f.balancePence]));
   const savingTrips: SavingTrips = {
     now: tripBanner

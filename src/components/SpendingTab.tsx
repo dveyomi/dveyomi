@@ -13,7 +13,7 @@ import { DailyAmountSheet } from "./DailyAmountSheet";
 import { TripBanner, type TripBannerData } from "./TripBanner";
 import { displaySafeToSpend, leftToPay, overBudgetPence, pace, type BudgetSummary, type CategoryFigure, type IsoDate, type Period } from "@/lib/calc";
 import type { DueItem } from "@/lib/calc";
-import type { PaidItem } from "@/lib/data/recurring";
+import type { PaidItem } from "@/lib/data/recurringPaid";
 import type { ReviewStatus } from "@/lib/data/review";
 import type { CategoryRow } from "@/lib/data/types";
 

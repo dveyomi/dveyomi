@@ -17,7 +17,7 @@ import {
 } from "@/lib/calc";
 import { DEFAULT_I18N, type I18n } from "@/i18n/format";
 import type { LeftoverChoice } from "@/lib/validation/review";
-import { loadPeriodSummary, periodResult, summariseRow } from "./budget";
+import { loadPendingReview, loadPeriodSummary, summariseRow, type PendingReview } from "./budget";
 import { editTarget } from "./budgetEdit";
 import { ensureCurrentPeriod } from "./ensurePeriod";
 import { balanceOf, FundNameTakenError, FundNotFoundError, FundShortError } from "./funds";
@@ -290,41 +290,38 @@ export async function loadReview(supabase: Db, today: IsoDate, i18n: I18n = DEFA
  * the leftovers carried into the current period (the latest period starting
  * by `today`), and the unassigned nudge while it stands.
  */
-export async function loadReviewStatus(supabase: Db, today: IsoDate, i18n: I18n = DEFAULT_I18N): Promise<ReviewStatus> {
-  const [pendingRes, currentRes] = await Promise.all([
-    // The most recent ended period, waiting only while unreviewed (R21).
-    supabase
-      .from("budget_periods")
-      .select("id, start_date, end_date, income_pence, savings_pence, unassigned_carry_pence, reviewed_at")
-      .lt("end_date", today)
-      .order("start_date", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase.from("budget_periods").select("id").lte("start_date", today).order("start_date", { ascending: false }).limit(1).maybeSingle(),
-  ]);
-  if (pendingRes.error) throw pendingRes.error;
-  if (currentRes.error) throw currentRes.error;
-  const waiting = pendingRes.data && pendingRes.data.reviewed_at === null ? pendingRes.data : null;
-  const pending = waiting
-    ? {
-        periodId: waiting.id,
-        monthLabel: monthOf(waiting.start_date, i18n),
-        resultPence: await periodResult(supabase, waiting),
-      }
-    : null;
-  if (!currentRes.data) return { pending, carried: [], nudgePence: null, adjustments: [] };
+export async function loadReviewStatus(
+  supabase: Db,
+  today: IsoDate,
+  i18n: I18n = DEFAULT_I18N,
+  /** What loadBudgetHome has already asked for: the budget waiting for a review, and the current budget. */
+  known: { waiting?: Promise<PendingReview | null>; currentId?: string } = {},
+): Promise<ReviewStatus> {
+  const waiting = (known.waiting ?? loadPendingReview(supabase, today)).then((w) => w && { periodId: w.periodId, monthLabel: monthOf(w.start, i18n), resultPence: w.resultPence });
+  const current = known.currentId ? Promise.resolve(known.currentId) : currentPeriodId(supabase, today);
+  const [pending, carriedIn] = await Promise.all([waiting, current.then((id) => (id ? loadCarried(supabase, id, i18n) : null))]);
+  return { pending, ...(carriedIn ?? { carried: [], nudgePence: null, adjustments: [] }) };
+}
 
+async function currentPeriodId(supabase: Db, today: IsoDate): Promise<string | null> {
+  const { data, error } = await supabase.from("budget_periods").select("id").lte("start_date", today).order("start_date", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
+}
+
+/** What was carried into a budget: leftovers, the nudge about them, and later changes. */
+async function loadCarried(supabase: Db, periodId: string, i18n: I18n): Promise<Omit<ReviewStatus, "pending">> {
   const [movesRes, adjustments] = await Promise.all([
     supabase
       .from("leftover_movements")
       .select("period_id, destination, amount_pence, nudge_dismissed_at")
-      .eq("carried_to_period_id", currentRes.data.id)
+      .eq("carried_to_period_id", periodId)
       .eq("kind", "leftover"),
-    loadAdjustments(supabase, currentRes.data.id, i18n),
+    loadAdjustments(supabase, periodId, i18n),
   ]);
   if (movesRes.error) throw movesRes.error;
   const moves = movesRes.data;
-  if (moves.length === 0) return { pending, carried: [], nudgePence: null, adjustments };
+  if (moves.length === 0) return { carried: [], nudgePence: null, adjustments };
 
   const fromRes = await supabase
     .from("budget_periods")
@@ -340,7 +337,6 @@ export async function loadReviewStatus(supabase: Db, today: IsoDate, i18n: I18n 
     .map((m) => ({ fromLabel: monthOf(startOf.get(m.period_id)!, i18n), amountPence: m.amount_pence }));
   const nudging = moves.filter((m) => m.destination === "unassigned" && m.nudge_dismissed_at === null);
   return {
-    pending,
     carried,
     nudgePence: nudging.length > 0 ? sumPence(nudging.map((m) => m.amount_pence)) : null,
     adjustments,
