@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 const built = buildCanvasCss(read("src/design/tokens.css"), read("src/app/globals.css"));
 
 describe("the design canvas's shared style file (pocket.css)", () => {
-  it("matches the app's tokens: run `npm run canvas:css` and copy the file to the canvas", () => {
+  it("matches the app's tokens: run `npm run canvas:css`, copy the file to the canvas, and log it in docs/changes", () => {
     expect(read("docs/design/canvas/pocket.css")).toBe(built);
   });
 

@@ -17,6 +17,16 @@ and follow it. The agreed rules are in `docs/design/rules.md`, the boards to bui
 `docs/superpowers/specs/2026-12-15-redesign-design.md`. When you fix a design or component mistake, add a rule there (and a
 test if it can be checked automatically) so it doesn't happen again.
 
+## Changes
+
+Every pull request adds one file to `docs/changes/` saying what changed and why (how, in
+`docs/changes/README.md`). One file per change, so two pull requests never clash; `npm run changes` reads
+them newest first. Any change to the design system's tokens also changes `docs/design/canvas/pocket.css`:
+copy that file to the design canvas (`project/pocket.css` on https://claude.ai/artifact/VgmZWp2TVTz2jsjHknRrct)
+in the same step, so the app and the canvas always match, and put its fingerprint and the canvas version in
+the change file. `npm run changes -- --canvas` says in one line whether the canvas is behind. `src/design/changes.test.ts` fails on a change file missing a part, and when `pocket.css`
+changed with no change file for it.
+
 ## Tests
 
 - **Database tests never pin today.** `record_leftover`, `close_cash` and `import_expenses` refuse a

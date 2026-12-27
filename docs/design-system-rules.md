@@ -14,6 +14,14 @@ disagree are in `docs/superpowers/specs/2026-12-15-redesign-design.md`. The live
 https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the build follows.
 
 ## 0. How this build is done
+- **`pocket.css` is changed in the app and on the canvas together, and logged.** The canvas boards use
+  `project/pocket.css`, a copy of the app's design system made by `npm run canvas:css`. Whenever
+  `docs/design/canvas/pocket.css` changes (any token in `tokens.css` or `globals.css`), copy the new file to
+  the canvas in the same step, and add a change file in `docs/changes/` (Touched: pocket.css) with the file's
+  fingerprint and the canvas version. If you can't reach the canvas, write `Canvas: not yet` and tell David.
+  On 27 Dec the canvas missed #67's and #69's motion settings for a day because nobody copied them.
+  `canvasCss.test.ts` fails when the repo copy is stale and `changes.test.ts` when no change file carries
+  its fingerprint.
 - **One to one, never "closest".** If a board shows a component, build that component from
   `docs/design/design-system.md` in `src/components/ds/`. Never stand in the nearest existing piece for it.
 - **`src/components/ui/` is gone (Task 14) and stays gone.** Every screen is built from
