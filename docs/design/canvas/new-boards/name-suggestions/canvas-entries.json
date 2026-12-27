@@ -1,0 +1,17 @@
+{
+  "boards": {
+    "Flow-C2s1.dc.html": { "x": 9400, "y": 52418, "w": 390, "h": 900, "is_interactive": true,
+      "title": "C2s1 · ★ NEW 27 Dec · Name suggestions: typing “Wai” shows names you've used before, with their category" },
+    "Flow-C2s2.dc.html": { "x": 9870, "y": 52418, "w": 390, "h": 900, "is_interactive": true,
+      "title": "C2s2 · ★ NEW 27 Dec · Typing “7”: 7-Eleven, spelled the way you saved it" },
+    "Flow-C2s3.dc.html": { "x": 10340, "y": 52418, "w": 390, "h": 900, "is_interactive": true,
+      "title": "C2s3 · ★ NEW 27 Dec · After tapping Waitrose: name and Grocery filled in, amount unchanged" },
+    "Flow-C2s4.dc.html": { "x": 10810, "y": 52418, "w": 390, "h": 900, "is_interactive": true,
+      "title": "C2s4 · ★ NEW 27 Dec · No match (“Lidl”): no list, the usual form" }
+  },
+  "order_after": "Flow-C2.dc.html",
+  "notes": {
+    "fl_u_C2s": { "x": 9400, "y": 53378, "w": 1800, "bold": true, "fill": "purple",
+      "text": "★ NEW (27 Dec): name suggestions while typing. From the first letter, up to 4 names from your own past expenses (never notes, never a built-in shop list), most used first. Matching ignores capitals, spaces and punctuation, and matches the start of any word (“partners” finds Waitrose & Partners). Spellings that only differ that way show once, the one you've used most. Each row shows the name and its category only, because a tap fills just those two; the amount you typed stays. No match: no list. Works in English and Chinese." }
+  }
+}
