@@ -99,8 +99,9 @@ const marks: Pair[] = [
   { fg: "--accent-soft", bg: "--border-line", need: 3, what: "a calendar day's fill", drawn: "calendar-fill" },
   // A trip's past day bars on the card (TripDayChart).
   { fg: "--accent-banner-border", bg: "--card", need: 3, what: "a trip's day bar", drawn: "trip-day-bar" },
-  // How you paid (SplitBar, H3-5n, H4-1): brand for the card share, brand 2 for cash, on the track.
-  ...["--accent", "--accent-2"].map((fg) => ({ fg, bg: "--track", need: 3, what: "How you paid's split bar", drawn: "split-bar" as const })),
+  // How you paid (SplitBar, H3-5n, H4-1): the split pair, card then cash, on the track; their swatches on the card.
+  ...["--split-1", "--split-2"].map((fg) => ({ fg, bg: "--track", need: 3, what: "How you paid's split bar", drawn: "split-bar" as const })),
+  ...["--split-1", "--split-2"].map((fg) => ({ fg, bg: "--card", need: 3, what: "How you paid's swatches", drawn: "split-bar" as const })),
 ];
 
 describe.each(Object.entries(themes))("colour pairs the components draw (%s)", (name, theme) => {

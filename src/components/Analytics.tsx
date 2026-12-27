@@ -224,7 +224,8 @@ type NeedsWantsProps = {
 
 /**
  * Needs and wants (B7a): each side's spend, its share of income with the common guide's marker (50%,
- * 30%), the categories in it, and a tip saying whether you're inside the guide.
+ * 30%), the categories in it, and a tip saying whether you're inside the guide. Two meters, not a split
+ * (26 Dec): each bar is the brand gradient, and red once past its guide.
  */
 export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWantsProps) {
   const { fmt, m } = useI18n();
@@ -232,13 +233,13 @@ export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWant
   const headingId = useId();
   const nw = needsWants(summary.categories, kinds, incomePence);
   const over = nw.needs.over && nw.wants.over ? "both" : nw.needs.over ? "needs" : nw.wants.over ? "wants" : "none";
-  const side = (label: string, s: NeedsWantsSide, tone: "needs" | "wants", first: boolean) => (
+  const side = (label: string, s: NeedsWantsSide, first: boolean) => (
     <div className={`flex flex-col gap-2 py-3 ${first ? "" : "border-t border-border"}`}>
       <div className="flex items-baseline justify-between gap-3 text-row font-semibold">
         <h3>{label}</h3>
         <span className="tabular-nums">{fmt.money(s.pence)}</span>
       </div>
-      <ProgressBar valuePercent={s.percent} size="summary" tone={tone} guidePercent={s.guidePercent} />
+      <ProgressBar valuePercent={s.percent} size="summary" tone={s.over ? "over" : "default"} guidePercent={s.guidePercent} />
       <div className="flex justify-between gap-3 text-caption text-muted">
         <span className="min-w-0 truncate">{o.sideLine(s.percent, s.categoryIds.map((id) => names.get(id) ?? o.unknown).join(", "))}</span>
         <span className="shrink-0">{o.guideUpTo(s.guidePercent)}</span>
@@ -253,8 +254,8 @@ export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWant
         </h2>
         <span className="text-caption text-muted">{incomePence ? o.ofIncome(fmt.money(incomePence)) : o.ofSpent(fmt.money(summary.totalPence))}</span>
       </div>
-      {side(m.expenseForm.needs, nw.needs, "needs", true)}
-      {side(m.expenseForm.wants, nw.wants, "wants", false)}
+      {side(m.expenseForm.needs, nw.needs, true)}
+      {side(m.expenseForm.wants, nw.wants, false)}
       <div className="pt-1">
         <Tip tone="info" plain>{o.guideTip(over)}</Tip>
       </div>

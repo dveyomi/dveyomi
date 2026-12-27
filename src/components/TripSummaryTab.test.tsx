@@ -339,4 +339,12 @@ describe("the parts that depend on the stage and the budget", () => {
     show({ stops, today: ENDED, ...spent(178180), vsSecond: true });
     expect(regions()).toEqual([v.planVsSpent, t.chartDay, t.howPaid]);
   });
+
+  it("How you paid: a swatch in the bar's own colour beside the card and the cash amount (26 Dec)", () => {
+    show();
+    const card = screen.getByRole("region", { name: enGB.trips.howPaid });
+    const swatches = [...card.querySelectorAll("[data-swatch]")];
+    expect(swatches.map((s) => s.className)).toEqual([expect.stringContaining("bg-split-1"), expect.stringContaining("bg-split-2")]);
+    for (const s of swatches) expect(s).toHaveAttribute("aria-hidden", "true");
+  });
 });

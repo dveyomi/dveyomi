@@ -227,6 +227,13 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   full width and 44 tall, a `border-control` outline and brand text: D8e's "Add a category"). Build no other
   outlined link by hand. A bar that splits a total with no good or bad in it (D8's "in categories" and "for
   anything") is `ProgressBar tone="plain"`, one flat fill in `--bar-from` (#4A5BD9 light, #6E7CF0 dark, as DK-D8s), never the pace gradient (R124).
+- A bar's colours follow what it shows (26 Dec). **One value** (Left to spend, a trip budget, Needs, Wants) is the
+  brand gradient, `ProgressBar`'s default; Needs and Wants are two meters against their guides, not a split, so
+  they don't get colours of their own, and a side past its guide is `tone="over"` (red). **Two parts of one
+  whole** (How you paid) is `SplitBar` in the split pair, `--split-1` card and `--split-2` cash, checked for colour
+  blindness, never the gradient (it blurs where one part ends). Each amount beside it gets a `SplitSwatch`, so
+  colour is never the only key. The old cash colour, brand 2 beside brand, was too close to tell apart.
+  **(tested: NeedsWantsCard, SplitBar, TripSummaryTab, tokens "split pair")**
 - A toast that follows a move to another screen (D13o → the budget's D1m) is kept in `sessionStorage` by
   `budgetToast.ts` and shown once by the screen it lands on, with a `key`, like any other toast. **(tested:
   coverOverspend, budgetRedo)**
