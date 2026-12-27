@@ -17,6 +17,11 @@ and follow it. The agreed rules are in `docs/design/rules.md`, the boards to bui
 `docs/superpowers/specs/2026-12-15-redesign-design.md`. When you fix a design or component mistake, add a rule there (and a
 test if it can be checked automatically) so it doesn't happen again.
 
+Any change to the design system's tokens changes `docs/design/canvas/pocket.css`. Copy that file to the
+design canvas (`project/pocket.css` on https://claude.ai/artifact/VgmZWp2TVTz2jsjHknRrct) in the same step,
+and add an entry to `docs/design/canvas/CHANGELOG.md`, so the app and the canvas always match.
+`src/design/canvasChangelog.test.ts` fails without the entry.
+
 ## Tests
 
 - **Database tests never pin today.** `record_leftover`, `close_cash` and `import_expenses` refuse a
