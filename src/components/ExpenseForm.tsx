@@ -284,7 +284,7 @@ function Form(props: ExpenseFormProps) {
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate aria-busy={busy || undefined} className="flex flex-1 flex-col gap-4">
-      <FormHeader inTabs={props.inTabs ?? false} editing={editing} returnTo={returnTo} onClose={() => router.push(returnTo)} />
+      <FormHeader inTabs={props.inTabs ?? false} editing={editing} returnTo={returnTo} />
 
       {error && !error.field ? <FormError>{error.message}</FormError> : null}
 

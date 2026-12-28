@@ -105,7 +105,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", loading = false,
         add();
       }}
     >
-      {loading ? null : <ScreenHeader kind="close" title={f.newTitle} onClose={() => router.push("/expenses/recurring")} />}
+      {loading ? null : <ScreenHeader kind="close" title={f.newTitle} backHref="/expenses/recurring" />}
       <AmountHero
         label={f.amount}
         size="form"

@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const nav = vi.hoisted(() => ({ path: "/", query: "" }));
+const nav = vi.hoisted(() => ({ path: "/", query: "", back: vi.fn(), push: vi.fn() }));
+vi.mock("@/lib/trail", () => ({ stepsBackTo: () => 1, pathBefore: () => undefined, jumpBack: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), push: nav.push, back: nav.back }),
   usePathname: () => nav.path,
   useSearchParams: () => new URLSearchParams(nav.query),
 }));
@@ -39,6 +40,18 @@ describe("screens while they load (R111)", () => {
     debts: [{ id: "c", name: "Clearpay", leftPence: 20000 }],
     usage: { g: 3 },
   };
+
+  it.each([
+    ["Add expense", "/expenses/new", NewExpenseLoading],
+    ["New recurring payment", "/expenses/recurring/new", NewPaymentLoading],
+  ])("Close on %s goes back to your place before it has loaded too (R151)", (_, path, Loading) => {
+    nav.path = path;
+    nav.back.mockReset();
+    render(<Loading />);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(nav.back).toHaveBeenCalledOnce();
+    expect(nav.push).not.toHaveBeenCalled();
+  });
 
   it("Add expense on a trip has the form's own Card or Cash, categories and Trip row, greyed out", () => {
     keepFormFacts(facts);

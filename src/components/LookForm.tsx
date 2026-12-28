@@ -11,7 +11,7 @@ const LOOK_ICONS: IconName[] = [...new Set<IconName>(["savings", "umbrella", "ch
 
 type Props = {
   title: string;
-  onClose: () => void;
+  backHref: string;
   name: string;
   onName: (name: string) => void;
   placeholder: string;
@@ -45,7 +45,7 @@ export function LookForm(p: Props) {
         p.onSubmit();
       }}
     >
-      <ScreenHeader kind="close" title={p.title} onClose={p.onClose} />
+      <ScreenHeader kind="close" title={p.title} backHref={p.backHref} />
       <IconPicker
         icon={p.icon}
         colour={p.colour}

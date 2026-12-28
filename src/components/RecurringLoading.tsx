@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { useI18n } from "@/i18n/client";
 import { Button, Card, IconButton, ListCard, PickerGroup, ScreenHeader, SegmentedControl, Skeleton, SkeletonForm } from "@/components/ds";
@@ -101,10 +101,9 @@ export function NewPaymentLoading() {
   const { m } = useI18n();
   const known = formFacts();
   const f = m.recurring.form;
-  const router = useRouter();
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <ScreenHeader kind="close" title={f.newTitle} onClose={() => router.push("/expenses/recurring")} />
+      <ScreenHeader kind="close" title={f.newTitle} backHref="/expenses/recurring" />
       <SkeletonForm>{known ? <NewRecurringPayment {...known} loading /> : <NewPaymentShapes />}</SkeletonForm>
     </div>
   );

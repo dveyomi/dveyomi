@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { changedFrom, playOnce } from "./lastSeen";
+import { afterSlide, changedFrom, playOnce } from "./lastSeen";
 import { leaveBehind } from "./leaveBehind";
 
 type Props = {
@@ -24,6 +24,7 @@ export function FadingAmount({ text, remember, className = "" }: Props) {
     if (!el?.parentElement || was === undefined) return;
     const old = el.cloneNode() as HTMLElement;
     old.textContent = was;
+    old.style.animationDelay = afterSlide();
     old.classList.add("absolute", "top-0", "animate-amount-in");
     // Centred amounts stay centred, whatever their length.
     if (getComputedStyle(el).textAlign === "center") old.classList.add("left-1/2", "-translate-x-1/2");

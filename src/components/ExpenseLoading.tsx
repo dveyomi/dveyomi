@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { Button, PickerGroup, ScreenHeader, SegmentedControl, SkeletonForm, TextInput } from "@/components/ds";
@@ -113,10 +113,9 @@ function NewForm({ saving, facts, query }: { saving: boolean; facts: FormFacts; 
 
 function NewScreen({ saving, backHref, form }: { saving: boolean; backHref: string; form: ReactNode }) {
   const f = useI18n().m.expenseForm;
-  const router = useRouter();
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <ScreenHeader kind="close" title={<span className="sr-only">{f.addTitle}</span>} onClose={() => router.push(backHref)} />
+      <ScreenHeader kind="close" title={<span className="sr-only">{f.addTitle}</span>} backHref={backHref} />
       <SkeletonForm>
         <SegmentedControl
           label={f.entryType}

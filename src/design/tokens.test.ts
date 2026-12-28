@@ -714,6 +714,20 @@ describe("what changed after you add an expense (R147 to R149, Motion board 27 D
   });
 });
 
+describe("opening a screen and going back (R150, Motion board 27 Dec)", () => {
+  const globals = read(GLOBALS_FILE);
+
+  it("slides in from the right in 0.3 s as the old one moves 30% left, and back again", () => {
+    expect(tokensCss).toMatch(/--motion-screen:\s*300ms;/);
+    expect(globals).toMatch(/@keyframes screen-right\s*{\s*from\s*{\s*transform: translateX\(100%\);/);
+    expect(globals).toMatch(/@keyframes screen-aside\s*{\s*from\s*{\s*transform: translateX\(-30%\);/);
+  });
+
+  it("never swallows a tap while it slides", () => {
+    expect(globals).toMatch(/::view-transition\s*{\s*pointer-events: none;/);
+  });
+});
+
 /**
  * A bar split into two parts of one whole (How you paid). The two parts must read as two colours: at least 15
  * apart in OKLab (×100), the dataviz floor for full colour vision, and the first part at least 3:1 on the card.

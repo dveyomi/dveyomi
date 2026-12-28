@@ -749,6 +749,12 @@ Built from the HO board. To check:
 - **The new row waits for you to scroll to it.** On Expenses, Recent sits below the calendar, so the tint would have faded before you saw it. Claude's addition. Cost if wrong: one observer in `ExpenseRow`.
 - **Left out: Analytics and the budget plan's bar.** Their figures change with what you pick or type, not with an expense. Cost if wrong: one `remember` each.
 
+### Screens slide across · 27 Dec
+
+- **7B from the Motion board (R150).** Which way it goes comes from the addresses (`src/lib/screenSlide.ts`), so no link needs marking.
+- **Phones only, and not between tabs.** Claude's reading: the board drew a phone opening a category. Cost if wrong: one line in `ScreenSlide`.
+- **Back and Close go back in the history (R151).** They opened the screen again before, so a long list started from the top. After Save or Delete the app still opens the screen afresh.
+
 ### No screen opens blank (27 Dec)
 
 - **R111 changed.** David's choice: loaders come back on every screen that lost one, forms included, and what a tapped row already knows shows at once. First the expense, Add expense, the recurring list, a payment and a new payment; the other 28 screens follow (`src/design/noBlankScreens.test.ts` lists them).
