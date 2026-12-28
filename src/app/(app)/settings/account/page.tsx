@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getServerI18n } from "@/i18n/server";
+import { AccountLoading } from "@/components/settingsLoading";
 import { getClaims } from "@/lib/supabase/server";
 import { AccountScreen } from "./AccountScreen";
 
@@ -19,7 +20,7 @@ async function Content() {
 export default function Page() {
   return (
     <div className="mx-auto w-full max-w-phone px-4 pt-5 pb-10">
-      <Suspense>
+      <Suspense fallback={<AccountLoading />}>
         <Content />
       </Suspense>
     </div>

@@ -102,7 +102,12 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   is a ds `SkeletonForm` made of `formLoading.tsx`'s parts, in the same order and sizes as the form so nothing
   moves when it arrives. A row that opens a saved thing calls `keepOpened` as it is tapped, so the fallback
   shows what the row knew. `fallback={null}` left 33 screens empty for over a second on a slow connection.
-  **(tested: src/design/noBlankScreens.test.ts, screenLoading.test.tsx, e2e/loading.spec.ts)**
+  - The header goes above the `SkeletonForm` (`LoadingScreen` in `loadingParts.tsx`); one inside it draws nothing.
+  - Never write words that will move: nothing goes under a list whose length isn't known, and an amount that
+    isn't known is a shape, never £0 or "No payments yet".
+  - Read `params` and `searchParams` inside the `Suspense`. A page that awaits them first has nothing to show
+    ahead (the fund and debt screens stayed blank even with a fallback).
+  **(tested: src/design/noBlankScreens.test.ts, screenLoading.test.tsx, everyScreenLoading.test.tsx, e2e/loading.spec.ts, e2e/loadingScreens.spec.ts)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.

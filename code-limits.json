@@ -15,7 +15,6 @@
     "src/components/ExpenseForm.tsx": { "complexity": [23], "lines": 416 },
     "src/components/FundForm.tsx": { "complexity": [36] },
     "src/components/FundMoneySheet.tsx": { "complexity": [27] },
-    "src/components/FundScreen.tsx": { "complexity": [22] },
     "src/components/ImportWizard.tsx": { "complexity": [36], "lines": 488 },
     "src/components/ReviewScreens.tsx": { "lines": 642 },
     "src/components/SavingEntry.tsx": { "complexity": [32] },

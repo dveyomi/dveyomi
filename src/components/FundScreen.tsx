@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button, Card, FadingAmount, FormError, IconButton, IconCircle, ListCard, ProgressBar, Tip } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
+import type { Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { monthlyToTarget, type IsoDate, type YearMonth } from "@/lib/calc";
 import type { FundHistoryItem, FundView } from "@/lib/data/funds";
@@ -21,6 +22,18 @@ function rowTitle(m: Messages, e: FundHistoryItem): string {
   if (e.source === "budget") return sv.budgetSavings;
   const title = e.source === "added" ? sv.added : sv.takenOut;
   return e.note ? sv.withNote(title, e.note) : title;
+}
+
+/** The plan under the bar: "£3,100 to go. At £200 a budget, about 16 budgets.", or the monthly amount to a target date. */
+export function fundPlan(fund: FundView, today: IsoDate, perBudgetPence: number | null, m: Messages, fmt: Format): string | null {
+  const sv = m.saving;
+  if (fund.targetPence === null) return null;
+  const toGo = fund.targetPence - fund.balancePence;
+  if (toGo <= 0) return sv.reached;
+  const monthly = monthlyToTarget(fund.targetPence, fund.balancePence, today, fund.targetDate);
+  if (fund.targetDate && monthly !== null) return sv.plan(fmt.moneyTrim(monthly), fmt.monthYear(fund.targetDate.slice(0, 7) as YearMonth));
+  if (perBudgetPence) return sv.toGo(fmt.moneyTrim(toGo), fmt.moneyTrim(perBudgetPence), Math.ceil(toGo / perBudgetPence));
+  return sv.toGoOnly(fmt.moneyTrim(toGo));
 }
 
 /**
@@ -53,15 +66,7 @@ export function FundScreen({
   const [left, right] = targetLine(fund, m, fmt);
   const pct = fund.targetPence === null ? (fund.balancePence > 0 ? 100 : 0) : Math.max(0, Math.min(100, fund.progressPercent ?? 0));
 
-  let plan: string | null = null;
-  if (fund.targetPence !== null) {
-    const toGo = fund.targetPence - fund.balancePence;
-    const monthly = monthlyToTarget(fund.targetPence, fund.balancePence, today, fund.targetDate);
-    if (toGo <= 0) plan = sv.reached;
-    else if (fund.targetDate && monthly !== null) plan = sv.plan(fmt.moneyTrim(monthly), fmt.monthYear(fund.targetDate.slice(0, 7) as YearMonth));
-    else if (perBudgetPence) plan = sv.toGo(fmt.moneyTrim(toGo), fmt.moneyTrim(perBudgetPence), Math.ceil(toGo / perBudgetPence));
-    else plan = sv.toGoOnly(fmt.moneyTrim(toGo));
-  }
+  const plan = fundPlan(fund, today, perBudgetPence, m, fmt);
 
   function done(t: FundToast) {
     setSheet(null);

@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { SplitLoading } from "@/components/budgetMoneyLoading";
 import { LeftoverSplit } from "@/components/ReviewScreens";
 import { loadReview } from "@/lib/data/review";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -13,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.review.splitTitle) };
 }
 
-/** D9d Split it: the leftover of the budget being reviewed across the next budget and funds. A form: no skeleton. */
+/** D9d Split it: the leftover of the budget being reviewed across the next budget and funds. While it loads: SplitLoading (R111). */
 export default function Page() {
   return (
     <div className="mx-auto w-full max-w-phone px-4 pt-5">
-      <Suspense fallback={null}>
+      <Suspense fallback={<SplitLoading />}>
         <SplitContent />
       </Suspense>
     </div>

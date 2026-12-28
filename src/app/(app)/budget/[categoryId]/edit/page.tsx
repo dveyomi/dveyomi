@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { EditCategoryLoading } from "@/components/lookLoading";
 import { CategoryForm } from "@/components/CategoryForm";
 import { categorySeries } from "@/components/categoryIcon";
 import { loadBudgetView } from "@/lib/data/budget";
@@ -14,11 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.category.editTitle) };
 }
 
-/** Edit category (D7): its name, icon, Need or want, colour and Budget each period. No skeleton on a form (R111). */
+/** Edit category (D7): its name, icon, Need or want, colour and Budget each period. While it loads: EditCategoryLoading (R111). */
 export default function Page({ params }: PageProps<"/budget/[categoryId]/edit">) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
-      <Suspense fallback={null}>
+      <Suspense fallback={<EditCategoryLoading />}>
         <EditCategory params={params} />
       </Suspense>
     </div>

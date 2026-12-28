@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { MoveLoading } from "@/components/budgetMoneyLoading";
 import { MoveToFunds, type MoveRow } from "@/components/MoveToFunds";
 import { tripPotsToFill } from "@/components/tripPots";
 import { categorySeries, fundIcon } from "@/components/categoryIcon";
@@ -18,11 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type PageProps = { searchParams: Promise<{ period?: string | string[] }> };
 
-/** F6 Move money into funds, from Saving's Move (`?period=` picks which waiting savings). A form: no skeleton (R109). */
+/** F6 Move money into funds, from Saving's Move (`?period=` picks which waiting savings). While it loads: MoveLoading (R111). */
 export default function Page({ searchParams }: PageProps) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5">
-      <Suspense fallback={null}>
+      <Suspense fallback={<MoveLoading />}>
         <MoveContent searchParams={searchParams} />
       </Suspense>
     </div>

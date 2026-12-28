@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getServerI18n } from "@/i18n/server";
+import { DatesLoading } from "@/components/settingsLoading";
 import { loadBudgetDates } from "@/lib/data/payday";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -22,7 +23,7 @@ async function Content() {
 export default function Page() {
   return (
     <div className="mx-auto w-full max-w-phone px-4 pt-5 pb-10">
-      <Suspense>
+      <Suspense fallback={<DatesLoading />}>
         <Content />
       </Suspense>
     </div>

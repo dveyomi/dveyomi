@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { EditTripLoading } from "@/components/tripsLoading";
 import { ScreenHeader } from "@/components/ds";
 import { TripEditForm } from "@/components/TripEditForm";
 import { flagFor, tripSpentPence } from "@/lib/calc";
@@ -45,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-4 md:py-8">
       <ScreenHeader kind="close" title={m.trips.editTrip} />
-      <Suspense fallback={null}>
+      <Suspense fallback={<EditTripLoading />}>
         <EditContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>

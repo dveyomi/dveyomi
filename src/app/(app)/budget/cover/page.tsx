@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { CoverLoading } from "@/components/budgetMoneyLoading";
 import { CoverOverspend } from "@/components/CoverOverspend";
 import { categoryIcon, categorySeries } from "@/components/categoryIcon";
 import { loadCoverPlan } from "@/lib/data/cover";
@@ -18,12 +19,12 @@ type PageProps = { searchParams: Promise<{ category?: string | string[] }> };
 
 /**
  * D13 Cover the overspend, from D10's Move money; with `?category=`, D13o Move money into that one
- * category, from its ⋯ menu (D2o). A form: no skeleton (R109).
+ * category, from its ⋯ menu (D2o). While it loads: CoverLoading (R111).
  */
 export default function Page({ searchParams }: PageProps) {
   return (
     <div className="mx-auto w-full max-w-phone px-4 pt-5">
-      <Suspense fallback={null}>
+      <Suspense fallback={<CoverLoading />}>
         <CoverContent searchParams={searchParams} />
       </Suspense>
     </div>

@@ -23,5 +23,5 @@ async function load(): Promise<FormFacts | null> {
     loadCategoryHints(supabase, today),
     loadDebts(supabase),
   ]);
-  return { today, categories, funds, trips, cashSources, debts: debtOptions(debts), usage: hints.usage };
+  return { today, categories, funds, trips, cashSources, debts: debtOptions(debts), allDebts: [...debts.debts, ...debts.cleared].map(({ payments: _, ...d }) => d), usage: hints.usage };
 }

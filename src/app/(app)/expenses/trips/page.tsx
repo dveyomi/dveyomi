@@ -1,6 +1,7 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TripsLoading } from "@/components/tripsLoading";
 import { ScreenHeader } from "@/components/ds";
 import { TripsContent } from "./TripsContent";
 
@@ -15,7 +16,7 @@ export default async function Page() {
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-3 px-4 pt-4 pb-10 md:py-8">
       <ScreenHeader kind="back" title={m.trips.title} backHref="/expenses" />
-      <Suspense fallback={null}>
+      <Suspense fallback={<TripsLoading />}>
         <TripsContent />
       </Suspense>
     </div>

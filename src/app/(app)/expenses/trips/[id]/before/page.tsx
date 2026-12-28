@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PaidBeforeLoading } from "@/components/tripsLoading";
 import { PaidBeforePicker } from "@/components/PaidBeforePicker";
 import { flagFor } from "@/lib/calc";
 import { loadPaidBeforeChoices, loadTrip } from "@/lib/data/trips";
@@ -35,7 +36,7 @@ async function BeforeContent({ params }: { params: Promise<{ id: string }> }) {
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col px-4 pt-4 md:py-8">
-      <Suspense fallback={null}>
+      <Suspense fallback={<PaidBeforeLoading />}>
         <BeforeContent params={params} />
       </Suspense>
     </div>

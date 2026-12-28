@@ -135,11 +135,11 @@ describe("createCategory", () => {
 });
 
 describe("loadExpenseOptions", () => {
-  it("lists the user's categories (with their icon and colour) and funds by name", async () => {
+  it("lists the user's categories (with their icon and colour) and funds (with their look and target) by name", async () => {
     const u = await signIn();
     const b = await createCategory(u.client, { name: "Rent", kind: "need" });
     const a = await createCategory(u.client, { name: "Gifts", kind: "want" });
-    const { data: fund } = await u.client.from("funds").insert({ name: "Holiday" }).select("id").single();
+    const { data: fund } = await u.client.from("funds").insert({ name: "Holiday", icon: "sun", colour: "3", target_pence: 50000, target_date: "2027-06-01" }).select("id").single();
     const other = await signIn();
     await createCategory(other.client, { name: "Other's", kind: "need" });
     expect(await loadExpenseOptions(u.client)).toEqual({
@@ -147,7 +147,7 @@ describe("loadExpenseOptions", () => {
         { id: a, name: "Gifts", kind: "want", icon: null, colour: null },
         { id: b, name: "Rent", kind: "need", icon: null, colour: null },
       ],
-      funds: [{ id: fund!.id, name: "Holiday", balancePence: 0 }],
+      funds: [{ id: fund!.id, name: "Holiday", balancePence: 0, icon: "sun", colour: "3", targetPence: 50000, targetDate: "2027-06-01", kind: "saving" }],
     });
   });
 
@@ -160,7 +160,7 @@ describe("loadExpenseOptions", () => {
       { fund_id: fund!.id, date: "2026-11-02", kind: "withdrawal", amount_pence: 2000 },
     ]);
     await u.client.from("transactions").insert({ name: "Camping gear", amount_pence: 3100, date: "2026-11-03", category_id: cat, fund_id: fund!.id });
-    expect((await loadExpenseOptions(u.client)).funds).toEqual([{ id: fund!.id, name: "Taiwan", balancePence: 9900 }]);
+    expect((await loadExpenseOptions(u.client)).funds).toMatchObject([{ id: fund!.id, name: "Taiwan", balancePence: 9900 }]);
   });
 });
 

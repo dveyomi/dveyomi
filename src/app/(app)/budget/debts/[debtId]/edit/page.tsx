@@ -1,6 +1,7 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EditDebtLoading } from "@/components/lookLoading";
 import { DebtForm } from "@/components/DebtForm";
 import { freeColour } from "@/components/categoryIcon";
 import { loadDebtPage } from "../../load";
@@ -10,18 +11,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.debts.editDebt) };
 }
 
-export default async function Page({ params }: PageProps<"/budget/debts/[debtId]/edit">) {
-  const { debtId } = await params;
+export default function Page({ params }: PageProps<"/budget/debts/[debtId]/edit">) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
-      <Suspense fallback={null}>
-        <EditDebt debtId={debtId} />
+      <Suspense fallback={<EditDebtLoading />}>
+        <EditDebt params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function EditDebt({ debtId }: { debtId: string }) {
+async function EditDebt({ params }: Pick<PageProps<"/budget/debts/[debtId]/edit">, "params">) {
+  const { debtId } = await params;
   const { all, today, debt, rules } = await loadDebtPage(debtId);
   return <DebtForm debt={debt} suggestedColour={freeColour(all)} today={today} rules={rules} />;
 }
