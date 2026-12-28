@@ -307,7 +307,8 @@ for (const locale of ["en-GB", "zh-TW"] as const) {
     await page.context().addCookies([{ name: "locale", value: locale, url: baseURL! }]);
     try {
       await page.goto("/expenses/new");
-      const group = page.getByRole("group").first();
+      // By name: the first group on a screen that is still loading is the whole form.
+      const group = page.getByRole("group", { name: (locale === "zh-TW" ? zhTW : en).expenseForm.category }).filter({ visible: true });
       await expect(group.getByRole("button").first()).toBeVisible();
       const lines = await group.evaluate((el) => new Set([...el.querySelectorAll("button")].filter((b) => b.checkVisibility({ visibilityProperty: true })).map((b) => Math.round(b.getBoundingClientRect().top))).size);
       expect(lines).toBeLessThanOrEqual(2);
