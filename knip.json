@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/lib/import/fixtures/make-sample.mjs"
+  ],
+  "ignore": [
+    "src/db/database.types.ts",
+    "docs/design/canvas/**"
+  ]
+}

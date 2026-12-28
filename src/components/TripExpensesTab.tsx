@@ -3,14 +3,15 @@
 import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { Button, ButtonLink, Card, ChoiceChip, EmptyState, ListRow, Money, Notice } from "@/components/ui";
+import { Button, Card, CategoryPill, EmptyState, FormError, IconCircle, ListRow } from "@/components/ds";
 import { shortTripRange, summariseTrip, type IsoDate } from "@/lib/calc";
 import { categorySeries } from "./categoryIcon";
 import type { Trip, TripTxn } from "@/lib/data/trips";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import { CategoryBreakdown } from "./Analytics";
-import { CategoryLooksProvider } from "./CategoryLooks";
+import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
 import { editHref, expenseSubtitle, TransactionList } from "./TransactionList";
+import { KeptExpenseToast } from "./KeptExpenseToast";
 
 type Change = (txnId: string) => Promise<{ error?: string }>;
 type Paid = "all" | "card" | "cash";
@@ -51,54 +52,52 @@ export function TripExpensesTab({ trip, txns, removed, categories, today, resetT
     });
   }
 
-  const errorNote = error ? (
-    <div role="alert">
-      <Notice tone="danger">{error}</Notice>
-    </div>
-  ) : null;
+  const errorNote = error ? <FormError>{error}</FormError> : null;
 
   const takenOut =
     removed.length > 0 ? (
-      <Card as="section" labelledBy={ids.removed} className="flex flex-col gap-2 px-2">
-        <h2 id={ids.removed} className="px-2 text-body font-semibold text-text">
+      <section aria-labelledby={ids.removed} className="flex flex-col gap-2">
+        <h2 id={ids.removed} className="px-1 text-heading font-semibold">
           {t_.takenOut}
         </h2>
-        <ul className="flex flex-col divide-y divide-border">
-          {removed.map((t) => (
-            <li key={t.id} className="flex items-center gap-2 pr-2">
-              <div className="min-w-0 flex-1">
+        <Card padding="list">
+          <ul className="divide-y divide-border-line">
+            {removed.map((t) => (
+              <li key={t.id}>
                 <ListRow
+                  icon={<RemovedIcon categoryId={t.categoryId} />}
                   href={editHref(t.id, returnTo)}
                   title={t.name}
-                  subtitle={`${fmt.shortDate(t.date)} · ${expenseSubtitle(m, t, locale)}`}
-                  trailing={<Money pence={t.amountPence} />}
+                  detail={`${fmt.shortDate(t.date)} · ${expenseSubtitle(m, t, locale)}`}
+                  amount={fmt.money(t.amountPence)}
+                  trailing={
+                    <Button size="card" variant="tonal" onClick={() => addBack(t.id)} disabled={busy}>
+                      {t_.addBack}
+                      <span className="sr-only">{t.name}</span>
+                    </Button>
+                  }
                 />
-              </div>
-              <Button variant="secondary" onClick={() => addBack(t.id)} disabled={busy}>
-                {t_.addBack}
-                <span className="sr-only">{t.name}</span>
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </Card>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </section>
     ) : null;
 
   if (txns.length === 0)
     return (
       <div className="flex flex-col gap-4">
         {errorNote}
+        <KeptExpenseToast today={today} />
         <Card>
           <EmptyState
-            icon="plane"
+            icon="receipt"
             title={t_.noExpensesTitle}
             body={t_.noExpensesBody(shortTripRange(trip.startDate, trip.endDate, locale))}
-            action={
-              <ButtonLink href={addHref} variant="primary" icon="plus">
-                {t_.addExpense}
-              </ButtonLink>
-            }
-          />
+            action={{ label: t_.addExpense, href: addHref }}
+          >
+            {null}
+          </EmptyState>
         </Card>
         {takenOut}
       </div>
@@ -123,25 +122,35 @@ export function TripExpensesTab({ trip, txns, removed, categories, today, resetT
     <CategoryLooksProvider categories={categories}>
       <div className="flex flex-col gap-4">
         {errorNote}
-        <section aria-labelledby={ids.where} className="flex flex-col gap-2">
-          <h2 id={ids.where} className="px-1 text-heading font-semibold text-text">
-            {t_.whereItWent}
-          </h2>
-          <CategoryBreakdown summary={summary} names={names} caption={t_.spentOnTrip} colours={colours} kinds={kinds} counts={counts} />
+        <KeptExpenseToast today={today} />
+        <section aria-labelledby={ids.where}>
+          <CategoryBreakdown
+            summary={summary}
+            names={names}
+            caption={t_.spentOnTrip}
+            colours={colours}
+            kinds={kinds}
+            counts={counts}
+            header={
+              <h2 id={ids.where} className="text-heading font-semibold">
+                {t_.whereItWent}
+              </h2>
+            }
+          />
         </section>
 
-        <div role="radiogroup" aria-label={t_.filterLabel} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t_.filterLabel} className="flex flex-wrap gap-2">
           {filters.map((f) => (
-            <ChoiceChip key={f.value} role="radio" label={f.label} checked={paid === f.value} onClick={() => setPaid(f.value)} />
+            <CategoryPill key={f.value} name={f.label} colour="brand" selected={paid === f.value} onClick={() => setPaid(f.value)} />
           ))}
         </div>
 
         <section aria-label={t_.expenses}>
-          <Card className="px-2 py-1">
+          <Card padding="list">
             {shown.length > 0 ? (
               <TransactionList txns={shown} dayTotals={dayTotals} today={today} returnTo={returnTo} />
             ) : (
-              <p className="px-2 py-4 text-body text-muted">{t_.noCardOrCash}</p>
+              <p className="py-3 text-label text-muted">{t_.noCardOrCash}</p>
             )}
           </Card>
         </section>
@@ -150,4 +159,9 @@ export function TripExpensesTab({ trip, txns, removed, categories, today, resetT
       </div>
     </CategoryLooksProvider>
   );
+}
+
+function RemovedIcon({ categoryId }: { categoryId: string }) {
+  const look = useCategoryLook(categoryId);
+  return <IconCircle icon={look?.icon ?? "tag"} tone={look?.series ?? "other"} />;
 }

@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DebtForm } from "@/components/DebtForm";
 import { freeColour } from "@/components/categoryIcon";
-import { FormPage, Skeleton } from "@/components/ui";
 import { loadDebtPage } from "../load";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,17 +12,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** New debt: icon, name, colour, what is left, monthly payment and date (board 14e). */
 export default async function Page() {
-  const { m } = await getServerI18n();
   return (
-    <FormPage title={m.debts.newDebt} closeHref="/budget?tab=debts" closeLabel={m.common.close}>
-      <Suspense fallback={<Skeleton shape="card" />}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
+      <Suspense fallback={null}>
         <NewDebt />
       </Suspense>
-    </FormPage>
+    </div>
   );
 }
 
 async function NewDebt() {
-  const { all, today } = await loadDebtPage();
-  return <DebtForm debt={null} suggestedColour={freeColour(all)} today={today} />;
+  const { all, today, rules } = await loadDebtPage();
+  return <DebtForm debt={null} suggestedColour={freeColour(all)} today={today} rules={rules} />;
 }

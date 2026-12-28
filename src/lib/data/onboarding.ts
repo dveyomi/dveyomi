@@ -1,5 +1,6 @@
 import { DEFAULT_I18N, type I18n } from "@/i18n/format";
 import { periodContaining, splitRemainder, type IsoDate } from "@/lib/calc";
+import { loadPayContext } from "./payday";
 import {
   MAX_CATEGORIES,
   MAX_FUNDS,
@@ -36,7 +37,7 @@ export class AlreadyOnboardedError extends Error {
   }
 }
 
-export { MAX_CATEGORIES, MAX_FUNDS, MAX_NAME_LENGTH, MAX_PENCE, type Check } from "@/lib/validation/common";
+export { type Check } from "@/lib/validation/common";
 
 /** Step 1: monthly income and start day. */
 export function checkBasics(
@@ -148,7 +149,8 @@ export async function hasBudget(supabase: Db): Promise<boolean> {
  * nothing, when the user already has a budget.
  */
 export async function completeOnboarding(supabase: Db, input: OnboardingInput, today: IsoDate): Promise<void> {
-  const period = periodContaining(today, input.startDay);
+  const { pay, holidays } = await loadPayContext(supabase);
+  const period = periodContaining(today, { ...pay, startDay: input.startDay }, holidays);
   const { error } = await supabase.rpc("complete_onboarding", {
     p_start_day: input.startDay,
     p_start: period.start,

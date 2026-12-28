@@ -5,6 +5,7 @@ import {
   addDays,
   leftToSpendPercent,
   leftoverBreakdown,
+  monthlyOn,
   periodContaining,
   previousPeriod,
   summarise,
@@ -30,8 +31,8 @@ import { createTrip } from "./trips";
 const TODAY = realToday();
 const START_DAY = Number(addDays(TODAY, -20).slice(8));
 const NOW = new Date(`${TODAY}T12:00:00Z`);
-const NOVEMBER: Period = periodContaining(TODAY, START_DAY);
-const OCTOBER: Period = previousPeriod(NOVEMBER, START_DAY);
+const NOVEMBER: Period = periodContaining(TODAY, monthlyOn(START_DAY), []);
+const OCTOBER: Period = previousPeriod(NOVEMBER, monthlyOn(START_DAY), []);
 /** Day `n` (1 = the first) of this budget period, or of the one before. */
 const nov = (n: number) => addDays(NOVEMBER.start, n - 1);
 const oct = (n: number) => addDays(OCTOBER.start, n - 1);
@@ -53,8 +54,11 @@ const txn = (id: string, amountPence: number, date: string, categoryId: string, 
 let novemberTxns: Txn[];
 let octoberTxns: Txn[];
 
+/** October isn't reviewed, so its leftover counts in November until it is (Decide later, D1b). */
+const OCTOBER_LEFT = INCOME - SAVINGS - (150000 + 45000);
+
 const expected = (txns: Txn[]): BudgetSummary =>
-  summarise({ incomePence: INCOME, savingsPence: SAVINGS, unassignedCarryPence: 0, allocations }, txns, NOVEMBER, TODAY)!;
+  summarise({ incomePence: INCOME, savingsPence: SAVINGS, unassignedCarryPence: OCTOBER_LEFT, allocations }, txns, NOVEMBER, TODAY)!;
 
 /** The summary with its categories in id order: the database returns allocations in no set order. */
 const byId = (s: BudgetSummary | null) =>
@@ -107,7 +111,7 @@ beforeAll(async () => {
       { name: "Rent", amount_pence: 150000, date: nov(1), category_id: ids.rent },
       { name: "Tesco", amount_pence: 2500, date: nov(3), category_id: ids.groceries },
       { name: "Flights", amount_pence: 30000, date: nov(12), category_id: ids.fun, fund_id: ids.holiday },
-      // Past period: never in November's figures.
+      // Past period: never in November's spending (its leftover counts until its review).
       { name: "October rent", amount_pence: 150000, date: oct(1), category_id: ids.rent },
       { name: "October shop", amount_pence: 45000, date: oct(10), category_id: ids.groceries },
     ])
@@ -154,7 +158,7 @@ describe("one set of figures", () => {
     expect(byId(budget.summary)).toEqual(byId(want));
     // The gauge: its percent and its amount.
     expect(leftToSpendPercent(budget.summary!)).toBe(leftToSpendPercent(want));
-    expect(budget.summary!.leftToSpendPence).toBe(INCOME - SAVINGS - (150000 + 2500 + 1199));
+    expect(budget.summary!.leftToSpendPence).toBe(INCOME - SAVINGS - (150000 + 2500 + 1199) + OCTOBER_LEFT);
     // Category detail "left" is the Budget tab's own figure.
     expect(groceries!.figure).toEqual(want.categories.find((c) => c.categoryId === ids.groceries));
     expect(groceries!.figure!.leftPence).toBe(40000 - 2500);

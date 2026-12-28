@@ -1,3 +1,4 @@
+import { fromRecurringRule } from "@/lib/data/automatic";
 import { enGB, type Messages } from "@/i18n/messages";
 import { addDays, daysBetween, formatGBP, parsePence, type IsoDate } from "@/lib/calc";
 import { MAX_PENCE } from "@/lib/validation/common";
@@ -35,7 +36,8 @@ export type ImportRow = { row: number; date: IsoDate; amountPence: number; name:
 /** A row that isn't imported, and why, in words a person can act on. */
 export type RowNote = { row: number; reason: string };
 
-/** An expense already recorded, as findDuplicates compares it. `source` is 'manual', 'csv' or 'recurring'. */
+/** An expense already recorded, as findDuplicates compares it. `source` is 'manual', 'csv', 'recurring' (added on its due day) or
+ * 'recurring_early' (Add it now); fromRecurringRule() is true for the last two. */
 export type ExistingExpense = { date: IsoDate; amountPence: number; name: string; source: string };
 
 /** A file turned into rows of text fields (CSV, or an Excel sheet). */
@@ -129,7 +131,7 @@ const YMD = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/;
 const XXY = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
 
 /** A date written in `format` (any of / - . as separators; a trailing time is ignored) as YYYY-MM-DD, or null. */
-export function parseDate(raw: string, format: DateFormat): IsoDate | null {
+function parseDate(raw: string, format: DateFormat): IsoDate | null {
   const text = raw.trim().split(/[ T]/)[0];
   let y: string, m: string, d: string;
   if (format === "YYYY-MM-DD") {
@@ -155,7 +157,7 @@ const AMOUNT = /^([+-]?)(?:£|NT\$)?([+-]?)([\d.,]+)(-?)$/;
  * trailing minus, or brackets for negative; thousands commas and spaces are
  * ignored. The digits go through parsePence. Returns signed pence.
  */
-export function parseAmount(raw: string | undefined, m: Messages = enGB): Amount {
+function parseAmount(raw: string | undefined, m: Messages = enGB): Amount {
   let text = (raw ?? "").replace(/\s+/g, "");
   if (!text) return { ok: false, reason: m.importer.amountMissing };
   let negative = false;
@@ -177,7 +179,7 @@ export function parseAmount(raw: string | undefined, m: Messages = enGB): Amount
 }
 
 /** A name as stored: runs of spaces collapsed, trimmed, and cut to 100 characters. */
-export function cleanName(raw: string | undefined): string {
+function cleanName(raw: string | undefined): string {
   return (raw ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_EXPENSE_NAME_LENGTH).trim();
 }
 
@@ -234,7 +236,7 @@ export function mapRows(
 }
 
 /** How many days either side of a row an existing expense with the same amount counts as the same payment (bank dates drift). */
-export const DUPLICATE_DAYS = 2;
+const DUPLICATE_DAYS = 2;
 
 const rowKey = (r: ImportRow) => `${r.date}|${r.amountPence}|${r.name.replace(/\s+/g, " ").trim().toLowerCase()}`;
 
@@ -274,7 +276,7 @@ export function findDuplicates(rows: ImportRow[], existing: ExistingExpense[], m
     }
     const key = rowKey(r);
     const earlier = firstRow.get(key);
-    if (match) dupes.set(i, m.importer.looksLike(match.name, match.source === "recurring"));
+    if (match) dupes.set(i, m.importer.looksLike(match.name, fromRecurringRule(match.source)));
     else if (earlier !== undefined) dupes.set(i, m.importer.sameAsRow(earlier));
     if (earlier === undefined) firstRow.set(key, r.row);
   });

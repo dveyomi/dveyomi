@@ -9,7 +9,7 @@ import { MAX_CATEGORIES, amountLimits, checkName, firstDuplicate, isAmount, isRe
 export type Kind = "need" | "want";
 
 /** A category in a budget, with its allocation in that period. */
-export type EditorCategory = { id: string; name: string; kind: Kind; amountPence: number };
+type EditorCategory = { id: string; name: string; kind: Kind; amountPence: number };
 
 /** A period's income, savings and allocations, as the editor shows them. */
 export type BudgetFigures = { incomePence: number; savingsPence: number; categories: EditorCategory[] };
@@ -18,13 +18,13 @@ export type BudgetFigures = { incomePence: number; savingsPence: number; categor
  * "this": the current period and, if it exists, the next one. "next": only
  * the next period, created now if needed. Past periods are never changed.
  */
-export type BudgetEditScope = "this" | "next";
+type BudgetEditScope = "this" | "next";
 
 /**
  * One category row as saved. No `id` = a new category (its `kind` is used);
  * with an id, only the name can change. `removed` drops it from the budget.
  */
-export type BudgetEditCategory = { id?: string; name: string; kind: Kind; amountPence: number; removed?: boolean };
+type BudgetEditCategory = { id?: string; name: string; kind: Kind; amountPence: number; removed?: boolean };
 
 export type BudgetEditInput = {
   incomePence: number;

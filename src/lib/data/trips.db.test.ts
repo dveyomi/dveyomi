@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { admin, createSignedInUser, deleteUser, queryAsPostgres, type TestUser } from "@/db/testClients";
 import type { IsoDate } from "@/lib/calc";
+import { datesFrom } from "@/db/testDates";
 import { loadBudgetView } from "./budget";
 import { loadTransaction, MissingReferenceError, saveExpense, TransactionNotFoundError } from "./transactions";
 import {
@@ -38,8 +39,11 @@ async function signIn(label = "trips"): Promise<TestUser> {
   return u;
 }
 
-/** A user with Food and Travel, a Holiday fund, a December budget, and expenses on 3, 10 and 20 Dec and 28 Nov. */
-async function seed(label?: string) {
+/**
+ * A user with Food and Travel, a Holiday fund, a December budget, and expenses on 3, 10 and 20 Dec and
+ * 28 Nov. `at` moves every date by the same days (datesFrom) for a test that needs the real today.
+ */
+async function seed(label?: string, at: (date: IsoDate) => IsoDate = (d) => d) {
   const u = await signIn(label);
   const cats = await u.client.from("categories").insert([
     { name: "Food", kind: "need" },
@@ -51,7 +55,7 @@ async function seed(label?: string) {
   if (fund.error) throw fund.error;
   const period = await u.client
     .from("budget_periods")
-    .insert({ start_date: "2026-12-01", end_date: "2026-12-31", income_pence: 300000, savings_pence: 50000 })
+    .insert({ start_date: at("2026-12-01"), end_date: at("2026-12-31"), income_pence: 300000, savings_pence: 50000 })
     .select("id")
     .single();
   if (period.error) throw period.error;
@@ -61,10 +65,10 @@ async function seed(label?: string) {
   ]);
   if (allocs.error) throw allocs.error;
   const rows = [
-    { name: "Night market", amount_pence: 1250, date: "2026-12-03", category_id: cat("Food") },
-    { name: "Hotel", amount_pence: 60000, date: "2026-12-10", category_id: cat("Travel"), fund_id: fund.data.id },
-    { name: "Tesco", amount_pence: 4000, date: "2026-12-20", category_id: cat("Food") },
-    { name: "Flights", amount_pence: 90000, date: "2026-11-28", category_id: cat("Travel"), fund_id: fund.data.id },
+    { name: "Night market", amount_pence: 1250, date: at("2026-12-03"), category_id: cat("Food") },
+    { name: "Hotel", amount_pence: 60000, date: at("2026-12-10"), category_id: cat("Travel"), fund_id: fund.data.id },
+    { name: "Tesco", amount_pence: 4000, date: at("2026-12-20"), category_id: cat("Food") },
+    { name: "Flights", amount_pence: 90000, date: at("2026-11-28"), category_id: cat("Travel"), fund_id: fund.data.id },
   ];
   const txns = await u.client.from("transactions").insert(rows).select("id, name");
   if (txns.error) throw txns.error;
@@ -84,7 +88,7 @@ describe("createTrip and tripTransactions", () => {
   it("expenses dated 3 and 10 Dec join Taiwan 1–15 Dec; 20 Dec and 28 Nov do not", async () => {
     const { u } = await seed();
     const id = await createTrip(db(u), TAIWAN);
-    expect(await loadTrip(db(u), id)).toEqual({ id, ...TAIWAN, flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null });
+    expect(await loadTrip(db(u), id)).toEqual({ id, ...TAIWAN, flag: null, budgetPence: null, fundId: null, leftoverHandledAt: null, budgetSetOn: null });
     expect(await names(u, id)).toEqual(["Hotel", "Night market"]);
   });
 
@@ -96,6 +100,21 @@ describe("createTrip and tripTransactions", () => {
     expect(txns[0]).toMatchObject({
       name: "Hotel", amountPence: 60000, categoryId: cat("Travel"), categoryName: "Travel", fundId, fundName: "Holiday", tripOverride: false,
     });
+  });
+
+  it("names a trip's own money by the trip, and a savings fund by the fund, each with its fund (R135)", async () => {
+    const { u, cat, fundId } = await seed();
+    const id = await createTrip(db(u), TAIWAN);
+    const pot = await u.client.from("funds").insert({ name: "Taiwan pot", kind: "trip" }).select("id").single();
+    if (pot.error) throw pot.error;
+    const linked = await u.client.from("trips").update({ fund_id: pot.data.id }).eq("id", id);
+    if (linked.error) throw linked.error;
+    const ins = await u.client.from("transactions").insert({ name: "Ramen", amount_pence: 1200, date: "2026-12-05", category_id: cat("Food"), fund_id: pot.data.id });
+    if (ins.error) throw ins.error;
+    const txns = await tripTransactions(db(u), id);
+    expect(txns.find((t) => t.name === "Ramen")!.source).toEqual({ kind: "trip", fundId: pot.data.id, name: "Taiwan" });
+    expect(txns.find((t) => t.name === "Hotel")!.source).toEqual({ kind: "fund", fundId, name: "Holiday" });
+    expect(txns.find((t) => t.name === "Night market")!.source).toEqual({ kind: "budget" });
   });
 
   it("stores the place as typed text", async () => {
@@ -264,14 +283,32 @@ describe("editing and deleting", () => {
 
 describe("a trip is a label only", () => {
   it("the budget summary is the same before and after creating a trip and overriding expenses", async () => {
-    const { u, txn } = await seed();
-    const today: IsoDate = "2026-12-21";
+    // Moved with the real today: loadBudgetView renews the budget when today is past its end.
+    const at = datesFrom("2026-12-21");
+    const { u, txn } = await seed(undefined, at);
+    const today = at("2026-12-21");
     const before = (await loadBudgetView(db(u), today)).summary;
     expect(before).not.toBeNull();
-    const id = await createTrip(db(u), TAIWAN);
+    const id = await createTrip(db(u), { ...TAIWAN, startDate: at(TAIWAN.startDate), endDate: at(TAIWAN.endDate) });
     await setTripOverride(db(u), txn("Tesco"), id);
     await setTripOverride(db(u), txn("Night market"), null);
     expect((await loadBudgetView(db(u), today)).summary).toEqual(before);
+  });
+});
+
+describe("loadBudgetView's category order", () => {
+  it("doesn't move when an allocation is rewritten (Postgres returns unordered rows in storage order)", async () => {
+    const at = datesFrom("2026-12-21");
+    const { u, cat } = await seed(undefined, at);
+    const today = at("2026-12-21");
+    const order = async () => (await loadBudgetView(db(u), today)).summary!.categories.map((c) => c.categoryId);
+    const before = await order();
+    // Rewriting a row writes a new version of it at the end of the table.
+    for (const name of ["Food", "Travel", "Food"]) {
+      const { error } = await u.client.from("allocations").update({ amount_pence: name === "Food" ? 40000 : 100000 }).eq("category_id", cat(name));
+      if (error) throw error;
+      expect(await order()).toEqual(before);
+    }
   });
 });
 

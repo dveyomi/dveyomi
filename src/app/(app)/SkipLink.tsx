@@ -1,6 +1,6 @@
 "use client";
 
-import { focusRing } from "@/components/ui/focus";
+import { focusRing } from "@/components/ds/focus";
 import { useI18n } from "@/i18n/client";
 
 /** The first stop for keyboard users: jumps past the navigation to the page. */

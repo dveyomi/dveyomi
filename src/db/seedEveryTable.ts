@@ -20,8 +20,9 @@ async function insert(table: string, rows: Row | Row[]): Promise<{ id: string }[
 
 /**
  * Gives `userId` at least one row in every user table (as the service role,
- * so no grant gets in the way): a November budget with allocations, a fund
+ * so no grant gets in the way): December paid on the 20th, a November budget with allocations, a fund
  * with a movement, a savings prompt and a leftover decision, a trip with an
+ * answered leftover and cash, an undoable fund addition, an
  * expense added to it by hand and one taken out of it (manual overrides), a
  * recurring rule with a price and an occurrence, an import with an imported
  * expense, a dismissed detection, a carry adjustment from the fund, a bug report, and a cash withdrawal with a cash expense. `extraTransactions` adds that many more
@@ -30,6 +31,7 @@ async function insert(table: string, rows: Row | Row[]): Promise<{ id: string }[
 export async function seedEveryTable(userId: string, extraTransactions = 0): Promise<void> {
   const user_id = userId;
   const [cat] = await insert("categories", { user_id, name: "Groceries", kind: "need" });
+  await insert("payday_overrides", { user_id, month: 12, day: 20 });
   const [period] = await insert("budget_periods", {
     user_id,
     start_date: "2026-11-01",
@@ -51,6 +53,13 @@ export async function seedEveryTable(userId: string, extraTransactions = 0): Pro
   const [trip] = await insert("trips", { user_id, name: "Lisbon", place: "Lisbon", start_date: "2026-11-10", end_date: "2026-11-14" });
   await insert("trip_costs", { user_id, trip_id: trip.id, name: "Flights", planned_pence: 20000 });
   await insert("trip_stops", { user_id, trip_id: trip.id, place: "Porto", start_date: "2026-11-12", end_date: "2026-11-14" });
+  // The trip's leftover went to the fund, and its cash was kept (0040).
+  const [move] = await insert("fund_movements", { user_id, fund_id: fund.id, date: "2026-11-15", kind: "contribution", amount_pence: 1500 });
+  await insert("trip_leftovers", { user_id, trip_id: trip.id, amount_pence: 1500, fund_id: fund.id, withdrawal_id: move.id, contribution_id: move.id });
+  await insert("trip_cash_answers", { user_id, trip_id: trip.id, currency: "EUR", answer: "kept", local_amount: 1000, home_amount: 870 });
+  await insert("fund_additions", { user_id, fund_id: fund.id, movement_id: move.id, amount_pence: 1500 });
+  // Undo on a fund's toast (0041).
+  await insert("fund_undos", { user_id, kind: "withdrawal", movement_ids: [move.id], period_id: period.id, amount_pence: 1500 });
   await insert("debts", { user_id, name: "Credit card", owed_pence: 50000 });
   const [rule] = await insert("recurring_rules", {
     user_id,
@@ -63,6 +72,7 @@ export async function seedEveryTable(userId: string, extraTransactions = 0): Pro
   const [batch] = await insert("import_batches", { user_id, filename: "bank.csv" });
   await insert("recurring_dismissals", { user_id, name_key: "netflix" });
   await insert("carry_adjustments", { user_id, period_id: period.id, fund_id: fund.id, amount_pence: 2000, reason: "from_fund" });
+  await insert("category_moves", { user_id, period_id: period.id, category_id: cat.id, parts: [{ category_id: cat.id, amount_pence: 500 }] });
   await insert("feedback", { user_id, kind: "bug", message: "The calendar skips a day.", context: { from: "/expenses" } });
 
   const txn = (over: Record<string, unknown>) => ({

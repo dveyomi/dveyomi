@@ -100,7 +100,8 @@ describe("createTransaction", () => {
       accountLabel: "Amex",
       notes: "Lisbon",
       recurringRuleId: null,
-      unchecked: false,
+      repeat: null,
+      automatic: false,
       trip: "auto",
       paidWith: "card",
       cash: null,
@@ -134,7 +135,7 @@ describe("createCategory", () => {
 });
 
 describe("loadExpenseOptions", () => {
-  it("lists the user's categories and funds by name", async () => {
+  it("lists the user's categories (with their icon and colour) and funds by name", async () => {
     const u = await signIn();
     const b = await createCategory(u.client, { name: "Rent", kind: "need" });
     const a = await createCategory(u.client, { name: "Gifts", kind: "want" });
@@ -143,17 +144,29 @@ describe("loadExpenseOptions", () => {
     await createCategory(other.client, { name: "Other's", kind: "need" });
     expect(await loadExpenseOptions(u.client)).toEqual({
       categories: [
-        { id: a, name: "Gifts", kind: "want" },
-        { id: b, name: "Rent", kind: "need" },
+        { id: a, name: "Gifts", kind: "want", icon: null, colour: null },
+        { id: b, name: "Rent", kind: "need", icon: null, colour: null },
       ],
-      funds: [{ id: fund!.id, name: "Holiday" }],
+      funds: [{ id: fund!.id, name: "Holiday", balancePence: 0 }],
     });
+  });
+
+  it("gives each fund what it holds now: opening, plus money in, less money out and expenses paid from it", async () => {
+    const u = await signIn();
+    const cat = await createCategory(u.client, { name: "Shopping", kind: "want" });
+    const { data: fund } = await u.client.from("funds").insert({ name: "Taiwan", opening_pence: 10000 }).select("id").single();
+    await u.client.from("fund_movements").insert([
+      { fund_id: fund!.id, date: "2026-11-01", kind: "contribution", amount_pence: 5000 },
+      { fund_id: fund!.id, date: "2026-11-02", kind: "withdrawal", amount_pence: 2000 },
+    ]);
+    await u.client.from("transactions").insert({ name: "Camping gear", amount_pence: 3100, date: "2026-11-03", category_id: cat, fund_id: fund!.id });
+    expect((await loadExpenseOptions(u.client)).funds).toEqual([{ id: fund!.id, name: "Taiwan", balancePence: 9900 }]);
   });
 });
 
 // Review Focus 4: changing a past expense changes only that past period's figures.
 describe("editing or deleting a past expense", () => {
-  it("leaves today's budget unchanged; the past period's spending changes by 4000", async () => {
+  it("changes the past period's spending by 4000; today's budget moves only through October's waiting leftover", async () => {
     const { u, groceries, past } = await seed();
     const currentBefore = await loadBudgetView(u.client, TODAY);
     const pastBefore = await summariseStored(u, at("2026-10-01"));
@@ -161,20 +174,26 @@ describe("editing or deleting a past expense", () => {
 
     await updateTransaction(u.client, past, { name: "Big shop", amountPence: 9000, date: at("2026-10-15"), categoryId: groceries });
 
-    expect(await loadBudgetView(u.client, TODAY)).toEqual(currentBefore);
+    // October isn't reviewed: its leftover counts in today's budget until it is (Decide later, D1b).
+    const currentAfter = await loadBudgetView(u.client, TODAY);
+    expect(currentAfter.pendingLeftoverPence - currentBefore.pendingLeftoverPence).toBe(-4000);
+    expect(currentAfter.summary!.leftToSpendPence - currentBefore.summary!.leftToSpendPence).toBe(-4000);
+    expect(currentAfter.summary!.categories).toEqual(currentBefore.summary!.categories);
     const pastAfter = await summariseStored(u, at("2026-10-01"));
     expect(pastAfter.spentPence - pastBefore.spentPence).toBe(4000);
     expect(pastAfter.categories[0].leftPence - pastBefore.categories[0].leftPence).toBe(-4000);
   });
 
-  it("deleting it likewise changes only the past period", async () => {
+  it("deleting it likewise changes the past period, and today's budget only through its waiting leftover", async () => {
     const { u, past } = await seed();
     const currentBefore = await loadBudgetView(u.client, TODAY);
     const pastBefore = await summariseStored(u, at("2026-10-01"));
 
     await deleteTransaction(u.client, past);
 
-    expect(await loadBudgetView(u.client, TODAY)).toEqual(currentBefore);
+    const currentAfter = await loadBudgetView(u.client, TODAY);
+    expect(currentAfter.pendingLeftoverPence - currentBefore.pendingLeftoverPence).toBe(5000);
+    expect(currentAfter.summary!.categories).toEqual(currentBefore.summary!.categories);
     expect((await summariseStored(u, at("2026-10-01"))).spentPence).toBe(pastBefore.spentPence - 5000);
     expect(await loadTransaction(u.client, past)).toBeNull();
   });

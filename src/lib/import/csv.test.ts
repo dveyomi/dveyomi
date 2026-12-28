@@ -275,6 +275,11 @@ describe("findDuplicates", () => {
     expect(dupes.get(0)).toBe("Looks like your recurring Netflix");
   });
 
+  it("a payment added early (Add it now) is still a recurring one", () => {
+    const dupes = findDuplicates([row({ date: "2026-11-05", name: "NETFLIX.COM" })], [existing({ date: "2026-11-05", name: "Netflix", source: "recurring_early" })]);
+    expect(dupes.get(0)).toBe("Looks like your recurring Netflix");
+  });
+
   it("flags a repeat of an earlier row in the same file (same date, amount and name), but not the first", () => {
     const rows = [row({ row: 2 }), row({ row: 3, name: " tesco " }), row({ row: 4, name: "Pret" }), row({ row: 5, date: "2026-11-06" })];
     expect(findDuplicates(rows, [])).toEqual(new Map([[1, "Same as row 2 in this file"]]));

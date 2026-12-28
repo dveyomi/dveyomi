@@ -50,5 +50,8 @@ export default defineConfig({
           timeout: 300_000,
           stdout: "ignore",
           stderr: "pipe",
+          // Lets the audit's scenarios set the app's today with a test-today cookie (src/lib/clock.ts). Only this
+          // server sets it, and the app ignores it unless it talks to a local Supabase stack.
+          env: { E2E_TEST_CLOCK: "1" },
         },
 });

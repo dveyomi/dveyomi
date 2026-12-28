@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoriesOverTwiceInThree, leftoverBreakdown, suggestedBudget } from "./leftover";
+import { categoriesOverTwiceInThree, freedLines, leftoverBreakdown, suggestedBudget } from "./leftover";
 import type { BudgetSummary } from "./budget";
 
 const summaryWith = (leftToSpendPence: number) => ({ leftToSpendPence }) as BudgetSummary;
@@ -89,5 +89,24 @@ describe("suggestedBudget", () => {
 
   it("throws on an empty array", () => {
     expect(() => suggestedBudget([])).toThrow(Error);
+  });
+});
+
+describe("freedLines (R130: one line per paused payment)", () => {
+  const gym = { ruleId: "gym", name: "Gym", pence: 3000 };
+  const veg = { ruleId: "veg", name: "Veg box", pence: 1500 };
+
+  it("one line per payment, largest first, when the breakdown counted all of it", () => {
+    expect(freedLines([veg, gym], 4500)).toEqual([gym, veg]);
+  });
+
+  it("when the leftover is smaller, the lines add up to what the breakdown counted", () => {
+    expect(freedLines([veg, gym], 3500)).toEqual([gym, { ...veg, pence: 500 }]);
+    expect(freedLines([veg, gym], 2000)).toEqual([{ ...gym, pence: 2000 }]);
+    expect(freedLines([veg, gym], 0)).toEqual([]);
+  });
+
+  it("leaves out a payment that freed nothing", () => {
+    expect(freedLines([{ ...veg, pence: 0 }, gym], 3000)).toEqual([gym]);
   });
 });

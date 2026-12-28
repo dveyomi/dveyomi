@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log a payment</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pop{animation:pop 220ms cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.chip{transition:background-color 180ms,color 180ms,border-color 180ms}
+@media (prefers-reduced-motion: reduce){.grow,.pop{animation:none}.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<a href="Flow-G3.dc.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+<div role="tablist" aria-label="What are you adding" style="height: 44px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: #EDEDF3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<span role="tab" aria-selected="true" style="border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(30,31,43,0.14); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">Expense</span>
+<a role="tab" aria-selected="false" href="Flow-C10.dc.html" style="border-radius: 999px; font-size: 14px; font-weight: 500; color: #5D5F6B; display: flex; align-items: center; justify-content: center; text-decoration: none">Saving</a>
+</div>
+</div>
+<div style="padding: 16px 16px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="text-align: center"><span style="font-size: 56px; font-weight: 600; letter-spacing: -1.5px">£100.00</span></div>
+<div style="height: 52px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; padding: 0 14px; font-size: 16px">Credit card payment</div>
+<div>
+<div style="font-size: 13px; font-weight: 600; color: #5D5F6B; margin-bottom: 8px">Category</div>
+<div style="display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 10px">
+<span style="height: 36px; box-sizing: border-box; border-radius: 999px; border: 1px solid #4A5BD9; background: #EAECFB; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #3D4FC7"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3D4FC7" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line><path d="M6 14h2"></path></svg>Debts</span>
+<span style="height: 36px; box-sizing: border-box; border-radius: 999px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 0 12px; display: flex; align-items: center; font-size: 14px; font-weight: 500">Grocery</span>
+<span style="height: 36px; box-sizing: border-box; border-radius: 999px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 0 12px; display: flex; align-items: center; font-size: 14px; font-weight: 500">Transport</span>
+<span style="height: 36px; box-sizing: border-box; border-radius: 999px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 0 12px; display: flex; align-items: center; font-size: 14px; font-weight: 500">More</span>
+</div>
+</div>
+<!-- Shown only when the category is Debts -->
+<div role="radiogroup" aria-label="Which debt?">
+<div style="font-size: 13px; font-weight: 600; color: #5D5F6B; margin-bottom: 8px">Which debt?</div>
+<div style="display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 10px">
+<sc-for list="{{debts}}" as="d" hint-placeholder-count="4">
+<button class="chip" role="radio" aria-checked="{{d.sel}}" onClick="{{d.pick}}" style="height: 36px; border-radius: 999px; border: 1px solid {{d.border}}; background: {{d.bg}}; padding: 0 12px; font-size: 14px; font-weight: {{d.weight}}; color: {{d.ink}}; white-space: nowrap">{{d.label}}</button>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; border-radius: 12px; background: #EAECFB; padding: 10px 12px; font-size: 14px; line-height: 1.4; color: #3D4FC7">{{hint}}</p>
+<div style="height: 52px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px">
+<span style="color: #5D5F6B">Date</span><span style="font-weight: 500">Today, 13 Dec</span>
+</div>
+</div>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 34px">
+<a href="Flow-G3.dc.html" style="height: 52px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 600">Save</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// Logging a payment is an expense in Debts; "Which debt?" brings that debt down by the amount.
+class Component extends DCLogic {
+renderVals() {
+  const pick = this.state.debt ?? 'Credit card';
+  const left = { 'Clearpay · Zara': 120, 'Credit card': 980, 'Owe Mum': 300 };
+  const debts = ['Clearpay · Zara', 'Credit card', 'Owe Mum', 'None'].map(label => {
+    const on = label === pick;
+    return { label, sel: on ? 'true' : 'false', bg: on ? '#EAECFB' : '#FFFFFF', border: on ? '#4A5BD9' : '#C9CBD6',
+      ink: on ? '#3D4FC7' : '#1E1F2B', weight: on ? '600' : '500', pick: () => this.setState({ debt: label }) };
+  });
+  const after = pick === 'None' ? null : Math.max(0, left[pick] - 100);
+  return { debts,
+    hint: pick === 'None' ? 'Counts in your Debts budget. No debt changes.'
+      : after === 0 ? 'Counts in your Debts budget and pays off ' + pick + '.'
+      : 'Counts in your Debts budget and brings ' + pick + ' down to £' + after.toLocaleString('en-GB') + ' left.' };
+}
+}
+</script>
+</body>
+</html>

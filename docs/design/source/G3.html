@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Debt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pop{animation:pop 220ms cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.chip{transition:background-color 180ms,color 180ms,border-color 180ms}
+@media (prefers-reduced-motion: reduce){.grow,.pop{animation:none}.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="display: flex; justify-content: space-between; padding: 16px 16px 0">
+<a href="Flow-G1.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+<a href="Flow-G2.dc.html" aria-label="More for Credit card" style="width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></a>
+</div>
+<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 16px">
+<div style="text-align: center">
+<span style="width: 56px; height: 56px; border-radius: 999px; background: #EEEBFC; display: inline-flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7A68E0" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line><path d="M6 14h2"></path></svg></span>
+<div style="font-size: 17px; font-weight: 600; margin-top: 8px">Credit card</div>
+<div style="font-size: 13px; color: #5D5F6B; margin-top: 10px">Left to pay</div>
+<div style="font-size: 44px; font-weight: 600; letter-spacing: -1.2px">£980.00</div>
+</div>
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">£220 paid of £1,200</span><span style="color: #5D5F6B">£100 a month</span></div>
+<div style="height: 8px; border-radius: 999px; background: #E6E8F5; overflow: hidden"><div class="grow" style="height: 100%; width: 18%; border-radius: 999px; background: #7A68E0"></div></div>
+<p style="margin: 2px 0 0; border-radius: 12px; background: #EAECFB; padding: 10px 12px; font-size: 14px; line-height: 1.4; color: #3D4FC7">At £100 a month, it's paid off by October 2027.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<a href="Flow-G4.dc.html" style="height: 52px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-decoration: none">Log a payment</a>
+<span style="height: 52px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500">Adjust balance</span>
+</div>
+<div style="height: 52px; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 15px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
+<span style="flex: 1; color: #5D5F6B">Recurring payment</span><span style="font-weight: 600; color: #4A5BD9">Link one</span>
+</div>
+<div>
+<h2 style="margin: 4px 4px 8px; font-size: 14px; font-weight: 600; color: #5D5F6B">Payments</h2>
+<ul style="list-style: none; margin: 0; padding: 0; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05)">
+<sc-for list="{{history}}" as="h" hint-placeholder-count="3">
+<li style="min-height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-top: {{h.divider}}">
+<span style="width: 36px; height: 36px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{h.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{h.what}}</span><span style="display: block; font-size: 13px; color: #5D5F6B">{{h.when}}</span></span>
+<span style="font-size: 15px; font-weight: 600; white-space: nowrap">{{h.amount}}</span>
+</li>
+</sc-for>
+</ul>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const I = {
+  bag: 'M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z',
+  card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM2 10L22 10M6 14h2',
+  hand: 'M11 17l2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8',
+  pay: 'M17 18a2 2 0 0 1-2 2H5a3 3 0 0 0 3-3V8a4 4 0 0 1 8 0M6 12h7',
+  adjust: 'M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3',
+  edit: 'M13 21h8M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z',
+  trash: 'M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'
+};
+// One debt: what's left, progress, when it ends at this pace, and its payments (Debts-category expenses picked for it).
+class Component extends DCLogic {
+renderVals() {
+  const h = (what, when, amount, icon) => ({ what, when, amount, icon });
+  return { history: [h('Credit card payment', '24 Nov · from your budget', '−£100.00', I.pay), h('Credit card payment', '24 Oct · from your budget', '−£100.00', I.pay), h('Balance adjusted', '2 Oct', '−£20.00', I.adjust)]
+    .map((x, i) => ({ ...x, divider: i ? '1px solid #ECECF2' : 'none' })) };
+}
+}
+</script>
+</body>
+</html>

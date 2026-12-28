@@ -1,13 +1,12 @@
-import { getServerI18n } from "@/i18n/server";
 import type { ReactNode } from "react";
-import { FormPage } from "@/components/ui";
+import { ScreenHeader } from "@/components/ds";
 
-/** The frame shared by Take out cash and a withdrawal's edit page. */
+/** The frame shared by Take out cash and a withdrawal's edit page (H3-14): Close and the title, then the form. */
 export async function WithdrawalPage({ title, children }: { title: string; children: ReactNode }) {
-  const { m } = await getServerI18n();
   return (
-    <FormPage title={title} closeHref="/expenses/cash" closeLabel={m.common.close}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col gap-4 px-4 py-4 md:py-8">
+      <ScreenHeader kind="close" title={title} />
       {children}
-    </FormPage>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueBetween, dueByDay, leftToPay, type DueRule } from "./upcoming";
+import { dueBetween, dueByDay, leftToPay, matchingPayment, type DueItem, type DueRule } from "./upcoming";
 
 const monthly = (id: string, name: string, anchorDate: string, pence: number, extra: Partial<DueRule["rule"]> = {}): DueRule => ({
   id,
@@ -78,5 +78,48 @@ describe("dueByDay and leftToPay", () => {
 
   it("is empty with nothing due", () => {
     expect(leftToPay([])).toEqual({ totalPence: 0, count: 0, lastDate: null });
+  });
+});
+
+describe("matchingPayment (C2n, R133): a manual expense that is a recurring payment", () => {
+  const netflix: DueItem = { ruleId: "r1", name: "Netflix", categoryId: "sub", frequency: "monthly", date: "2026-12-20", pence: 1099 };
+  const gym: DueItem = { ruleId: "r2", name: "Gym", categoryId: "fit", frequency: "monthly", date: "2026-12-18", pence: 3500 };
+  const dues = [gym, netflix];
+
+  it("matches the same name, in any case and spacing, due within 2 days either side", () => {
+    for (const date of ["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"]) {
+      expect(matchingPayment({ name: " netflix ", amountPence: 1099, date }, dues)).toBe(netflix);
+    }
+  });
+
+  it("tabs and non-breaking spaces count as spaces, as the database's check has them (0038)", () => {
+    expect(matchingPayment({ name: "\tNetflix\u00a0", amountPence: 1099, date: "2026-12-20" }, dues)).toBe(netflix);
+    const disney = { ...netflix, ruleId: "r3", name: "Disney\u00a0Plus" };
+    expect(matchingPayment({ name: "disney \t plus", amountPence: 1099, date: "2026-12-20" }, [disney])).toBe(disney);
+  });
+
+  it("not 3 days away", () => {
+    expect(matchingPayment({ name: "Netflix", amountPence: 1099, date: "2026-12-17" }, dues)).toBeNull();
+    expect(matchingPayment({ name: "Netflix", amountPence: 1099, date: "2026-12-23" }, dues)).toBeNull();
+  });
+
+  it("an amount within 10% of the payment's, either way, and not past it", () => {
+    expect(matchingPayment({ name: "Netflix", amountPence: 1208, date: "2026-12-20" }, dues)).toBe(netflix);
+    expect(matchingPayment({ name: "Netflix", amountPence: 990, date: "2026-12-20" }, dues)).toBe(netflix);
+    expect(matchingPayment({ name: "Netflix", amountPence: 1210, date: "2026-12-20" }, dues)).toBeNull();
+    expect(matchingPayment({ name: "Netflix", amountPence: 988, date: "2026-12-20" }, dues)).toBeNull();
+  });
+
+  it("another name never matches, nor a missing amount", () => {
+    expect(matchingPayment({ name: "Netflix UK", amountPence: 1099, date: "2026-12-20" }, dues)).toBeNull();
+    expect(matchingPayment({ name: "Netflix", amountPence: null, date: "2026-12-20" }, dues)).toBeNull();
+  });
+
+  it("of two payments of one rule, the nearer date", () => {
+    const weekly: DueItem[] = [
+      { ...netflix, frequency: "weekly", date: "2026-12-14" },
+      { ...netflix, frequency: "weekly", date: "2026-12-17" },
+    ];
+    expect(matchingPayment({ name: "Netflix", amountPence: 1099, date: "2026-12-16" }, weekly)?.date).toBe("2026-12-17");
   });
 });

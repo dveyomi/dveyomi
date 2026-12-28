@@ -1,10 +1,11 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ButtonLink, Card, Checkbox, EmptyState, FormActions, Icon, IconButton, Money, Notice, Select } from "@/components/ui";
+import { Button, Card, Checkbox, EmptyState, FormError, Icon, IconButton, IconCircle, ListCard, ListPickerSheet, Money, PickerRow, ScreenHeader, focusRing } from "@/components/ds";
 import { flagFor, type IsoDate } from "@/lib/calc";
-import { TripCostSheet } from "./TripPlanParts";
+import { TripCostSheet } from "./TripCostSheet";
 
 type Expense = { id: string; name: string; date: IsoDate; amountPence: number };
 export type ConvertibleTrip = {
@@ -25,6 +26,7 @@ export type ConvertInput = { fundId: string; tripId: string; transactionIds: str
  * 1. what's been spent on the trip so far moves into it (on by default: your budget gets it back);
  * 2. things paid before the trip, in the app, can be ticked to move too;
  * 3. things paid outside the app are added as booked costs, from no budget.
+ * On ds (Task 12): no board of its own, so it takes F4's form shape and the ds parts.
  */
 export function FundToTrip({
   fund,
@@ -37,6 +39,8 @@ export function FundToTrip({
 }) {
   const { m, fmt } = useI18n();
   const t_ = m.trips;
+  const router = useRouter();
+  const [picking, setPicking] = useState(false);
   const nameMatch = trips.find((t) => t.name.toLowerCase().includes(fund.name.toLowerCase()) || fund.name.toLowerCase().includes(t.name.toLowerCase()));
   const [tripId, setTripId] = useState(nameMatch?.id ?? trips[0]?.id ?? "");
   const [moveSpent, setMoveSpent] = useState(true);
@@ -47,20 +51,15 @@ export function FundToTrip({
   const [busy, start] = useTransition();
   const trip = trips.find((t) => t.id === tripId);
 
+  const header = <ScreenHeader kind="close" title={t_.turnIntoTrip} onClose={() => router.push(`/budget/funds/${fund.id}`)} />;
   if (!trip) {
     return (
-      <Card>
-        <EmptyState
-          icon="plane"
-          title={t_.convertNoTripTitle}
-          body={t_.convertNoTripBody(fund.name)}
-          action={
-            <ButtonLink href="/expenses/trips/new" variant="primary" icon="plus">
-              {t_.newTrip}
-            </ButtonLink>
-          }
-        />
-      </Card>
+      <div className="flex flex-col gap-4">
+        {header}
+        <Card>
+          <EmptyState icon="plane" title={t_.convertNoTripTitle} body={t_.convertNoTripBody(fund.name)} action={{ label: t_.newTrip, href: "/expenses/trips/new" }} />
+        </Card>
+      </div>
     );
   }
 
@@ -82,107 +81,114 @@ export function FundToTrip({
     });
   }
 
-  const heading = "mx-1 -mb-2 text-caption font-semibold text-muted";
+  const heading = "mx-1 -mb-2 text-label font-semibold text-muted";
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-1 flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      {error ? (
-        <div role="alert">
-          <Notice tone="danger">{error}</Notice>
+      {header}
+      {error ? <FormError>{error}</FormError> : null}
+      <Card>
+        <div className="flex items-center gap-3">
+          <IconCircle icon="wallet" tone="brand" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-row font-semibold text-text">{t_.convertTitle(fund.name, `${flag ?? "✈"} ${trip.name}`)}</span>
+            <span className="text-caption text-muted">{t_.convertBecomes(range)}</span>
+          </span>
+          <span className="text-row font-semibold tabular-nums">
+            <Money pence={fund.balancePence} />
+          </span>
         </div>
-      ) : null}
-      <Card className="flex items-center gap-3">
-        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-accent-tint text-accent-tint-ink">
-          <Icon name="wallet" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-row font-semibold text-text">{t_.convertTitle(fund.name, `${flag ?? "✈"} ${trip.name}`)}</span>
-          <span className="text-caption text-muted">{t_.convertBecomes(range)}</span>
-        </span>
-        <span className="text-row font-semibold tabular-nums">
-          <Money pence={fund.balancePence} />
-        </span>
       </Card>
-      {trips.length > 1 ? (
-        <Select label={t_.whichTrip} value={tripId} onChange={(e) => setTripId(e.target.value)} options={trips.map((t) => ({ value: t.id, label: t.name }))} />
-      ) : null}
+      {trips.length > 1 ? <PickerRow icon="plane" label={t_.whichTrip} value={trip.name} onOpen={() => setPicking(true)} /> : null}
 
       <h2 className={heading}>{t_.convertSpentStep}</h2>
-      <Card className="flex items-center gap-3 py-2">
-        <Checkbox checked={moveSpent} onChange={setMoveSpent} disabled={trip.spent.ids.length === 0}>
+      <ListCard startsWith="row">
+        <div className="flex min-h-row items-center gap-3">
+          {trip.spent.ids.length > 0 ? <Checkbox label={t_.convertMove} hideLabel checked={moveSpent} onChange={setMoveSpent} /> : null}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-body font-medium text-text">{t_.convertMove}</span>
+            <span className="text-row font-medium text-text">{t_.convertMove}</span>
             <span className="text-caption text-muted">{t_.convertMoveHint(trip.spent.ids.length, fmt.dayMonth(trip.startDate))}</span>
           </span>
-        </Checkbox>
-        <span className="text-body font-semibold tabular-nums">
-          <Money pence={trip.spent.totalPence} />
-        </span>
-      </Card>
+          <span className="text-row font-semibold tabular-nums">
+            <Money pence={trip.spent.totalPence} />
+          </span>
+        </div>
+      </ListCard>
 
       <h2 className={heading}>{t_.convertBeforeStep}</h2>
-      <Card className="flex flex-col py-1">
+      <ListCard startsWith="row">
         {trip.before.length === 0 ? (
           <p className="py-3 text-body text-muted">{t_.convertBeforeNone}</p>
         ) : (
-          <ul aria-label={t_.convertBeforeStep} className="flex flex-col divide-y divide-border">
+          <ul aria-label={t_.convertBeforeStep} className="flex flex-col">
             {trip.before.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 py-1">
-                <Checkbox checked={picked.has(e.id)} onChange={() => toggle(e.id)}>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-body text-text">{e.name}</span>
-                    <span className="text-caption text-muted">{fmt.shortDate(e.date)}</span>
-                  </span>
-                </Checkbox>
-                <Money pence={e.amountPence} />
+              <li key={e.id} className="flex min-h-row items-center gap-3 border-b border-border last:border-b-0">
+                <Checkbox label={e.name} hideLabel checked={picked.has(e.id)} onChange={() => toggle(e.id)} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-row text-text">{e.name}</span>
+                  <span className="text-caption text-muted">{fmt.shortDate(e.date)}</span>
+                </span>
+                <span className="text-row tabular-nums">
+                  <Money pence={e.amountPence} />
+                </span>
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </ListCard>
 
       <h2 className={heading}>{t_.convertOutsideStep}</h2>
-      <Card className="flex flex-col py-1">
+      <ListCard startsWith="row">
         {paid.length > 0 ? (
-          <ul aria-label={t_.convertOutsideStep} className="flex flex-col divide-y divide-border">
+          <ul aria-label={t_.convertOutsideStep} className="flex flex-col">
             {paid.map((c, i) => (
-              <li key={`${c.name}-${i}`} className="flex items-center gap-3 py-2">
+              <li key={`${c.name}-${i}`} className="flex min-h-row items-center gap-3 border-b border-border">
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body font-medium text-text">{c.name}</span>
+                  <span className="truncate text-row font-medium text-text">{c.name}</span>
                   <span className="text-caption text-muted">{t_.alreadyPaidHint}</span>
                 </span>
-                <Money pence={c.amountPence} />
-                <IconButton icon="close" label={t_.removeCost(c.name)} onClick={() => setPaid((p) => p.filter((_, j) => j !== i))} />
+                <span className="text-row tabular-nums">
+                  <Money pence={c.amountPence} />
+                </span>
+                <IconButton icon="close" tone="plain" label={t_.removeCost(c.name)} onClick={() => setPaid((p) => p.filter((_, j) => j !== i))} />
               </li>
             ))}
           </ul>
         ) : null}
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="flex min-h-11 items-center gap-1.5 text-row font-semibold text-accent-fg"
-        >
+        <button type="button" onClick={() => setAdding(true)} className={`flex min-h-icon-button items-center gap-1.5 rounded-md text-row font-semibold text-accent-fg ${focusRing}`}>
           <Icon name="plus" size="sm" />
           {t_.addAlreadyPaid}
         </button>
-      </Card>
+      </ListCard>
 
-      <FormActions primary={{ label: t_.convertSubmit, busy, busyLabel: m.common.saving }} />
+      <div className="mt-auto pt-4 pb-2">
+        <Button type="submit" size="bottom" variant="primary" disabled={busy}>
+          {busy ? m.common.saving : t_.convertSubmit}
+        </Button>
+      </div>
 
-      {adding ? (
-        <TripCostSheet
-          onClose={() => setAdding(false)}
-          onSave={(cost) => {
-            setAdding(false);
-            setPaid((p) => [...p, { name: cost.name, amountPence: cost.paidPence ?? cost.plannedPence }]);
-          }}
-        />
-      ) : null}
+      <ListPickerSheet
+        title={t_.whichTrip}
+        open={picking}
+        onClose={() => setPicking(false)}
+        options={trips.map((t) => ({ value: t.id, name: t.name, detail: `${fmt.dayMonth(t.startDate)} – ${fmt.dayMonth(t.endDate)}` }))}
+        value={tripId}
+        onChange={setTripId}
+      />
+
+      <TripCostSheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        onSave={(cost) => {
+          setAdding(false);
+          setPaid((p) => [...p, { name: cost.name, amountPence: cost.paidPence ?? cost.plannedPence }]);
+        }}
+      />
     </form>
   );
 }

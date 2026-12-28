@@ -28,3 +28,17 @@ export async function startedTripTotals(supabase: Db, trips: Trip[], today: IsoD
 export function averageOf(totals: Map<string, TripTotal>, except?: string): number | null {
   return averagePerDay([...totals].filter(([id, t]) => id !== except && t.spentPence > 0).map(([, t]) => t));
 }
+
+/**
+ * Where a trip's leftover can go (H4-2), never its own pot: Emergency savings first, then the other
+ * saving funds, then other trips' pots. Only a saving fund can be first, so another trip's pot is never
+ * Suggested.
+ */
+export function leftoverTargets<F extends { id: string; name: string; kind: "saving" | "trip" }>(funds: F[], tripFundId: string | null): { id: string; name: string; kind: "saving" | "trip" }[] {
+  const rank = (f: F) => (f.kind !== "saving" ? 2 : /emergency|應急|緊急/i.test(f.name) ? 0 : 1);
+  return funds
+    .filter((f) => f.id !== tripFundId)
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)
+    .map(({ f }) => ({ id: f.id, name: f.name, kind: f.kind }));
+}

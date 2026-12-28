@@ -1,4 +1,4 @@
-import { Nav } from "@/components/Nav";
+import { BottomNav } from "@/components/ds";
 import { tripCovering } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -14,5 +14,5 @@ export async function TripNav() {
   } catch {
     trip = null;
   }
-  return <Nav trip={trip} />;
+  return <BottomNav trip={trip} />;
 }

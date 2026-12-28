@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CategoryForm } from "@/components/CategoryForm";
 import { categorySeries } from "@/components/categoryIcon";
-import { ScreenHeader, Skeleton } from "@/components/ui";
 import { loadBudgetView } from "@/lib/data/budget";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -15,53 +14,33 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.category.editTitle) };
 }
 
-/** Edit a category's name, icon, Need or want and colour; its budget is a row that opens Edit budget. */
-export default function Page({
-  params,
-}: PageProps<"/budget/[categoryId]/edit">) {
+/** Edit category (D7): its name, icon, Need or want, colour and Budget each period. No skeleton on a form (R111). */
+export default function Page({ params }: PageProps<"/budget/[categoryId]/edit">) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col gap-4 px-4 py-4 md:min-h-0 md:p-8">
-      <Suspense fallback={<Skeleton shape="card" />}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
+      <Suspense fallback={null}>
         <EditCategory params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function EditCategory({
-  params,
-}: Pick<PageProps<"/budget/[categoryId]/edit">, "params">) {
+async function EditCategory({ params }: Pick<PageProps<"/budget/[categoryId]/edit">, "params">) {
   if (!(await getUserId())) redirect("/login");
-  const [{ m }, { categoryId }] = await Promise.all([getServerI18n(), params]);
+  const { categoryId } = await params;
   if (!isId(categoryId)) notFound();
   const [supabase, today] = await Promise.all([createClient(), getToday()]);
-  const [{ data, error }, view] = await Promise.all([
-    supabase.from("categories").select("id, name, kind, icon, colour"),
-    loadBudgetView(supabase, today),
-  ]);
+  const [{ data, error }, view] = await Promise.all([supabase.from("categories").select("id, name, kind, icon, colour"), loadBudgetView(supabase, today)]);
   if (error) throw error;
   const category = data.find((c) => c.id === categoryId);
   if (!category) notFound();
   const colour = String(categorySeries(data).get(category.id) ?? 1);
-  const budgetPence =
-    view.summary?.categories.find((f) => f.categoryId === category.id)
-      ?.allocatedPence ?? null;
+  const budgetPence = view.summary?.categories.find((f) => f.categoryId === category.id && !f.noBudget)?.allocatedPence ?? null;
   return (
-    <>
-      <ScreenHeader
-        title={m.category.editTitle}
-        closeHref={`/budget/${category.id}`}
-        closeLabel={m.common.close}
-      />
-      <CategoryForm
-        category={{
-          ...category,
-          kind: category.kind === "need" ? "need" : "want",
-          colour: category.colour ?? colour,
-        }}
-        suggestedColour={colour}
-        budgetPence={budgetPence}
-      />
-    </>
+    <CategoryForm
+      category={{ ...category, kind: category.kind === "need" ? "need" : "want", colour: category.colour ?? colour }}
+      suggestedColour={colour}
+      budgetPence={budgetPence}
+    />
   );
 }

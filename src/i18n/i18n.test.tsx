@@ -39,7 +39,7 @@ describe("useI18n", () => {
         <Probe />
       </I18nProvider>,
     );
-    expect(screen.getByText("zh-TW|儲存|NT$1,250|剩 1 天")).toBeInTheDocument();
+    expect(screen.getByText("zh-TW|儲存|NT$1,250|還有 1 天")).toBeInTheDocument();
   });
 });
 
@@ -59,7 +59,7 @@ describe("getServerI18n", () => {
   });
 
   it("treats unknown cookie values as the defaults", async () => {
-    jar = new Map([["locale", "fr"], ["currency", "USD"]]);
+    jar = new Map([["locale", "fr"], ["currency", "CHF"]]);
     const i18n = await getServerI18n();
     expect(i18n.locale).toBe("en-GB");
     expect(i18n.currency).toBe("GBP");

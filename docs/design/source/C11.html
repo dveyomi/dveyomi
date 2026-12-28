@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Say what you spent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+a{color:#4A5BD9}a:hover{color:#1E1F2B}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; display: flex; flex-direction: column; position: relative; font-family: Geist, system-ui, sans-serif">
+<div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 8px"><a href="Flow-B1.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0; text-align: center"><h1 style="margin: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Add by voice</h1></div><span style="width: 44px; flex: none"></span></div>
+<div style="padding: 8px 20px 0; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 15px; color: #5D5F6B; line-height: 1.4">Say or type what you spent. Several things at once is fine.</p>
+<label for="said" style="font-size: 13px; font-weight: 600; color: #5D5F6B">What you spent</label>
+<div id="said" style="background: #FFFFFF; border: 2px solid #4A5BD9; border-radius: 20px; padding: 14px; font-size: 16px; line-height: 1.45; min-height: 150px">Yesterday. Tesco 34.20, Pret 6.95, Uber home 142, which was 14.20, cinema 24, popcorn 6.50, and boats 8.99<span style="display: inline-block; width: 2px; height: 18px; background: #4A5BD9; vertical-align: -3px; margin-left: 2px"></span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span style="background: #EDEDF3; border-radius: 999px; padding: 6px 10px; font-size: 13px">Today, unless you say a day</span>
+<span style="background: #EDEDF3; border-radius: 999px; padding: 6px 10px; font-size: 13px">Card, unless you say cash</span>
+</div>
+<a href="Flow-C12.dc.html" style="margin-top: 4px; height: 52px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 600">Read my expenses</a>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 290px; background: #D1D3D9; padding: 8px 4px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: center; gap: 30px; font-size: 15px; color: #3A3B3F; padding: 6px 0">
+<span>which</span><span>was</span><span>key</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; padding: 0 3px">
+<span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; padding: 0 20px">
+<span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span><span style="height: 40px; background: #FFFFFF; border-radius: 5px"></span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 24px 0">
+<span style="font-size: 13px; color: #3A3B3F">Phone keyboard</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; background: #1E1F2B; color: #FFFFFF; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 600">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5BD9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg>
+Listening…
+</span>
+</div>
+<p style="margin: 0; padding: 0 24px; font-size: 12px; color: #3A3B3F">Tap the keyboard's own mic and talk. Your phone turns it into text.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

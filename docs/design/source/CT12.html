@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CT12. Voice on a trip</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+a{color:#4A5BD9}a:hover{color:#1E1F2B}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; display: flex; flex-direction: column; font-family: Geist, system-ui, sans-serif">
+<div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 8px"><a href="Flow-CT11.dc.html" aria-label="Back" style="text-decoration: none; color: inherit; width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0; text-align: center"><h1 style="margin: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Add by voice</h1></div><span style="width: 44px; flex: none"></span></div>
+<div style="padding: 8px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="background: #FFFFFF; border-radius: 20px; padding: 14px; font-size: 15px; line-height: 1.45; color: #5D5F6B; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05)">Yesterday at the night market. Sweet potato 35 Taiwanese dollars, hammer game 200, gun game 110, lottery 200, guava drink 600, which was 60, squares 100, and a key ring game 80. And on my card, a phone case 12.99 pounds, and Spotify 11.99</div>
+<a href="Flow-CT13.dc.html" style="text-decoration: none; color: inherit; background: #FFFFFF; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05)">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 36px; height: 36px; border-radius: 999px; background: #4A5BD9; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 2v4"></path><path d="m16.2 7.8 2.9-2.9"></path><path d="M18 12h4"></path><path d="m16.2 16.2 2.9 2.9"></path><path d="M12 18v4"></path><path d="m4.9 19.1 2.9-2.9"></path><path d="M2 12h4"></path><path d="m4.9 4.9 2.9 2.9"></path></svg>
+</span>
+<span style="font-size: 17px; font-weight: 600">Sorting your expenses…</span>
+</div>
+<div style="height: 6px; background: #EDEDF3; border-radius: 999px; overflow: hidden"><div style="width: 62%; height: 6px; background: linear-gradient(90deg, #4A5BD9, #8B7BEA); border-radius: 999px"></div></div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+<li style="display: flex; gap: 10px; align-items: flex-start"><span style="color: #1C6B52; font-weight: 600">✓</span><span>Found 9 things you bought</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span style="color: #1C6B52; font-weight: 600">✓</span><span>You said yesterday, so they're dated Sat 12 Dec</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span style="color: #1C6B52; font-weight: 600">✓</span><span>Kept 60 for the guava drink, not 600</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span style="color: #1C6B52; font-weight: 600">✓</span><span>Spotify is a bill at home, so it stays in your budget</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span style="color: #1C6B52; font-weight: 600">✓</span><span>NT$ is cash spent abroad, so those 7 go to your Taiwan trip</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span style="color: #5D5F6B">○</span><span style="color: #5D5F6B">Matching each one to your categories</span></li>
+</ul>
+</a>
+<p style="margin: 0; font-size: 13px; color: #5D5F6B; line-height: 1.45">Only the text goes to Claude, along with your category names. Nothing is saved until you check it.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -28,6 +28,11 @@ describe("Privacy page", () => {
     expect(screen.getByText(/everything you've entered/)).toBeInTheDocument();
   });
 
+  it("links the download and delete line to Settings › Account, where both rows are", async () => {
+    render(await PrivacyPage());
+    expect(screen.getByRole("link", { name: "Settings › Account" })).toHaveAttribute("href", "/settings/account");
+  });
+
   it("names no personal email address", async () => {
     const { container } = render(await PrivacyPage());
     expect(container.textContent).not.toMatch(/@/);

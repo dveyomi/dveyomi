@@ -2,25 +2,24 @@
 
 import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { findDuplicatesAction, importAction } from "@/app/(app)/settings/import/actions";
 import {
-  BottomSheet,
-  Badge,
   Button,
-  ButtonLink,
-  Card,
   Checkbox,
-  FileDrop,
-  Icon,
-  Money,
-  Notice,
-  RadioSegments,
-  Select,
-  Toggle,
-  type SelectOption,
-} from "@/components/ui";
+  EmptyState,
+  FieldError,
+  IconCircle,
+  ListCard,
+  ListPickerSheet,
+  ListRow,
+  PickerRow,
+  Tip,
+  type CircleTone,
+  type IconName,
+} from "@/components/ds";
 import { type IsoDate } from "@/lib/calc";
+import { suggestionFor } from "@/lib/calc/suggestCategory";
 import type { Kind } from "@/lib/validation/budgetEdit";
 import {
   DATE_FORMATS,
@@ -34,88 +33,84 @@ import {
   type MoneyOut,
   type RowNote,
 } from "@/lib/import/csv";
-import { focusRing } from "@/components/ui/focus";
 import { IMPORT_ACCEPT, readImportFile } from "@/lib/import/readFile";
+import { categoryIcon, categorySeries } from "./categoryIcon";
 
-type Category = { id: string; name: string; kind: Kind };
+type Category = { id: string; name: string; kind: Kind; icon?: string | null; colour?: string | null };
 
 type ImportWizardProps = {
-  /** The user's categories, by name. */
+  /** The user's categories. */
   categories: Category[];
   /** The user's today: dates more than 10 years before it or a year after it are listed as errors. */
   today: IsoDate;
+  /** Each name's newest category (nameKey → category id): a row with a name used before gets it. */
+  lastByName?: Record<string, string>;
+  /** Shown before a file is chosen: Recent imports and what's good to know. */
+  children?: ReactNode;
 };
 
-type Step = "upload" | "map" | "preview" | "done";
-type Columns = { date: number | null; amount: number | null; name: number | null };
+type FileState = { name: string; rows: string[][]; hasHeader: boolean };
+type Settings = { date: number | null; amount: number | null; name: number | null; dateFormat: DateFormat; moneyOut: MoneyOut };
 /** `duplicates`: the rows that look like duplicates, by index, with what each looks like. */
 type Preview = { rows: ImportRow[]; errors: RowNote[]; skipped: RowNote[]; duplicates: Map<number, string> };
+/** A row's category, and whether Pocket picked it (shown "· Suggested"). */
+type RowCategory = { id: string; suggested: boolean };
+type Picking = "date" | "name" | "amount" | "dateFormat" | "moneyOut";
 
-const STEPS: Exclude<Step, "done">[] = ["upload", "map", "preview"];
-
-/** How many problem rows the preview lists before "and N more". */
+/** How many rows the Preview card shows before See all (C16). */
+const SHOWN_ROWS = 4;
+/** How many problem rows are listed before "and N more". */
 const LISTED_ERRORS = 50;
 
-
-/** "Column 2: Description (e.g. TESCO)": a column's header (or number) and a value from the first data row. */
-function columnOptions(m: Messages, rows: string[][], hasHeader: boolean): SelectOption[] {
+/** A column's heading (or "Column 2"), and an example from the first data row. */
+function columnOptions(m: Messages, rows: string[][], hasHeader: boolean) {
   const width = Math.max(0, ...rows.slice(0, 21).map((r) => r.length));
   const sample = rows[hasHeader ? 1 : 0] ?? [];
   return Array.from({ length: width }, (_, i) => {
     const heading = hasHeader ? rows[0][i]?.trim() : "";
     const example = sample[i]?.trim();
-    const shown = example && example.length > 24 ? `${example.slice(0, 23)}…` : example;
     return {
       value: String(i),
-      label: shown ? m.importer.columnWithExample(heading || m.importer.column(i + 1), shown) : heading || m.importer.column(i + 1),
+      name: heading || m.importer.column(i + 1),
+      detail: example && example.length > 24 ? `${example.slice(0, 23)}…` : example || undefined,
     };
   });
 }
 
 /**
- * Importing expenses from a bank's CSV or Excel export, in three steps: choose a file,
- * match its columns (guessed from the file; every guess can be changed), then
- * check every row and import. Rows that look like duplicates start unticked;
- * rows that can't be read are listed with their row numbers; money in is left
- * out with a note. Nothing is saved until "Import N expenses", which saves the
- * ticked rows in one go.
+ * C16 Import from a file. Choose a bank's CSV or Excel export; Pocket guesses which column is which
+ * (each can be changed in its sheet) and shows every row it found on the same screen, each with a
+ * category suggested from its name. A row Pocket can't place starts unticked with "Pick a category";
+ * duplicates and cash withdrawals start unticked too. Nothing is saved until "Import N expenses".
  */
-export function ImportWizard({ categories, today }: ImportWizardProps) {
+export function ImportWizard({ categories, today, lastByName = {}, children }: ImportWizardProps) {
   const { m, fmt } = useI18n();
   const w = m.importer;
-  const [step, setStep] = useState<Step>("upload");
-  const [file, setFile] = useState<{ name: string; rows: string[][] } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<FileState | null>(null);
+  const [settings, setSettings] = useState<Settings>({ date: null, amount: null, name: null, dateFormat: "DD/MM/YYYY", moneyOut: "negative" });
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
-
-  const [hasHeader, setHasHeader] = useState(false);
-  const [columns, setColumns] = useState<Columns>({ date: null, amount: null, name: null });
-  const [dateFormat, setDateFormat] = useState<DateFormat>("DD/MM/YYYY");
-  const [moneyOut, setMoneyOut] = useState<MoneyOut>("negative");
-  const [categoryId, setCategoryId] = useState("");
   const [mapError, setMapError] = useState<string | null>(null);
-  const [categoryError, setCategoryError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [picking, setPicking] = useState<Picking | null>(null);
 
   const [preview, setPreview] = useState<Preview | null>(null);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
-  const [rowCategory, setRowCategory] = useState<Map<number, string>>(new Map());
-  const [editing, setEditing] = useState<number | null>(null);
+  const [rowCategory, setRowCategory] = useState<Map<number, RowCategory>>(new Map());
+  // Categories picked by hand, by the row's line in the file: reading it again with other settings keeps them.
+  const [handPicked, setHandPicked] = useState<Map<number, string>>(new Map());
+  const [editing, setEditing] = useState<{ index: number; tick: boolean } | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
-  const [inserted, setInserted] = useState(0);
-
-  // Each step replaces the last (and the button that was pressed): move focus to its heading.
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const shownStep = useRef(step);
-  useEffect(() => {
-    if (shownStep.current === step) return;
-    shownStep.current = step;
-    headingRef.current?.focus();
-  }, [step]);
+  const [inserted, setInserted] = useState<number | null>(null);
+  const build = useRef(0);
+  const columnsId = useId();
+  const previewId = useId();
 
   // A chosen file and its checks live only in this page until Import: warn before leaving.
-  const unsaved = step === "map" || step === "preview";
+  const unsaved = file !== null && inserted === null;
   useEffect(() => {
     if (!unsaved) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -123,11 +118,54 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
+  const looks = useMemo(() => {
+    const series = categorySeries(categories.map((c) => ({ id: c.id, name: c.name, colour: c.colour ?? null })));
+    return new Map(
+      categories.map((c) => [c.id, { icon: categoryIcon({ icon: c.icon ?? null, kind: c.kind, name: c.name }), tone: (series.get(c.id) ?? "other") as CircleTone }]),
+    );
+  }, [categories]);
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
-  const categoryGroups = [
-    { label: w.needs, options: categories.filter((c) => c.kind === "need").map((c) => ({ value: c.id, label: c.name })) },
-    { label: w.wants, options: categories.filter((c) => c.kind === "want").map((c) => ({ value: c.id, label: c.name })) },
-  ];
+  const history = useMemo(() => new Map(Object.entries(lastByName)), [lastByName]);
+
+  /** Reads the file with these settings and checks the rows for duplicates, keeping the hand-picked categories. */
+  async function read(f: FileState, s: Settings, picks: Map<number, string>) {
+    const token = ++build.current;
+    setMapError(null);
+    setImportError(null);
+    const { date, amount, name } = s;
+    const fail = (message: string) => {
+      setPreview(null);
+      setMapError(message);
+    };
+    if (date === null || amount === null || name === null) return fail(w.chooseColumns);
+    if (new Set([date, amount, name]).size < 3) return fail(w.differentColumns);
+    const limit = importLimitError({ dataRows: f.rows.length - (f.hasHeader ? 1 : 0) });
+    if (limit) return fail(limit);
+    const mapped = mapRows(f.rows, { date, amount, name, dateFormat: s.dateFormat, moneyOut: s.moneyOut, hasHeader: f.hasHeader }, today, m);
+    setChecking(true);
+    try {
+      const result = mapped.ok.length > 0 ? await findDuplicatesAction(mapped.ok) : { duplicates: [] };
+      if (token !== build.current) return;
+      if ("error" in result) return fail(result.error);
+      const duplicates = new Map(result.duplicates.map((d) => [d.index, d.label] as const));
+      const cats = new Map<number, RowCategory>();
+      mapped.ok.forEach((r, i) => {
+        const own = picks.get(r.row);
+        const hit = suggestionFor(r.name, history, categories);
+        if (own && categories.some((c) => c.id === own)) cats.set(i, { id: own, suggested: false });
+        else if (hit) cats.set(i, { id: hit.categoryId, suggested: true });
+      });
+      setPreview({ rows: mapped.ok, errors: mapped.errors, skipped: mapped.skipped, duplicates });
+      setRowCategory(cats);
+      // Duplicates, cash withdrawals (taken out, not spent) and rows with no category start unticked.
+      setTicked(new Set(mapped.ok.map((_, i) => i).filter((i) => cats.has(i) && !duplicates.has(i) && !looksLikeCashWithdrawal(mapped.ok[i].name))));
+      setShowAll(false);
+    } catch {
+      if (token === build.current) fail(w.duplicatesFailed);
+    } finally {
+      if (token === build.current) setChecking(false);
+    }
+  }
 
   async function chooseFile(chosen: File) {
     setUploadError(null);
@@ -140,14 +178,14 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
         setUploadError(limit);
         return;
       }
-      setFile({ name: chosen.name, rows });
-      setHasHeader(guess.hasHeader);
-      setColumns({ date: guess.date, amount: guess.amount, name: guess.name });
-      setDateFormat(guess.dateFormat);
-      setMoneyOut("negative");
-      setMapError(null);
-      setCategoryError(null);
-      setStep("map");
+      const f = { name: chosen.name, rows, hasHeader: guess.hasHeader };
+      const s: Settings = { date: guess.date, amount: guess.amount, name: guess.name, dateFormat: guess.dateFormat, moneyOut: "negative" };
+      setFile(f);
+      setSettings(s);
+      setPreview(null);
+      setInserted(null);
+      setHandPicked(new Map());
+      await read(f, s, new Map());
     } catch (e) {
       setUploadError(e instanceof ImportFileError ? e.message : w.unreadable);
     } finally {
@@ -155,48 +193,11 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
     }
   }
 
-  async function showPreview() {
+  function change(next: Partial<Settings>) {
     if (!file) return;
-    setMapError(null);
-    setCategoryError(null);
-    const { date, amount, name } = columns;
-    if (date === null || amount === null || name === null) {
-      setMapError(w.chooseColumns);
-      return;
-    }
-    if (new Set([date, amount, name]).size < 3) {
-      setMapError(w.differentColumns);
-      return;
-    }
-    if (!categoryId) {
-      setCategoryError(w.chooseCategory);
-      return;
-    }
-    const limit = importLimitError({ dataRows: file.rows.length - (hasHeader ? 1 : 0) });
-    if (limit) {
-      setMapError(limit);
-      return;
-    }
-    const mapped = mapRows(file.rows, { date, amount, name, dateFormat, moneyOut, hasHeader }, today, m);
-    setChecking(true);
-    try {
-      const result = mapped.ok.length > 0 ? await findDuplicatesAction(mapped.ok) : { duplicates: [] };
-      if ("error" in result) {
-        setMapError(result.error);
-        return;
-      }
-      const duplicates = new Map(result.duplicates.map((d) => [d.index, d.label] as const));
-      setPreview({ rows: mapped.ok, errors: mapped.errors, skipped: mapped.skipped, duplicates });
-      // Duplicates and cash withdrawals (taken out, not spent) start unticked.
-      setTicked(new Set(mapped.ok.map((_, i) => i).filter((i) => !duplicates.has(i) && !looksLikeCashWithdrawal(mapped.ok[i].name))));
-      setRowCategory(new Map());
-      setImportError(null);
-      setStep("preview");
-    } catch {
-      setMapError(w.duplicatesFailed);
-    } finally {
-      setChecking(false);
-    }
+    const s = { ...settings, ...next };
+    setSettings(s);
+    void read(file, s, handPicked);
   }
 
   async function runImport() {
@@ -204,20 +205,18 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
     setImportError(null);
     setImporting(true);
     try {
-      const rows = preview.rows
-        .map((r, i) => ({ r, i }))
-        .filter(({ i }) => ticked.has(i))
-        .map(({ r, i }) => {
-          const own = rowCategory.get(i);
-          return own && own !== categoryId ? { ...r, categoryId: own } : r;
-        });
-      const result = await importAction({ filename: file.name, categoryId, rows });
+      const chosen = preview.rows.map((r, i) => ({ r, i })).filter(({ i }) => ticked.has(i) && rowCategory.has(i));
+      const batchCategory = rowCategory.get(chosen[0].i)!.id;
+      const rows = chosen.map(({ r, i }) => {
+        const own = rowCategory.get(i)!.id;
+        return own !== batchCategory ? { ...r, categoryId: own } : r;
+      });
+      const result = await importAction({ filename: file.name, categoryId: batchCategory, rows });
       if ("error" in result) {
         setImportError(result.error);
         return;
       }
       setInserted(result.inserted);
-      setStep("done");
     } catch {
       setImportError(w.importFailed);
     } finally {
@@ -228,299 +227,262 @@ export function ImportWizard({ categories, today }: ImportWizardProps) {
   function startAgain() {
     setFile(null);
     setPreview(null);
-    setCategoryId("");
-    setStep("upload");
+    setHandPicked(new Map());
+    setInserted(null);
+    setMapError(null);
   }
 
-  const toggleRow = (i: number, on: boolean) =>
+  function toggleRow(i: number, on: boolean) {
+    if (on && !rowCategory.has(i)) {
+      setEditing({ index: i, tick: true });
+      return;
+    }
     setTicked((prev) => {
       const next = new Set(prev);
       if (on) next.add(i);
       else next.delete(i);
       return next;
     });
+  }
 
-  if (step === "done") {
+  function pickCategory(id: string) {
+    if (!editing) return;
+    const { index, tick } = editing;
+    setRowCategory((prev) => new Map(prev).set(index, { id, suggested: false }));
+    const line = preview?.rows[index]?.row;
+    if (line !== undefined) setHandPicked((prev) => new Map(prev).set(line, id));
+    if (tick) setTicked((prev) => new Set(prev).add(index));
+  }
+
+  const fileInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept={IMPORT_ACCEPT}
+      aria-label={w.fileLabel}
+      className="sr-only"
+      tabIndex={-1}
+      disabled={reading}
+      onChange={(e) => {
+        const chosen = e.target.files?.[0];
+        e.target.value = "";
+        if (chosen) void chooseFile(chosen);
+      }}
+    />
+  );
+  const openFile = () => inputRef.current?.click();
+
+  if (inserted !== null) {
     return (
-      <Card as="section" className="flex flex-col items-start gap-4">
-        <span className="flex size-12 items-center justify-center rounded-pill bg-positive/15 text-positive-fg">
-          <Icon name="check" size="lg" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 ref={headingRef} tabIndex={-1} className="text-title font-semibold text-text outline-none">
-            {w.imported(w.count(inserted, "expense"))}
-          </h2>
-          <p className="text-body text-muted">
-            {w.importedBody}
-          </p>
-        </div>
-        <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row">
-          <ButtonLink href="/expenses" variant="primary">
-            {w.seeExpenses}
-          </ButtonLink>
-          <Button variant="secondary" onClick={startAgain}>
-            {w.another}
-          </Button>
-        </div>
-      </Card>
+      <div role="status" className="flex flex-col gap-3">
+        <EmptyState
+          size="screen"
+          icon="check"
+          title={w.imported(w.count(inserted, "expense"))}
+          body={w.importedBody}
+          action={{ label: w.seeExpenses, href: "/expenses" }}
+        />
+        <Button size="bottom" variant="text" onClick={startAgain}>
+          {w.another}
+        </Button>
+      </div>
     );
   }
 
-  const current = STEPS.findIndex((s) => s === step);
-  const tickedDuplicates = preview ? [...preview.duplicates.keys()].filter((i) => ticked.has(i)).length : 0;
-  const summary = preview
-    ? [
-        w.toImport(ticked.size),
-        preview.duplicates.size - tickedDuplicates > 0
-          ? w.skipped(w.count(preview.duplicates.size - tickedDuplicates, "duplicate"))
-          : null,
-        preview.errors.length > 0 ? w.count(preview.errors.length, "error") : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-  const editingRow = editing !== null && preview ? preview.rows[editing] : null;
+  if (!file) {
+    return (
+      <div className="flex flex-col gap-4">
+        {fileInput}
+        <ListCard startsWith="row">
+          <ListRow icon={<IconCircle icon="file" tone="brand" />} title={w.fileLabel} detail={w.fileHint} onClick={openFile} />
+        </ListCard>
+        <p className="px-1 text-label text-muted">{w.uploadIntro}</p>
+        {uploadError ? <FieldError announce>{uploadError}</FieldError> : null}
+        <Button size="bottom" variant="primary" onClick={openFile} disabled={reading}>
+          {w.chooseFileButton}
+        </Button>
+        {children}
+      </div>
+    );
+  }
+
+  const dataRows = file.rows.length - (file.hasHeader ? 1 : 0);
+  const dates = preview?.rows.map((r) => r.date).sort() ?? [];
+  const range = dates.length > 0 ? dayRange(fmt, w, dates[0], dates[dates.length - 1]) : null;
+  const columns = columnOptions(m, file.rows, file.hasHeader);
+  const columnValue = (i: number | null) => (i === null ? w.noColumn : (columns[i]?.name ?? w.column(i + 1)));
+  const columnRows: { key: "date" | "name" | "amount"; label: string }[] = [
+    { key: "date", label: w.columnDate },
+    { key: "name", label: w.columnName },
+    { key: "amount", label: w.columnAmount },
+  ];
+  const signName = (s: MoneyOut) => (s === "negative" ? w.minus : w.plus);
+  const shown = preview ? (showAll ? preview.rows : preview.rows.slice(0, SHOWN_ROWS)) : [];
+  const duplicatesLeft = preview ? [...preview.duplicates.keys()].filter((i) => !ticked.has(i)).length : 0;
+  const editingRow = editing && preview ? preview.rows[editing.index] : null;
 
   return (
-    <Card as="section" className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <p className="text-caption text-muted md:hidden">
-          {w.stepOf(current + 1, STEPS.length)}
-        </p>
-        <ol aria-label={w.stepsLabel} className="hidden flex-wrap gap-x-4 gap-y-1 text-caption md:flex">
-          {STEPS.map((s, i) => (
-            <li
-              key={s}
-              aria-current={i === current ? "step" : undefined}
-              className={`flex items-center gap-1 ${i === current ? "font-semibold text-text" : "text-muted"}`}
-            >
-              {i < current ? <Icon name="check" size="sm" /> : <span aria-hidden="true">{i + 1}.</span>}
-              <span>
-                <span className="sr-only">{i < current ? "Done: " : `Step ${i + 1} of ${STEPS.length}: `}</span>
-                {w.steps[s]}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <h2 ref={headingRef} tabIndex={-1} className="text-title font-semibold text-text outline-none">
-          {w.steps[STEPS[current]]}
-        </h2>
-      </div>
+    <div className="flex flex-1 flex-col gap-4">
+      {fileInput}
+      <ListCard startsWith="row">
+        <ListRow
+          icon={<IconCircle icon="file" tone="brand" />}
+          title={file.name}
+          detail={range ? w.fileLine(w.count(dataRows, "row"), range) : w.count(dataRows, "row")}
+          trailing={
+            <Button size="card" variant="text" onClick={openFile} disabled={reading}>
+              {w.change}
+            </Button>
+          }
+        />
+      </ListCard>
 
-      {step === "upload" ? (
-        <div className="flex flex-col gap-4">
-          <p className="text-body text-muted">
-            {w.uploadIntro}
-          </p>
-          <FileDrop
-            label={w.fileLabel}
-            hint={w.fileHint}
-            accept={IMPORT_ACCEPT}
-            error={uploadError}
-            disabled={reading}
-            onFile={chooseFile}
-          />
+      <ListCard labelledBy={columnsId}>
+        <div className="flex min-h-12 items-center">
+          <h2 id={columnsId} className="text-heading font-semibold">
+            {w.matchColumns}
+          </h2>
         </div>
-      ) : null}
+        {columnRows.map((c) => (
+          <PickerRow key={c.key} look="grouped" label={c.label} value={columnValue(settings[c.key])} onOpen={() => setPicking(c.key)} />
+        ))}
+        <PickerRow look="grouped" label={w.datesAs} value={settings.dateFormat} onOpen={() => setPicking("dateFormat")} />
+        <PickerRow look="grouped" label={w.spendingIs} value={signName(settings.moneyOut)} onOpen={() => setPicking("moneyOut")} />
+      </ListCard>
 
-      {step === "map" && file ? (
-        <div className="flex flex-col gap-5">
-          <p className="text-body text-muted">
-            <span translate="no" className="font-semibold text-text">
-              {file.name}
-            </span> ·{" "}
-            {w.rowsGuessed(w.count(file.rows.length - (hasHeader ? 1 : 0), "row"))}
+      {mapError ? <FieldError announce>{mapError}</FieldError> : null}
+
+      {preview ? (
+        <>
+          <p className="px-1 text-body text-muted" aria-live="polite">
+            {preview.rows.length > 0 ? w.found(preview.rows.length) : w.nothingImportable}
           </p>
-          <Toggle
-            label={w.headerRow}
-            description={w.firstRow(file.rows[0].join(", ").slice(0, 80))}
-            checked={hasHeader}
-            onChange={setHasHeader}
-          />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {(
-              [
-                ["date", w.dateColumn],
-                ["amount", w.amountColumn],
-                ["name", w.nameColumn],
-              ] as const
-            ).map(([key, label]) => (
-              <Select
-                key={key}
-                label={label}
-                placeholder={w.chooseColumn}
-                options={columnOptions(m, file.rows, hasHeader)}
-                value={columns[key] === null ? "" : String(columns[key])}
-                onChange={(e) => setColumns((c) => ({ ...c, [key]: Number(e.target.value) }))}
-              />
-            ))}
-            <Select
-              label={w.dateFormat}
-              hint={w.dateFormatHint}
-              options={DATE_FORMATS.map((f) => ({ value: f, label: f }))}
-              value={dateFormat}
-              onChange={(e) => setDateFormat(e.target.value as DateFormat)}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <span aria-hidden="true" className="text-caption font-medium text-muted">
-              {w.moneyOut}
-            </span>
-            <RadioSegments
-              label={w.moneyOut}
-              options={[
-                { value: "negative", label: w.negative },
-                { value: "positive", label: w.positive },
-              ]}
-              value={moneyOut}
-              onChange={setMoneyOut}
-            />
-            <p className="text-caption text-muted">{w.negativeNote}</p>
-          </div>
-          <div className="md:max-w-sm">
-            <Select
-              label={w.category}
-              hint={w.categoryHint}
-              placeholder={w.chooseCategoryPlaceholder}
-              groups={categoryGroups}
-              options={[]}
-              value={categoryId}
-              error={categoryError}
-              onChange={(e) => setCategoryId(e.target.value)}
-            />
-          </div>
-          {mapError ? (
-            <p role="alert" className="text-caption text-danger-fg">
-              {mapError}
-            </p>
+          {preview.rows.length > 0 ? (
+            <ListCard labelledBy={previewId}>
+              <div className="flex min-h-12 items-center justify-between gap-3">
+                <h2 id={previewId} className="text-heading font-semibold">
+                  {w.previewTitle}
+                </h2>
+                {!showAll && preview.rows.length > SHOWN_ROWS ? (
+                  <Button size="card" variant="text" onClick={() => setShowAll(true)}>
+                    {w.seeAllN(preview.rows.length)}
+                  </Button>
+                ) : null}
+              </div>
+              {shown.map((r, i) => {
+                const own = rowCategory.get(i);
+                const duplicate = preview.duplicates.get(i);
+                const name = own ? (categoryName.get(own.id) ?? "") : "";
+                const look = own ? looks.get(own.id) : undefined;
+                const icon: IconName = look?.icon ?? "question";
+                const detail = duplicate
+                  ? duplicate
+                  : looksLikeCashWithdrawal(r.name)
+                    ? m.cash.looksLikeCash
+                    : own
+                      ? own.suggested
+                        ? w.suggestedCategory(name)
+                        : name
+                      : w.pickCategory;
+                return (
+                  <ListRow
+                    key={r.row}
+                    icon={<IconCircle icon={icon} tone={look?.tone ?? 5} />}
+                    title={r.name}
+                    detail={detail}
+                    amount={fmt.money(r.amountPence)}
+                    amountDetail={fmt.shortDate(r.date)}
+                    onClick={() => setEditing({ index: i, tick: false })}
+                    actionLabel={w.categoryFor(r.name, own ? name : w.pickCategory)}
+                    trailing={<Checkbox label={w.includeRow(r.name)} hideLabel checked={ticked.has(i)} onChange={(on) => toggleRow(i, on)} />}
+                  />
+                );
+              })}
+            </ListCard>
           ) : null}
-          <footer className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-card px-4 pt-4 pb-safe md:static md:mx-0 md:flex-row md:justify-between md:border-0 md:bg-transparent md:p-0">
-            <Button variant="secondary" onClick={startAgain}>
-              {w.chooseAnother}
-            </Button>
-            <Button variant="primary" onClick={showPreview} disabled={checking}>
-              {checking ? w.checking : w.preview}
-            </Button>
-          </footer>
-        </div>
-      ) : null}
-
-      {step === "preview" && preview ? (
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <p className="text-body font-semibold text-text" aria-live="polite">
-              {summary}
-            </p>
-            <p className="text-caption text-muted">
-              {w.untickTransfers}
-            </p>
-          </div>
+          {duplicatesLeft > 0 ? <Tip tone="info">{w.alreadyIn(duplicatesLeft)}</Tip> : null}
           {preview.skipped.length > 0 ? (
-            <Notice tone="neutral">
+            <Tip tone="info">
               {w.creditsLeftOut(
                 w.count(preview.skipped.length, "row"),
                 preview.skipped.length,
                 preview.skipped.length <= 10 ? preview.skipped.map((s) => s.row).join(", ") : null,
               )}
-              .
-            </Notice>
+            </Tip>
           ) : null}
           {preview.errors.length > 0 ? (
-            <Notice tone="danger">
-              <span className="font-semibold">{w.cantImport(w.count(preview.errors.length, "row"))}</span>
-              <ul className="mt-1 flex flex-col gap-1">
-                {preview.errors.slice(0, LISTED_ERRORS).map((e) => (
-                  <li key={e.row}>
-                    {w.rowReason(e.row, e.reason)}
-                  </li>
-                ))}
-                {preview.errors.length > LISTED_ERRORS ? <li>{w.andMore(preview.errors.length - LISTED_ERRORS)}</li> : null}
-              </ul>
-            </Notice>
+            <Tip tone="danger">
+              <span className="block font-semibold">{w.cantImport(w.count(preview.errors.length, "row"))}</span>
+              {preview.errors.slice(0, LISTED_ERRORS).map((e) => (
+                <span key={e.row} className="mt-1 block">
+                  {w.rowReason(e.row, e.reason)}
+                </span>
+              ))}
+              {preview.errors.length > LISTED_ERRORS ? <span className="mt-1 block">{w.andMore(preview.errors.length - LISTED_ERRORS)}</span> : null}
+            </Tip>
           ) : null}
-
-          {preview.rows.length > 0 ? (
-            <ul aria-label={w.rowsToImport} className="flex flex-col divide-y divide-border">
-              {preview.rows.map((r, i) => {
-                const duplicate = preview.duplicates.get(i);
-                const category = categoryName.get(rowCategory.get(i) ?? categoryId) ?? "";
-                return (
-                  <li key={r.row} className="flex items-center gap-3 py-2 [content-visibility:auto] md:gap-4">
-                    <Checkbox checked={ticked.has(i)} onChange={(on) => toggleRow(i, on)}>
-                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="min-w-0 break-words text-body text-text">{r.name}</span>
-                        {duplicate ? (
-                          <Badge tone="warning">{duplicate}</Badge>
-                        ) : looksLikeCashWithdrawal(r.name) ? (
-                          <Badge tone="neutral">{m.cash.looksLikeCash}</Badge>
-                        ) : null}
-                      </span>
-                      <span className="text-caption text-muted">
-                        {w.rowLine(fmt.dayMonthYear(r.date), r.row)}
-                      </span>
-                    </Checkbox>
-                    <div className="flex shrink-0 flex-col items-end md:flex-row-reverse md:items-center md:gap-4">
-                      <span className="text-body text-text md:w-24 md:text-right">
-                        <Money pence={r.amountPence} />
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={w.categoryFor(r.name, category)}
-                        onClick={() => setEditing(i)}
-                        className={`-mr-2 flex min-h-11 max-w-36 items-center gap-1 rounded-pill px-2 text-caption text-muted hover:text-text ${focusRing}`}
-                      >
-                        <span className="truncate">{category}</span>
-                        <Icon name="chevron-down" size="sm" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-body text-muted">{w.nothingImportable}</p>
-          )}
-
-          {importError ? (
-            <p role="alert" className="text-caption text-danger-fg">
-              {importError}
-            </p>
-          ) : null}
-          <footer className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-card px-4 pt-4 pb-safe md:flex-row md:items-center md:justify-between md:pb-4">
-            <Button variant="secondary" onClick={() => setStep("map")} disabled={importing}>
-              {w.backToColumns}
-            </Button>
-            <Button variant="primary" onClick={runImport} disabled={importing || ticked.size === 0}>
-              {importing ? w.importing : w.importN(w.count(ticked.size, "expense"))}
-            </Button>
-          </footer>
-        </div>
+        </>
       ) : null}
 
-      <BottomSheet
+      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-bg px-4 pt-3 pb-4">
+        {importError ? <FieldError announce>{importError}</FieldError> : null}
+        <Button size="bottom" variant="primary" onClick={runImport} disabled={!preview || checking || importing || ticked.size === 0}>
+          {importing ? w.importing : w.importN(w.count(ticked.size, "expense"))}
+        </Button>
+      </div>
+
+      {(["date", "name", "amount"] as const).map((key) => (
+        <ListPickerSheet
+          key={key}
+          title={columnRows.find((c) => c.key === key)!.label}
+          open={picking === key}
+          onClose={() => setPicking(null)}
+          options={columns}
+          value={settings[key] === null ? "" : String(settings[key])}
+          onChange={(v) => change({ [key]: Number(v) })}
+        />
+      ))}
+      <ListPickerSheet
+        title={w.datesAs}
+        open={picking === "dateFormat"}
+        onClose={() => setPicking(null)}
+        options={DATE_FORMATS.map((f) => ({ value: f, name: f }))}
+        value={settings.dateFormat}
+        onChange={(v) => change({ dateFormat: v })}
+      />
+      <ListPickerSheet<MoneyOut>
+        title={w.spendingIs}
+        subtitle={w.negativeNote}
+        open={picking === "moneyOut"}
+        onClose={() => setPicking(null)}
+        options={[
+          { value: "negative", name: w.minus },
+          { value: "positive", name: w.plus },
+        ]}
+        value={settings.moneyOut}
+        onChange={(v) => change({ moneyOut: v })}
+      />
+      <ListPickerSheet
+        title={editingRow ? w.categoryForTitle(editingRow.name) : w.category}
         open={editingRow !== null}
         onClose={() => setEditing(null)}
-        title={editingRow ? w.categoryForTitle(editingRow.name) : w.category}
-        dismiss="none"
-      >
-        {editing !== null ? (
-          <div className="flex flex-col gap-6">
-            <Select
-              label={w.category}
-              groups={categoryGroups}
-              options={[]}
-              value={rowCategory.get(editing) ?? categoryId}
-              onChange={(e) => {
-                const value = e.target.value;
-                setRowCategory((prev) => new Map(prev).set(editing, value));
-              }}
-            />
-            <Button variant="primary" onClick={() => setEditing(null)}>
-              {w.done}
-            </Button>
-          </div>
-        ) : null}
-      </BottomSheet>
-    </Card>
+        options={categories.map((c) => ({
+          value: c.id,
+          name: c.name,
+          detail: c.kind === "need" ? w.needs : w.wants,
+          icon: looks.get(c.id)?.icon,
+          tint: looks.get(c.id)?.tone,
+        }))}
+        value={editing ? (rowCategory.get(editing.index)?.id ?? "") : ""}
+        onChange={pickCategory}
+      />
+    </div>
   );
+}
+
+/** "1–12 Dec" in one month (C16), else the period's own range. */
+function dayRange(fmt: ReturnType<typeof useI18n>["fmt"], w: Messages["importer"], start: IsoDate, end: IsoDate): string {
+  if (start.slice(0, 7) !== end.slice(0, 7)) return fmt.periodRange(start, end);
+  if (start === end) return fmt.dayMonth(start);
+  return w.dayRange({ dayMonth: fmt.dayMonth(start), day: Number(start.slice(8)) }, { dayMonth: fmt.dayMonth(end), day: Number(end.slice(8)) });
 }

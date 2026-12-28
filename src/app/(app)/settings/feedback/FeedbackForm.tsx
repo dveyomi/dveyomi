@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
-import { Button, ButtonLink, Checkbox, Notice, RadioSegments, TextField } from "@/components/ui";
+import { Button, Checkbox, FormError, SegmentedControl, TextArea } from "@/components/ds";
 import { lastPage } from "@/lib/lastPage";
 import { checkMessage, type DeviceDetails, type FeedbackKindInput } from "@/lib/validation/feedback";
 import { sendFeedbackAction } from "./actions";
@@ -26,7 +26,8 @@ function deviceDetails(from: string | null): DeviceDetails {
 /**
  * Report a bug or share an idea. A bug can include device details (on by
  * default), and the line under the box says exactly what they are. Sent,
- * the form gives way to a thank-you; "What you've sent" refreshes from the server.
+ * the form gives way to a thank-you; "What you've sent" refreshes from the server. No board draws this
+ * page (it is unlinked: I5 sends feedback from Help); built from ds pieces in Task 14.
  */
 export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: FeedbackKindInput; from: string | null }) {
   const i18n = useI18n();
@@ -43,7 +44,9 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
   const [sent, setSent] = useState(false);
   const [pending, startTransition] = useTransition();
   const thanksRef = useRef<HTMLHeadingElement>(null);
-  const messageRef = useRef<HTMLTextAreaElement>(null);
+  // ds TextArea keeps its textarea to itself; the box around it finds it to give it focus.
+  const messageBox = useRef<HTMLDivElement>(null);
+  const focusMessage = () => messageBox.current?.querySelector("textarea")?.focus();
   const bug = kind === "bug";
 
   function submit(e: FormEvent) {
@@ -52,7 +55,7 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
     setMessageError(problem);
     setError(null);
     if (problem) {
-      messageRef.current?.focus();
+      focusMessage();
       return;
     }
     const input = bug && includeDevice ? { kind, message, includeDevice: true, device: deviceDetails(from) } : { kind, message, includeDevice: false };
@@ -61,7 +64,7 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
       if ("error" in result) {
         if (result.field === "message") {
           setMessageError(result.error);
-          messageRef.current?.focus();
+          focusMessage();
         } else setError(result.error);
         return;
       }
@@ -84,13 +87,13 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
           {f.thanks}
         </h2>
         <p className="text-body text-muted">{f.followIt}</p>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Button variant="primary" onClick={again}>
+        <div className="flex flex-wrap gap-2 pt-2">
+          <Button size="card" variant="primary" onClick={again}>
             {f.sendAnother}
           </Button>
-          <ButtonLink href="/settings" variant="secondary">
+          <Button size="card" variant="tonal" href="/settings">
             {f.backToSettings}
-          </ButtonLink>
+          </Button>
         </div>
       </div>
     );
@@ -98,49 +101,32 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <span aria-hidden="true" className="text-caption font-medium text-muted">
-          {f.type}
-        </span>
-        <RadioSegments label={f.type} options={[{ value: "bug" as const, label: f.kinds.bug }, { value: "idea" as const, label: f.kinds.idea }]} value={kind} onChange={setKind} />
+      <SegmentedControl size="card" label={f.type} options={[{ value: "bug" as const, label: f.kinds.bug }, { value: "idea" as const, label: f.kinds.idea }]} value={kind} onChange={setKind} />
+      <div ref={messageBox} className="flex flex-col gap-1.5">
+        <TextArea
+          size="short"
+          label={bug ? f.whatWentWrong : f.yourIdea}
+          placeholder={bug ? f.bugPlaceholder : f.ideaPlaceholder}
+          error={messageError ?? undefined}
+          hint={f.messageHint}
+          value={message}
+          maxLength={2000}
+          onChange={(value) => {
+            setMessage(value);
+            if (messageError) setMessageError(null);
+          }}
+        />
       </div>
-      <TextField
-        multiline
-        ref={messageRef}
-        rows={7}
-        label={bug ? f.whatWentWrong : f.yourIdea}
-        placeholder={bug ? f.bugPlaceholder : f.ideaPlaceholder}
-        name="message"
-        autoComplete="off"
-        hint={f.messageHint}
-        error={messageError}
-        value={message}
-        maxLength={2000}
-        onChange={(e) => {
-          setMessage(e.target.value);
-          if (messageError) setMessageError(null);
-        }}
-      />
       {bug ? (
         <div className="flex flex-col gap-1">
-          <Checkbox checked={includeDevice} onChange={setIncludeDevice}>
-            <span className="text-body text-text">{f.includeDevice}</span>
-          </Checkbox>
-          <p className="pl-9 text-caption text-muted">
-            {f.deviceNote(from)}
-          </p>
+          <Checkbox label={f.includeDevice} checked={includeDevice} onChange={setIncludeDevice} />
+          <p className="pl-9 text-caption text-muted">{f.deviceNote(from)}</p>
         </div>
       ) : null}
-      {error ? (
-        <div role="alert">
-          <Notice tone="danger">{error}</Notice>
-        </div>
-      ) : null}
-      <div className="flex flex-col gap-3 md:flex-row-reverse md:justify-start">
-        <Button type="submit" variant="primary" disabled={pending}>
-          {pending ? f.sending : bug ? f.sendReport : f.sendIdea}
-        </Button>
-      </div>
+      {error ? <FormError>{error}</FormError> : null}
+      <Button type="submit" size="bottom" variant="primary" disabled={pending}>
+        {pending ? f.sending : bug ? f.sendReport : f.sendIdea}
+      </Button>
     </form>
   );
 }

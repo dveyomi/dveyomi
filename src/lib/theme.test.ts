@@ -24,8 +24,8 @@ describe("parseTheme", () => {
     expect(parseTheme(t)).toBe(t);
   });
 
-  it.each([undefined, null, "", "Dark", "blue", "dark;"])("falls back to light for %s", (v) => {
-    expect(parseTheme(v)).toBe("light");
+  it.each([undefined, null, "", "Dark", "blue", "dark;"])("falls back to system (follow the phone, R56, DS7) for %s", (v) => {
+    expect(parseTheme(v)).toBe("system");
   });
 });
 
@@ -43,9 +43,9 @@ describe("themeCookie", () => {
 });
 
 describe("themeFromCookie (the inline script's logic)", () => {
-  it("is light when there is no theme cookie", () => {
-    expect(themeFromCookie("")).toBe("light");
-    expect(themeFromCookie("tz=Europe%2FLondon; sb-auth=abc")).toBe("light");
+  it("follows the phone (system) when there is no theme cookie (R56: System is the default)", () => {
+    expect(themeFromCookie("")).toBe("system");
+    expect(themeFromCookie("tz=Europe%2FLondon; sb-auth=abc")).toBe("system");
   });
 
   it("reads the theme among other cookies", () => {
@@ -54,12 +54,12 @@ describe("themeFromCookie (the inline script's logic)", () => {
   });
 
   it("ignores cookies whose name only ends in theme", () => {
-    expect(themeFromCookie("oldtheme=dark")).toBe("light");
+    expect(themeFromCookie("oldtheme=dark")).toBe("system");
   });
 
-  it("falls back to light for an invalid value", () => {
-    expect(themeFromCookie("theme=neon")).toBe("light");
-    expect(themeFromCookie("theme=")).toBe("light");
+  it("falls back to system for an invalid value", () => {
+    expect(themeFromCookie("theme=neon")).toBe("system");
+    expect(themeFromCookie("theme=")).toBe("system");
   });
 });
 
@@ -72,9 +72,9 @@ describe("themeScript", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("sets light when the cookie is absent", () => {
+  it("sets system when the cookie is absent, so a dark phone gets dark from the first paint", () => {
     run();
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("system");
   });
 });
 
@@ -97,8 +97,8 @@ describe("themeScript runs on its own (no module scope)", () => {
     ["theme=dark", "dark"],
     ["a=1; theme=system", "system"],
     ["theme=light", "light"],
-    ["", "light"],
-    ["theme=neon", "light"],
+    ["", "system"],
+    ["theme=neon", "system"],
   ])("cookie %j gives %s", (cookie, expected) => {
     expect(runWith(cookie)).toBe(expected);
   });

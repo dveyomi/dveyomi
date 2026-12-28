@@ -28,4 +28,12 @@ describe("AbroadPrompt", () => {
     render(<AbroadPrompt txns={[cash("a", "2026-12-13")]} trips={[]} today="2026-12-14" />);
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
+
+  it("has a ✕ that puts it away like Not now, and Not now and Add a trip share the row (H3-4)", () => {
+    render(<AbroadPrompt txns={[cash("a", "2026-12-13")]} trips={[]} today="2026-12-14" />);
+    const card = screen.getByRole("region", { name: "Spending abroad?" });
+    expect(card).toHaveTextContent("Add a trip to keep your travel spending together and out of this budget.");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
 });

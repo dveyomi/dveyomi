@@ -40,7 +40,7 @@ export function validateWithdrawal(raw: unknown, home: CurrencyCode, i18n: I18n 
 }
 
 export type CloseCashField = "how" | "categoryId" | "homeReceived";
-export type CloseCashChoice = Omit<CloseCashInput, "today" | "name">;
+type CloseCashChoice = Omit<CloseCashInput, "today" | "name">;
 export type CloseCashValidation = { ok: true; input: CloseCashChoice } | { ok: false; error: string; field?: CloseCashField };
 
 /** Checks the leftover-cash choice: spent (a category) or exchanged back (a category for any loss, and what came back, 0 or more). */

@@ -6,11 +6,22 @@ import { allRows } from "./paging";
 import type { CategoryRow, Db } from "./types";
 
 /** An expense as the category detail lists it. `fundName` is set when it was paid from a fund. */
-export type CategoryTxn = { id: string; name: string; amountPence: number; date: IsoDate; fundName: string | null };
+export type CategoryTxn = {
+  id: string;
+  name: string;
+  amountPence: number;
+  date: IsoDate;
+  fundName: string | null;
+  /** How it was paid, for the row's second line: "Card", "Cash ¥1,500". */
+  paidWith: "card" | "cash";
+  cash: { amount: number; currency: string } | null;
+};
 
 export type CategoryView = {
   period: Period;
   category: CategoryRow;
+  /** Every category, so this one's colour slot is worked out as on the Budget tab. */
+  categories: CategoryRow[];
   summary: BudgetSummary | null;
   /** The category's figure from the Budget tab's summary; null with no allocation and no spending. */
   figure: CategoryFigure | null;
@@ -37,7 +48,7 @@ export async function loadCategoryView(supabase: Db, today: IsoDate, categoryId:
     allRows((count) =>
       supabase
         .from("transactions")
-        .select("id, name, amount_pence, date, funds(name)", count)
+        .select("id, name, amount_pence, date, paid_with, cash_amount, cash_currency, funds(name)", count)
         .eq("category_id", categoryId)
         .gte("date", period.start)
         .lte("date", period.end)
@@ -50,6 +61,7 @@ export async function loadCategoryView(supabase: Db, today: IsoDate, categoryId:
   return {
     period,
     category,
+    categories,
     summary,
     figure: summary?.categories.find((c) => c.categoryId === categoryId) ?? null,
     transactions: data.map((t) => ({
@@ -58,6 +70,8 @@ export async function loadCategoryView(supabase: Db, today: IsoDate, categoryId:
       amountPence: t.amount_pence,
       date: t.date,
       fundName: t.funds?.name ?? null,
+      paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
+      cash: t.cash_amount !== null && t.cash_currency ? { amount: t.cash_amount, currency: t.cash_currency } : null,
     })),
     inUse,
   };

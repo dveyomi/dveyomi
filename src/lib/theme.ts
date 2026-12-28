@@ -1,16 +1,16 @@
 /**
- * The colour theme preference: Light (the default), Dark, or Match device
- * ("system"). It lives in the `theme` cookie and is applied as
+ * The colour theme preference: System (the default: follows the phone, R56,
+ * DS7), Light or Dark. It lives in the `theme` cookie and is applied as
  * <html data-theme="…">; src/design/tokens.css holds the colours for each.
  */
-export const THEMES = ["light", "dark", "system"] as const;
+const THEMES = ["light", "dark", "system"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export const THEME_COOKIE = "theme";
-export const DEFAULT_THEME: Theme = "light";
+export const DEFAULT_THEME: Theme = "system";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-/** A stored value as a theme; anything missing or unknown is light. */
+/** A stored value as a theme; anything missing or unknown follows the phone (system). */
 export function parseTheme(value: string | null | undefined): Theme {
   return THEMES.find((t) => t === value) ?? DEFAULT_THEME;
 }
@@ -28,7 +28,7 @@ export function themeCookie(theme: Theme): string {
 export function themeFromCookie(cookie: string): Theme {
   const match = /(?:^|;\s*)theme=([^;]*)/.exec(cookie);
   const value = match ? match[1] : "";
-  return value === "dark" || value === "system" ? value : "light";
+  return value === "dark" || value === "light" ? value : "system";
 }
 
 /**
@@ -36,7 +36,7 @@ export function themeFromCookie(cookie: string): Theme {
  * chosen theme. Reading the cookie here (not with cookies() in the root layout)
  * keeps every page static.
  */
-export const themeScript = `try{document.documentElement.dataset.theme=(${themeFromCookie.toString()})(document.cookie)}catch(e){}`;
+export const themeScript = `try{ document.documentElement.dataset.theme=(${themeFromCookie.toString()})(document.cookie)}catch(e){ }`;
 
 /** Switches the page now (no reload) and remembers the choice. */
 export function applyTheme(theme: Theme): void {

@@ -3,7 +3,7 @@ import { DEFAULT_I18N, type I18n } from "@/i18n/format";
 import { safeNext } from "@/lib/safeNext";
 import { isTimeZone } from "@/lib/timezone";
 
-export const FEEDBACK_KINDS = ["bug", "idea"] as const;
+const FEEDBACK_KINDS = ["bug", "idea"] as const;
 export type FeedbackKindInput = (typeof FEEDBACK_KINDS)[number];
 
 /** Message length after trimming (the feedback table's check). */
@@ -26,7 +26,7 @@ export type DeviceDetails = {
   timeZone: string | null;
 };
 
-export type CheckedFeedback = { kind: FeedbackKindInput; message: string; device: DeviceDetails | null };
+type CheckedFeedback = { kind: FeedbackKindInput; message: string; device: DeviceDetails | null };
 export type FeedbackCheck = { ok: true; value: CheckedFeedback } | { ok: false; field: "kind" | "message"; error: string };
 
 /** The in-app page a report came from: a same-origin path without its query or hash, else null. */

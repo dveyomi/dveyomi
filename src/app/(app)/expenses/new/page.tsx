@@ -1,7 +1,6 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ExpenseFormSkeleton } from "../ExpenseFormSkeleton";
 import { NewExpenseContent } from "./NewExpenseContent";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,10 +8,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.expenseForm.addTitle) };
 }
 
+/** Add an expense or a saving (C2–C10, CT2, CT2j). No skeleton on a form (R111). */
 export default function Page({ searchParams }: PageProps<"/expenses/new">) {
   return (
-    <Suspense fallback={<ExpenseFormSkeleton />}>
-      <NewExpenseContent searchParams={searchParams} />
-    </Suspense>
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5">
+      <Suspense fallback={null}>
+        <NewExpenseContent searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }

@@ -146,6 +146,8 @@ Vercel:
   - `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`: server-only, never `NEXT_PUBLIC_`. Only
     `src/lib/supabase/admin.ts` (marked `server-only`) reads the service-role key, for the hourly
     recurring job and account deletion; `CRON_SECRET` must equal the Vault `cron_secret`.
+- [ ] The app runs in Dublin (`regions` in `vercel.json`), beside the Supabase project (`eu-west-1`): a screen makes
+      several rounds of queries, so each one's distance adds up. If the database moves, change both.
 - [ ] Every response carries `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`
       (`next.config.ts`); check with `curl -sI https://<your app>/login`.
 

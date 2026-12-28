@@ -47,6 +47,11 @@ export async function seedSignedInUser(stack: Stack, admin: SupabaseClient): Pro
   const password = crypto.randomUUID();
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (created.error) throw created.error;
+  // The e2e budgets start on a fixed day of the month (the 1st, today's day), worked out without
+  // the payday rule, so their paydays don't move: 'before', the default (R122), would move a 1st
+  // that falls on a weekend or bank holiday, and complete_onboarding (0033) would refuse it.
+  const unmoved = await admin.from("profiles").update({ nonworking_rule: "none" }).eq("user_id", created.data.user.id);
+  if (unmoved.error) throw unmoved.error;
 
   const jar = new Map<string, string>();
   const client = createServerClient(stack.url, stack.anonKey, {

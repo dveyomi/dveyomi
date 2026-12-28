@@ -1,13 +1,23 @@
 /** Money is integer pence (hundredths) everywhere, in whichever currency the user chose. */
 
-import { CURRENCIES, type CurrencyCode, type Locale } from "@/lib/locale";
+import { CURRENCIES, hasMinorUnit, type CurrencyCode, type Locale } from "@/lib/locale";
 
 const group = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const escape = (s: string) => s.replace(/[$]/g, "\\$");
+/** A typed amount with its currency's symbol (or a bare "$") in front taken off. */
+const unprefixed = (input: string, currency: CurrencyCode) =>
+  input.trim().replace(new RegExp(`^(${escape(CURRENCIES[currency].symbol)}|\\$)`), "");
 
-/** Format hundredths in `currency`: "£4,301.78", or whole dollars for TWD ("NT$1,250"). */
+/** Hundredths with 2 decimals and `symbol`: 430178 → "£4,301.78", −10000 → "-€100.00". */
+function formatDecimal(pence: number, symbol: string): string {
+  const abs = Math.abs(pence);
+  return `${pence < 0 ? "-" : ""}${symbol}${group(Math.floor(abs / 100))}.${(abs % 100).toString().padStart(2, "0")}`;
+}
+
+/** Format hundredths in `currency`: "£4,301.78", "€12.50", or whole units for TWD and JPY ("NT$1,250", "¥1,500"). */
 export function formatMoney(pence: number, currency: CurrencyCode = "GBP"): string {
   if (currency === "GBP") return formatGBP(pence);
+  if (hasMinorUnit(currency)) return formatDecimal(pence, CURRENCIES[currency].symbol);
   const sign = pence < 0 ? "-" : "";
   return `${sign}${CURRENCIES[currency].symbol}${group(divRound(Math.abs(pence), 100))}`;
 }
@@ -18,10 +28,11 @@ export function formatSignedMoney(pence: number, currency: CurrencyCode = "GBP")
   return `${pence > 0 ? "+" : "−"}${formatMoney(Math.abs(pence), currency)}`;
 }
 
-/** A user-typed amount in `currency` as positive hundredths, or null. TWD takes whole dollars only. */
+/** A user-typed amount in `currency` as positive hundredths, or null. TWD and JPY take whole units only. */
 export function parseAmount(input: string, currency: CurrencyCode = "GBP"): number | null {
   if (currency === "GBP") return parsePence(input);
-  const raw = input.trim().replace(new RegExp(`^(${escape(CURRENCIES[currency].symbol)}|\\$)`), "");
+  if (hasMinorUnit(currency)) return parsePence(unprefixed(input, currency));
+  const raw = unprefixed(input, currency);
   if (!/^(\d{1,3}(,\d{3})+|\d+)$/.test(raw)) return null;
   const pence = Number(raw.replace(/,/g, "")) * 100;
   return Number.isSafeInteger(pence) && pence > 0 ? pence : null;
@@ -30,13 +41,14 @@ export function parseAmount(input: string, currency: CurrencyCode = "GBP"): numb
 /** Like parseAmount for an optional amount: empty or zero is 0; invalid text is null. */
 export function parseOptionalAmount(input: string, currency: CurrencyCode = "GBP"): number | null {
   if (currency === "GBP") return parseOptionalPence(input);
-  const t = input.trim().replace(new RegExp(`^(${escape(CURRENCIES[currency].symbol)}|\\$)`), "");
+  if (hasMinorUnit(currency)) return parseOptionalPence(unprefixed(input, currency));
+  const t = unprefixed(input, currency);
   return t === "" || /^0+$/.test(t) ? 0 : parseAmount(t, currency);
 }
 
-/** Hundredths as the text an amount field starts from: "12.50" for GBP, "1250" for TWD. */
+/** Hundredths as the text an amount field starts from: "12.50" for GBP (EUR, USD, NGN), "1250" for TWD and JPY. */
 export function amountToInputText(pence: number, currency: CurrencyCode = "GBP"): string {
-  if (currency === "GBP") return penceToInputText(pence);
+  if (hasMinorUnit(currency)) return penceToInputText(pence);
   return `${pence < 0 ? "-" : ""}${divRound(Math.abs(pence), 100)}`;
 }
 
@@ -45,7 +57,7 @@ const tenthsText = (tenths: number) => (tenths % 10 === 0 ? `${tenths / 10}` : `
 
 /**
  * A compact amount for tight spaces (calendar tiles). Under 1,000 major units
- * it is the whole amount (GBP keeps exact pence under £100); from there,
+ * it is the whole amount (a currency with pence keeps them under 100 units); from there,
  * thousands to one decimal: "k" in English, 千 then 萬 (ten thousand) in Chinese.
  */
 export function formatMoneyShort(pence: number, currency: CurrencyCode = "GBP", locale: Locale = "en-GB"): string {
@@ -53,7 +65,8 @@ export function formatMoneyShort(pence: number, currency: CurrencyCode = "GBP", 
   const sign = pence < 0 ? "-" : "";
   const abs = Math.abs(pence);
   const symbol = CURRENCIES[currency].symbol;
-  if (currency === "GBP" && abs < 10_000) return formatGBP(pence);
+  // A currency with pence keeps them under 100 units ("£17.50"), as formatGBPShort does.
+  if (hasMinorUnit(currency) && abs < 10_000) return formatMoney(pence, currency);
   const units = divRound(abs, 100);
   if (units < 1000) return `${sign}${symbol}${units}`;
   if (locale === "zh-TW") {

@@ -1,15 +1,26 @@
 import { describe, expect, it } from "vitest";
 import type { Txn } from "./budget";
 import {
+  needsWants,
   calendarWeeks,
+  dayBars,
   expenseWindow,
   foldCategories,
   formatMonth,
   formatMonthYear,
+  formatShortMonthYear,
   isYearMonth,
   shiftYearMonth,
   summariseExpenses,
+  spentBySource,
+  budgetOnly,
+  categoryChanges,
+  totalChange,
+  categorySource,
+  type SourcedTxn,
+  type SpendSource,
 } from "./expenses";
+import { monthlyOn } from "./payday";
 import { formatGBPShort } from "./money";
 
 let n = 0;
@@ -40,11 +51,17 @@ describe("year-months", () => {
     expect(formatMonthYear("2026-11")).toBe("November 2026");
     expect(formatMonth("2026-11")).toBe("November");
   });
+
+  it("a short month and year for a past trip (H1-2, H4-5): three letters, Sep never Sept (R38)", () => {
+    expect(formatShortMonthYear("2026-08")).toBe("Aug 2026");
+    expect(formatShortMonthYear("2026-09")).toBe("Sep 2026");
+    expect(formatShortMonthYear("2026-08", "zh-TW")).toBe("2026年8月");
+  });
 });
 
 describe("expenseWindow", () => {
   it("month range: the calendar month of today by default, and the month before as previous", () => {
-    expect(expenseWindow("month", null, 25, "2026-11-21")).toEqual({
+    expect(expenseWindow("month", null, monthlyOn(25), [], "2026-11-21")).toEqual({
       month: "2026-11",
       current: { start: "2026-11-01", end: "2026-11-30", nextStart: "2026-12-01" },
       previous: { start: "2026-10-01", end: "2026-10-31", nextStart: "2026-11-01" },
@@ -52,7 +69,7 @@ describe("expenseWindow", () => {
   });
 
   it("month range: a chosen month", () => {
-    expect(expenseWindow("month", "2026-02", 25, "2026-11-21").current).toEqual({
+    expect(expenseWindow("month", "2026-02", monthlyOn(25), [], "2026-11-21").current).toEqual({
       start: "2026-02-01",
       end: "2026-02-28",
       nextStart: "2026-03-01",
@@ -60,7 +77,7 @@ describe("expenseWindow", () => {
   });
 
   it("period range: the budget period containing today by default (periodContaining with the start day)", () => {
-    expect(expenseWindow("period", null, 25, "2026-11-21")).toEqual({
+    expect(expenseWindow("period", null, monthlyOn(25), [], "2026-11-21")).toEqual({
       month: "2026-10",
       current: { start: "2026-10-25", end: "2026-11-24", nextStart: "2026-11-25" },
       previous: { start: "2026-09-25", end: "2026-10-24", nextStart: "2026-10-25" },
@@ -68,11 +85,28 @@ describe("expenseWindow", () => {
   });
 
   it("period range: a chosen month means the period starting in it", () => {
-    expect(expenseWindow("period", "2026-11", 25, "2026-11-21").current).toEqual({
+    expect(expenseWindow("period", "2026-11", monthlyOn(25), [], "2026-11-21").current).toEqual({
       start: "2026-11-25",
       end: "2026-12-24",
       nextStart: "2026-12-25",
     });
+  });
+
+  it("period range: stored budgets keep their dates, this one and the one before (David, 21 Dec)", () => {
+    const before = { ...monthlyOn(20), nonworking: "before" as const, region: null };
+    const stored = [
+      { start: "2026-11-20", end: "2026-12-19" },
+      { start: "2026-12-20", end: "2027-01-19" },
+    ];
+    // Sun 20 Dec would move to Fri 18 Dec under 'before'; the stored budget started on the 20th.
+    expect(expenseWindow("period", null, before, [], "2026-12-21", stored)).toEqual({
+      month: "2026-12",
+      current: { start: "2026-12-20", end: "2027-01-19", nextStart: "2027-01-20" },
+      previous: { start: "2026-11-20", end: "2026-12-19", nextStart: "2026-12-20" },
+    });
+    expect(expenseWindow("period", "2026-12", before, [], "2026-12-21", stored).current.start).toBe("2026-12-20");
+    // A calendar month ignores them.
+    expect(expenseWindow("month", null, before, [], "2026-12-21", stored).current.start).toBe("2026-12-01");
   });
 });
 
@@ -189,5 +223,149 @@ describe("month names in Traditional Chinese", () => {
     const { formatMonth, formatMonthYear } = await import("./expenses");
     expect(formatMonth("2026-11", "zh-TW")).toBe("11月");
     expect(formatMonthYear("2026-11", "zh-TW")).toBe("2026年11月");
+  });
+});
+
+describe("dayBars (B1, B4: the 3-tall bar under each past day)", () => {
+  // The board's own days (B1): a normal day is the average of the days with spending, leaving out the biggest.
+  const board = new Map(
+    Object.entries({
+      "2026-11-24": 4210, "2026-11-25": 1250, "2026-11-27": 8640, "2026-11-28": 2300, "2026-11-30": 1580,
+      "2026-12-01": 95000, "2026-12-02": 3120, "2026-12-04": 6475, "2026-12-05": 3250, "2026-12-06": 12840,
+      "2026-12-07": 1800, "2026-12-08": 960, "2026-12-09": 5430, "2026-12-10": 1250, "2026-12-12": 4180, "2026-12-13": 640,
+    }),
+  );
+
+  it("fills each bar against 3x a normal day, as the board draws them", () => {
+    const bars = dayBars(board);
+    expect(bars.get("2026-11-24")).toEqual({ percent: 36, broken: false });
+    expect(bars.get("2026-11-27")).toEqual({ percent: 75, broken: false });
+    expect(bars.get("2026-12-09")).toEqual({ percent: 47, broken: false });
+    expect(bars.get("2026-12-13")).toEqual({ percent: 6, broken: false });
+  });
+
+  it("stops a bigger day at the full bar with a break mark (£950, £128.40)", () => {
+    const bars = dayBars(board);
+    expect(bars.get("2026-12-01")).toEqual({ percent: 100, broken: true });
+    expect(bars.get("2026-12-06")).toEqual({ percent: 100, broken: true });
+  });
+
+  it("draws no bar for a day with nothing spent or money back (+£20 is never a minus bar)", () => {
+    const bars = dayBars(new Map([["2026-12-08", -2000], ["2026-12-09", 5000], ["2026-12-10", 0]]));
+    expect(bars.has("2026-12-08")).toBe(false);
+    expect(bars.has("2026-12-10")).toBe(false);
+    expect(bars.get("2026-12-09")).toEqual({ percent: 33, broken: false });
+  });
+
+  it("one day on its own is a third of the way", () => {
+    expect(dayBars(new Map([["2026-12-01", 1000]])).get("2026-12-01")).toEqual({ percent: 33, broken: false });
+  });
+});
+
+describe("needsWants (B7a)", () => {
+  const cats = [
+    { categoryId: "housing", pence: 95000, percent: 62 },
+    { categoryId: "grocery", pence: 31243, percent: 20 },
+    { categoryId: "eat", pence: 13850, percent: 9 },
+    { categoryId: "transport", pence: 6200, percent: 4 },
+    { categoryId: "shop", pence: 5430, percent: 4 },
+    { categoryId: "subs", pence: 1202, percent: 1 },
+  ];
+  const kinds = new Map<string, "need" | "want">([["housing", "need"], ["grocery", "need"], ["transport", "need"], ["eat", "want"], ["shop", "want"], ["subs", "want"]]);
+
+  it("splits spending into needs and wants, each as a share of income, largest categories first", () => {
+    const nw = needsWants(cats, kinds, 428623);
+    expect(nw.needs).toEqual({ pence: 132443, percent: 31, guidePercent: 50, categoryIds: ["housing", "grocery", "transport"], over: false });
+    expect(nw.wants).toEqual({ pence: 20482, percent: 5, guidePercent: 30, categoryIds: ["eat", "shop", "subs"], over: false });
+  });
+
+  it("is over a guide past its share, and measures against spending when there is no income", () => {
+    const nw = needsWants(cats, kinds, 200000);
+    expect(nw.needs.over).toBe(true);
+    expect(nw.wants.over).toBe(false);
+    expect(needsWants(cats, kinds, null).needs.percent).toBe(87);
+  });
+});
+
+describe("where the money came from (FX4s, R135) and Analytics' scope (B7e, B7f, R136)", () => {
+  const current = { start: "2026-11-24", end: "2026-12-23", nextStart: "2026-12-24" };
+  const previous = { start: "2026-10-24", end: "2026-11-23", nextStart: "2026-11-24" };
+  const japan: SpendSource = { kind: "trip", fundId: "f-Japan", name: "Japan" };
+  const emergency: SpendSource = { kind: "fund", fundId: "f-Emergency savings", name: "Emergency savings" };
+  const budget: SpendSource = { kind: "budget" };
+  const s = (date: string, pence: number, categoryId: string, source: SpendSource = budget): SourcedTxn => ({
+    ...txn(date, pence, categoryId, source.kind === "budget" ? null : source.fundId),
+    source,
+  });
+  const txns = [
+    s("2026-12-01", 95000, "housing"),
+    s("2026-12-02", 31243, "grocery"),
+    s("2026-12-05", 21240, "travel", japan),
+    s("2026-12-06", 6200, "transport"),
+    s("2026-12-07", 10000, "transport", emergency),
+    // Last budget's
+    s("2026-11-01", 95000, "housing"),
+    s("2026-11-02", 27233, "grocery"),
+    s("2026-11-03", 4800, "transport"),
+    s("2026-11-04", 9999, "pets"),
+  ];
+
+  it("splits Spent by source: the budget, each trip, each fund, adding up to the total; empty ones left out", () => {
+    expect(spentBySource(txns, current)).toEqual({
+      totalPence: 163683,
+      budgetPence: 132443,
+      others: [
+        { kind: "trip", fundId: "f-Japan", name: "Japan", pence: 21240 },
+        { kind: "fund", fundId: "f-Emergency savings", name: "Emergency savings", pence: 10000 },
+      ],
+    });
+    expect(spentBySource(txns.filter((t) => t.source.kind === "budget"), current).others).toEqual([]);
+  });
+
+  it("two funds with the same name stay two sources: they are told apart by their fund, not their name", () => {
+    const a: SpendSource = { kind: "fund", fundId: "f-a", name: "Rainy day" };
+    const b: SpendSource = { kind: "fund", fundId: "f-b", name: "Rainy day" };
+    const both = [s("2026-12-03", 500, "eat", a), s("2026-12-04", 700, "eat", b)];
+    expect(spentBySource(both, current).others).toEqual([
+      { kind: "fund", fundId: "f-b", name: "Rainy day", pence: 700 },
+      { kind: "fund", fundId: "f-a", name: "Rainy day", pence: 500 },
+    ]);
+    expect(categorySource(both, "eat", current)).toEqual({ kind: "part", pence: 1200, from: "savings" });
+  });
+
+  it("Budget only keeps what Left to spend counts: nothing paid from a trip's money or a fund", () => {
+    expect(budgetOnly(txns).map((t) => t.categoryId)).toEqual(["housing", "grocery", "transport", "housing", "grocery", "transport", "pets"]);
+  });
+
+  it("each category's change since the whole last budget: more, less, same or not last time", () => {
+    const changes = categoryChanges(txns, current, previous)!;
+    expect(changes.get("housing")).toEqual({ kind: "same" });
+    expect(changes.get("grocery")).toEqual({ kind: "more", pence: 4010 });
+    expect(changes.get("travel")).toEqual({ kind: "new" });
+    expect(changes.get("transport")).toEqual({ kind: "more", pence: 11400 });
+    expect(changes.has("pets")).toBe(false);
+    expect(categoryChanges(budgetOnly(txns), current, previous)!.get("transport")).toEqual({ kind: "more", pence: 1400 });
+  });
+
+  it("less is a change too, and the total's change is the categories' added up", () => {
+    const less = [s("2026-12-01", 13850, "eat"), s("2026-11-01", 17680, "eat")];
+    expect(categoryChanges(less, current, previous)!.get("eat")).toEqual({ kind: "less", pence: 3830 });
+    expect(totalChange(txns, current, previous)).toEqual({ kind: "more", pence: 163683 - 137032 });
+  });
+
+  it("nothing on the first budget: no spending last time means no comparison at all", () => {
+    const first = txns.filter((t) => t.date >= current.start);
+    expect(categoryChanges(first, current, previous)).toBeNull();
+    expect(totalChange(first, current, previous)).toBeNull();
+  });
+
+  it("a category's second line names where its money came from when it wasn't all the budget", () => {
+    expect(categorySource(txns, "travel", current)).toEqual({ kind: "all", source: japan });
+    expect(categorySource(txns, "transport", current)).toEqual({ kind: "part", pence: 10000, from: "savings" });
+    expect(categorySource(txns, "grocery", current)).toBeNull();
+    const tripPart = [s("2026-12-01", 500, "eat"), s("2026-12-02", 700, "eat", japan)];
+    expect(categorySource(tripPart, "eat", current)).toEqual({ kind: "part", pence: 700, from: { trip: "Japan" } });
+    const both = [s("2026-12-01", 500, "eat"), s("2026-12-02", 700, "eat", japan), s("2026-12-03", 300, "eat", emergency)];
+    expect(categorySource(both, "eat", current)).toEqual({ kind: "part", pence: 1000, from: "elsewhere" });
   });
 });

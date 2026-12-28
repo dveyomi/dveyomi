@@ -40,6 +40,24 @@ describe("FundToTrip", () => {
     expect(convert).toHaveBeenCalledWith(expect.objectContaining({ transactionIds: [] }));
   });
 
+  it("is on ds: Close and Turn into a trip at the top, the steps in cards, the button at the bottom", () => {
+    render(<FundToTrip fund={FUND} trips={[TAIWAN]} convert={vi.fn()} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Turn into a trip" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn into trip" })).toHaveClass("h-button");
+    expect(document.querySelector("select")).toBeNull();
+  });
+
+  it("picks the trip from a list when there's more than one", () => {
+    const JAPAN = { ...TAIWAN, id: "j", name: "Japan", flag: "🇯🇵" };
+    render(<FundToTrip fund={FUND} trips={[TAIWAN, JAPAN]} convert={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Which trip Taiwan" }));
+    const sheet = screen.getByRole("dialog", { name: "Which trip" });
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Japan/ }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(screen.getByText("Taiwan fund → 🇯🇵 Japan")).toBeInTheDocument();
+  });
+
   it("without a trip to turn it into, asks to make one first", () => {
     render(<FundToTrip fund={FUND} trips={[]} convert={vi.fn()} />);
     expect(screen.getByRole("link", { name: "New trip" })).toHaveAttribute("href", "/expenses/trips/new");

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Take out cash (from the trip's money)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.seg,.chip{transition:background-color 180ms,color 180ms,box-shadow 180ms,border-color 180ms}
+.caret{display:inline-block;width:2px;height:44px;background:#4A5BD9;margin-left:3px;vertical-align:-6px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.caret{animation:none}.seg,.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="padding: 16px 16px 0; display: flex; align-items: center; gap: 8px">
+<a href="Flow-H3-5.dc.html" aria-label="Close" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+<div style="flex: 1; text-align: center; font-size: 17px; font-weight: 600; margin-right: 52px">Take out cash</div>
+</div>
+<div style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 16px">
+<!-- Amount you got, in the local currency: the phone's own number pad opens on tap -->
+<div style="text-align: center; padding-top: 8px"><span style="font-size: 56px; font-weight: 600; letter-spacing: -1.5px">NT$5,000</span><span style="display: block; margin-top: 4px; font-size: 13px; color: #5D5F6B">What you got from the machine</span></div>
+<!-- What the bank charged, in pounds -->
+<div style="height: 52px; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px"><span style="color: #5D5F6B">Your bank took</span><span class="tnum" style="font-size: 20px; font-weight: 600">£122.40</span></div>
+<div style="font-size: 13px; color: #5D5F6B; margin: -8px 4px 0">£1 = NT$40.85 · fees included. Cash you spend from this is counted in pounds at this rate.</div>
+<!-- Where the pounds come from: the trip's fund is picked for you -->
+<div role="radiogroup" aria-label="Paid from">
+<div style="font-size: 13px; font-weight: 600; color: #5D5F6B; margin-bottom: 8px">Paid from</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="chip" role="radio" aria-checked="true" style="height: 36px; border-radius: 999px; border: 1px solid #C9CEF4; background: #EAECFB; color: #3D4FC7; padding: 0 12px; font-size: 14px; font-weight: 600">Taiwan trip</button>
+<button class="chip" role="radio" aria-checked="false" style="height: 36px; border-radius: 999px; border: 1px solid #C9CBD6; background: #FFFFFF; padding: 0 12px; font-size: 14px; font-weight: 500">My monthly budget</button>
+</div>
+</div>
+<a href="Flow-PK1.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px; color: inherit; text-decoration: none"><span style="color: #5D5F6B">Date</span><span style="display: flex; align-items: center; gap: 6px; font-weight: 500">Today, 13 Dec<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+<div style="height: 52px; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px; color: #5D5F6B">Note (optional)</div>
+<p style="margin: 0; border-radius: 12px; background: #EAECFB; border: 1px solid rgba(74, 91, 217, 0.2); padding: 12px 14px; font-size: 14px; line-height: 1.4; color: #3D4FC7">£122.40 moves from your Taiwan trip's money into your cash. The trip's money goes to £1,495.20. Your monthly budget stays as it is.</p>
+</div>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 28px"><a href="Flow-H3-5.dc.html" style="height: 52px; border-radius: 999px; background: #4A5BD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 600">Take out cash</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

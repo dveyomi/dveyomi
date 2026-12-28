@@ -33,6 +33,14 @@ describe("validateTrip", () => {
   it("refuses a trip longer than a year", () => {
     expect(validateTrip({ ...ok, endDate: "2027-12-15" })).toMatchObject({ ok: false, field: "endDate" });
   });
+  it("takes a new trip's stops, checked like any stop, up to 20 (H3-15)", () => {
+    const stop = { place: " Bangkok ", flag: "🇹🇭", startDate: "2027-03-01", endDate: "2027-03-06" };
+    const r = validateTrip({ name: "Thailand", startDate: "2027-03-01", endDate: "2027-03-28", stops: [stop] });
+    expect(r.ok && r.input.stops).toEqual([{ place: "Bangkok", flag: "🇹🇭", startDate: "2027-03-01", endDate: "2027-03-06" }]);
+    expect(validateTrip({ name: "Thailand", startDate: "2027-03-01", endDate: "2027-03-28", stops: [{ ...stop, place: "" }] }).ok).toBe(false);
+    expect(validateTrip({ name: "Thailand", startDate: "2027-03-01", endDate: "2027-03-28", stops: Array(21).fill(stop) }).ok).toBe(false);
+  });
+
   it("refuses something that isn't a trip", () => {
     expect(validateTrip(null)).toMatchObject({ ok: false });
   });

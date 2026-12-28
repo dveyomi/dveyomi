@@ -1,5 +1,5 @@
 import { DEFAULT_I18N, type I18n } from "@/i18n/format";
-import type { CurrencyCode } from "@/lib/locale";
+import { hasMinorUnit, type CurrencyCode } from "@/lib/locale";
 
 /**
  * Input checks shared by the client (forms) and the server (actions and data
@@ -21,23 +21,23 @@ export const isPence = (v: unknown, min: number): v is number =>
   Number.isSafeInteger(v) && (v as number) >= min && (v as number) <= MAX_PENCE;
 /**
  * Whether `v` is an amount the user's currency can hold, from `min` up to
- * MAX_PENCE. TWD is whole dollars: a multiple of 100, and at least NT$1 when
+ * MAX_PENCE. TWD and JPY are whole units: a multiple of 100, and at least NT$1 (¥1) when
  * `min` is above zero.
  */
 export function isAmount(v: unknown, min: number, currency: CurrencyCode = "GBP"): v is number {
-  if (currency === "GBP") return isPence(v, min);
+  if (hasMinorUnit(currency)) return isPence(v, min);
   return isPence(v, min > 0 ? Math.max(min, 100) : 0) && (v as number) % 100 === 0;
 }
 
 /** The smallest amount a field accepts (1p, or NT$1), the largest, and both written in the currency. */
 export function amountLimits(i18n: I18n, min: 0 | 1): { min: string; max: string } {
-  const smallest = min === 0 ? 0 : i18n.currency === "GBP" ? 1 : 100;
+  const smallest = min === 0 ? 0 : hasMinorUnit(i18n.currency) ? 1 : 100;
   return { min: i18n.fmt.money(smallest), max: i18n.fmt.money(MAX_PENCE) };
 }
 
 /** The required-amount message for the currency, with an example the user could type. */
 export function amountRequiredError(i18n: I18n, gbpExample = "12.50"): string {
-  return i18n.m.validation.amountRequired[i18n.currency](i18n.currency === "GBP" ? gbpExample : "1250");
+  return i18n.m.validation.amountRequired[i18n.currency](hasMinorUnit(i18n.currency) ? gbpExample : "1250");
 }
 
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;

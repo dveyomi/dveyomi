@@ -1,7 +1,7 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FormPage, Skeleton } from "@/components/ui";
+import { ScreenHeader } from "@/components/ds";
 import { NewTripContent } from "./NewTripContent";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,10 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page({ searchParams }: PageProps<"/expenses/trips/new">) {
   const { m } = await getServerI18n();
   return (
-    <FormPage title={m.trips.newTrip} closeHref="/expenses/trips" closeLabel={m.common.close}>
-      <Suspense fallback={<Skeleton shape="card" />}>
+    <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-4 md:py-8">
+      <ScreenHeader kind="close" title={m.trips.newTrip} />
+      <Suspense fallback={null}>
         <NewTripContent searchParams={searchParams} />
       </Suspense>
-    </FormPage>
+    </div>
   );
 }

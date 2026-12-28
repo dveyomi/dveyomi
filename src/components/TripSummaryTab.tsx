@@ -1,156 +1,82 @@
 "use client";
 
-import Link from "next/link";
-import { useId, type ReactNode } from "react";
-import { useI18n } from "@/i18n/client";
-import { Badge, Button, Card, EmptyState } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
-import { chartBuckets, comparePerDay, paidSplit, summariseTrip, tripDaysSoFar, type IsoDate } from "@/lib/calc";
-import { formatLocal } from "@/lib/cashCurrency";
-import type { Trip, TripTxn } from "@/lib/data/trips";
-import { openTripBudget } from "./TripEditor";
-import { TripDayChart } from "./TripDayChart";
+import type { ReactNode } from "react";
+import type { IsoDate } from "@/lib/calc";
+import type { Trip, TripCash, TripCostView, TripTxn } from "@/lib/data/trips";
+import { tripSummaryView } from "./tripSummaryLogic";
+import { HowPaidCard, PaidBeforeCard, PlanVsSpentCard, SaveForItCard, TripChartCard, TripMoneyCards, TripPlanCard } from "./tripSummaryParts";
+import { TripTopCard } from "./tripTopCards";
 
 type TripSummaryTabProps = {
-  trip: Pick<Trip, "id" | "startDate" | "endDate" | "budgetPence">;
+  trip: Trip;
+  today: IsoDate;
   /** The trip's expenses, newest first. */
   txns: TripTxn[];
-  today: IsoDate;
+  costs: TripCostView[];
+  /** What the trip's expenses come to, a booked cost's own expense left out (R134). */
+  spentPence: number;
+  /** The trip's own money (its fund), or null without one. */
+  pot: { balancePence: number; openingPence: number } | null;
+  /** The trip's own cash still in hand, a row per currency (`trip_cash`). */
+  cash: TripCash[];
   /** Spending a day on the user's other trips, or null with none to compare. */
   othersAveragePence: number | null;
-  /** Cash still held in the currencies of the trip's cash expenses. */
-  cashLeft: { currency: string; leftLocal: number }[];
-  /** The budget's plan card (boards E4–E7), shown in place of the spent card; null without a budget. */
-  plan: ReactNode;
-  /** The stops card (board A1). */
-  stops: ReactNode;
+  /** Opens the Add a cost sheet (H1-11, H3-7). */
+  onAddCost: () => void;
+  /** Opens Add money for the trip's pot (FA1, from H3-10). */
+  onTopUp?: () => void;
+  /** Ended with a budget and money left: the leftover question, its green lines or quiet rows (H4-2, H4-3, H4-5b). */
+  ending?: ReactNode;
+  /** Ended: a card per currency of cash still in hand (H4-2, H4-8), under the top card. */
+  cashCards?: ReactNode;
+  /** On a trip with no budget, its expenses dated before it starts (R139): not in Spent so far or the chart. */
+  paidBefore?: TripTxn[];
+  /** Ended without the leftover card: what happened to the cash, inside You spent or Over the budget. */
+  endedRows?: ReactNode;
+  /** Ended and nothing left to ask about the leftover: Plan vs spent second (H4-3, H4-4, H4-5b), else last (H4-2). */
+  vsSecond?: boolean;
+  /** A cost added while away: "Your plans changed" with its Undo (H3-8), above the pot card. */
+  changed?: ReactNode;
+  /** The stops card (H3-16), when the trip has stops. */
+  stops?: ReactNode;
 };
 
-const card = "flex flex-col gap-3";
-
 /**
- * A trip's Summary tab. With a budget, its plan; without one, what was spent (so far, a day and
- * today, against the user's other trips, board J11; once finished with how that compares, J16), or
- * before it starts, an offer to save for it (J08). Then stops, each day's spending, and how it was
- * paid, with the cash still held opening Cash.
+ * A trip's Summary tab. Coming up: what's saved and what to set aside (H2-2, H2-3, FX3), or with no budget
+ * what's spent and an offer to save (H2-1). Away: the spending money left, a day, and the trip's money and
+ * cash (H3-5, H3-6, H3-9, H3-10, H3-19), or with no budget what's spent (H3-5n). Ended: the leftover
+ * question (H4-2) or what was spent (H4-1, H4-4, H4-5). Then the plan, stops, each day and how you paid.
  */
-export function TripSummaryTab({ trip, txns, today, othersAveragePence, cashLeft, plan, stops }: TripSummaryTabProps) {
-  const { m, fmt, locale } = useI18n();
-  const t_ = m.trips;
-  const ids = { spent: useId(), chart: useId(), paid: useId() };
-  const range = { start: trip.startDate, end: trip.endDate };
-  const started = today >= trip.startDate;
-  const finished = today > trip.endDate;
-  const spentPence = txns.reduce((sum, t) => sum + t.amountPence, 0);
-  const days = tripDaysSoFar(range, today);
-  const perDay = days > 0 ? Math.round(spentPence / days) : 0;
-  const todayPence = txns.reduce((sum, t) => sum + (t.date === today ? t.amountPence : 0), 0);
-  const split = paidSplit(txns);
-  const leftover = cashLeft.filter((p) => p.leftLocal > 0);
-  const setBudget = (
-    <Button variant="ghost" onClick={openTripBudget}>
-      {t_.setBudget}
-    </Button>
-  );
-
-  let headline: ReactNode = plan;
-  if (!plan && !started)
-    headline = (
-      <>
-        <Card>
-          <EmptyState icon="plane" title={t_.nothingYet} body={t_.nothingYetBody(fmt.dayMonth(trip.startDate))} />
-        </Card>
-        {trip.budgetPence === null ? (
-          <Card>
-            <EmptyState icon="savings" title={t_.saveForIt} body={t_.saveForItBody} action={setBudget} />
-          </Card>
-        ) : null}
-      </>
-    );
-  else if (!plan) {
-    const compare = othersAveragePence !== null ? comparePerDay(perDay, othersAveragePence) : null;
-    headline = (
-      <Card as="section" labelledBy={ids.spent} className={card}>
-        <div className="flex flex-col">
-          <h2 id={ids.spent} className="text-caption text-muted">
-            {finished ? t_.youSpent : t_.spentSoFar}
-          </h2>
-          <span className="text-display font-semibold text-text tabular-nums">{fmt.money(spentPence)}</span>
-        </div>
-        <p className="text-body text-text">{finished ? t_.aDay(fmt.money(perDay)) : t_.aDayToday(fmt.money(perDay), fmt.money(todayPence))}</p>
-        {othersAveragePence !== null || (!finished && trip.budgetPence === null) ? (
-          <div className="flex min-h-11 items-center justify-between gap-2 border-t border-border pt-3">
-            <span className="text-body text-muted">{othersAveragePence !== null ? t_.otherTrips(fmt.moneyWhole(othersAveragePence)) : null}</span>
-            {finished && compare ? (
-              compare.direction === "same" ? (
-                <Badge tone="neutral">{t_.sameADay}</Badge>
-              ) : compare.direction === "less" ? (
-                <Badge tone="positive" icon="check">
-                  {t_.lessADay(fmt.moneyWhole(compare.diffPence))}
-                </Badge>
-              ) : (
-                <Badge tone="warning" icon="arrow-up">
-                  {t_.moreADay(fmt.moneyWhole(compare.diffPence))}
-                </Badge>
-              )
-            ) : !finished && trip.budgetPence === null ? (
-              setBudget
-            ) : null}
-          </div>
-        ) : null}
-      </Card>
-    );
-  }
-
-  const size = chartBuckets(trip.startDate, trip.endDate);
-  const chartTitle = size === "day" ? t_.chartDay : size === "week" ? t_.chartWeek : t_.chartMonth;
-  const summary = summariseTrip(txns, range);
-
+export function TripSummaryTab(props: TripSummaryTabProps) {
+  const { trip, today, txns, costs, spentPence, pot, cash, cashCards, changed, stops, onAddCost, vsSecond = false, paidBefore = [] } = props;
+  const view = tripSummaryView({ trip, today, txns, costs, spentPence, cash, paidBefore });
+  const ended = view.stage === "after";
+  const versus = <PlanVsSpentCard costs={costs} view={view} />;
   return (
     <div className="flex flex-col gap-4">
-      {headline}
-      {stops}
-      {started ? (
-        <Card as="section" labelledBy={ids.chart} className={card}>
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id={ids.chart} className="text-heading font-semibold text-text">
-              {chartTitle}
-            </h2>
-            <span className="text-caption text-muted">{t_.averageADay(fmt.money(perDay))}</span>
-          </div>
-          <TripDayChart start={trip.startDate} end={trip.endDate} days={summary.days} today={today} />
-        </Card>
-      ) : null}
-      {spentPence > 0 ? (
-        <Card as="section" labelledBy={ids.paid} className={card}>
-          <div className="flex items-baseline justify-between gap-3 text-body">
-            <h2 id={ids.paid} className="font-semibold text-text">
-              {t_.howPaid}
-            </h2>
-            <span className="text-muted">{split.cashPence > 0 ? t_.splitPercent(split.cardPercent, split.cashPercent) : t_.allCard}</span>
-          </div>
-          <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-pill bg-track">
-            {split.cardPercent > 0 ? <span className="bg-accent" style={{ width: `${split.cardPercent}%` }} /> : null}
-            {split.cashPercent > 0 ? <span className="flex-1 bg-accent-2" /> : null}
-          </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-caption text-muted">
-            <span>{t_.cardAmount(fmt.money(split.cardPence))}</span>
-            {split.cashPence > 0 || leftover.length > 0 ? (
-              <span>
-                {t_.cashAmount(fmt.money(split.cashPence))}
-                {leftover.length > 0 ? (
-                  <>
-                    {" · "}
-                    <Link href="/expenses/cash" className={`font-semibold text-accent-fg ${focusRing}`}>
-                      {t_.cashLeftLink(leftover.map((p) => formatLocal(p.leftLocal, p.currency, locale)).join(", "))}
-                    </Link>
-                  </>
-                ) : null}
-              </span>
-            ) : null}
-          </div>
-        </Card>
-      ) : null}
+      {changed}
+      <TripTopCard
+        trip={trip}
+        today={today}
+        costs={costs}
+        view={view}
+        pot={pot}
+        othersAveragePence={props.othersAveragePence}
+        onAddCost={onAddCost}
+        onTopUp={props.onTopUp}
+        ending={props.ending}
+        endedRows={props.endedRows}
+      />
+      {ended ? cashCards : null}
+      {view.stage === "before" && !view.plan ? <SaveForItCard tripId={trip.id} /> : null}
+      <TripMoneyCards trip={trip} view={view} cash={cash} pot={pot} anySpent={txns.length > 0} />
+      <PaidBeforeCard tripId={trip.id} view={view} />
+      {ended && vsSecond ? versus : null}
+      {ended ? null : <TripPlanCard trip={trip} costs={costs} view={view} onAddCost={onAddCost} />}
+      {ended ? null : stops}
+      <TripChartCard trip={trip} txns={txns} today={today} view={view} />
+      <HowPaidCard txns={txns} cash={cash} view={view} />
+      {ended && !vsSecond ? versus : null}
     </div>
   );
 }

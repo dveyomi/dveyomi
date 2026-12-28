@@ -1,17 +1,10 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { cronAuthorised } from "@/lib/cronSecret";
 import { generateDue } from "@/lib/data/recurring";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_TIMEZONE, isTimeZone } from "@/lib/timezone";
 
 /** Profiles read per page (under PostgREST's 1000-row cap). */
 const PAGE = 500;
-
-/** Whether `header` is exactly `Bearer <secret>`, compared in constant time. */
-function authorised(header: string | null, secret: string): boolean {
-  if (!secret || !header) return false;
-  const digest = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
-}
 
 /**
  * The hourly recurring-payments run (pg_cron → pg_net, migration 0007). It
@@ -20,7 +13,7 @@ function authorised(header: string | null, secret: string): boolean {
  * role. Public in the proxy (no session); the secret is the only way in.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!authorised(request.headers.get("authorization"), process.env.CRON_SECRET ?? "")) {
+  if (!cronAuthorised(request)) {
     return Response.json({ error: "unauthorised" }, { status: 401 });
   }
 

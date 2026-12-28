@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { enGB as en } from "../src/i18n/messages";
 import { adminClient, localStack, seedSignedInUser, STACK_MISSING, type SeededUser } from "./session";
 
 // The whole loop on a phone: set up a budget, log an expense, see it on the
@@ -21,55 +22,59 @@ test.afterAll(async () => {
   if (user) await admin.auth.admin.deleteUser(user.id);
 });
 
-/** The Budget gauge's "Left to spend" figure, as its accessible value reads ("£2,500.00 left"). */
+/** The Budget card's "Left to spend" figure, as "£2,500.00 left". */
+/** The one file in a stored (uncompressed) zip, as src/lib/zip.ts writes it. */
+function storedZipEntry(zip: Buffer): string {
+  const size = zip.readUInt32LE(18);
+  const start = 30 + zip.readUInt16LE(26) + zip.readUInt16LE(28);
+  return zip.subarray(start, start + size).toString("utf8");
+}
+
 async function leftToSpend(page: Page): Promise<string | null> {
-  return page.getByRole("meter", { name: "Left to spend" }).getAttribute("aria-valuetext");
+  const card = page.locator("section").filter({ visible: true }).filter({ has: page.getByText(en.budget.leftToSpend, { exact: true }) }).first();
+  const amount = (await card.textContent())?.match(/Left to spend(£[\d,]+\.\d{2})/);
+  return amount ? `${amount[1]} left` : null;
 }
 
 test("onboarding → budget → log £12.50 → Budget, Expenses and export agree", async ({ page, context, baseURL }) => {
   await context.addCookies(user!.cookies.map((c) => ({ ...c, url: baseURL! })));
 
-  // A new user lands in onboarding.
+  // A new user without a budget: Budget says so (A6), and Set up budget opens setup (A7).
   await page.goto("/budget");
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByRole("link", { name: en.setup.setUpBudget }).click();
+  await expect(page).toHaveURL(/\/onboarding\?from=later$/);
 
-  // 0 Welcome: keep English and pounds.
-  await page.getByRole("button", { name: "Start setting up" }).click();
+  // 1 When you get paid: £3,000 each payday.
+  await page.getByRole("textbox", { name: en.setup.income }).fill("3000");
+  await page.getByRole("button", { name: en.common.continue }).click();
 
-  // 1 The basics: £3,000 a month from the 1st.
-  await page.getByRole("textbox", { name: "Monthly income" }).fill("3000");
-  await page.getByRole("button", { name: "Continue" }).click();
+  // 2 Categories: only Grocery.
+  await expect(page.getByRole("heading", { name: en.setup.pickTitle })).toBeVisible();
+  for (const name of ["Eating out & Socialising", "Transport", "Housing", "Shopping", "Subscription", "Health and fitness"]) {
+    // The row is the label: tapping its name unticks it.
+    await page.getByText(name, { exact: true }).click();
+    await expect(page.getByRole("checkbox", { name })).not.toBeChecked();
+  }
+  await page.getByRole("button", { name: en.common.continue }).click();
 
-  // 2 Spending budget: one need.
-  await expect(page.getByRole("heading", { name: "Your spending budget" })).toBeVisible();
-  const addNeed = page.getByRole("form", { name: "Add a need" });
-  await addNeed.getByRole("textbox", { name: "Category name" }).fill("Groceries");
-  await addNeed.getByRole("textbox", { name: "Amount" }).fill("400");
-  await addNeed.getByRole("button", { name: /add/i }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  // 3 Savings: £500 paid first, all into one fund.
-  await expect(page.getByRole("heading", { name: "Savings", exact: true })).toBeVisible();
-  await page.getByRole("textbox", { name: "Pay yourself first" }).fill("500");
-  await page.getByRole("button", { name: "Add a fund" }).click();
-  await page.getByRole("textbox", { name: "Fund name" }).fill("Holiday");
-  await page.getByRole("textbox", { name: "Each month" }).fill("500");
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  // 4 You're live.
-  await page.getByRole("button", { name: "Go to my budget" }).click();
+  // 3 A fund: £500 to Holiday each payday.
+  await expect(page.getByRole("heading", { name: en.setup.fundTitle })).toBeVisible();
+  await page.getByRole("button", { name: en.setup.fundIdeas[1] }).click();
+  await page.getByRole("textbox", { name: en.setup.setAside }).fill("500");
+  await page.getByRole("button", { name: en.setup.startBudgeting }).click();
 
   // Budget shows the pool: £3,000 − £500 savings, nothing spent yet.
   await expect(page).toHaveURL(/\/budget/);
   await expect.poll(() => leftToSpend(page)).toBe("£2,500.00 left");
 
   // + → log £12.50.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add expense" }).click();
+  await page.getByRole("navigation", { name: en.shell.mainNav }).getByRole("button", { name: en.shell.addExpense }).click();
+  await page.getByRole("link", { name: en.voice.manually }).click();
   await expect(page).toHaveURL(/\/expenses\/new/);
-  await page.getByRole("textbox", { name: "Amount" }).fill("12.50");
-  await page.getByRole("textbox", { name: "Name" }).fill("Smoke test lunch");
-  await page.getByRole("combobox", { name: "Category" }).selectOption({ label: "Groceries" });
-  await page.getByRole("button", { name: "Save expense" }).last().click();
+  await page.getByRole("textbox", { name: en.expenseForm.amount }).fill("12.50");
+  await page.getByRole("textbox", { name: en.expenseForm.name }).fill("Smoke test lunch");
+  await page.getByRole("group", { name: en.expenseForm.category }).getByRole("button", { name: "Grocery" }).click();
+  await page.getByRole("button", { name: en.expenseForm.saveShort, exact: true }).click();
   // The save is done once the form has gone.
   await page.waitForURL((url) => !url.pathname.startsWith("/expenses/new"));
 
@@ -78,20 +83,19 @@ test("onboarding → budget → log £12.50 → Budget, Expenses and export agre
   await expect.poll(() => leftToSpend(page)).toBe("£2,487.50 left");
 
   // Expenses calendar: today's tile shows £12.50.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Expenses" }).click();
+  await page.getByRole("navigation", { name: en.shell.mainNav }).getByRole("link", { name: en.shell.tabs.expenses }).click();
   await expect(page).toHaveURL(/\/expenses/);
-  const today = page.locator('[aria-current="date"]');
+  const today = page.locator('[aria-current="date"]').filter({ visible: true });
   await expect(today).toHaveAccessibleName(/: £12\.50 spent, 1 expense$/);
-  await expect(today).toContainText("£12.50");
+  // The tile shows whole pounds (B1); its name says the exact amount.
+  await expect(today).toContainText("£13");
 
-  // Settings → Export: a JSON file holding that expense.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByRole("link", { name: /Export my data/ }).click(),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/\.json$/);
-  const exported = JSON.parse(await readFile((await download.path())!, "utf8"));
+  // Settings → Account → Download my data: pocket-data.zip holding that expense (I3, I3d).
+  await page.getByRole("navigation", { name: en.shell.mainNav }).getByRole("link", { name: en.shell.tabs.settings }).click();
+  await page.getByRole("link", { name: new RegExp(`^${en.prefs.account}`) }).click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: en.prefs.downloadButton, exact: true }).click()]);
+  expect(download.suggestedFilename()).toBe("pocket-data.zip");
+  const exported = JSON.parse(storedZipEntry(await readFile((await download.path())!)));
   expect(exported.account.id).toBe(user!.id);
   expect(exported.tables.transactions).toEqual([expect.objectContaining({ name: "Smoke test lunch", amount_pence: 1250 })]);
 });

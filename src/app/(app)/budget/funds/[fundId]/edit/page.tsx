@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FundForm } from "@/components/FundForm";
 import { freeColour } from "@/components/categoryIcon";
-import { FormPage, Skeleton } from "@/components/ui";
 import { loadFunds } from "../../load";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,14 +11,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page({ params }: PageProps<"/budget/funds/[fundId]/edit">) {
-  const { m } = await getServerI18n();
   const { fundId } = await params;
   return (
-    <FormPage title={m.saving.editFund} closeHref={`/budget/funds/${fundId}`} closeLabel={m.common.close}>
-      <Suspense fallback={<Skeleton shape="card" />}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
+      <Suspense fallback={null}>
         <EditFund fundId={fundId} />
       </Suspense>
-    </FormPage>
+    </div>
   );
 }
 

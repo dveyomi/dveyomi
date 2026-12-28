@@ -8,9 +8,10 @@ import {
   InsufficientFundsError,
   SavingsAlreadyMovedError,
   SplitTotalError,
-  addToFund,
+  addMoneyToFund,
   confirmSavingsSplit,
   createFund,
+  fundCanPay,
   loadSavingView,
   updateFund,
   withdrawFromFund,
@@ -120,9 +121,9 @@ describe("loadSavingView", () => {
       progressPercent: 23,
     });
     expect(h.history).toEqual([
-      { date: at("2026-11-12"), direction: "out", amountPence: 12000, label: "expense", refId: txn.data.id, title: "Flights", note: null },
-      { date: at("2026-11-02"), direction: "out", amountPence: 5000, label: "withdrawal", refId: expect.any(String), title: "Withdrawn", note: null },
-      { date: at("2026-10-05"), direction: "in", amountPence: 30000, label: "contribution", refId: expect.any(String), title: "Added", note: "Birthday money" },
+      { date: at("2026-11-12"), direction: "out", amountPence: 12000, label: "expense", refId: txn.data.id, title: "Flights", note: null, source: "expense" },
+      { date: at("2026-11-02"), direction: "out", amountPence: 5000, label: "withdrawal", refId: expect.any(String), title: "Withdrawn", note: null, source: "withdrawn" },
+      { date: at("2026-10-05"), direction: "in", amountPence: 30000, label: "contribution", refId: expect.any(String), title: "Added", note: "Birthday money", source: "added" },
     ]);
     const e = view.funds.find((f) => f.name === "Emergency")!;
     expect(e).toMatchObject({ balancePence: 50000, targetPence: null, progressPercent: null, history: [] });
@@ -403,9 +404,9 @@ describe("funds and movements outside the prompt", () => {
     );
   });
 
-  it("addToFund with money already had records a dated contribution with a note, without touching the budget", async () => {
+  it("addMoneyToFund with money already had records a dated contribution with a note, without touching the budget", async () => {
     const { u, holiday, nov } = await seedNovember();
-    await addToFund(u.client, TODAY, holiday, { amountPence: 5000, date: at("2026-11-20"), note: "Gift" }, "elsewhere");
+    await addMoneyToFund(u.client, TODAY, holiday, { amountPence: 5000, date: at("2026-11-20"), note: "Gift" }, "elsewhere");
     expect(await movements(u)).toEqual([{ fund_id: holiday, date: at("2026-11-20"), kind: "contribution", amount_pence: 5000, note: "Gift" }]);
     const view = await loadSavingView(u.client, TODAY);
     expect(view.funds.find((f) => f.id === holiday)!.balancePence).toBe(15000);
@@ -425,7 +426,7 @@ describe("funds and movements outside the prompt", () => {
     const other = await signIn();
     const theirs = await insertFund(other, "Theirs", 10000);
     await expect(
-      addToFund(u.client, TODAY, theirs, { amountPence: 100, date: TODAY, note: null }, "elsewhere"),
+      addMoneyToFund(u.client, TODAY, theirs, { amountPence: 100, date: TODAY, note: null }, "elsewhere"),
     ).rejects.toBeInstanceOf(FundNotFoundError);
   });
 });
@@ -445,5 +446,34 @@ describe("fund looks (0017)", () => {
   it("gave each existing fund a colour in name order", () => {
     const sql = readFileSync("supabase/migrations/0017_fund_looks.sql", "utf8");
     expect(sql).toMatch(/row_number\(\) over \(partition by user_id order by lower\(name\), id\)/);
+  });
+});
+
+describe("fundCanPay", () => {
+  it("says an empty pot can't pay, with its name and what it holds", async () => {
+    const u = await signIn();
+    const { data: fund } = await u.client.from("funds").insert({ name: "Taiwan" }).select("id").single();
+    expect(await fundCanPay(u.client, fund!.id, 13100, null)).toEqual({ ok: false, name: "Taiwan", balancePence: 0 });
+    expect(await fundCanPay(u.client, fund!.id, 0, null)).toEqual({ ok: true });
+  });
+
+  it("adds back what the expense being edited already took from the pot", async () => {
+    const u = await signIn();
+    const { data: fund } = await u.client.from("funds").insert({ name: "Taiwan", opening_pence: 13100 }).select("id").single();
+    const cat = await u.client.from("categories").insert({ name: "Shopping", kind: "want" }).select("id").single();
+    const { data: txn } = await u.client
+      .from("transactions")
+      .insert({ name: "Camping gear", amount_pence: 13100, date: at("2026-11-20"), category_id: cat.data!.id, fund_id: fund!.id })
+      .select("id")
+      .single();
+    expect(await fundCanPay(u.client, fund!.id, 13100, txn!.id)).toEqual({ ok: true });
+    expect(await fundCanPay(u.client, fund!.id, 13100, null)).toEqual({ ok: false, name: "Taiwan", balancePence: 0 });
+  });
+
+  it("can't see another user's pot", async () => {
+    const owner = await signIn();
+    const other = await signIn();
+    const { data: fund } = await owner.client.from("funds").insert({ name: "Taiwan" }).select("id").single();
+    expect(await fundCanPay(other.client, fund!.id, 13100, null)).toEqual({ ok: true });
   });
 });

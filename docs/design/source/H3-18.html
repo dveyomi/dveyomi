@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A3. Tap a stop: that place's spending</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pop{animation:pop 220ms cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.growy{animation:growy 700ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:bottom}
+@keyframes growy{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.chip{transition:background-color 180ms,color 180ms,border-color 180ms}
+@media (prefers-reduced-motion: reduce){.grow,.growy,.pop{animation:none}.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #1E1F2B">
+<div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 0"><a href="Flow-H3-16.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Chiang Mai</div><span style="width: 44px; flex: none"></span></div><div style="padding: 12px 16px 40px; display: flex; flex-direction: column; gap: 16px"><div style="text-align: center; font-size: 13px; color: #5D5F6B; margin-top: -6px">7–28 Mar · part of 🇹🇭 Thailand</div><section style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><span><span style="display: block; font-size: 13px; color: #5D5F6B">Spent here</span><span style="display: block; font-size: 34px; font-weight: 600; letter-spacing: -0.9px">£96</span></span></div><div style="font-size: 14px">£32 a day · 3 days so far</div><div style="border-top: 1px solid #ECECF2; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px"><span style="color: #5D5F6B">Bangkok was £52 a day</span></div></section><section style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; gap: 12px; padding-top: 4px; padding-bottom: 4px; gap: 0"><div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 0; font-size: 15px"><span><span style="display: block; font-weight: 500">Hostel, 3 nights</span><span style="display: block; font-size: 13px; color: #5D5F6B">Stay · Card</span></span><span style="font-weight: 600">£36</span></div><div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ECECF2; font-size: 15px"><span><span style="display: block; font-weight: 500">Night bazaar</span><span style="display: block; font-size: 13px; color: #5D5F6B">Eating out & Socialising · Cash</span></span><span style="font-weight: 600">£14</span></div><div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ECECF2; font-size: 15px"><span><span style="display: block; font-weight: 500">Grab rides</span><span style="display: block; font-size: 13px; color: #5D5F6B">Transport · Card</span></span><span style="font-weight: 600">£9</span></div><div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ECECF2; font-size: 15px"><span><span style="display: block; font-weight: 500">Khao soi</span><span style="display: block; font-size: 13px; color: #5D5F6B">Eating out & Socialising · Cash</span></span><span style="font-weight: 600">£4</span></div></section></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

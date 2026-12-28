@@ -17,6 +17,13 @@ describe("buildVoicePrompt", () => {
     expect(user).toContain("sweet potato 35");
   });
 
+  it("asks for the word it fixed, the amount it replaced, and whether a pounds bill belongs at home (C13, CT13)", () => {
+    const { system } = buildVoicePrompt("squares 100", ctx);
+    expect(system).toMatch(/"heard"/);
+    expect(system).toMatch(/"correctedFrom"/);
+    expect(system).toMatch(/"atHome".*Spotify/);
+  });
+
   it("names today's weekday and says a day said once covers every purchase after it", () => {
     const { system } = buildVoicePrompt("Yesterday: coffee 3.50, lunch 12", ctx);
     expect(system).toContain("Saturday 12 December 2026");
@@ -25,7 +32,7 @@ describe("buildVoicePrompt", () => {
 
   it("asks for an object with an entries list, every field required", () => {
     expect(VOICE_SCHEMA.type).toBe("object");
-    expect(VOICE_SCHEMA.properties.entries.items.required).toEqual(["name", "amount", "currency", "categoryId", "date"]);
+    expect(VOICE_SCHEMA.properties.entries.items.required).toEqual(["name", "amount", "currency", "categoryId", "date", "heard", "correctedFrom", "atHome"]);
   });
 });
 
@@ -64,6 +71,24 @@ describe("normaliseEntries", () => {
   it("a currency with no cash taken out stays in the list as cash, for the review to flag", () => {
     const [entry] = normaliseEntries({ entries: [{ name: "Bus", amount: "2", currency: "EUR", categoryId: null, date: "2026-12-12" }] }, ctx);
     expect(entry).toMatchObject({ paidWith: "cash", currency: "EUR", amount: 200 });
+  });
+
+  it("keeps what it heard, what it corrected and an at-home bill, only when given", () => {
+    const out = normaliseEntries(
+      {
+        entries: [
+          { name: "Boots", amount: "8.99", currency: "GBP", categoryId: "groc", date: "2026-12-12", heard: " boats ", correctedFrom: null, atHome: false },
+          { name: "Uber home", amount: "14.20", currency: "GBP", categoryId: "eat", date: "2026-12-12", heard: null, correctedFrom: "142", atHome: false },
+          { name: "Spotify", amount: "11.99", currency: "GBP", categoryId: "eat", date: "2026-12-12", heard: "", correctedFrom: "", atHome: true },
+        ],
+      },
+      ctx,
+    );
+    expect(out[0]).toEqual({ name: "Boots", paidWith: "card", currency: "GBP", amount: 899, categoryId: "groc", date: "2026-12-12", heard: "boats" });
+    expect(out[1]).toEqual(expect.objectContaining({ correctedFrom: "142" }));
+    expect(out[1]).not.toHaveProperty("heard");
+    expect(out[2]).toEqual(expect.objectContaining({ atHome: true }));
+    expect(out[2]).not.toHaveProperty("heard");
   });
 
   it("anything that isn't the expected shape gives no entries", () => {

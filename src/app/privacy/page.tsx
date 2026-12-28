@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Card } from "@/components/ui";
-import { focusRing } from "@/components/ui/focus";
+import { Card, focusRing } from "@/components/ds";
 import { getServerI18n } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,7 +31,7 @@ export default async function PrivacyPage() {
         <h1 className="text-title font-semibold text-text">{p.title}</h1>
         <p className={text}>{p.intro}</p>
       </div>
-      <Card className="flex flex-col gap-6 md:p-8">
+      <Card layout="flex flex-col gap-6">
         <Part title={p.storeTitle}>
           <ul className={`list-disc pl-5 ${text}`}>
             <li>{p.storeGoogle}</li>
@@ -56,7 +55,7 @@ export default async function PrivacyPage() {
         <Part title={p.takeTitle}>
           <p className={text}>
             {p.takeBefore}
-            <Link href="/settings" className={link}>
+            <Link href="/settings/account" className={link}>
               {p.takeLink}
             </Link>
             {p.takeAfter}

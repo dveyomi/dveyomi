@@ -76,30 +76,32 @@
 - [ ] Component audit: every component in `src/components` and `src/components/ui`, marked new / old / update / scrap, with where it's used; a summary board on the canvas.
 - [ ] Publish the canvas; send David the links. **Stop: David reviews the audit.** His answers turn each flow checklist into the fix list for Tasks 5–8.
 
-### Task 5: Budget — tabs at the top, a header card per tab, Saving and Debts (rows 2, 3)
+> **Superseded:** Tasks 5–10 below are replaced by `docs/superpowers/plans/2026-12-15-redesign.md`. Do not build from them.
+
+### Task 5: Budget — tabs at the top, a header card per tab, Saving and Debts (rows 2, 3) (SUPERSEDED, see docs/superpowers/plans/2026-12-15-redesign.md)
 **Files:** from the audit checklist; Test `e2e/boards.spec.ts` (Budget section), unit tests beside changed components.
 - [ ] Structure test first: tabs are the first control under the header; switching to Saving shows the Saving header card (board 13) and to Debts the Debts card (14); sections and headings in board order.
 - [ ] Watch it fail; build to the boards, replacing old components; delete replaced ones.
 - [ ] Side-by-side images regenerated; layout check, unit tests, types, lint pass.
 - [ ] PR with before/after/board images, checklist, Tokens added, Icons to revisit, a11y changes. Stop for David.
 
-### Task 6: Calendar tab and recurring payments (rows 10, 11)
+### Task 6: Calendar tab and recurring payments (rows 10, 11) (SUPERSEDED, see docs/superpowers/plans/2026-12-15-redesign.md)
 - [ ] Same shape as Task 5: structure tests for CalD1–CalE2 and Rec1a–Rec1h states, then build, images, PR.
 
-### Task 7: Trips (rows 4–9, 12)
+### Task 7: Trips (rows 4–9, 12) (SUPERSEDED, see docs/superpowers/plans/2026-12-15-redesign.md)
 - [ ] Same shape: structure tests for every trip board (J01–J21, E1–E7, TripExpenses, TripAfter, TripCashOut, TripConvert, charts 5a–5f, A1–A4, T1a–T1g), then build, images, PR.
 
-### Task 8: Smart categories (row 1)
+### Task 8: Smart categories (row 1) (SUPERSEDED, see docs/superpowers/plans/2026-12-15-redesign.md)
 - [ ] Same shape for 12, 12b, 12c.
 
-### Task 9: Make it stick
+### Task 9: Make it stick (SUPERSEDED, see docs/superpowers/plans/2026-12-15-redesign.md)
 **Files:** `package.json` (script `audit:images`), `docs/design-system-rules.md`, `AGENTS.md`, `.github/workflows/checks.yml`.
 - [ ] `npm run audit:images` regenerates the side-by-side set.
 - [ ] Rules: a screen isn't done until its side-by-side matches and its structure check passes; a changed board changes its screen and check in the same week; the board leads.
 - [ ] `e2e/boards.spec.ts` runs in CI with the layout check.
 - [ ] Commit, PR.
 
-### Task 10: Speed and clean-up (after the flow fixes)
+### Task 10: Speed and clean-up (after the flow fixes) (SUPERSEDED, see docs/superpowers/plans/2026-12-15-redesign.md)
 Skills: vercel-react-best-practices, next-best-practices (read `node_modules/next/dist/docs/` first),
 simplify, code-review, superpowers:systematic-debugging.
 - [ ] Measure first: build, start, and time with Playwright the main screens and taps (Expenses,

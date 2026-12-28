@@ -176,7 +176,7 @@ describe("transaction constraints", () => {
 });
 
 describe("table privileges", () => {
-  it("authenticated has exactly select/insert/update/delete (profiles: no delete; leftover_movements: update on one column; carry_adjustments: select/insert only; feedback: select, insert on some columns; cash_spends: no update); anon has none", () => {
+  it("authenticated has exactly select/insert/update/delete (profiles: no delete; leftover_movements: update on one column; carry_adjustments: select/insert only; feedback: select, insert on some columns; cash_spends, trip_leftovers, trip_cash_answers: no update; fund_additions, fund_undos: no delete; bank_holidays: select only); anon has none", () => {
     const rows = queryAsPostgres<{ table_name: string; anon: string | null; authenticated: string | null }>(`
       select t.table_name,
         (select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants g
@@ -186,16 +186,18 @@ describe("table privileges", () => {
       from information_schema.tables t
       where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
       order by t.table_name`);
-    expect(rows).toHaveLength(21);
+    expect(rows).toHaveLength(28);
     for (const row of rows) {
       const expected =
         row.table_name === "profiles"
           ? "INSERT,SELECT,UPDATE"
-          : row.table_name === "leftover_movements" || row.table_name === "cash_spends"
+          : ["leftover_movements", "cash_spends", "trip_leftovers", "trip_cash_answers"].includes(row.table_name)
             ? "DELETE,INSERT,SELECT"
+            : ["fund_additions", "fund_undos"].includes(row.table_name)
+              ? "INSERT,SELECT,UPDATE"
             : row.table_name === "carry_adjustments"
               ? "INSERT,SELECT"
-              : row.table_name === "feedback"
+              : row.table_name === "feedback" || row.table_name === "bank_holidays"
                 ? "SELECT"
               : "DELETE,INSERT,SELECT,UPDATE";
       expect(row).toEqual({ table_name: row.table_name, anon: null, authenticated: expected });

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit category</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.bump{animation:bump 380ms cubic-bezier(.34,1.8,.64,1)}
+@keyframes bump{from{transform:scale(.7)}to{transform:none}}
+.sheet{animation:up 320ms cubic-bezier(.34,1.3,.64,1)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.caret{display:inline-block;width:2px;height:20px;background:#3D4FC7;margin-left:1px;vertical-align:-4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.bump,.sheet,.caret{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden; font-family: Geist, system-ui, sans-serif">
+
+<div style="position: relative; height: 44px; margin: 20px 16px 0; display: flex; align-items: center; justify-content: center">
+<a href="Flow-D1.dc.html" aria-label="Close" style="position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+</a>
+<h1 style="margin: 0; font-size: 17px; font-weight: 600">{{title}}</h1>
+</div>
+
+<!-- Live preview: icon follows the name, tinted with the chosen colour -->
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: {{previewTop}}">
+<button onClick="{{openPicker}}" aria-label="Change icon" class="{{bumpCls}}" style="width: 72px; height: 72px; border-radius: 999px; border: 0; background: {{tint}}; display: flex; align-items: center; justify-content: center; padding: 0; position: relative">
+<sc-if value="{{hasIcon}}" hint-placeholder-val="{{ true }}"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{colour}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icon}}"></path></svg></sc-if>
+<sc-if value="{{noIcon}}" hint-placeholder-val="{{ false }}"><span style="font-size: 30px; font-weight: 600; color: {{colour}}">{{letter}}</span></sc-if>
+<span style="position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF; border: 1px solid #C9CBD6; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></span>
+</button>
+<span style="font-size: 13px; color: #5D5F6B">{{iconHint}}</span>
+</div>
+
+<div style="padding: 0 16px; margin-top: 20px; display: flex; flex-direction: column; gap: 18px">
+<label style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #5D5F6B">Name</span>
+<button onClick="{{typeMore}}" style="height: 48px; border-radius: 12px; background: #FFFFFF; border: {{nameBorder}}; display: flex; align-items: center; padding: 0 14px; font-size: 16px; text-align: left; color: {{nameInk}}">{{nameText}}<sc-if value="{{typing}}" hint-placeholder-val="{{ false }}"><span class="caret"></span></sc-if></button>
+</label>
+
+<sc-if value="{{showRest}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #5D5F6B">Need or want</span>
+<div role="{{seg0.groupRole}}" aria-label="Need or want" style="flex: none; width: 100%; height: 44px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: #EDEDF3; display: grid; grid-template-columns: {{seg0.cols}}; color: #1E1F2B"><sc-for list="{{seg0.items}}" as="seg0Item" hint-placeholder-count="2"><button role="{{seg0Item.role}}" aria-selected="{{seg0Item.sel}}" aria-checked="{{seg0Item.sel}}" onClick="{{seg0Item.pick}}" style="min-width: 0; border: 0; border-radius: 999px; background: {{seg0Item.bg}}; box-shadow: {{seg0Item.shadow}}; font-family: inherit; font-size: 14px; font-weight: {{seg0Item.weight}}; color: {{seg0Item.ink}}; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color 180ms, box-shadow 180ms, color 180ms">{{seg0Item.label}}</button></sc-for></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; color: #5D5F6B">Colour</span>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{swatches}}" as="w" hint-placeholder-count="8">
+<button onClick="{{w.pick}}" aria-label="{{w.name}}" aria-pressed="{{w.on}}" style="width: 36px; height: 36px; border-radius: 999px; border: 0; padding: 0; background: {{w.ring}}; display: flex; align-items: center; justify-content: center">
+<span style="width: 28px; height: 28px; border-radius: 999px; background: {{w.hex}}; display: flex; align-items: center; justify-content: center"><sc-if value="{{w.onB}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="height: 44px; box-sizing: border-box; border-radius: 12px; background: #FFFFFF; border: 1px solid #8A8C99; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px">
+<span style="display: flex; align-items: center; gap: 8px; color: #5D5F6B"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D5F6B" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>Budget each period</span>
+<span style="font-weight: 500; color: {{budgetInk}}">{{budgetText}}</span>
+</div>
+<span style="font-size: 13px; color: #5D5F6B">{{budgetHint}}</span>
+</div>
+</sc-if>
+</div>
+
+<a href="Flow-D1.dc.html" style="position: absolute; left: 16px; right: 16px; bottom: {{saveBottom}}; height: 52px; border-radius: 999px; background: {{saveBg}}; color: {{saveInk}}; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 600">{{saveLabel}}</a>
+
+<!-- Phone's own text keyboard while typing the name -->
+<sc-if value="{{typing}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 286px; background: #D1D3D9; padding: 8px 3px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 11px">
+<sc-for list="{{kbRows}}" as="row" hint-placeholder-count="3">
+<div style="display: flex; justify-content: center; gap: 6px; padding: 0 {{row.pad}}">
+<sc-for list="{{row.keys}}" as="key" hint-placeholder-count="10">
+<span style="flex: 1; max-width: 33px; height: 42px; border-radius: 5px; background: #FFFFFF; box-shadow: 0 1px 0 rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 22px; color: #000">{{key}}</span>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; gap: 6px; padding: 0 3px">
+<span style="width: 88px; height: 42px; border-radius: 5px; background: #ABB0BA; display: flex; align-items: center; justify-content: center; font-size: 15px">123</span>
+<span style="flex: 1; height: 42px; border-radius: 5px; background: #FFFFFF; box-shadow: 0 1px 0 rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 15px">space</span>
+<button onClick="{{doneTyping}}" style="width: 88px; height: 42px; border-radius: 5px; border: 0; background: #0A60FF; color: #FFFFFF; font-size: 15px">done</button>
+</div>
+</div>
+</sc-if>
+
+<!-- Icon picker -->
+<sc-if value="{{picker}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{closePicker}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(30, 31, 43, 0.45)"></button>
+<div class="sheet" role="dialog" aria-label="Choose an icon" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 10px 16px 34px; box-sizing: border-box">
+<div style="width: 36px; height: 5px; border-radius: 999px; background: #D9D9D5; margin: 0 auto 12px"></div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600">Choose an icon</h2>
+<button onClick="{{closePicker}}" style="border: 0; background: #EDEDF3; border-radius: 999px; height: 36px; padding: 0 16px; font-size: 14px; font-weight: 600">Done</button>
+</div>
+<p style="margin: 0 0 14px; font-size: 14px; color: #5D5F6B">We picked one from the name. Tap another to change it.</p>
+<div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px">
+<sc-for list="{{icons}}" as="ic" hint-placeholder-count="24">
+<button onClick="{{ic.pick}}" aria-label="{{ic.name}}" style="aspect-ratio: 1; border-radius: 999px; border: {{ic.border}}; box-shadow: {{ic.ring}}; background: {{ic.bg}}; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ic.ink}}" stroke-width="{{ic.weight}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ic.d}}"></path></svg>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"name":{"editor":"select","options":["","P","Pets"],"default":""},"typing":{"editor":"boolean","default":false},"picker":{"editor":"boolean","default":false},"editing":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+const IC = {
+  paw: 'M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z',
+  cart: 'M2.05 2.05l1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25M16 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+  fork: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7',
+  bus: 'M4 6 2 7M10 6h4M22 7l-2-1M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM4 11h16M8 15h.01M16 15h.01M6 19v2M18 21v-2',
+  home: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM2 10L22 10M6 14h2',
+  bag: 'M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z', dumbbell: 'M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829zM2.5 21.5l1.4-1.4M20.1 3.9l1.4-1.4M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829zM9.6 14.4l4.8-4.8',
+  plane: 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2', gift: 'M12 7v14M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5M4 7h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z',
+  cup: 'M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2',
+  heart: 'M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5',
+  baby: 'M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5M15 12h.01M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1M9 12h.01',
+  book: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20',
+  music: 'M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M3 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  game: 'M6 11L10 11M8 9L8 13M15 12L15.01 12M18 10L18.01 10M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5',
+  phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2zM12 18h.01', bolt: 'M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z',
+  shirt: 'M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23', pill: 'M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7M8.5 8.5l7 7',
+  scissors: 'M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M8.12 8.12 12 12M20 4 8.12 15.88M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M14.8 14.8 20 20',
+  repeat: 'M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
+  tag: 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42zM7 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0', dots: 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'
+};
+const SW = [['Coral', '#D9583B', '#FBE5DF'], ['Amber', '#C98A12', '#FBEFD6'], ['Green', '#5E9A2E', '#E8F3DC'], ['Teal', '#22876A', '#DCF0E8'], ['Sky', '#1F86AD', '#DCEFF6'], ['Blue', '#4166CC', '#E2E9FA'], ['Violet', '#7E52C7', '#EDE4FA'], ['Pink', '#C64C85', '#F9E1EC']];
+const GUESS = [[/pet|dog|cat|vet/i, 'paw'], [/gym|fit|sport/i, 'dumbbell'], [/coffee|cafe/i, 'cup'], [/travel|holiday|trip|flight/i, 'plane'], [/gift|present|birthday/i, 'gift'], [/kid|child|baby/i, 'baby'], [/book|study|course/i, 'book'], [/game/i, 'game'], [/phone|mobile/i, 'phone'], [/energy|electric|gas|bill/i, 'bolt'], [/cloth|fashion/i, 'shirt'], [/health|doctor|pharma/i, 'pill'], [/food|eat|restaurant/i, 'fork'], [/grocer|supermarket/i, 'cart']];
+const STEPS = ['', 'P', 'Pets'];
+class Component extends DCLogic {
+renderVals() {
+  const s = this.state, p = this.props;
+  const editing = p.editing ?? false;
+  const name = s.name ?? p.name ?? (editing ? 'Grocery' : '');
+  const typing = s.typing ?? p.typing ?? false;
+  const picker = s.picker ?? p.picker ?? false;
+  const kind = s.kind ?? (editing ? 'need' : 'want');
+  const sw = s.colour ?? (editing ? 2 : 3);
+  const guessed = editing ? 'cart' : (GUESS.find(([re]) => re.test(name)) || [null, null])[1];
+  const chosen = s.icon ?? guessed;
+  const [, colour, tint] = SW[sw];
+  const hasIcon = !!chosen;
+  return {
+    title: editing ? 'Edit category' : 'New category',
+    previewTop: typing ? '16px' : '24px',
+    colour, tint, hasIcon, noIcon: !hasIcon,
+    icon: hasIcon ? IC[chosen] : '', letter: name ? name[0].toUpperCase() : '?',
+    bumpCls: hasIcon && !s.icon ? 'bump' : '',
+    iconHint: hasIcon ? (s.icon ? 'Your choice. Tap to change.' : 'Picked from the name. Tap to change.') : (name ? 'Keep typing and we’ll pick an icon' : 'Type a name and we’ll pick an icon'),
+    typing,
+    nameText: name || 'e.g. Pets', nameInk: name ? '#1E1F2B' : '#9A9DA3',
+    nameBorder: typing ? '2px solid #3D4FC7' : '1px solid #DEDFE7',
+    typeMore: () => { const i = STEPS.indexOf(name); this.setState({ typing: true, name: editing ? name : STEPS[Math.min(STEPS.length - 1, i + 1)], icon: undefined }); },
+    doneTyping: () => this.setState({ typing: false }),
+    showRest: !typing,
+    kindOptions: ['Need', 'Want'], kindIndex: kind === 'need' ? 0 : 1,
+    pickKind: i => this.setState({ kind: i === 0 ? 'need' : 'want' }),
+    kinds: [['need', 'Need'], ['want', 'Want']].map(([k, label]) => ({ label, pick: () => this.setState({ kind: k }),
+      bg: k === kind ? '#FFFFFF' : 'transparent', shadow: k === kind ? '0 1px 3px rgba(11,11,12,0.14)' : 'none',
+      ink: k === kind ? '#1E1F2B' : '#5D5F6B', weight: k === kind ? '600' : '500' })),
+    swatches: SW.map(([n, hex], i) => ({ name: n, hex, on: i === sw ? 'true' : 'false', onB: i === sw,
+      ring: i === sw ? 'radial-gradient(circle, #FFFFFF 15px, ' + hex + ' 16px)' : 'transparent', pick: () => this.setState({ colour: i }) })),
+    budgetText: editing ? '£200' : '£0', budgetInk: editing ? '#1E1F2B' : '#9A9DA3',
+    budgetHint: editing ? 'Changes this budget and the ones after it.' : 'Optional. You can set it later.',
+    saveLabel: editing ? 'Save changes' : 'Create category',
+    saveBottom: typing ? '298px' : '28px',
+    saveBg: name ? '#4A5BD9' : '#DDDFEA', saveInk: name ? '#FFFFFF' : '#6E7080',
+    picker,
+    openPicker: () => this.setState({ picker: true, typing: false }),
+    closePicker: () => this.setState({ picker: false }),
+    icons: Object.keys(IC).map(k => ({ name: k, d: IC[k], pick: () => this.setState({ icon: k, picker: false }),
+      bg: k === chosen ? tint : '#F4F4F8', border: '0', ring: k === chosen ? '0 0 0 2px #FFFFFF, 0 0 0 4px ' + colour : 'none', weight: k === chosen ? '2' : '1.75', ink: k === chosen ? colour : '#1E1F2B' })),
+    kbRows: [{ pad: '0', keys: 'qwertyuiop'.split('') }, { pad: '18px', keys: 'asdfghjkl'.split('') }, { pad: '50px', keys: 'zxcvbnm'.split('') }]
+  };
+}
+}
+
+// The segmented switch, drawn in this screen (it used to be the separate Tabs component).
+function segTabs(self, key, options, selected, onPick, choice) {
+  const sel = onPick ? (selected ?? 0) : (self.state[key] ?? selected ?? 0);
+  return { groupRole: choice ? 'radiogroup' : 'tablist', cols: 'repeat(' + options.length + ', minmax(0, 1fr))',
+    items: options.map((label, i) => { const on = i === sel;
+      return { label, role: choice ? 'radio' : 'tab', sel: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent',
+        shadow: on ? '0 1px 3px rgba(30,31,43,0.14)' : 'none', ink: on ? '#1E1F2B' : '#5D5F6B', weight: on ? '600' : '500',
+        pick: () => { self.setState({ [key]: i }); if (onPick) onPick(i); } }; }) };
+}
+(function () {
+  const base = Component.prototype.renderVals;
+  Component.prototype.renderVals = function () {
+    const v = base.call(this);
+    v.seg0 = segTabs(this, 'seg0', v.kindOptions, v.kindIndex, v.pickKind, true);
+    return v;
+  };
+})();
+</script>
+</body>
+</html>

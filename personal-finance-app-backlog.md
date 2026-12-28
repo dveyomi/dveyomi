@@ -8,6 +8,8 @@ Updated 2026-11-25. Items move to the design doc once decided.
 - Expenses comparison shows very large percentages when last month was small (e.g. "+2913.1%"). Suggest hiding the percentage above a cap or when last month was under a few pounds.
 - One default he hasn't specifically confirmed (my call): over-allocation (allocations exceed the monthly total) is allowed, shows a loud red state until fixed, and never clamps category cards (the reference shows "£0.00 left" on a £5,000 card with £5 spent, which hides the real position). His earlier comment on this was unclear; he can correct it when he reviews the design doc.
 
+- Cash machine fees on Take out cash (H3-14), parked 26 Dec: a "Machine fee" switch row, off by default; on, it opens a fee amount in the local currency (e.g. NT$100 on NT$5,000) and the line under it shows the fee in pounds. Machines only charge sometimes, so no default and no hint. Still to decide: is the fee its own expense on the trip ("Cash machine fee £2.50", counted in trip spending, cash at the plain rate) or only a note on the withdrawal (fee stays inside the rate)? Needs a small database change either way; mock both states on the canvas before building. Today a fee can already be counted by entering the full pounds in "Your bank took".
+
 ## Next build batch (designed, not built yet)
 Collected 2026-12-13. Each item has boards on the design canvas ("Voice entries journey" artifact). David is adding more items before the batch is built. Before building: a per-screen checklist he approves, side-by-side screenshots against the boards (phone size, light and dark), the layout check extended to every new state, then one pull request per item.
 
@@ -28,6 +30,7 @@ Collected 2026-12-13. Each item has boards on the design canvas ("Voice entries 
   - card vs cash, and cash left, shown visually rather than as one line of text
   - spending per day, shown visually (e.g. a small bar per day)
   - and a decision on the layout: one page, or two tabs such as **Summary** (totals, per day, card vs cash) and **Expenses** (the full breakdown).
+- **Setup amounts step (after A3):** set each category's amount during setup. Needs a board.
 
 ## After the redesign is live
 - **Code clean-up** (David, 2026-12-22; after the redesign's last task, which already deletes the old components, and before the speed check). One pull request per step, behaviour unchanged, all tests passing. Figures are from a trial on the redesign branch on 22 Dec; re-run the tools first.

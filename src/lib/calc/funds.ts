@@ -15,6 +15,15 @@ export type FundEntry = {
   refId: string;
 };
 
+/**
+ * Whether a fund holding `balancePence` can pay `amountPence`. Editing an expense already paid from it,
+ * `ownPence` (what it took) is added back. An empty or overdrawn fund pays nothing.
+ */
+export function fundCovers(balancePence: number, amountPence: number, ownPence = 0): boolean {
+  // Keeping or lowering what it already took never makes a fund worse, even an overdrawn one.
+  return amountPence <= ownPence || amountPence <= balancePence + ownPence;
+}
+
 /** Balance = opening + contributions - withdrawals - fund-paid spending. `paidFromFund` is already filtered to this fund. */
 export function fundBalance(openingPence: number, movements: FundMovement[], paidFromFund: Txn[]): number {
   let balance = openingPence;

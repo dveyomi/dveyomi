@@ -71,9 +71,9 @@ describe("loadCategoryView", () => {
     expect(view!.figure).toMatchObject({ allocatedPence: 50000, spentPence: 10000, leftPence: 40000 });
     // Every in-period expense, fund-paid ones included and tagged, newest first.
     expect(view!.transactions).toEqual([
-      { id: expect.any(String), name: "Train", amountPence: 4000, date: "2026-11-20", fundName: null },
-      { id: expect.any(String), name: "Flights", amountPence: 30000, date: "2026-11-12", fundName: "Holiday" },
-      { id: expect.any(String), name: "Taxi", amountPence: 6000, date: "2026-11-03", fundName: null },
+      { id: expect.any(String), name: "Train", amountPence: 4000, date: "2026-11-20", fundName: null, paidWith: "card", cash: null },
+      { id: expect.any(String), name: "Flights", amountPence: 30000, date: "2026-11-12", fundName: "Holiday", paidWith: "card", cash: null },
+      { id: expect.any(String), name: "Taxi", amountPence: 6000, date: "2026-11-03", fundName: null, paidWith: "card", cash: null },
     ]);
     // It has expenses, so it can only be removed from the budget.
     expect(view!.inUse).toBe("expenses");

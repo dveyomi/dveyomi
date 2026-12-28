@@ -49,6 +49,11 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 /** Service-role client: bypasses RLS. Use only for test setup and teardown. */
 export const admin: SupabaseClient = createClient(stack.url, stack.serviceRoleKey, noSession);
 
+/** A client with no session: what a signed-out visitor (the anon role) can do. */
+export function signedOutClient(): SupabaseClient {
+  return createClient(stack.url, stack.anonKey, noSession);
+}
+
 export type TestUser = { id: string; email: string; client: SupabaseClient };
 
 /** Creates a confirmed user through the admin API and returns a client signed in as them. */

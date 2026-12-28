@@ -1,10 +1,16 @@
-import { nameKey, periodContaining, type IsoDate } from "@/lib/calc";
+import { budgetPeriodContaining, fundBalance, nameKey, type Frequency, type FundMovement, type IsoDate } from "@/lib/calc";
+import { allRows } from "./paging";
+import { loadPayContext } from "./payday";
 import { isId, type Kind } from "@/lib/validation/budgetEdit";
 import type { ExpenseInput } from "@/lib/validation/expense";
+import { isAutomatic } from "./automatic";
 import { NameTakenError } from "./budgetEdit";
-import { NotEnoughCashError } from "./cash";
+import { MissingReferenceError, NotEnoughCashError, TransactionNotFoundError } from "./errors";
 import { laterPaymentAmounts, RecurringChangedError } from "./recurring";
 import type { TripChoice } from "./trips";
+
+export { MissingReferenceError, TransactionNotFoundError } from "./errors";
+import type { Json } from "@/db/database.types";
 import type { Db } from "./types";
 
 /** An expense's stored values, as the edit form starts from them. */
@@ -21,8 +27,10 @@ export type ExpenseRecord = {
   notes: string | null;
   /** Set when it is a payment of a recurring rule. */
   recurringRuleId: string | null;
-  /** Auto-added by a recurring rule and not yet checked. */
-  unchecked: boolean;
+  /** How often its recurring payment repeats while it runs (B10q "Every month"); null when it doesn't repeat. */
+  repeat: Frequency | null;
+  /** Added by its recurring rule on its due day (R38a): "Added automatically on its due day". */
+  automatic: boolean;
   /** Its trip: automatic (by date), not in a trip, or added to a trip by hand. */
   trip: TripChoice;
   paidWith: "card" | "cash";
@@ -34,8 +42,10 @@ export type ExpenseRecord = {
 
 /** What the expense form offers: the user's categories and funds, by name. */
 export type ExpenseOptions = {
-  categories: { id: string; name: string; kind: Kind }[];
-  funds: { id: string; name: string }[];
+  /** Each category's picked icon and colour (null: chosen from its name), for the Add form's pills. */
+  categories: { id: string; name: string; kind: Kind; icon: string | null; colour: string | null }[];
+  /** Each fund with what it holds now, so Paid from never offers an empty pot as the default. */
+  funds: { id: string; name: string; balancePence: number }[];
 };
 
 /** A checked expense with an existing category. Text must already be trimmed and within the limits. */
@@ -51,19 +61,27 @@ export type TransactionInput = {
   trip?: TripChoice;
 };
 
-/** The category or fund isn't one of the user's (or no longer exists). */
-export class MissingReferenceError extends Error {
+/** Undo of a delete that can't put the expense back: it is back already, its cash went, or what it pointed at has gone. */
+export class ExpenseUndoRefusedError extends Error {
   constructor() {
-    super("That category, fund or trip no longer exists. Reload and try again.");
-    this.name = "MissingReferenceError";
+    super("This expense can't be put back any more.");
+    this.name = "ExpenseUndoRefusedError";
   }
 }
 
-/** The expense isn't one of the user's (or has been deleted). */
-export class TransactionNotFoundError extends Error {
+/** A manual expense that isn't the recurring payment it was saved as (C2n): the match no longer holds. */
+export class PaymentNotMatchedError extends Error {
   constructor() {
-    super("This expense no longer exists. It may have been deleted in another tab.");
-    this.name = "TransactionNotFoundError";
+    super("This isn't that payment any more. Save it as its own expense.");
+    this.name = "PaymentNotMatchedError";
+  }
+}
+
+/** Repeat asked of an expense that can't repeat: one paid with cash. */
+export class NotRepeatableError extends Error {
+  constructor() {
+    super("A cash expense can't repeat. Change it to card first.");
+    this.name = "NotRepeatableError";
   }
 }
 
@@ -99,15 +117,29 @@ const tripColumns = (trip: TripChoice) =>
 
 /** The user's categories and funds, by name, for the expense form. */
 export async function loadExpenseOptions(supabase: Db): Promise<ExpenseOptions> {
-  const [categories, funds] = await Promise.all([
-    supabase.from("categories").select("id, name, kind").order("name"),
-    supabase.from("funds").select("id, name").order("name"),
+  const [categories, funds, movements, paid] = await Promise.all([
+    supabase.from("categories").select("id, name, kind, icon, colour").order("name"),
+    supabase.from("funds").select("id, name, opening_pence").order("name"),
+    allRows((count) => supabase.from("fund_movements").select("id, fund_id, date, kind, amount_pence", count).order("id")),
+    allRows((count) =>
+      supabase.from("transactions").select("id, amount_pence, date, category_id, fund_id", count).not("fund_id", "is", null).order("id"),
+    ),
   ]);
   if (categories.error) throw categories.error;
   if (funds.error) throw funds.error;
+  const movesOf = Map.groupBy(movements, (mv) => mv.fund_id);
+  const paidOf = Map.groupBy(paid, (t) => t.fund_id!);
   return {
-    categories: categories.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind })),
-    funds: funds.data,
+    categories: categories.data.map((c) => ({ id: c.id, name: c.name, kind: c.kind as Kind, icon: c.icon, colour: c.colour })),
+    funds: funds.data.map((f) => ({
+      id: f.id,
+      name: f.name,
+      balancePence: fundBalance(
+        f.opening_pence,
+        (movesOf.get(f.id) ?? []).map((mv) => ({ id: mv.id, date: mv.date, kind: mv.kind as FundMovement["kind"], amountPence: mv.amount_pence })),
+        (paidOf.get(f.id) ?? []).map((t) => ({ id: t.id, amountPence: t.amount_pence, date: t.date, categoryId: t.category_id, fundId: t.fund_id })),
+      ),
+    })),
   };
 }
 
@@ -118,17 +150,16 @@ export type CategoryHints = { lastByName: Record<string, string>; usage: Record<
 const HINT_HISTORY = 400;
 
 export async function loadCategoryHints(supabase: Db, today: IsoDate): Promise<CategoryHints> {
-  const [profile, recent] = await Promise.all([
-    supabase.from("profiles").select("budget_start_day").single(),
+  const [paydays, recent] = await Promise.all([
+    loadPayContext(supabase),
     supabase
       .from("transactions")
       .select("name, category_id, date")
       .order("date", { ascending: false })
       .limit(HINT_HISTORY),
   ]);
-  if (profile.error) throw profile.error;
   if (recent.error) throw recent.error;
-  const period = periodContaining(today, profile.data.budget_start_day);
+  const period = budgetPeriodContaining(today, paydays);
   const lastByName: Record<string, string> = {};
   const usage: Record<string, number> = {};
   for (const t of recent.data) {
@@ -145,7 +176,7 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
   const { data, error } = await supabase
     .from("transactions")
     .select(
-      "id, name, amount_pence, date, category_id, fund_id, debt_id, account_label, notes, recurring_rule_id, unchecked, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
+      "id, name, amount_pence, date, category_id, fund_id, debt_id, account_label, notes, recurring_rule_id, recurring_rules(frequency, end_date), source, trip_override, trip_id, paid_with, cash_currency, cash_amount, cash_spends(local_amount, home_amount, cash_withdrawals(local_amount, home_amount, date, created_at))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -162,7 +193,8 @@ export async function loadTransaction(supabase: Db, id: string): Promise<Expense
     accountLabel: data.account_label,
     notes: data.notes,
     recurringRuleId: data.recurring_rule_id,
-    unchecked: data.unchecked,
+    repeat: data.recurring_rules && data.recurring_rules.end_date === null ? (data.recurring_rules.frequency as Frequency) : null,
+    automatic: isAutomatic(data),
     trip: !data.trip_override ? "auto" : (data.trip_id ?? "none"),
     paidWith: data.paid_with === "cash" ? "cash" : "card",
     cash: data.paid_with === "cash" && data.cash_currency && data.cash_amount ? { currency: data.cash_currency, amount: data.cash_amount } : null,
@@ -273,3 +305,49 @@ export async function saveExpense(supabase: Db, id: string | null, input: Expens
   return data;
 }
 
+
+/**
+ * Sets, changes or removes Repeat on a saved expense (B10, B10q): set_expense_repeat makes its recurring
+ * payment, starts the schedule again from it at a new frequency, or ends it ("Never", null) so the payments
+ * already added stay and no more are added. Throws TransactionNotFoundError for an unknown id or another
+ * user's expense, NotRepeatableError for a cash expense.
+ */
+export async function setExpenseRepeat(supabase: Db, id: string, repeat: Frequency | null, today: IsoDate): Promise<void> {
+  const { error } = await supabase.rpc("set_expense_repeat", { p_id: id, p_repeat: repeat, p_today: today });
+  if (error?.code === "P0002") throw new TransactionNotFoundError();
+  if (error?.code === "22023" && (error.message ?? "").includes("paid by card")) throw new NotRepeatableError();
+  if (error) throw error;
+}
+
+/** What deleting an expense returns, for its Undo: the row, its cash parts and its trip cost links (0037). */
+export type DeletedExpense = Json;
+
+/**
+ * Deletes an expense with no "Are you sure?" (B1d, R131) and returns what Undo needs to put it back.
+ * Throws TransactionNotFoundError for an unknown id or another user's expense.
+ */
+export async function deleteExpense(supabase: Db, id: string): Promise<DeletedExpense> {
+  const { data, error } = await supabase.rpc("delete_expense", { p_id: id });
+  if (error?.code === "P0002") throw new TransactionNotFoundError();
+  if (error) throw error;
+  return data;
+}
+
+/** Undo of deleteExpense: puts the expense back as it was and returns its id. ExpenseUndoRefusedError when it can't. */
+export async function undoDeleteExpense(supabase: Db, deleted: DeletedExpense): Promise<string> {
+  const { data, error } = await supabase.rpc("undo_delete_expense", { p_snapshot: deleted });
+  if (error?.code === "PT409" || error?.code === "22023") throw new ExpenseUndoRefusedError();
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Saves a manual expense as the recurring payment due on `dueDate` that it matches (C2n, R133): it is
+ * linked to the rule and that date is skipped, so the recurring job never adds it again and it leaves
+ * Coming up. PaymentNotMatchedError when the match doesn't hold (count_as_recurring_payment checks it).
+ */
+export async function countAsPayment(supabase: Db, txnId: string, ruleId: string, dueDate: IsoDate): Promise<void> {
+  const { error } = await supabase.rpc("count_as_recurring_payment", { p_transaction_id: txnId, p_rule_id: ruleId, p_due_date: dueDate });
+  if (error?.code === "PT409") throw new PaymentNotMatchedError();
+  if (error) throw error;
+}

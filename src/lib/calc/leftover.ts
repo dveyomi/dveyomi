@@ -27,6 +27,25 @@ export function leftoverBreakdown(
   return { totalPence, sources };
 }
 
+export type FreedLine = { ruleId: string; name: string; pence: number };
+
+/**
+ * "Freed by paused payments · Gym" (R130, D9): one line per paused or skipped payment, largest
+ * first (then by name), adding up to `countedPence`, the freed amount leftoverBreakdown counted
+ * (it caps freed money at the leftover). A payment that freed nothing, or that the cap leaves
+ * nothing for, has no line.
+ */
+export function freedLines(perPayment: readonly FreedLine[], countedPence: number): FreedLine[] {
+  let left = Math.max(0, countedPence);
+  const lines: FreedLine[] = [];
+  for (const p of [...perPayment].sort((a, b) => b.pence - a.pence || a.name.localeCompare(b.name))) {
+    const pence = Math.min(Math.max(0, p.pence), left);
+    if (pence > 0) lines.push({ ...p, pence });
+    left -= pence;
+  }
+  return lines;
+}
+
 /**
  * Input is ordered oldest to newest. Looks at the last three periods and
  * returns category ids over budget in at least two, in first-seen order.

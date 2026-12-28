@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ChartShort</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;color:#1E1F2B}
+button{font:inherit;color:inherit}
+.grow{animation:grow 900ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pop{animation:pop 220ms cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.growy{animation:growy 700ms cubic-bezier(.34,1.2,.64,1) both;transform-origin:bottom}
+@keyframes growy{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.chip{transition:background-color 180ms,color 180ms,border-color 180ms}
+@media (prefers-reduced-motion: reduce){.grow,.growy,.pop{animation:none}.chip{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; background: #F4F4F8; position: relative; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; padding: 16px 16px 0"><a href="Flow-H1-2.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #EDEDF3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1F2B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a><div style="flex: 1; text-align: center; font-size: 17px; font-weight: 600">🇳🇱 Amsterdam</div><span style="width: 44px"></span></div><div style="text-align: center; font-size: 13px; color: #5D5F6B; margin-top: 4px">6–7 Jun 2026 · 2 days · finished</div><div style="margin: 12px 16px 0; height: 44px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: #EDEDF3; display: grid; grid-template-columns: 1fr 1fr; font-size: 14px"><span style="border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(30,31,43,0.14); font-weight: 600; display: flex; align-items: center; justify-content: center">Summary</span><span style="display: flex; align-items: center; justify-content: center; color: #5D5F6B">Expenses</span></div><div style="padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 16px"><section style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; gap: 12px"><span style="font-size: 13px; color: #5D5F6B">You spent</span><span style="font-size: 34px; font-weight: 600; letter-spacing: -0.9px; margin-top: -8px">£237.50</span><span style="font-size: 14px">£118.75 a day</span></section><section style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30,31,43,0.06), 0 4px 16px rgba(30,31,43,0.05); padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 600">Each day</span><span style="font-size: 13px; color: #5D5F6B">£118.75 a day on average</span></div><div role="img" aria-label="Biggest day: Sat 6 Jun, £146.70" style="display: flex; justify-content: center; align-items: flex-end; gap: 10px; height: 110px; padding-top: 16px"><span class="growy" style="flex: 1; max-width: 44px; height: 100%; border-radius: 4px 4px 2px 2px; position: relative; background: #4A5BD9"></span><span class="growy" style="flex: 1; max-width: 44px; height: 62%; border-radius: 4px 4px 2px 2px; position: relative; background: #C9CEF4"></span></div><div style="display: flex; justify-content: center; font-size: 12px; color: #5D5F6B; margin-top: -4px"><span style="flex: none; width: 44px; text-align: center">Sat 6</span><span style="flex: none; width: 44px; text-align: center; margin-left: 10px">Sun 7</span></div><div style="font-size: 13px; color: #5D5F6B">Biggest day: Sat 6 Jun, £146.70</div></section><div data-design-note="true" role="note" style="border: 1.5px dashed #C99700; border-radius: 12px; background: #FFF6D6; padding: 10px 14px 12px; font-size: 13px; line-height: 1.45; color: #4D3D00"><span style="display: block; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-bottom: 4px">DESIGN NOTE · NOT PART OF THE SCREEN</span>Short trips keep bars at a fixed width, centred, so two days don't stretch across the whole card.</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

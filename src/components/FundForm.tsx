@@ -1,21 +1,20 @@
 "use client";
 
-import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveFundAction } from "@/app/(app)/budget/fundActions";
-import { AmountInput, Button, iconNames, TextField, type IconName, type Series } from "@/components/ui";
-import { monthlyToTarget, type IsoDate, type YearMonth } from "@/lib/calc";
+import { DatePickerSheet, PickerRow, iconNames, type IconName, type Series } from "@/components/ds";
+import { useI18n } from "@/i18n/client";
+import { flagFor, monthlyToTarget, type IsoDate, type YearMonth } from "@/lib/calc";
 import type { FundView } from "@/lib/data/funds";
-import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { isIsoDate } from "@/lib/validation/expense";
 import { parseColour, suggestIcon } from "./categoryIcon";
-import { ColourSwatches, IconPreviewPicker } from "./LookPickers";
+import { AmountSheet, LookForm } from "./LookForm";
 
 /**
- * Add / Edit fund (board 13e), the same shape as Add category: a round icon that follows the
- * name until one is picked, the name, a colour, an optional target and date, and about how
- * much a month gets you there.
+ * F4 New fund / Edit fund, the same shape as New category: the icon follows the name until one is picked,
+ * the name, a colour, then Target and By in one card (both optional), and about how much a month gets you
+ * there in a tip.
  */
 export function FundForm({ fund, suggestedColour, today }: { fund: FundView | null; suggestedColour: string; today: IsoDate }) {
   const { fmt, m } = useI18n();
@@ -24,67 +23,70 @@ export function FundForm({ fund, suggestedColour, today }: { fund: FundView | nu
   const [name, setName] = useState(fund?.name ?? "");
   const [picked, setPicked] = useState<IconName | null>(iconNames.find((n) => n === fund?.icon) ?? null);
   const [colour, setColour] = useState<Series>(parseColour(fund?.colour) ?? parseColour(suggestedColour) ?? 1);
-  const [target, setTarget] = useState(fund?.targetPence ? fmt.inputText(fund.targetPence) : "");
+  const [target, setTarget] = useState(fund?.targetPence ? fmt.moneyTrim(fund.targetPence) : "");
   const [by, setBy] = useState<string>(fund?.targetDate ?? "");
+  const [sheet, setSheet] = useState<"target" | "by" | null>(null);
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [pending, startPending] = useTransition();
-  const icon: IconName | null = picked ?? suggestIcon(name) ?? (name.trim() ? "savings" : null);
-  const targetPence = fmt.parseOptional(target);
+  // A fund named after a place is saving for a trip: the plane (F4's Taiwan).
+  const icon: IconName | null = picked ?? suggestIcon(name) ?? (flagFor(name) ? "plane" : name.trim() ? "savings" : null);
+  const targetPence = target.trim() === "" ? null : fmt.parseOptional(target);
   const monthly = isIsoDate(by) ? monthlyToTarget(targetPence, fund?.balancePence ?? 0, today, by) : null;
+  const backHref = fund ? `/budget/funds/${fund.id}` : "/budget?tab=saving";
 
   function save() {
     startPending(async () => {
       const result = await saveFundAction(fund?.id ?? null, { name, targetPence: targetPence ?? 0, targetDate: by, icon, colour: String(colour) });
       if (result.error) return setError({ field: result.field, message: result.error });
-      router.push(fund ? `/budget/funds/${fund.id}` : "/budget?tab=saving");
+      router.push(backHref);
     });
   }
 
   return (
-    <form
-      className="flex flex-1 flex-col gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-    >
-      <IconPreviewPicker
-        icon={icon}
-        colour={colour}
-        onPick={setPicked}
-        hint={sv.iconHint}
-        changeLabel={m.category.changeIcon}
-        chooseLabel={sv.chooseIcon}
-        testId="fund-preview"
-      />
-      <TextField
-        label={sv.name}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={MAX_NAME_LENGTH}
-        autoComplete="off"
+    <>
+      <LookForm
+        title={fund ? sv.editFund : sv.newFund}
+        onClose={() => router.push(backHref)}
+        name={name}
+        onName={setName}
         placeholder={sv.fundPlaceholder}
-        required
-        error={error && (error.field === "name" || !error.field) ? error.message : null}
+        icon={icon}
+        onIcon={setPicked}
+        colour={colour}
+        onColour={setColour}
+        nameError={error && (error.field === "name" || !error.field) ? error.message : null}
+        rows={
+          <>
+            <PickerRow look="grouped" strong label={sv.targetLabel} value={targetPence ? fmt.moneyTrim(targetPence) : sv.optional} onOpen={() => setSheet("target")} />
+            <PickerRow look="grouped" strong label={sv.byLabel} value={isIsoDate(by) ? fmt.monthYear(by.slice(0, 7) as YearMonth) : sv.optional} onOpen={() => setSheet("by")} />
+          </>
+        }
+        plan={monthly !== null && isIsoDate(by) ? sv.planNew(fmt.moneyTrim(monthly), fmt.monthYear(by.slice(0, 7) as YearMonth)) : null}
+        error={error && error.field && error.field !== "name" ? error.message : null}
+        submitLabel={pending ? m.common.saving : fund ? m.category.saveChanges : sv.addFund}
+        submitDisabled={pending || !name.trim()}
+        onSubmit={save}
       />
-      <ColourSwatches value={colour} onChange={setColour} label={sv.colour} />
-      <AmountInput label={sv.targetLabel} value={target} onChange={setTarget} allowZero error={error?.field === "target" ? error.message : null} />
-      <TextField
-        label={sv.byLabel}
-        type="date"
-        value={by}
-        min={today}
-        onChange={(e) => setBy(e.target.value)}
-        error={error?.field === "targetDate" ? error.message : null}
-      />
-      {monthly !== null && isIsoDate(by) ? (
-        <p className="text-body text-text">{sv.planNew(fmt.moneyTrim(monthly), fmt.monthYear(by.slice(0, 7) as YearMonth))}</p>
+      {sheet === "target" ? (
+        <AmountSheet
+          title={sv.targetLabel}
+          value={target}
+          onClose={() => setSheet(null)}
+          onDone={(text) => {
+            setTarget(text);
+            setSheet(null);
+          }}
+        />
       ) : null}
-      <div className="mt-auto pt-4">
-        <Button type="submit" variant="primary" size="lg" fullWidth disabled={pending || !name.trim()}>
-          {pending ? m.common.saving : fund ? m.category.saveChanges : sv.addFund}
-        </Button>
-      </div>
-    </form>
+      <DatePickerSheet
+        title={sv.byLabel}
+        open={sheet === "by"}
+        onClose={() => setSheet(null)}
+        today={today}
+        min={today}
+        value={isIsoDate(by) ? by : today}
+        onChange={setBy}
+      />
+    </>
   );
 }

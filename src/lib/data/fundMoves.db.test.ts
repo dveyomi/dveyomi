@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { datesFrom } from "@/db/testDates";
+import { datesFrom, monthName } from "@/db/testDates";
 import { createSignedInUser, deleteUser, type TestUser } from "@/db/testClients";
 import { loadBudgetView } from "./budget";
 import {
-  addToFund,
+  addMoneyToFund,
   FundNotFoundError,
   InsufficientFundsError,
   loadSavingView,
@@ -74,7 +74,7 @@ describe("withdrawFromFund", () => {
     await withdrawFromFund(db(u), TODAY, emergency, withdrawal(10000), "spending");
     const e = await fund(u, emergency);
     expect(e.balancePence).toBe(40000);
-    expect(e.history[0]).toMatchObject({ direction: "out", amountPence: 10000, title: "Withdrawn", note: "Moved to November spending" });
+    expect(e.history[0]).toMatchObject({ direction: "out", amountPence: 10000, title: "Withdrawn", note: `Moved to ${monthName(at("2026-11-01"))} spending` });
     expect(await left(u)).toBe(260000);
     const adj = await u.client.from("carry_adjustments").select("period_id, fund_id, amount_pence, reason");
     expect(adj.data).toEqual([{ period_id: periodId, fund_id: emergency, amount_pence: 10000, reason: "from_fund" }]);
@@ -86,7 +86,7 @@ describe("withdrawFromFund", () => {
   it("keeps a note typed with it", async () => {
     const { u, emergency } = await seed();
     await withdrawFromFund(db(u), TODAY, emergency, withdrawal(10000, "Car repair"), "spending");
-    expect((await fund(u, emergency)).history[0].note).toBe("Moved to November spending · Car repair");
+    expect((await fund(u, emergency)).history[0].note).toBe(`Moved to ${monthName(at("2026-11-01"))} spending · Car repair`);
   });
 
   it("just taking it out leaves the budget alone", async () => {
@@ -118,13 +118,13 @@ describe("withdrawFromFund", () => {
 
 const added = (amountPence: number, note: string | null = null) => ({ amountPence, date: at("2026-11-20"), note });
 
-describe("addToFund", () => {
+describe("addMoneyToFund", () => {
   it("from this month's spending: the fund goes up and November's left to spend goes down, together", async () => {
     const { u, holiday, periodId } = await seed();
-    await addToFund(db(u), TODAY, holiday, added(5000), "spending");
+    await addMoneyToFund(db(u), TODAY, holiday, added(5000), "spending");
     const h = await fund(u, holiday);
     expect(h.balancePence).toBe(25000);
-    expect(h.history[0]).toMatchObject({ direction: "in", amountPence: 5000, note: "From November spending" });
+    expect(h.history[0]).toMatchObject({ direction: "in", amountPence: 5000, note: `From ${monthName(at("2026-11-01"))} spending` });
     expect(await left(u)).toBe(245000);
     const adj = await u.client.from("carry_adjustments").select("period_id, fund_id, amount_pence, reason");
     expect(adj.data).toEqual([{ period_id: periodId, fund_id: holiday, amount_pence: -5000, reason: "to_fund" }]);
@@ -135,13 +135,13 @@ describe("addToFund", () => {
 
   it("keeps a note typed with it", async () => {
     const { u, holiday } = await seed();
-    await addToFund(db(u), TODAY, holiday, added(5000, "Flights"), "spending");
-    expect((await fund(u, holiday)).history[0].note).toBe("From November spending · Flights");
+    await addMoneyToFund(db(u), TODAY, holiday, added(5000, "Flights"), "spending");
+    expect((await fund(u, holiday)).history[0].note).toBe(`From ${monthName(at("2026-11-01"))} spending · Flights`);
   });
 
   it("money already had changes only the fund", async () => {
     const { u, holiday } = await seed();
-    await addToFund(db(u), TODAY, holiday, added(5000, "Gift"), "elsewhere");
+    await addMoneyToFund(db(u), TODAY, holiday, added(5000, "Gift"), "elsewhere");
     expect((await fund(u, holiday)).balancePence).toBe(25000);
     expect((await fund(u, holiday)).history[0].note).toBe("Gift");
     expect(await left(u)).toBe(250000);
@@ -150,14 +150,14 @@ describe("addToFund", () => {
 
   it("can take left to spend below zero, like any spending", async () => {
     const { u, holiday } = await seed();
-    await addToFund(db(u), TODAY, holiday, added(260000), "spending");
+    await addMoneyToFund(db(u), TODAY, holiday, added(260000), "spending");
     expect(await left(u)).toBe(-10000);
   });
 
   it("refuses another user's fund, writing nothing", async () => {
     const { holiday } = await seed();
     const { u: other } = await seed();
-    await expect(addToFund(db(other), TODAY, holiday, added(100), "spending")).rejects.toBeInstanceOf(FundNotFoundError);
+    await expect(addMoneyToFund(db(other), TODAY, holiday, added(100), "spending")).rejects.toBeInstanceOf(FundNotFoundError);
     expect(await left(other)).toBe(250000);
   });
 });

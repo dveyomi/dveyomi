@@ -143,6 +143,39 @@ function hex(theme: Map<string, string>, name: string): string {
   return value;
 }
 
+const DESIGN_SYSTEM_FILE = path.resolve(SRC, "..", "docs", "design", "design-system.md");
+
+/**
+ * Every row of the "Tokens: light and dark" table in docs/design/design-system.md, as the value each
+ * theme must hold. A row naming two tokens (`--bar-from` / `--bar-to`) lists two values left to right;
+ * a row with an arrow (old -> new) holds the new one; where a token has two values for two uses
+ * (`--accent-soft`: fills, then banner border) the first is the token and the second is noted in
+ * decisions-for-david.md.
+ */
+function expectedTokens(): { light: Map<string, string>; dark: Map<string, string> } {
+  const md = readFileSync(DESIGN_SYSTEM_FILE, "utf8");
+  const rows = md
+    .slice(md.indexOf("| Token | Use | Light | Dark |"))
+    .split("\n")
+    .slice(2)
+    .filter((line) => line.startsWith("|"));
+  const light = new Map<string, string>();
+  const dark = new Map<string, string>();
+  for (const row of rows) {
+    const cells = row.split("|").slice(1, -1).map((c) => c.replace(/\*\*/g, "").trim());
+    const names = [...cells[0].matchAll(/`(--[\w-]+)`/g)].map((m) => m[1]);
+    for (const [cell, into] of [[cells[2], light], [cells[3], dark]] as const) {
+      const values = cell.match(/#[0-9A-Fa-f]{6}|rgb\([^)]*\)/g) ?? [];
+      names.forEach((name, i) => {
+        const value = names.length > 1 ? values[i] : cell.includes("\u2192") ? values[values.length - 1] : values[0];
+        if (!value) throw new Error(`no value for ${name} in "${cell}"`);
+        into.set(name, value.startsWith("#") ? value.toUpperCase() : value);
+      });
+    }
+  }
+  return { light, dark };
+}
+
 describe("themes", () => {
   it("light is the default (:root) and declares color-scheme: light", () => {
     expect(lightBody).toMatch(/color-scheme:\s*light;/);
@@ -168,22 +201,27 @@ describe("themes", () => {
     expect([...themes.dark.keys()].sort()).toEqual(light);
   });
 
-  it("keeps the approved dark palette", () => {
-    expect(Object.fromEntries(themes.dark)).toMatchObject({
-      "--bg": "#121318",
-      "--card": "#1C1D24",
-      "--card-raised": "#24252E",
-      "--text": "#ECECF2",
-      "--muted": "#9A9CAB",
-      "--accent": "#4A5BD9",
-      "--accent-fg": "#8E9BFF",
-      "--accent-ink": "#FFFFFF",
-      "--danger": "#C8233A",
-      "--warning": "#FFB020",
-      "--positive": "#34C29A",
-      "--border": "#262732",
-      "--border-strong": "#6E7182",
-    });
+  it("matches the 15 Dec light palette", () => {
+    for (const [name, value] of expectedTokens().light) {
+      expect(themes.light.get(name), `${name} (light)`).toBe(value);
+    }
+  });
+
+  it("matches the 15 Dec dark palette", () => {
+    for (const [name, value] of expectedTokens().dark) {
+      expect(themes.dark.get(name), `${name} (dark)`).toBe(value);
+    }
+  });
+
+  it("the token table in design-system.md is parsed in full (guards the parser)", () => {
+    const { light, dark } = expectedTokens();
+    expect(light.size).toBeGreaterThanOrEqual(28);
+    expect([...light.keys()].sort()).toEqual([...dark.keys()].sort());
+    expect(light.get("--accent-soft")).toBe("#B9C0F2");
+    expect(light.get("--bar-to")).toBe("#8B7BEA");
+    expect(dark.get("--accent-inverse")).toBe("#A9B4FF");
+    expect(light.get("--toast-line")).toBe("rgb(169 180 255 / 0.75)");
+    expect(dark.get("--scrim")).toBe("rgb(0 0 0 / 0.6)");
   });
 });
 
@@ -213,20 +251,113 @@ describe.each(Object.entries(themes))("contrast (%s)", (_name, theme) => {
     expect(on("--accent-ink", "--danger")).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Inverse surfaces (Toast, info notes, the selected calendar day) are bg-text.
-  // Accent text there must use --accent-inverse: --accent-2 once failed in dark (2.2:1).
-  it.each(["--card", "--accent-inverse"])("%s is at least 4.5:1 on the inverse surface (--text)", (fg) => {
-    expect(on(fg, "--text")).toBeGreaterThanOrEqual(4.5);
+  // Inverse surfaces (Toast, tooltip) are --inverse; brand text there uses --accent-inverse.
+  it("--accent-inverse is at least 4.5:1 on the inverse surface (--inverse)", () => {
+    expect(on("--accent-inverse", "--inverse")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--inverse-soft (a toast's second line, E6y) is at least 4.5:1 on --inverse", () => {
+    expect(on("--inverse-soft", "--inverse")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--accent-ink (white text on the toast) is at least 4.5:1 on --inverse", () => {
+    expect(on("--accent-ink", "--inverse")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--muted-2 is at least 4.5:1 on --card", () => {
+    expect(on("--muted-2", "--card")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--border-field is at least 3:1 on --card", () => {
+    expect(on("--border-field", "--card")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("--accent-fg is at least 4.5:1 on --card", () => {
+    expect(on("--accent-fg", "--card")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--warning-fg is at least 4.5:1 on --warning-tint", () => {
+    expect(on("--warning-fg", "--warning-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // A tip's action is a brand text link on the tip's tint (DS2 "Action inside a tip").
+  it.each(["--warning-tint", "--danger-tint", "--accent-tint"])("--accent-fg (a tip's action) is at least 4.5:1 on %s", (tint) => {
+    expect(on("--accent-fg", tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--danger-fg (danger tip and chip) is at least 4.5:1 on --danger-tint", () => {
+    expect(on("--danger-fg", "--danger-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--danger-fg is at least 4.5:1 on --card", () => {
+    expect(on("--danger-fg", "--card")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--positive-fg is at least 4.5:1 on --positive-tint", () => {
+    expect(on("--positive-fg", "--positive-tint")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--bar-from is at least 3:1 on --track", () => {
+    expect(on("--bar-from", "--track")).toBeGreaterThanOrEqual(3);
+  });
+
+  // The Trip tag's words sit on the sky tint (DS3 "Trip / At home tag").
+  it("--sky-ink is at least 4.5:1 on --sky-tint", () => {
+    expect(on("--sky-ink", "--sky-tint")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("--accent-tint-ink (selected chips) is at least 4.5:1 on --accent-tint", () => {
     expect(on("--accent-tint-ink", "--accent-tint")).toBeGreaterThanOrEqual(4.5);
   });
+});
 
-  it("--border-strong (form control boundaries) is at least 3:1 on card and card-raised", () => {
-    for (const surface of ["--card", "--card-raised"]) {
-      expect(on("--border-strong", surface), surface).toBeGreaterThanOrEqual(3);
+/**
+ * DS7 "Category pairs": each category keeps its hue, a deep tint for the circle and a light ink for the icon in
+ * dark (Task 13). The app keys colours by series slot, so each slot takes the DS7 pair whose light ink is its
+ * hue: 1 Transport, 2 Investment, 3 Health and fitness, 4 Shopping, 5 Eating out, 6 Grocery. Slots 7 and 8 have
+ * no DS7 pair (new values, decisions-for-david.md, Task 13).
+ */
+describe("category pairs (DS7)", () => {
+  const pairs: Record<number, { light: [ink: string | null, tint: string]; dark: [ink: string, tint: string] }> = {
+    1: { light: ["#2F7FC0", "#E3EEF9"], dark: ["#6FB2EE", "#18304A"] },
+    2: { light: ["#7A68E0", "#EEEBFC"], dark: ["#AFA2FF", "#2E2850"] },
+    3: { light: ["#2F8A9B", "#E1F2F4"], dark: ["#5CC3D3", "#14363A"] },
+    4: { light: ["#B0477A", "#F7E6EF"], dark: ["#E487B5", "#43202F"] },
+    5: { light: ["#C98A12", "#FBF1DD"], dark: ["#F0B24A", "#3A2E15"] },
+    6: { light: ["#3F8F4F", "#E6F2E8"], dark: ["#6CC47E", "#16352A"] },
+  };
+  it.each(Object.entries(pairs))("slot %s holds its DS7 pair in both themes", (slot, pair) => {
+    expect(themes.light.get(`--cat-tint-${slot}`)).toBe(pair.light[1]);
+    if (pair.light[0]) expect(themes.light.get(`--chart-${slot}`)).toBe(pair.light[0]);
+    expect(themes.dark.get(`--cat-tint-${slot}`)).toBe(pair.dark[1]);
+    expect(themes.dark.get(`--chart-${slot}`)).toBe(pair.dark[0]);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("dark: slot %s's icon is at least 3:1 on its tint, and its tint is set apart from the card", (slot) => {
+    const d = (n: string) => hex(themes.dark, n);
+    expect(contrast(d(`--chart-${slot}`), d(`--cat-tint-${slot}`))).toBeGreaterThanOrEqual(3);
+    expect(contrast(d(`--cat-tint-${slot}`), d("--card"))).toBeGreaterThan(1.1);
+  });
+
+  // DS7 "Selected border": selected boxes, pills and days, a focused field, a ticked box and the picked radio.
+  it("--accent-selected is #4A5BD9 in light and #7D89FF in dark, at least 3:1 on card and on accent-tint", () => {
+    expect(themes.light.get("--accent-selected")).toBe("#4A5BD9");
+    expect(themes.dark.get("--accent-selected")).toBe("#7D89FF");
+    for (const t of [themes.light, themes.dark]) {
+      expect(contrast(hex(t, "--accent-selected"), hex(t, "--card"))).toBeGreaterThanOrEqual(3);
+      expect(contrast(hex(t, "--accent-selected"), hex(t, "--accent-tint"))).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  // D4's colour swatches: the picked one's check sits on the series colour itself.
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("dark: --chart-ink (the picked swatch's check) is at least 3:1 on --chart-%s", (slot) => {
+    expect(contrast(hex(themes.dark, "--chart-ink"), hex(themes.dark, `--chart-${slot}`))).toBeGreaterThanOrEqual(3);
+  });
+
+  // Light keeps the boards' inks; Eating out's amber (#C98A12) on its tint is 2.6:1 on the board too (logged, Task 13).
+  it.each([1, 2, 3, 4, 6, 7, 8])("light: slot %s's icon is at least 3:1 on its tint", (slot) => {
+    const l = (n: string) => hex(themes.light, n);
+    expect(contrast(l(`--chart-${slot}`), l(`--cat-tint-${slot}`))).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -235,6 +366,15 @@ const FILL_AS_FOREGROUND =
   /(?<![\w-])(?:text|stroke|fill|outline|ring|decoration|caret|border)-(?:accent|danger|warning|positive)(?![\w-])/;
 
 describe("no styling outside the design system", () => {
+  it("scans the new design system folder, src/components/ds", () => {
+    expect(scanned.filter((f) => f.includes(`${path.sep}components${path.sep}ds${path.sep}`)).length).toBeGreaterThan(10);
+  });
+
+  it("src/components/ds has no arbitrary Tailwind values at all", () => {
+    const ds = scanned.filter((f) => f.includes(`${path.sep}components${path.sep}ds${path.sep}`) && !f.endsWith(".test.tsx"));
+    expect(offences(/(?:^|[\s"'`])!?-?[a-z][\w:/.-]*-\[[^\]]+\]/, ds)).toEqual([]);
+  });
+
   it("has no hex colour literals", () => {
     expect(offences(/(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/)).toEqual(
       [],
@@ -256,8 +396,15 @@ describe("no styling outside the design system", () => {
   });
 
   it("takes every icon from the one set: lucide-react is imported only by Icon.tsx", () => {
-    const found = scanned.filter((f) => f.endsWith(".tsx") && !f.endsWith("ui/Icon.tsx") && /from "lucide-react"/.test(read(f)));
+    const found = scanned.filter((f) => f.endsWith(".tsx") && !f.endsWith("ds/Icon.tsx") && /from "lucide-react"/.test(read(f)));
     expect(found).toEqual([]);
+  });
+
+  it("sets a card's amount only through ds Money size=\"card\" (never copies its classes, R83)", () => {
+    const found = scanned.filter(
+      (f) => f.endsWith(".tsx") && !f.includes(`${path.sep}ds${path.sep}`) && !/\.test\.tsx$/.test(f) && /\btext-amount-card\b/.test(read(f)),
+    );
+    expect(found.map(rel)).toEqual([]);
   });
 
   it("has no rgb/hsl/oklch colour functions", () => {
@@ -303,6 +450,23 @@ describe("no styling outside the design system", () => {
   });
 });
 
+describe("inverse surfaces", () => {
+  // --accent-inverse is brand text for the dark --inverse surface. On bg-text (near-white in dark)
+  // it is about 2.3:1, so a file that uses it must put it on bg-inverse, not bg-text.
+  it("no file pairs bg-text with text-accent-inverse or border-accent-inverse", () => {
+    const found = scanned
+      .filter((f) => f.endsWith(".tsx") && /(?<![\w-])bg-text(?![\w/-])/.test(read(f)) && /(?:text|border)-accent-inverse/.test(read(f)))
+      .map(rel);
+    expect(found).toEqual([]);
+  });
+
+  it("the guard itself matches the offending classes", () => {
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-text text-card"')).toBe(true);
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-text/40"')).toBe(false);
+    expect(/(?<![\w-])bg-text(?![\w/-])/.test('className="bg-inverse text-accent-ink"')).toBe(false);
+  });
+});
+
 describe("focus rings", () => {
   // Tailwind v4's `outline-none` (also inside shared classes such as
   // buttonClasses) sets --tw-outline-style to none, and `focus-visible:outline-2`
@@ -325,7 +489,7 @@ describe("type sizes for phone and desktop", () => {
   const wide = wideStart === -1 ? "" : tokensCss.slice(wideStart, tokensCss.indexOf("}\n}", wideStart));
 
   it("headings and big amounts are larger from 768px wide, under the same names", () => {
-    for (const name of ["title", "heading", "total", "display", "hero", "hero-cents", "stat"]) {
+    for (const name of ["title", "heading", "total", "display", "hero", "hero-cents"]) {
       expect(px(wide, name), `--text-${name} on desktop`).toBeGreaterThan(px(phone, name));
     }
   });
@@ -334,3 +498,265 @@ describe("type sizes for phone and desktop", () => {
     for (const name of ["body", "row", "label", "caption", "micro", "nano"]) expect(Number.isNaN(px(wide, name)), `--text-${name}`).toBe(true);
   });
 });
+
+describe("size, radius and type tokens (15 Dec)", () => {
+  const SIZES: Record<string, number> = {
+    button: 52, "button-card": 48, "icon-button": 44, fab: 64, segment: 44, "segment-card": 40,
+    pill: 40, chip: 24, "chip-tap": 28, picker: 52, input: 44, "menu-row": 44, "sheet-action": 64, row: 64, "row-tall": 72,
+    "icon-circle": 40, "icon-circle-lg": 48, "icon-circle-sm": 28, bar: 8, "bar-row": 6, "bar-cal": 3,
+  };
+  const globals = read(GLOBALS_FILE);
+
+  it.each(Object.entries(SIZES))("defines --size-%s as %ipx and maps it as Tailwind spacing", (name, px) => {
+    expect(tokensCss).toMatch(new RegExp(`--size-${name}:\\s*${px}px;`));
+    expect(themeBlock(globals)).toContain(`--spacing-${name}: var(--size-${name});`);
+  });
+
+  it("defines the cell radius and the card amount size, and maps them", () => {
+    expect(tokensCss).toMatch(/--radius-cell:\s*10px;/);
+    expect(tokensCss).toMatch(/--text-amount-card:\s*34px;/);
+    expect(themeBlock(globals)).toContain("--radius-cell: var(--radius-cell);");
+    expect(themeBlock(globals)).toContain("--text-amount-card: var(--text-amount-card);");
+  });
+});
+
+describe("tab motion (R80, MX7)", () => {
+  const globals = read(GLOBALS_FILE);
+  const utility = (name: string) => {
+    const start = globals.indexOf(`@utility ${name} {`);
+    return start === -1 ? "" : globals.slice(start, globals.indexOf("\n}", start));
+  };
+
+  it("keeps the timings in tokens: slide 0.28 s ease-out, pop 0.32 s to 115%, press to 96%", () => {
+    expect(tokensCss).toMatch(/--motion-tab-slide:\s*280ms;/);
+    expect(tokensCss).toMatch(/--motion-tab-pop:\s*320ms;/);
+    expect(tokensCss).toMatch(/--ease-tab-slide:\s*cubic-bezier\(/);
+    expect(tokensCss).toMatch(/--scale-tab-press:\s*0\.96;/);
+    expect(themeBlock(globals)).toMatch(/--animate-tab-pop:\s*tab-pop var\(--motion-tab-pop\)/);
+    expect(globals).toMatch(/@keyframes tab-pop\s*{[^}]*}[^}]*scale\(1\.15\)/);
+  });
+
+  it("MX7 C: the pop starts 60 ms after the tap, and the icon shrinks to 85% while the tab is pressed", () => {
+    expect(tokensCss).toMatch(/--delay-tab-pop:\s*60ms;/);
+    expect(tokensCss).toMatch(/--scale-tab-icon-press:\s*0\.85;/);
+    expect(themeBlock(globals)).toMatch(/--animate-tab-pop:\s*tab-pop var\(--motion-tab-pop\) var\(--ease-tab-pop\) var\(--delay-tab-pop\) both;/);
+    const press = utility("tab-press");
+    expect(press).toMatch(/&:active \[data-tab-icon\]\s*{[^}]*scale\(var\(--scale-tab-icon-press\)\)/);
+  });
+
+  it.each(["tab-slide", "tab-press"])("%s uses the tokens and does nothing with reduced motion", (name) => {
+    const block = utility(name);
+    expect(block).toMatch(/var\(--motion-tab-|var\(--scale-tab-press\)/);
+    expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*(transition|transform): none/);
+  });
+});
+
+describe("+ button motion (R142, X-FAB-A)", () => {
+  const globals = read(GLOBALS_FILE);
+  const utility = (name: string) => {
+    const start = globals.indexOf(`@utility ${name} {`);
+    return start === -1 ? "" : globals.slice(start, globals.indexOf("\n}", start));
+  };
+
+  it("keeps the timings in tokens: × turns 0.34 s, actions spring 0.38 s 40 ms apart, everything closes in 0.16 s", () => {
+    expect(tokensCss).toMatch(/--motion-fab-turn:\s*340ms;/);
+    expect(tokensCss).toMatch(/--motion-fab-item-in:\s*380ms;/);
+    expect(tokensCss).toMatch(/--stagger-fab-item:\s*40ms;/);
+    expect(tokensCss).toMatch(/--motion-fab-out:\s*160ms;/);
+    expect(tokensCss).toMatch(/--motion-fab-scrim-in:\s*220ms;/);
+    expect(tokensCss).toMatch(/--ease-fab-spring:\s*cubic-bezier\(0\.34, 1\.56, 0\.64, 1\);/);
+    expect(tokensCss).toMatch(/--scale-fab-press:\s*0\.92;/);
+  });
+
+  it("maps the animations, the spring only on the way in", () => {
+    const theme = themeBlock(globals);
+    expect(theme).toMatch(/--animate-fab-turn-in:\s*fab-turn var\(--motion-fab-turn\) var\(--ease-fab-spring\) both;/);
+    expect(theme).toMatch(/--animate-fab-turn-out:\s*fab-turn var\(--motion-fab-out\) ease-in reverse both;/);
+    expect(theme).toMatch(/--animate-fab-item-in:\s*fab-item var\(--motion-fab-item-in\) var\(--ease-fab-spring\) both;/);
+    expect(theme).toMatch(/--animate-fab-item-out:\s*fab-item var\(--motion-fab-out\) ease-in reverse both;/);
+    expect(theme).toMatch(/--animate-fab-scrim-in:\s*fade var\(--motion-fab-scrim-in\) ease-out both;/);
+    expect(theme).toMatch(/--animate-fab-scrim-out:\s*fade var\(--motion-fab-out\) ease-in reverse both;/);
+    expect(globals).toMatch(/@keyframes fab-turn\s*{\s*from\s*{\s*transform: rotate\(-45deg\);/);
+    expect(globals).toMatch(/@keyframes fab-item\s*{\s*from\s*{[^}]*translateY\(var\(--offset-fab-item\)\) scale\(var\(--scale-fab-item\)\)/);
+  });
+
+  it("fab-press uses the tokens and does nothing with reduced motion", () => {
+    const block = utility("fab-press");
+    expect(block).toMatch(/scale\(var\(--scale-fab-press\)\)/);
+    expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*transition: none/);
+  });
+});
+
+describe("sheets, switches, pressing and menus (R143 to R146, Motion board 27 Dec)", () => {
+  const globals = read(GLOBALS_FILE);
+  const theme = themeBlock(globals);
+  const utility = (name: string) => {
+    const start = globals.indexOf(`@utility ${name} {`);
+    return start === -1 ? "" : globals.slice(start, globals.indexOf("\n}", start));
+  };
+
+  it("a sheet springs up in 0.32 s with the toast's spring and slides down in 0.2 s with none", () => {
+    expect(tokensCss).toMatch(/--motion-sheet-in:\s*320ms;/);
+    expect(tokensCss).toMatch(/--motion-sheet-out:\s*200ms;/);
+    expect(theme).toMatch(/--animate-sheet-in:\s*sheet var\(--motion-sheet-in\) var\(--ease-toast-in\) backwards;/);
+    expect(theme).toMatch(/--animate-sheet-out:\s*sheet var\(--motion-sheet-out\) ease-in reverse both;/);
+    expect(theme).toMatch(/--animate-sheet-scrim-in:\s*fade var\(--motion-sheet-in\) ease-out backwards;/);
+    expect(theme).toMatch(/--animate-sheet-scrim-out:\s*fade var\(--motion-sheet-out\) ease-in reverse both;/);
+    expect(globals).toMatch(/@keyframes sheet\s*{\s*from\s*{\s*transform: translateY\(100%\);/);
+  });
+
+  it("the switch's pill slides in 0.22 s, the menu grows from 92% in 0.16 s and goes in 0.11 s", () => {
+    expect(tokensCss).toMatch(/--motion-pill-slide:\s*220ms;/);
+    expect(theme).toMatch(/--animate-pill-slide:\s*pill-slide var\(--motion-pill-slide\) var\(--ease-tab-slide\) backwards;/);
+    expect(tokensCss).toMatch(/--motion-menu-in:\s*160ms;/);
+    expect(tokensCss).toMatch(/--motion-menu-out:\s*110ms;/);
+    expect(tokensCss).toMatch(/--scale-menu:\s*0\.92;/);
+    expect(theme).toMatch(/--animate-menu-in:\s*menu var\(--motion-menu-in\) var\(--ease-tab-slide\) backwards;/);
+    expect(theme).toMatch(/--animate-menu-out:\s*menu var\(--motion-menu-out\) ease-in reverse both;/);
+  });
+
+  it("a press shrinks to 97% in 0.08 s and back in 0.15 s, not when disabled, and not with reduced motion", () => {
+    expect(tokensCss).toMatch(/--scale-press:\s*0\.97;/);
+    expect(tokensCss).toMatch(/--motion-press-in:\s*80ms;/);
+    expect(tokensCss).toMatch(/--motion-press-out:\s*150ms;/);
+    const block = utility("press");
+    expect(block).toMatch(/&:active:not\(:disabled, \[aria-disabled="true"\]\)\s*{[^}]*scale\(var\(--scale-press\)\)/);
+    expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*transition: none/);
+  });
+
+  it("press-fill turns the row the raised grey", () => {
+    expect(utility("press-fill")).toMatch(/&:active:not\(:disabled, \[aria-disabled="true"\]\)\s*{[^}]*background-color: var\(--card-raised\)/);
+  });
+
+  it("press-row puts a rounded grey behind the words, 8 past them on both sides", () => {
+    const behind = /&:active:not\(:disabled, \[aria-disabled="true"\]\)::before\s*{([^}]*)}/.exec(utility("press-row"))?.[1] ?? "";
+    expect(behind).toMatch(/background-color: var\(--card-raised\)/);
+    expect(behind).toMatch(/inset: 0 calc\(var\(--space-2\) \* -1\)/);
+    expect(behind).toMatch(/border-radius: var\(--radius-field\)/);
+    expect(behind).toMatch(/z-index: -1/);
+  });
+
+  it("the white under a sheet is painted over the sheet's shadow, not under it", () => {
+    expect(utility("sheet-shadow")).toMatch(/box-shadow: 0 calc\(var\(--space-8\) \* 2\) 0 var\(--card\), var\(--shadow-sheet\);/);
+  });
+});
+
+// Task 14: the old component set is gone and stays gone. Every screen is built from src/components/ds.
+describe("the old component set (src/components/ui)", () => {
+  const ROOT = path.resolve(SRC, "..");
+  const UI_DIR = path.join(SRC, "components", "ui");
+  // This file is left out: its guard test below holds sample imports on purpose.
+  const code = [...walk(SRC), ...walk(path.join(ROOT, "e2e"))].filter((f) => /\.(tsx?|m?js)$/.test(f) && f !== path.join(SRC, "design", "tokens.test.ts"));
+
+  /** Where an import specifier points, for the alias (@/ is src) and relative paths. */
+  function target(spec: string, from: string): string | null {
+    if (spec.startsWith("@/")) return path.join(SRC, spec.slice(2));
+    if (spec.startsWith(".")) return path.resolve(path.dirname(from), spec);
+    return null;
+  }
+  const IMPORT = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|vi\.mock\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm;
+  const pointsAtUi = (f: string) =>
+    [...read(f).matchAll(IMPORT)].some((m) => {
+      const t = target(m[1], f);
+      return t !== null && (t === UI_DIR || t.startsWith(UI_DIR + path.sep));
+    });
+
+  it("nothing imports src/components/ui", () => {
+    expect(code.filter((f) => !f.startsWith(UI_DIR + path.sep) && pointsAtUi(f)).map(rel)).toEqual([]);
+  });
+
+  it("the folder itself is deleted", () => {
+    expect(walk(path.join(SRC, "components")).filter((f) => f.startsWith(UI_DIR + path.sep)).map(rel)).toEqual([]);
+  });
+
+  it("the guard catches the alias and relative imports (guards the regex)", () => {
+    const fake = path.join(SRC, "components", "ds", "X.tsx");
+    const hits = ['import { A } from "@/components/ui";', 'import { B } from "../ui/Button";', 'const c = await import("@/components/ui/Card");']
+      .map((line) => [...line.matchAll(IMPORT)].map((m) => target(m[1], fake)))
+      .flat()
+      .filter((t) => t !== null && (t === UI_DIR || t.startsWith(UI_DIR + path.sep)));
+    expect(hits).toHaveLength(3);
+  });
+});
+
+// Task 14 deleted tokens nothing used any more: --border-strong (replaced by --border-field), the + button's
+// old gradient (--fab-from, --fab-via, --fab-to; the + takes --bar-from → --bar-to) and --text-stat.
+describe("deleted tokens stay deleted", () => {
+  it.each(["--border-strong", "--fab-from", "--fab-via", "--fab-to", "--text-stat"])("%s is gone from tokens.css and globals.css", (name) => {
+    expect(tokensCss).not.toContain(`${name}:`);
+    expect(read(GLOBALS_FILE)).not.toMatch(new RegExp(`${name.replace("--", "--(?:color-)?")}\\b`));
+  });
+});
+
+describe("what changed after you add an expense (R147 to R149, Motion board 27 Dec)", () => {
+  const globals = read(GLOBALS_FILE);
+  const theme = themeBlock(globals);
+
+  it("a bar slides from its old length in 0.4 s, with no bounce", () => {
+    expect(tokensCss).toMatch(/--motion-bar-move:\s*400ms;/);
+    expect(tokensCss).toMatch(/--ease-bar-move:\s*cubic-bezier\(0\.2, 0\.8, 0\.2, 1\);/);
+    expect(theme).toMatch(/--animate-bar-move:\s*bar-move var\(--motion-bar-move\) var\(--ease-bar-move\) backwards;/);
+    expect(globals).toMatch(/@keyframes bar-move\s*{\s*from\s*{\s*width: var\(--bar-move-from\);/);
+  });
+
+  it("the new row's tint holds, then fades, 1.6 s in all", () => {
+    expect(tokensCss).toMatch(/--motion-row-added:\s*1600ms;/);
+    expect(globals).toMatch(/animation: row-added var\(--motion-row-added\) ease-out both;/);
+    // Paused, tinted, until the row is on screen.
+    expect(globals).toMatch(/&:not\(\[data-seen\]\)::before\s*{\s*animation-play-state: paused;/);
+    expect(globals).toMatch(/@keyframes row-added\s*{\s*0%,\s*45%\s*{\s*background-color: var\(--accent-tint\);/);
+  });
+
+  it("a big amount fades over in 0.18 s", () => {
+    expect(tokensCss).toMatch(/--motion-amount-fade:\s*180ms;/);
+    expect(theme).toMatch(/--animate-amount-in:\s*fade var\(--motion-amount-fade\) ease-out backwards;/);
+    expect(theme).toMatch(/--animate-amount-out:\s*fade var\(--motion-amount-fade\) ease-out reverse both;/);
+  });
+});
+
+/**
+ * A bar split into two parts of one whole (How you paid). The two parts must read as two colours: at least 15
+ * apart in OKLab (×100), the dataviz floor for full colour vision, and the first part at least 3:1 on the card.
+ * The old cash colour, #8B7BEA beside #4A5BD9, was 12.9 apart (26 Dec).
+ */
+describe("split pair (two parts of one whole)", () => {
+  const oklab = (h: string): [number, number, number] => {
+    const lin = [1, 3, 5].map((i) => {
+      const c = parseInt(h.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    const [r, g, b] = lin;
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const apart = (a: string, b: string) => Math.hypot(...oklab(a).map((v, i) => (v - oklab(b)[i]) * 100));
+
+  it.each(["light", "dark"] as const)("%s: the two parts are at least 15 apart, and the first is 3:1 on the card", (name) => {
+    const t = themes[name];
+    expect(apart(hex(t, "--split-1"), hex(t, "--split-2"))).toBeGreaterThanOrEqual(15);
+    expect(contrast(hex(t, "--split-1"), hex(t, "--card"))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("one name, one meaning", () => {
+  // 27 Dec: --bar-from was both the slide's starting width (shared block) and the bar's starting colour
+  // (each theme), so a bar that slid to a new amount drew blank.
+  const css = readFileSync(TOKENS_FILE, "utf8");
+  const block = (start: string) => css.slice(css.indexOf(start), css.indexOf("\n}", css.indexOf(start)));
+  const names = (text: string) => new Set([...text.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]));
+
+  it("no setting shared by both themes has the name of a colour", () => {
+    const shared = names(block("/* Shared by both themes */"));
+    const light = names(block("/* Light (default) */"));
+    expect(shared.size).toBeGreaterThan(50);
+    expect(light.size).toBeGreaterThan(50);
+    expect([...shared].filter((n) => light.has(n))).toEqual([]);
+  });
+});
+

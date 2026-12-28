@@ -7,11 +7,13 @@ import { redirect } from "next/navigation";
 import {
   closeCash,
   deleteCashWithdrawal,
+  loadWithdrawal,
   NoCashLeftError,
   saveCashWithdrawal,
   WithdrawalNotFoundError,
   WithdrawalUsedError,
 } from "@/lib/data/cash";
+import { fundCanPay } from "@/lib/data/funds";
 import { MissingReferenceError } from "@/lib/data/transactions";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -43,7 +45,14 @@ export async function saveWithdrawalAction(id: unknown, raw: unknown): Promise<W
   const checked = validateWithdrawal(raw, i18n.currency, i18n);
   if (!checked.ok) return { error: checked.error, ...(checked.field ? { field: checked.field } : {}) };
   try {
-    await saveCashWithdrawal(await createClient(), id, checked.input);
+    const supabase = await createClient();
+    // From a trip's pot only if it holds the pounds; an edit that keeps the pot it came from isn't re-checked.
+    const { fundId, homeAmount } = checked.input;
+    if (fundId && (id === null || (await loadWithdrawal(supabase, id as string))?.fundId !== fundId)) {
+      const pot = await fundCanPay(supabase, fundId, homeAmount, null);
+      if (!pot.ok) return { error: i18n.m.cash.fundShort(pot.name, i18n.fmt.money(Math.max(pot.balancePence, 0))) };
+    }
+    await saveCashWithdrawal(supabase, id, checked.input);
   } catch (e) {
     if (known(e)) return { error: localizeError(e, i18n) };
     console.error("cash: save withdrawal failed", e);
