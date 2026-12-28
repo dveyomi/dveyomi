@@ -93,3 +93,25 @@ and move it to `--text-heading` (17 px) or `--text-title` (20 px) unless it's dr
 Tokens in `tokens.css` and `pocket.css`; the app's classes moved to them; the converter taught group 1 and
 rerun on the boards; `pocket.css` copied to the canvas. Then a test that fails on spacing off the scale in
 the app, and the converter's report checked for new kept values.
+
+## Decisions (David, 28 Dec)
+
+- **c, d, e, f: accepted** as proposed above.
+- **a. Spacing: the scale is 2, 4, 8, 12, 16, 20, 24, 28, 32.** 6, 10 and 14 are dropped, not added.
+  Checked against Material, Atlassian, Polaris, Carbon and Primer (their published token packages): none
+  has 10 or 14; 2 is in all of them; 6 is in three, but none uses it for our cases.
+  Where each old value goes:
+  - 14 → **16** inside fields, form rows, picker rows, search, the note box, cards, banners and the toast's
+    distance from the screen edge; → **12** inside pills and chips (matches the boards) and small gaps.
+  - 6 → **8** between an icon and its label, a label and its field, a title and its details;
+    → **4** for the small nudges that pull a line up.
+  - 10 → **8** between two buttons side by side; → **12** between blocks inside a card, an icon circle
+    and its text, and the top and bottom of tips.
+  - Board-only: 3 → **2** inside the segmented switch; 5 → **4** inside calendar day cells.
+  - Kept tighter than Material on purpose (Primer agrees): pills 12 (Material 8/16), icon circle to
+    text 12 (Material 16).
+- **Two card sizes**, now official:
+  - **Normal** (full-width cards: Left to spend, balance, question, ask, banners): 16 inside, 12 between parts.
+  - **Compact** (cards side by side, e.g. Cash and How you paid; choice boxes): 12 inside, 8 between parts.
+  - Rule: side-by-side cards are always Compact; full-width cards are always Normal.
+- **b and g:** still open.
