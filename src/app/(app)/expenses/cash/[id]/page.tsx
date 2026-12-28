@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { EditWithdrawalLoading } from "@/components/cashLoading";
 import { WithdrawalForm } from "@/components/WithdrawalForm";
 import { loadWithdrawal } from "@/lib/data/cash";
 import { listTripMoney } from "@/lib/data/trips";
@@ -40,7 +41,7 @@ export default async function Page({ params }: PageProps<"/expenses/cash/[id]">)
   const { m } = await getServerI18n();
   return (
     <WithdrawalPage title={m.cash.editTitle}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<EditWithdrawalLoading />}>
         <EditWithdrawal params={params} />
       </Suspense>
     </WithdrawalPage>

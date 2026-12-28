@@ -1,5 +1,6 @@
 "use client";
 
+import { keepOpened } from "@/lib/openedRow";
 import { useI18n } from "@/i18n/client";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
@@ -90,7 +91,7 @@ export function TripStops({ trip, stops, txns, today, addStop }: TripStopsProps)
                   <span className={`size-3 shrink-0 rounded-pill ${started ? "bg-accent" : "border-selected border-border-field bg-card"}`} />
                   {i < sorted.length - 1 ? <span className="w-0.5 flex-1 bg-border" /> : null}
                 </span>
-                <Link href={`/expenses/trips/${trip.id}/stops/${s.id}`} className={`flex min-h-16 min-w-0 flex-1 items-start justify-between gap-3 py-3 ${focusRing}`}>
+                <Link href={`/expenses/trips/${trip.id}/stops/${s.id}`} onClick={() => keepOpened(`/expenses/trips/${trip.id}/stops/${s.id}`, { name: s.place, dateLabel: dates })} className={`flex min-h-16 min-w-0 flex-1 items-start justify-between gap-3 py-3 ${focusRing}`}>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate text-body font-semibold text-text">{s.place}</span>
                     <span className="flex items-center gap-2 text-caption text-muted">

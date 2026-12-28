@@ -1,14 +1,17 @@
 import type { Category, DebtOption } from "@/components/expenseFormLogic";
 import type { CashSource, IsoDate } from "@/lib/calc";
+import type { DebtView } from "@/lib/data/debts";
 
-/** What the expense, saving and payment forms are drawn from, beyond the thing being edited. */
+/** What the forms, and a fund's, debt's or trip's screen, are drawn from while they load. */
 export type FormFacts = {
   today: IsoDate;
   categories: Category[];
-  funds: { id: string; name: string; balancePence?: number }[];
-  trips: { id: string; name: string; startDate: IsoDate; endDate: IsoDate; fundId: string | null; flag: string | null }[];
+  funds: { id: string; name: string; balancePence?: number; icon?: string | null; colour?: string | null; targetPence?: number | null; targetDate?: IsoDate | null; kind?: "saving" | "trip" }[];
+  trips: { id: string; name: string; startDate: IsoDate; endDate: IsoDate; fundId: string | null; flag: string | null; budgetPence?: number | null }[];
   cashSources: Record<string, CashSource[]>;
   debts: DebtOption[];
+  /** Every debt, paid off or not, for its own screen and form. */
+  allDebts?: Omit<DebtView, "payments">[];
   /** This budget's count of expenses per category: the pills go most used first. */
   usage: Record<string, number>;
 };

@@ -1,6 +1,7 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FundLoading } from "@/components/fundLoading";
 import { FundScreen } from "@/components/FundScreen";
 import { loadBudgetView } from "@/lib/data/budget";
 import { createClient } from "@/lib/supabase/server";
@@ -13,18 +14,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** F3, a fund's own screen. */
-export default async function Page({ params }: PageProps<"/budget/funds/[fundId]">) {
-  const { fundId } = await params;
+export default function Page({ params }: PageProps<"/budget/funds/[fundId]">) {
   return (
     <div className="mx-auto w-full max-w-phone px-4 pt-4">
-      <Suspense fallback={null}>
-        <Fund fundId={fundId} />
+      <Suspense fallback={<FundLoading />}>
+        <Fund params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function Fund({ fundId }: { fundId: string }) {
+async function Fund({ params }: Pick<PageProps<"/budget/funds/[fundId]">, "params">) {
+  const { fundId } = await params;
   // The fund and this budget's Left to spend (FA1 and FA2's before → after line), read together.
   const [{ view, today, fund }, budget] = await Promise.all([
     loadFunds(fundId),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Card, FormError, IconCircle, ListCard, ScreenHeader, TextInput, Toast } from "@/components/ds";
+import { Button, Card, FormError, IconCircle, ListCard, ScreenHeader, Skeleton, TextInput, Toast } from "@/components/ds";
 import { Icon } from "@/components/ds";
 import { useI18n } from "@/i18n/client";
 import { saveFile } from "@/lib/saveFile";
@@ -19,7 +19,7 @@ function isDeletedLanding(url: string): boolean {
  * turns on once DELETE is typed and posts to /api/account/delete; on success the route has signed the
  * user out and redirects to /login?deleted=1.
  */
-export function AccountScreen({ email }: { email: string | null }) {
+export function AccountScreen({ email }: { /** Undefined while it loads (R111): its row holds a shape. */ email: string | null | undefined }) {
   const { m } = useI18n();
   const p = m.prefs;
   const [downloading, setDownloading] = useState(false);
@@ -73,14 +73,14 @@ export function AccountScreen({ email }: { email: string | null }) {
   return (
     <div className="flex flex-col gap-4">
       <ScreenHeader kind="back" title={p.account} backHref="/settings" />
-      {email ? (
+      {email !== null ? (
         <ListCard startsWith="row">
           <div className="flex min-h-picker items-center gap-3 text-row">
             <span className="text-muted">
               <Icon name="mail" size="md" />
             </span>
             <span className="flex-1">{p.email}</span>
-            <span className="min-w-0 truncate text-muted">{email}</span>
+            {email === undefined ? <Skeleton shape="line" width="w-36" height="h-3.5" /> : <span className="min-w-0 truncate text-muted">{email}</span>}
           </div>
         </ListCard>
       ) : null}

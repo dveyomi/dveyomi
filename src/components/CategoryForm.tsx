@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { saveCategoryAction } from "@/app/(app)/budget/actions";
-import { Button, ColourSwatches, FieldError, Icon, IconPicker, ScreenHeader, SegmentedControl, TextInput, type IconName, type Series } from "@/components/ds";
+import { Button, ColourSwatches, FieldError, Icon, IconPicker, ScreenHeader, SegmentedControl, Skeleton, TextInput, type IconName, type Series } from "@/components/ds";
 import { iconNames } from "@/components/ds/Icon";
 import { MAX_NAME_LENGTH } from "@/lib/validation/common";
 import { CATEGORY_ICONS, categoryIcon, parseColour, suggestIcon } from "./categoryIcon";
@@ -16,6 +16,8 @@ type CategoryFormProps = {
   suggestedColour: string;
   /** Editing: its budget this period (null with none). */
   budgetPence?: number | null;
+  /** While it loads (R111): the budget is a shape, never £0. */
+  budgetUnknown?: boolean;
   /** Where Close goes. */
   closeHref?: string;
 };
@@ -25,7 +27,7 @@ type CategoryFormProps = {
  * picked (tap it to choose); the name, Need or want, a colour, and Budget each period; then Create
  * category or Save changes at the bottom.
  */
-export function CategoryForm({ category, suggestedColour, budgetPence = null, closeHref = "/budget" }: CategoryFormProps) {
+export function CategoryForm({ category, suggestedColour, budgetPence = null, budgetUnknown, closeHref = "/budget" }: CategoryFormProps) {
   const { m, fmt } = useI18n();
   const c = m.category;
   const initialBudget = budgetPence === null ? "" : fmt.moneyTrim(budgetPence);
@@ -108,25 +110,7 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null, cl
 
       <ColourSwatches label={c.colour} value={colour} onChange={setColour} names={c.colours} />
 
-      <div className="flex flex-col gap-2">
-        <TextInput
-          label={c.budgetEach}
-          leading={
-            <>
-              <Icon name="gauge" size="sm" />
-              {c.budgetEach}
-            </>
-          }
-          align="end"
-          inputMode="decimal"
-          autoComplete="off"
-          value={budget}
-          onChange={(e) => setBudget(e.target.value)}
-          placeholder={fmt.moneyTrim(0)}
-          error={budgetBad ? m.validation.amountOptional[fmt.currency] : undefined}
-        />
-        <p className="text-caption text-muted">{category ? c.budgetEachHint : c.budgetOptional}</p>
-      </div>
+      <BudgetField value={budget} onChange={setBudget} bad={budgetBad} unknown={budgetUnknown} hint={category ? c.budgetEachHint : c.budgetOptional} />
 
       <div className="mt-auto pt-4 pb-2">
         <Button type="submit" size="bottom" variant="primary" disabled={pending || !name.trim() || budgetBad || !changed}>
@@ -134,5 +118,40 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null, cl
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Budget amount: its label inside the field, then the amount, or a shape while it isn't known. */
+function BudgetField({ value, onChange, bad, unknown = false, hint }: { value: string; onChange: (value: string) => void; bad: boolean; unknown?: boolean; hint: string }) {
+  const { m, fmt } = useI18n();
+  const c = m.category;
+  const label = (
+    <>
+      <Icon name="gauge" size="sm" />
+      {c.budgetEach}
+    </>
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      {unknown ? (
+        <div className="flex h-input items-center justify-between gap-2 rounded-field border border-border-field bg-card px-4">
+          <span className="flex min-w-0 items-center gap-2 text-row text-muted">{label}</span>
+          <Skeleton shape="line" width="w-14" height="h-3.5" />
+        </div>
+      ) : (
+        <TextInput
+          label={c.budgetEach}
+          leading={label}
+          align="end"
+          inputMode="decimal"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={fmt.moneyTrim(0)}
+          error={bad ? m.validation.amountOptional[fmt.currency] : undefined}
+        />
+      )}
+      <p className="text-caption text-muted">{hint}</p>
+    </div>
   );
 }

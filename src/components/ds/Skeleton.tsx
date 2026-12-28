@@ -5,8 +5,11 @@ import { useI18n } from "@/i18n/client";
 
 const radii = { sm: "rounded-sm", md: "rounded-md", lg: "rounded-lg", field: "rounded-field", cell: "rounded-cell", pill: "rounded-pill" };
 
-/** True while a SkeletonForm waits: its shapes keep their room but don't show yet. */
-const Waiting = createContext(false);
+/** Inside a SkeletonForm: true while it waits (its shapes keep their room but don't show yet), then false. Null outside one. */
+const Waiting = createContext<boolean | null>(null);
+
+/** Whether this is drawn inside a SkeletonForm, where nothing can be tapped. */
+export const useInSkeletonForm = () => useContext(Waiting) !== null;
 
 type Props = {
   /** line: text (radius 6); circle: an icon circle; block: an amount, a bar, a calendar cell. */
@@ -73,9 +76,9 @@ export function SkeletonForm({ children }: { children: ReactNode }) {
       <span role="status" className="sr-only">
         {shown ? m.ds.loading : null}
       </span>
-      <div aria-busy="true" inert className="flex flex-1 flex-col">
-        {/* Greys out Save and the rest until it has loaded. */}
-        <fieldset disabled className="flex min-w-0 flex-1 flex-col gap-4">
+      <div aria-busy="true" inert className="flex min-w-0 flex-1 flex-col gap-4">
+        {/* Greys out Save and the rest until it has loaded. No box of its own: a fieldset's doesn't stretch, so a button at the foot sat too high. */}
+        <fieldset disabled className="contents">
           <Waiting value={!shown}>{children}</Waiting>
         </fieldset>
       </div>

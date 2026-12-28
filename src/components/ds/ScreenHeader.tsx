@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { IconButton } from "./IconButton";
+import { useInSkeletonForm } from "./Skeleton";
 import { useGoBack } from "./useGoBack";
 
 type Props = {
@@ -27,8 +28,13 @@ type Props = {
  * DS4 Screen header (R79). A tab screen: page title (22) and an optional action. A pushed screen: a round
  * Back, the title centred (17/600) with an optional date line, and an empty 44 on the right to keep it
  * centred unless there is a ⋯. Forms use Close on the left. Trip screens: flag + name and the ⋯.
+ * Inside a SkeletonForm it draws nothing: a loading form's header sits above it, where Back and Close work (R111).
  */
-export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose, onBack, leftDisabled }: Props) {
+export function ScreenHeader(props: Props) {
+  return useInSkeletonForm() ? null : <Header {...props} />;
+}
+
+function Header({ kind, title, subtitle, action, backHref, onClose, onBack, leftDisabled }: Props) {
   const { m } = useI18n();
   const goBack = useGoBack();
 

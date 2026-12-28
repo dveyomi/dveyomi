@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { StopLoading } from "@/components/tripsLoading";
 import { StopScreen } from "@/components/TripStops";
 import { loadTrip, loadTripPlan, tripTransactions } from "@/lib/data/trips";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -38,7 +39,7 @@ async function StopContent({ params }: { params: Params }) {
 export default function Page({ params }: { params: Params }) {
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-4 md:py-8">
-      <Suspense fallback={null}>
+      <Suspense fallback={<StopLoading />}>
         <StopContent params={params} />
       </Suspense>
     </div>

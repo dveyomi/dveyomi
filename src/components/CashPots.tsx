@@ -78,6 +78,7 @@ function PotCard({ pot, categories }: { pot: CashPot; categories: CashPotsProps[
           <li key={w.id}>
             <ListRow
               href={`/expenses/cash/${w.id}`}
+              onClick={() => keepOpened(`/expenses/cash/${w.id}`, { name: "", withdrawal: w })}
               icon={<IconCircle icon="banknote" tone="neutral" />}
               title={c.withdrawalLine(local(w.localAmount), fmt.money(w.homeAmount))}
               detail={[fmt.dayMonth(w.date), pot.currency === home ? null : rate(w.localAmount, w.homeAmount), c.leftOf(local(w.leftLocal))].filter(Boolean).join(" · ")}

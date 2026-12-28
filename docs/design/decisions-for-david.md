@@ -762,3 +762,9 @@ Built from the HO board. To check:
 - **Two lines of category pills, whatever the names (David, 27 Dec; R43).** With long names three show, then More. The chosen and suggested ones always do.
 - **The app's frame loads what the forms need, behind the screen.** Without it the loading screen can't know you are on a trip, and jumps. Cost: about 14 small database requests when the app opens or something is saved, none of which a screen waits for on opening.
 - **Boards to add:** the expense form and a payment while they load (DS3's note still says "never on a form").
+
+## No blank screens, the other 28 (28 Dec)
+
+- **The screens lay themselves out from what the app's frame already loads.** It now also keeps each fund's icon, colour and target, and each debt's plan, from the same requests as before: no new ones.
+- **Words that would move aren't shown.** The review's question and answers, and anything under a list whose length isn't known, wait as shapes or not at all.
+- **Edit budget remembers how many "Left over" rows it last had, on this phone** (a count, never an amount), so the categories keep their place. It can move once, the first time.

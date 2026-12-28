@@ -49,7 +49,7 @@ export { ChoiceCards } from "./ChoiceCards";
 export { ChoicePills } from "./ChoicePills";
 export { ListCard } from "./ListCard";
 export { ListRow } from "./ListRow";
-export { Money, rollEnd, rolledDigits } from "./Money";
+export { CardAmountRoom, Money, rollEnd, rolledDigits } from "./Money";
 export { PeriodPicker } from "./PeriodPicker";
 export { MarkCircle } from "./MarkCircle";
 export { NumberedRow } from "./NumberedRow";

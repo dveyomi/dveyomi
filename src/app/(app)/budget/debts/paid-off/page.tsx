@@ -1,6 +1,7 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PaidOffLoading } from "@/components/fundLoading";
 import { PaidOffDebts } from "@/components/PaidOffDebts";
 import { loadDebtPage } from "../load";
 
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function Page() {
   return (
     <div className="mx-auto w-full max-w-phone px-4 pt-4">
-      <Suspense fallback={null}>
+      <Suspense fallback={<PaidOffLoading />}>
         <PaidOff />
       </Suspense>
     </div>

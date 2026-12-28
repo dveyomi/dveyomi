@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n/client";
 import { saveBudgetAction } from "@/app/(app)/budget/edit/actions";
 import { Button, FieldError, IconCircle, Money, Tip, ProgressBar, ScreenHeader, TextInput, currencyIcon, focusRing, type IconName, FormError } from "@/components/ds";
 import Link from "next/link";
+import { keepPlanRows } from "@/lib/planRows";
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import type { IsoDate, Period } from "@/lib/calc";
 import type { PaydayMove } from "@/lib/calc/payday";
@@ -112,6 +113,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
     ...toSavings.map((_, i) => `to${i}`),
   ].filter((k): k is string => k !== null);
   const last = inputs.at(-1);
+  useEffect(() => keepPlanRows(inputs.length), [inputs.length]);
   const inCategoriesShare = spending > 0 ? Math.min(100, (given / spending) * 100) : 0;
   const why = moved
     ? e.movedWhy(fmt.shortDate(period.start), fmt.month(moved.month), moved.day, "holiday" in moved ? moved.holiday : e.movedOnWeekday(moved.weekday))

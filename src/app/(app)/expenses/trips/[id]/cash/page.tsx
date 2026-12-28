@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { TripCashLoading } from "@/components/cashLoading";
 import { ScreenHeader } from "@/components/ds";
 import { TripCashQuestion } from "@/components/TripCashQuestion";
 import { formatLocal } from "@/lib/cashCurrency";
@@ -50,7 +51,7 @@ async function CashContent({ params, searchParams }: { params: Promise<{ id: str
 export default function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   return (
     <div className="mx-auto flex w-full max-w-phone flex-col gap-4 px-4 py-4 md:py-8">
-      <Suspense fallback={null}>
+      <Suspense fallback={<TripCashLoading />}>
         <CashContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>

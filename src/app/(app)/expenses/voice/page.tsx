@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { VoiceLoading } from "@/components/VoiceLoading";
 import { FreshAfterSave } from "@/components/FreshAfterSave";
 import { VoiceEntry } from "@/components/VoiceEntry";
 import { loadCashSources } from "@/lib/data/cash";
@@ -22,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function Page() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5">
-      <Suspense fallback={null}>
+      <Suspense fallback={<VoiceLoading />}>
         <Voice />
       </Suspense>
     </div>

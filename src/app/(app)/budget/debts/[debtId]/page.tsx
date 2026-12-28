@@ -1,6 +1,7 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DebtLoading } from "@/components/fundLoading";
 import { DebtScreen } from "@/components/DebtScreen";
 import { loadDebtPage } from "../load";
 
@@ -10,18 +11,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** G3, a debt's own screen. */
-export default async function Page({ params }: PageProps<"/budget/debts/[debtId]">) {
-  const { debtId } = await params;
+export default function Page({ params }: PageProps<"/budget/debts/[debtId]">) {
   return (
     <div className="mx-auto w-full max-w-phone px-4 pt-4">
-      <Suspense fallback={null}>
-        <Debt debtId={debtId} />
+      <Suspense fallback={<DebtLoading />}>
+        <Debt params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function Debt({ debtId }: { debtId: string }) {
+async function Debt({ params }: Pick<PageProps<"/budget/debts/[debtId]">, "params">) {
+  const { debtId } = await params;
   const { today, debt, debtCategoryId } = await loadDebtPage(debtId);
   return <DebtScreen debt={debt!} today={today} debtCategoryId={debtCategoryId} />;
 }

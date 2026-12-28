@@ -119,7 +119,7 @@ const tripColumns = (trip: TripChoice) =>
 export async function loadExpenseOptions(supabase: Db): Promise<ExpenseOptions> {
   const [categories, funds, movements, paid] = await Promise.all([
     supabase.from("categories").select("id, name, kind, icon, colour").order("name"),
-    supabase.from("funds").select("id, name, opening_pence").order("name"),
+    supabase.from("funds").select("id, name, opening_pence, icon, colour, target_pence, target_date, kind").order("name"),
     allRows((count) => supabase.from("fund_movements").select("id, fund_id, date, kind, amount_pence", count).order("id")),
     allRows((count) =>
       supabase.from("transactions").select("id, amount_pence, date, category_id, fund_id", count).not("fund_id", "is", null).order("id"),
@@ -139,6 +139,11 @@ export async function loadExpenseOptions(supabase: Db): Promise<ExpenseOptions> 
         (movesOf.get(f.id) ?? []).map((mv) => ({ id: mv.id, date: mv.date, kind: mv.kind as FundMovement["kind"], amountPence: mv.amount_pence })),
         (paidOf.get(f.id) ?? []).map((t) => ({ id: t.id, amountPence: t.amount_pence, date: t.date, categoryId: t.category_id, fundId: t.fund_id })),
       ),
+      icon: f.icon,
+      colour: f.colour,
+      targetPence: f.target_pence,
+      targetDate: f.target_date,
+      kind: f.kind === "trip" ? ("trip" as const) : ("saving" as const),
     })),
   };
 }

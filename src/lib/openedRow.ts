@@ -1,5 +1,6 @@
 import type { IconName } from "@/components/ds";
 import type { Frequency, IsoDate } from "@/lib/calc";
+import type { CashWithdrawal } from "@/lib/data/cash";
 
 /** What a tapped row already showed about the thing it opens. Only what the row is sure of: the rest loads. */
 export type OpenedRow = {
@@ -13,6 +14,8 @@ export type OpenedRow = {
   /** The date as the form writes it ("Yesterday, 12 Dec"). */
   dateLabel?: string;
   frequency?: Frequency;
+  /** A cash withdrawal's own row, which holds all of it. */
+  withdrawal?: CashWithdrawal;
 };
 
 /** How long a tap counts for: the screen's loading state starts at once, and an older tap may be out of date. */

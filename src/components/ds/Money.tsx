@@ -3,6 +3,7 @@
 import { useI18n } from "@/i18n/client";
 import type { CSSProperties } from "react";
 import { FadingAmount } from "./FadingAmount";
+import { Skeleton } from "./Skeleton";
 
 const sizes = {
   inherit: "",
@@ -74,6 +75,16 @@ export function Money({ pence, tone = "auto", size = "inherit", rollFrom, rememb
       style={size === "fit" ? fitTo(text) : size === "fitTitle" ? fitTo(text, "--text-title") : size === "fitRing" ? fitTo(text, "--text-ring") : undefined}
     >
       {text}
+    </span>
+  );
+}
+
+/** A card's amount while it loads: a shape in a line of the amount's own height, so nothing under it moves (R111). */
+export function CardAmountRoom() {
+  return (
+    <span className={`flex items-center ${sizes.card}`}>
+      {"\u00a0"}
+      <Skeleton shape="block" width="w-30" height="h-7" radius="field" />
     </span>
   );
 }
