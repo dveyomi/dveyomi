@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { WithdrawalForm } from "@/components/WithdrawalForm";
 import { loadWithdrawal } from "@/lib/data/cash";
 import { listTripMoney } from "@/lib/data/trips";
+import { savedKey } from "@/lib/savedKey";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
@@ -22,13 +23,15 @@ async function EditWithdrawal({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const [w, today, tripMoney] = await Promise.all([loadWithdrawal(supabase, id), getToday(), listTripMoney(supabase)]);
   if (!w) notFound();
+  const initial = { date: w.date, currency: w.currency, localAmount: w.localAmount, homeAmount: w.homeAmount, note: w.note ?? "", fundId: w.fundId };
   return (
     <WithdrawalForm
+      key={savedKey(initial)}
       id={w.id}
       used={w.used}
       today={today}
       tripMoney={tripMoney}
-      initial={{ date: w.date, currency: w.currency, localAmount: w.localAmount, homeAmount: w.homeAmount, note: w.note ?? "", fundId: w.fundId }}
+      initial={initial}
     />
   );
 }

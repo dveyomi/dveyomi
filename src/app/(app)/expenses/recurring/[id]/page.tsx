@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PaymentLoading } from "@/components/RecurringLoading";
 import { RecurringPayment } from "@/components/RecurringPayment";
 import { loadPaymentOptions, loadRecurringView } from "@/lib/data/recurring";
+import { savedKey } from "@/lib/savedKey";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
@@ -33,5 +34,6 @@ async function Payment({ params }: Pick<PageProps<"/expenses/recurring/[id]">, "
   const [{ rules }, options] = await Promise.all([loadRecurringView(supabase, today), loadPaymentOptions(supabase)]);
   const payment = rules.find((r) => r.id === id);
   if (!payment) notFound();
-  return <RecurringPayment payment={payment} {...options} today={today} />;
+  const { nextPence, name, frequency, nextDue, categoryId, fundId, debtId } = payment;
+  return <RecurringPayment key={savedKey(nextPence, name, frequency, nextDue, categoryId, fundId, debtId)} payment={payment} {...options} today={today} />;
 }

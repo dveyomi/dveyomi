@@ -5,6 +5,7 @@ import { paydayMove } from "@/lib/calc/payday";
 import { loadBudgetView } from "@/lib/data/budget";
 import { loadBudgetEditor } from "@/lib/data/budgetEdit";
 import { loadPayContext } from "@/lib/data/payday";
+import { savedKey } from "@/lib/savedKey";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -44,6 +45,7 @@ export async function EditContent({ searchParams }: EditContentProps) {
 
   return (
     <BudgetPlan
+      key={savedKey(budget.incomePence, budget.savingsPence, rows.map((r) => [r.category.id, r.amountPence]), prefill)}
       period={view.period}
       today={today}
       fromReview={one(params.from) === "review"}

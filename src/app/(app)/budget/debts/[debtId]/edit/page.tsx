@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DebtForm } from "@/components/DebtForm";
 import { freeColour } from "@/components/categoryIcon";
+import { savedKey } from "@/lib/savedKey";
 import { loadDebtPage } from "../../load";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,5 +24,5 @@ export default async function Page({ params }: PageProps<"/budget/debts/[debtId]
 
 async function EditDebt({ debtId }: { debtId: string }) {
   const { all, today, debt, rules } = await loadDebtPage(debtId);
-  return <DebtForm debt={debt} suggestedColour={freeColour(all)} today={today} rules={rules} />;
+  return <DebtForm key={savedKey(debt?.name, debt?.icon, debt?.colour, debt?.monthlyPence, debt?.payBy, debt?.ruleIds)} debt={debt} suggestedColour={freeColour(all)} today={today} rules={rules} />;
 }
