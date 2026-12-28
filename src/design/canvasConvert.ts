@@ -12,6 +12,8 @@
  */
 
 export type Theme = "light" | "dark";
+import { colourTidy, radiusTidy, shadowTidy, SPACE_TIDY, TEXT_TIDY } from "./canvasTidy";
+
 export type ConvertResult = { html: string; changed: number; kept: Record<string, number> };
 
 // A colour's name depends on what it paints: text, a fill, or a line.
@@ -20,8 +22,8 @@ const ROLE: Record<"color" | "background" | "border", string[]> = {
   background: ["bg", "card", "card-raised", "accent", "accent-tint", "accent-soft", "inverse", "danger", "danger-tint", "warning", "warning-tint", "positive", "positive-tint", "sky-tint", "track", "bar-from", "accent-2", "split-1", "split-2"],
   border: ["border-line", "border", "border-field", "border-control", "accent-selected", "accent-banner-border"],
 };
-const TEXT: Record<string, string> = { "56": "amount", "44": "hero", "40": "display", "36": "total", "34": "amount-card", "26": "hero-cents", "24": "figure", "22": "page", "20": "title", "17": "heading", "16": "body", "15": "row", "14": "label", "13": "caption", "12": "micro", "11": "cell", "10": "nano" };
-const RADIUS: Record<string, string> = { "999": "pill", "24": "sheet", "20": "lg", "16": "md", "12": "field", "10": "cell", "8": "sm" };
+const TEXT: Record<string, string> = { "56": "amount", "44": "hero", "40": "display", "36": "total", "34": "amount-card", "28": "ring", "26": "hero-cents", "24": "figure", "22": "page", "20": "title", "17": "heading", "16": "body", "15": "row", "14": "label", "13": "caption", "12": "micro", "11": "cell", "10": "nano" };
+const RADIUS: Record<string, string> = { "999": "pill", "24": "sheet", "20": "lg", "16": "md", "12": "field", "10": "cell", "8": "sm", "6": "check", "3": "swatch" };
 export const LINK = '<link rel="stylesheet" href="pocket.css">';
 
 function block(css: string, start: string): string {
@@ -36,9 +38,21 @@ const norm = (v: string) =>
     .replace(/rgba?\(([^)]*)\)/g, (_, inner: string) => `rgb(${inner.trim().split(/[\s,/]+/).filter(Boolean).join(",")})`)
     .replace(/\s+/g, "")
     .replace(/(?<![\d.])\.(\d)/g, "0.$1"); // .06 and 0.06 are the same number
+/** A shadow however it is written: each layer's colour last, 0px as 0, then norm (rgba(…) 0px 1px 2px = 0 1px 2px rgba(…)). */
+const outsideParens = (v: string, sep: RegExp) => v.split(new RegExp(`${sep.source}(?![^(]*\\))`));
+const normShadow = (v: string) =>
+  norm(
+    outsideParens(v.trim(), /,/)
+      .map((layer) => {
+        const parts = outsideParens(layer.trim(), /\s+/).map((t) => (t === "0px" ? "0" : t));
+        const colour = parts.filter((t) => /^(rgba?\(|#)/i.test(t));
+        return [...parts.filter((t) => !colour.includes(t)), ...colour].join(" ");
+      })
+      .join(","),
+  );
 const toHex = (r: string, g: string, b: string) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
 
-export function convertBoard(pocketCss: string, html: string, opts: { theme?: Theme; phone?: boolean } = {}): ConvertResult {
+export function convertBoard(pocketCss: string, html: string, opts: { theme?: Theme; phone?: boolean; tidy?: boolean } = {}): ConvertResult {
   const theme = opts.theme ?? "light";
   const shared = defs(block(pocketCss, "/* Shared by both themes */"));
   const colours = defs(block(pocketCss, theme === "dark" ? "/* Dark: chosen in Settings */" : "/* Light (default) */"));
@@ -48,7 +62,7 @@ export function convertBoard(pocketCss: string, html: string, opts: { theme?: Th
   for (const [k, v] of colours) if (/^#[0-9a-f]{6}$/i.test(v)) byHex.set(v.toUpperCase(), [...(byHex.get(v.toUpperCase()) ?? []), k.slice(2)]);
   const space = new Map([...shared].filter(([k]) => k.startsWith("--space-")).map(([k, v]) => [v.replace("px", ""), k.slice(2)]));
   // Shadows are themed in the light block; dark boards keep theirs as typed unless they match.
-  const shadows = new Map([...(theme === "dark" ? colours : light)].filter(([k]) => k.startsWith("--shadow-")).map(([k, v]) => [norm(v), k.slice(2)]));
+  const shadows = new Map([...(theme === "dark" ? colours : light)].filter(([k]) => k.startsWith("--shadow-")).map(([k, v]) => [normShadow(v), k.slice(2)]));
 
   const kept: Record<string, number> = {};
   let changed = 0;
@@ -65,34 +79,38 @@ export function convertBoard(pocketCss: string, html: string, opts: { theme?: Th
     return plain.length === 1 ? plain[0] : undefined;
   };
 
-  const declaration = (prop: string, value: string): string => {
-    const p = prop.trim().toLowerCase();
-    const v = value.trim();
-    if (p === "font-size") {
-      const n = v.match(/^(\d+)px$/)?.[1];
-      if (n && TEXT[n]) return changed++, `var(--text-${TEXT[n]})`;
-      return keep(`font-size ${v}`), v;
-    }
-    if (p === "border-radius") {
-      const n = v.match(/^(\d+)px$/)?.[1];
-      if (n && RADIUS[n]) return changed++, `var(--radius-${RADIUS[n]})`;
-      if (v !== "0" && v !== "0px") keep(`radius ${v}`);
-      return v;
-    }
-    if (["padding", "margin", "gap", "column-gap", "row-gap"].includes(p) || p.startsWith("padding-") || p.startsWith("margin-")) {
-      return v.replace(/(?<![-\d.])(\d+)px/g, (all, n: string) => {
-        if (space.has(n)) return changed++, `var(--${space.get(n)})`;
-        if (n !== "0") keep(`${p.split("-")[0]} ${n}px`);
-        return all;
-      });
-    }
-    if (p === "box-shadow") {
-      const hit = shadows.get(norm(v));
-      if (hit) return changed++, `var(--${hit})`;
-      return keep(`shadow ${v}`), v;
-    }
+  const tidy = opts.tidy === true;
+  const fontSize = (v: string) => {
+    const n = v.match(/^(\d+)px$/)?.[1];
+    const name = n && (TEXT[n] ?? (tidy ? TEXT_TIDY[n] : undefined));
+    if (name) return changed++, `var(--text-${name})`;
+    return keep(`font-size ${v}`), v;
+  };
+  const radius = (v: string) => {
+    const tidied = tidy ? radiusTidy(v) : undefined;
+    if (tidied) return changed++, tidied;
+    const parts = v.split(/\s+/);
+    const named = parts.map((part) => (part === "0" || part === "0px" ? "0" : RADIUS[part.match(/^(\d+)px$/)?.[1] ?? ""]));
+    if (named.every(Boolean) && named.some((n) => n !== "0")) return changed++, named.map((n) => (n === "0" ? "0" : `var(--radius-${n})`)).join(" ");
+    if (v !== "0" && v !== "0px") keep(`radius ${v}`);
+    return v;
+  };
+  const spacing = (p: string, v: string) =>
+    v.replace(/(?<![-\d.])(\d+)px/g, (all, n: string) => {
+      const to = tidy ? (SPACE_TIDY[n] ?? n) : n;
+      if (space.has(to)) return changed++, `var(--${space.get(to)})`;
+      if (to !== n) return changed++, `${to}px`;
+      if (n !== "0" && n !== "2") keep(`${p.split("-")[0]} ${n}px`);
+      return all;
+    });
+  const shadow = (v: string) => {
+    const hit = shadows.get(normShadow(v)) ?? (tidy ? shadowTidy(theme, v, normShadow) : undefined);
+    if (hit) return changed++, `var(--${hit})`;
+    return keep(`shadow ${v}`), v;
+  };
+  const colourValue = (p: string, v: string) => {
     const swap = (all: string, hex: string) => {
-      const name = colourName(p, hex);
+      const name = colourName(p, hex) ?? (tidy ? colourTidy(theme, hex) : undefined);
       if (name) return changed++, `var(--${name})`;
       return keep(`colour ${hex.toUpperCase()} (${p})`), all;
     };
@@ -100,6 +118,17 @@ export function convertBoard(pocketCss: string, html: string, opts: { theme?: Th
       .replace(/#([0-9a-f])([0-9a-f])([0-9a-f])\b/gi, (all, r: string, g: string, b: string) => swap(all, `#${r}${r}${g}${g}${b}${b}`))
       .replace(/rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)/g, (all, r: string, g: string, b: string) => swap(all, toHex(r, g, b)))
       .replace(/#[0-9a-f]{6}\b/gi, (all) => swap(all, all));
+  };
+  const isSpacing = (p: string) => ["padding", "margin", "gap", "column-gap", "row-gap"].includes(p) || p.startsWith("padding-") || p.startsWith("margin-");
+  const declaration = (prop: string, value: string): string => {
+    const p = prop.trim().toLowerCase();
+    const v = value.trim();
+    if (v.startsWith("var(")) return v; // already a design system name: a second run leaves it, and doesn't report it
+    if (p === "font-size") return fontSize(v);
+    if (p === "border-radius") return radius(v);
+    if (isSpacing(p)) return spacing(p, v);
+    if (p === "box-shadow") return shadow(v);
+    return colourValue(p, v);
   };
 
   const style = (s: string) =>
@@ -114,12 +143,13 @@ export function convertBoard(pocketCss: string, html: string, opts: { theme?: Th
       })
       .join(";");
 
-  if (html.includes(LINK)) throw new Error("this board already links pocket.css");
+  const linked = html.includes(LINK);
+  if (linked && !tidy) throw new Error("this board already links pocket.css");
   const parts = splitBoard(html);
   let markup = parts.markup.replace(/style="([^"]*)"/g, (_, s: string) => `style="${style(s)}"`);
   const root = [theme === "dark" ? 'data-theme="dark"' : "", opts.phone ? 'data-size="phone"' : ""].filter(Boolean).join(" ");
-  if (root) markup = markup.replace(/<div((?: [a-z-]+="[^"]*")*?) style="(?=[^"]*width:)/, `<div$1 ${root} style="`);
-  return { html: parts.join(linkPocketCss(parts.head), markup), changed, kept };
+  if (root && !linked) markup = markup.replace(/<div((?: [a-z-]+="[^"]*")*?) style="(?=[^"]*width:)/, `<div$1 ${root} style="`);
+  return { html: parts.join(linked ? parts.head : linkPocketCss(parts.head), markup), changed, kept };
 }
 
 /** The board's parts: its head, the markup to convert, and the rest (helmet, scripts) to keep as it is. */
