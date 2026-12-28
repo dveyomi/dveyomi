@@ -96,7 +96,10 @@ the app, and the converter's report checked for new kept values.
 
 ## Decisions (David, 28 Dec)
 
-- **c, d, e, f: accepted** as proposed above.
+- **c, d, e, f: accepted** as proposed above, with one change to f: no new `--shadow-menu`. The app's menus
+  (PopoverMenu, the + menu) already share `shadow-float`, so the boards' three menu shadows map to it.
+- **Found while building:** card buttons were 22 inside → **24**, as bottom buttons; the + menu's actions were
+  14 · 10 · 18 and 10 apart → **16 · 8 · 16, 12 apart**. Tips are 12 inside on every side.
 - **a. Spacing: the scale is 2, 4, 8, 12, 16, 20, 24, 28, 32.** 6, 10 and 14 are dropped, not added.
   Checked against Material, Atlassian, Polaris, Carbon and Primer (their published token packages): none
   has 10 or 14; 2 is in all of them; 6 is in three, but none uses it for our cases.
