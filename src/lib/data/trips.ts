@@ -500,7 +500,7 @@ export async function deleteTrip(supabase: Db, id: string): Promise<void> {
 }
 
 const TXN_COLUMNS =
-  "id, name, notes, amount_pence, date, category_id, fund_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind, icon), funds(name, kind)";
+  "id, name, notes, amount_pence, date, category_id, fund_id, debt_id, recurring_rule_id, source, trip_override, paid_with, cash_currency, cash_amount, categories(name, kind, icon), funds(name, kind)";
 
 async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
   const [data, sourceOf] = await Promise.all([
@@ -526,7 +526,7 @@ async function selectTxns(supabase: Db, filter: string): Promise<TripTxn[]> {
     fundId: t.fund_id,
     fundName: t.funds?.name ?? null,
     source: sourceOf(t.fund_id, t.funds),
-    automatic: isAutomatic(t),
+    automatic: isAutomatic(t), debtId: t.debt_id,
     paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
     cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     tripOverride: t.trip_override,

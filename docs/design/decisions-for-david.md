@@ -748,3 +748,17 @@ Built from the HO board. To check:
 - **5B, 6B and 8B from the Motion board (R147 to R149).** They compare with what you last saw on that screen, kept in memory while the app is open and cleared on signing out.
 - **The new row waits for you to scroll to it.** On Expenses, Recent sits below the calendar, so the tint would have faded before you saw it. Claude's addition. Cost if wrong: one observer in `ExpenseRow`.
 - **Left out: Analytics and the budget plan's bar.** Their figures change with what you pick or type, not with an expense. Cost if wrong: one `remember` each.
+
+### Screens slide across · 27 Dec
+
+- **7B from the Motion board (R150).** Which way it goes comes from the addresses (`src/lib/screenSlide.ts`), so no link needs marking.
+- **Phones only, and not between tabs.** Claude's reading: the board drew a phone opening a category. Cost if wrong: one line in `ScreenSlide`.
+- **Back and Close go back in the history (R151).** They opened the screen again before, so a long list started from the top. After Save or Delete the app still opens the screen afresh.
+
+### No screen opens blank (27 Dec)
+
+- **R111 changed.** David's choice: loaders come back on every screen that lost one, forms included, and what a tapped row already knows shows at once. First the expense, Add expense, the recurring list, a payment and a new payment; the other 28 screens follow (`src/design/noBlankScreens.test.ts` lists them).
+- **Nothing can be typed until the form has loaded.** Claude's choice: typing into the placeholder would be lost when the real form replaces it. Cost if wrong: one `inert`.
+- **Two lines of category pills, whatever the names (David, 27 Dec; R43).** With long names three show, then More. The chosen and suggested ones always do.
+- **The app's frame loads what the forms need, behind the screen.** Without it the loading screen can't know you are on a trip, and jumps. Cost: about 14 small database requests when the app opens or something is saved, none of which a screen waits for on opening.
+- **Boards to add:** the expense form and a payment while they load (DS3's note still says "never on a form").

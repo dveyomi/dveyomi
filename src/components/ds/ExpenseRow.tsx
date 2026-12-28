@@ -22,6 +22,8 @@ type Props = {
   /** In place of the category under the name: how it was paid, on a category's screen (D3). */
   detail?: string;
   href?: string;
+  /** Runs as the row is tapped, before its screen opens (R111). */
+  onOpen?: () => void;
 };
 
 /** Runs `then` once `el` can be seen, clear of the bottom nav; at once in a browser that can't tell. Returns how to stop waiting. */
@@ -43,7 +45,7 @@ function whenOnScreen(el: Element, then: () => void): () => void {
 }
 
 /** DS3 Expense row, 64: icon, name over category, amount over how it was paid (R60). */
-export function ExpenseRow({ id, expense, icon, colour, paidWith, detail, href }: Props) {
+export function ExpenseRow({ id, expense, icon, colour, paidWith, detail, href, onOpen }: Props) {
   const { fmt } = useI18n();
   const isNew = useJustAdded(id);
   const link = useRef<HTMLAnchorElement>(null);
@@ -74,7 +76,7 @@ export function ExpenseRow({ id, expense, icon, colour, paidWith, detail, href }
   );
   const classes = "flex h-row items-center gap-3";
   return href !== undefined ? (
-    <Link ref={link} data-expense-row href={href} className={`${classes} press-row ${isNew ? "row-added" : ""} ${focusRing}`}>
+    <Link ref={link} data-expense-row href={href} onClick={onOpen} className={`${classes} press-row ${isNew ? "row-added" : ""} ${focusRing}`}>
       {body}
     </Link>
   ) : (

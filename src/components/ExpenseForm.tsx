@@ -12,9 +12,9 @@ import type { AddAnotherResult } from "@/app/(app)/expenses/actions";
 import type { DeletedExpense } from "@/lib/data/transactions";
 import { CategoryLooksProvider } from "./CategoryLooks";
 import { expenseFormView, switchPaidWith, expensePayload, type Category, type DebtOption, type TripOption } from "./expenseFormLogic";
+import { CategoryField } from "./CategoryField";
 import {
   AmountSection,
-  CategoryField,
   CategorySheet,
   DebtField,
   FormFooter,
@@ -284,7 +284,7 @@ function Form(props: ExpenseFormProps) {
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate aria-busy={busy || undefined} className="flex flex-1 flex-col gap-4">
-      <FormHeader inTabs={props.inTabs ?? false} editing={editing} returnTo={returnTo} onClose={() => router.push(returnTo)} />
+      <FormHeader inTabs={props.inTabs ?? false} editing={editing} returnTo={returnTo} />
 
       {error && !error.field ? <FormError>{error.message}</FormError> : null}
 

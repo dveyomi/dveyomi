@@ -1,7 +1,6 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Card, Checkbox, EmptyState, FormError, Icon, IconButton, IconCircle, ListCard, ListPickerSheet, Money, PickerRow, ScreenHeader, focusRing } from "@/components/ds";
 import { flagFor, type IsoDate } from "@/lib/calc";
@@ -39,7 +38,6 @@ export function FundToTrip({
 }) {
   const { m, fmt } = useI18n();
   const t_ = m.trips;
-  const router = useRouter();
   const [picking, setPicking] = useState(false);
   const nameMatch = trips.find((t) => t.name.toLowerCase().includes(fund.name.toLowerCase()) || fund.name.toLowerCase().includes(t.name.toLowerCase()));
   const [tripId, setTripId] = useState(nameMatch?.id ?? trips[0]?.id ?? "");
@@ -51,7 +49,7 @@ export function FundToTrip({
   const [busy, start] = useTransition();
   const trip = trips.find((t) => t.id === tripId);
 
-  const header = <ScreenHeader kind="close" title={t_.turnIntoTrip} onClose={() => router.push(`/budget/funds/${fund.id}`)} />;
+  const header = <ScreenHeader kind="close" title={t_.turnIntoTrip} backHref={`/budget/funds/${fund.id}`} />;
   if (!trip) {
     return (
       <div className="flex flex-col gap-4">

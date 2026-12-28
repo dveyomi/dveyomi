@@ -86,7 +86,7 @@ export function DebtForm({
     <>
       <LookForm
         title={debt ? d.editDebt : d.newDebt}
-        onClose={() => router.push(backHref)}
+        backHref={backHref}
         name={name}
         onName={setName}
         placeholder={d.placeholder}

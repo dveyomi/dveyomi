@@ -46,7 +46,7 @@ export function FundForm({ fund, suggestedColour, today }: { fund: FundView | nu
     <>
       <LookForm
         title={fund ? sv.editFund : sv.newFund}
-        onClose={() => router.push(backHref)}
+        backHref={backHref}
         name={name}
         onName={setName}
         placeholder={sv.fundPlaceholder}

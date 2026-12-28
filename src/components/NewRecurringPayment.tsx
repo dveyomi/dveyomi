@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { createRuleAction } from "@/app/(app)/expenses/recurring/actions";
-import { AmountHero, Button, CategoryPill, Icon, ListPickerSheet, ScreenHeader, FieldError, FormError } from "@/components/ds";
+import { AmountHero, Button, CategoryPill, Icon, ListPickerSheet, ScreenHeader, FieldError, FormError, TwoLinePills } from "@/components/ds";
 import { suggestCategory } from "@/lib/calc/suggestCategory";
 import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
 import { NameField, PaymentRows, placeError, useChecked, type CategoryInfo, type Field, type Fields, type PaymentOptions } from "./recurringForm";
@@ -19,6 +19,8 @@ type Props = PaymentOptions & {
   lastByName?: Record<string, string>;
   /** From a suggestion on the first visit (E5): "Council tax". */
   initialName?: string;
+  /** Drawn as its own loading state, which has the header (R111). */
+  loading?: boolean;
 };
 
 function Pill({ category, selected, onClick }: { category: CategoryInfo; selected: boolean; onClick: () => void }) {
@@ -38,7 +40,7 @@ export function NewRecurringPayment(props: Props) {
   );
 }
 
-function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Props) {
+function NewPayment({ usage, lastByName = {}, initialName = "", loading = false, ...options }: Props) {
   const { fmt, m } = useI18n();
   const f = m.recurring.form;
   const router = useRouter();
@@ -103,7 +105,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
         add();
       }}
     >
-      <ScreenHeader kind="close" title={f.newTitle} onClose={() => router.push("/expenses/recurring")} />
+      {loading ? null : <ScreenHeader kind="close" title={f.newTitle} backHref="/expenses/recurring" />}
       <AmountHero
         label={f.amount}
         size="form"
@@ -118,11 +120,12 @@ function NewPayment({ usage, lastByName = {}, initialName = "", ...options }: Pr
         <span id="new-recurring-category" className="text-label font-semibold text-muted">
           {f.category}
         </span>
-        <div role="group" aria-labelledby="new-recurring-category" className="flex flex-wrap gap-2">
-          {pills.map((c) => (
-            <Pill key={c.id} category={c} selected={c.id === categoryId} onClick={() => pick(c.id)} />
-          ))}
-          <CategoryPill name={f.more} icon="more" onClick={() => setMore(true)} />
+        <div role="group" aria-labelledby="new-recurring-category" className="relative flex flex-wrap gap-2">
+          <TwoLinePills
+            pills={pills.map((c) => ({ id: c.id, name: c.name, keep: first.includes(c.id), pill: <Pill category={c} selected={c.id === categoryId} onClick={() => pick(c.id)} /> }))}
+            lastName={f.more}
+            last={<CategoryPill name={f.more} icon="more" onClick={() => setMore(true)} />}
+          />
         </div>
         {showSuggested ? (
           <p className="flex items-center gap-1.5 text-caption text-accent-fg">

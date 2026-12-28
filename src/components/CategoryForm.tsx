@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { saveCategoryAction } from "@/app/(app)/budget/actions";
@@ -29,7 +28,6 @@ type CategoryFormProps = {
 export function CategoryForm({ category, suggestedColour, budgetPence = null, closeHref = "/budget" }: CategoryFormProps) {
   const { m, fmt } = useI18n();
   const c = m.category;
-  const router = useRouter();
   const initialBudget = budgetPence === null ? "" : fmt.moneyTrim(budgetPence);
   const [name, setName] = useState(category?.name ?? "");
   const [kind, setKind] = useState<Kind>(category?.kind ?? "want");
@@ -64,7 +62,7 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null, cl
         save();
       }}
     >
-      <ScreenHeader kind="close" title={category ? c.editTitle : c.newTitle} onClose={() => router.push(closeHref)} />
+      <ScreenHeader kind="close" title={category ? c.editTitle : c.newTitle} backHref={closeHref} />
 
       <IconPicker
         icon={icon}

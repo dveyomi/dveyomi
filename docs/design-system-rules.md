@@ -96,9 +96,13 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   category row is two lines beside the circle with the amount centred, and the bar under them
   from the text's edge (12 padding, 8 above the bar). **(tested: BudgetLoading.test.tsx)**
 - A `loading.tsx` wraps every route under its folder, so a tab's skeleton sits in a route group
-  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). A form
-  never shows a skeleton (R111): `/expenses/loading.tsx` once put SL1 on the add form.
-  **(tested: src/design/loadingScope.test.ts)**
+  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). `/expenses/loading.tsx`
+  once put SL1 on the add form. **(tested: src/design/loadingScope.test.ts)**
+- No screen opens blank (R111): a page's `Suspense` always has a `fallback` that draws the screen. A form's
+  is a ds `SkeletonForm` made of `formLoading.tsx`'s parts, in the same order and sizes as the form so nothing
+  moves when it arrives. A row that opens a saved thing calls `keepOpened` as it is tapped, so the fallback
+  shows what the row knew. `fallback={null}` left 33 screens empty for over a second on a slow connection.
+  **(tested: src/design/noBlankScreens.test.ts, screenLoading.test.tsx, e2e/loading.spec.ts)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.
@@ -571,5 +575,11 @@ The Add expense form is the standard for every form (audit:
   (`row:<period start>:<category id>`), so another budget's figures never slide or fade in. The same item on two
   screens gets two names. A row's `ExpenseRow` takes the expense's `id` for its tint (R148).
   **(tested: ds lastSeen, justAdded; e2e motion.spec)**
+- **Screens slide by address, not by link (R150).** `ScreenSlide` in the app layout works out the way from
+  `slideBetween`. A new focused screen goes in `focusedRoutes`, which also makes it slide in as deeper. Don't add
+  another `<ViewTransition>` without rerunning e2e motion.spec: the whole-page picture is shown against React's
+  default. **(tested: screenSlide, ScreenSlide; e2e motion.spec)**
+- **Back and Close: give `ScreenHeader` a `backHref`, never `router.push` (R151).** It goes back in the history
+  when you came from that screen, which keeps its place. **(tested: trail, slideBack, ScreenHeader; e2e back.spec)**
 - **Anything new you can tap takes `press`, or `press-row` for a row in a card and `press-fill` for a row with its own
   box (R145).** Never write a one-off `active:` style. **(tested: ds press)**

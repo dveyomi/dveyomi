@@ -97,7 +97,7 @@ This covers money left in a budget and money left in a trip's pot.
 
 - **R41 · The + button means "add an expense".** It is always bottom right next to the nav. Its menu is ordered by width, widest at the top, so it narrows towards the + (25 Dec); in English that is Import from a file, Add manually, Add by voice, as drawn on C1. A longer label moves up (on a trip “Add to Taiwan trip” is widest; in Chinese 手動新增 is shortest, so it goes to the bottom). Actions of the same width keep C1’s order. The overlay covers everything, including the nav and the +; tapping it closes the menu. *(C1)*
 - **R42 · Form order.** Amount (hero), name, category pills, then Date and Repeat in one box, then Trip (only on a trip's dates), Paid from (not for cash), then Note. When Trip is set, card or cash sits right under the amount: a small switch, or with two cash currencies or more one pill that opens a list (David, 26 Dec: Cash-5, Repeat-C boards). There is no Account row and no Income tab: the tabs are Expense / Saving only. *(C2, CT2, B10)*
-- **R43 · Category pills: two lines at most.** Order: suggestion first, then most used, then "More" last on line 2. *(C2, C7)*
+- **R43 · Category pills: two lines at most, whatever the names.** Up to four, most used first, then "More" last. When long names would make a third line, the least used are left to More; the chosen and suggested ones always show. `TwoLinePills` does it. *(C2, C7)*
 - **R44 · Smart category.** A name used before picks its category. A known word ("Tesco") picks a category. No match picks nothing. *(C4–C6, CT4–CT6)*
 - **R45 · Where Save goes.** At home: Expenses (B1). On a trip: the trip's Expenses tab (H3-11), so the new expense shows straight away. Before a trip: that trip's Expenses tab (H3-11b). Saving (C10): Set aside goes to Saving (F1).
 - **R46 · Every date the app fills in can be changed,** one row at a time (C14) or all together ("Date for all", C13). *(C12–C14)*
@@ -206,7 +206,7 @@ This covers money left in a budget and money left in a trip's pot.
 
 - **R109 · Skeletons show only data loading.** Titles, tabs, card titles, the nav and + are real from the first frame; each placeholder has the exact shape of what replaces it (40 circles, 64/72 rows, the 34 amount, the 8 bar, calendar cells). *(SL1, SL2, SL3, DS3)*
 - **R110 · How skeletons behave.** Fill colour (#EDEDF3, dark #2A2B35) with a slow sweep, none with reduced motion. Shown only after 300 ms; replaced all at once. Screen readers hear "Loading" once (`aria-busy`). *(DS3)*
-- **R111 · Where skeletons never go.** Not on a form or a sheet the user opened to type into, and never for an action: Save keeps the button's own spinner.
+- **R111 · No screen opens blank.** (Changed 27 Dec; until then forms showed nothing while they loaded.) A screen that opens something you've saved shows what the tapped row already knew (name, amount, category, date) at once, and shapes for the rest. A new form shows itself, greyed out, from what the app's frame has already loaded (`FormFactsLoader`); shapes stand in only when that isn't there yet. Nothing moves when the rest arrives: lay a loading form out with the form's own code. Until it has loaded, nothing on it but Back or Close can be tapped, and Save is off. Never a skeleton for an action: Save keeps the button's own spinner.
 
 ## 17. Starts short (decided 17 Dec)
 
@@ -275,8 +275,10 @@ These were R112–R118 in the 20 Dec pack's draft. They're renumbered because R1
 - **R147 · A progress bar moves only when its amount changed.** Bars are right from the start. One that isn't where you last saw it slides to its new length in 0.4 s, with no bounce: the Budget card, categories, funds, debts and trips. The app remembers while it is open, not after a reload. *(Motion 5B, chosen 27 Dec)*
 - **R148 · The expense you just added is tinted.** Its row is brand tint for 0.7 s, then fades over 0.9 s, once. Further down the page, it waits until you scroll to it, for up to half a minute. So is one Undo puts back, and those saved by voice. An edited one is not. *(Motion 6B, chosen 27 Dec)*
 - **R149 · A big amount fades to its new value.** The old one fades out in its place in 0.18 s. A budget that starts short keeps its roll (R113), the only time digits roll. *(Motion 8B, chosen 27 Dec)*
+- **R150 · Screens slide across.** Opening a screen brings it in from the right in 0.3 s as the old one moves 30% left; going back is the reverse. The nav stays put. Changing tab doesn't slide, nor does the browser's own back or an iPhone's swipe, which has its own. Phones only. A bar or amount that changed waits for the slide to land. *(Motion 7B, chosen 27 Dec)*
+- **R151 · Back returns you to your place.** Back and Close go to the screen you came from, scrolled where you left it, as an iPhone's swipe does, even after saving something on the way. If you didn't come from there (a link, or a restart), it opens at the top. *(David, 27 Dec)*
 
-  R143 to R149: with reduced motion nothing moves; a pressed row still turns grey and a new row is still tinted.
+  R143 to R150: with reduced motion nothing moves; a pressed row still turns grey and a new row is still tinted.
 
 ### Money in and out of funds
 - **R132 · Every way into savings asks where the money is from.** Saving mid-budget (C10s), a fund's Add money (FA1) and a trip's Add money (H3-10) ask "Where is it from?":
