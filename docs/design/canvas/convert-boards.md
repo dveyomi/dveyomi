@@ -50,3 +50,27 @@ Left alone: explorations (`Flow-X-…`), desktop boards (`Flow-Desktop-…`), an
 ## Not part of this job
 
 Changing any design, the app, or DS1's swatch list. Deciding what a kept value should become.
+
+## The tidy pass (28 Dec decisions)
+
+`npm run canvas:convert -- <boards folder> <out folder> --tidy` runs over every flow board, those already
+linking `pocket.css` included, and also applies David's 28 Dec decisions
+(`docs/design/audit/2026-12-28-off-system-values.md`, rules in `src/design/canvasTidy.ts`):
+
+- **Spacing** onto the scale: 6→8, 10→12, 14→16, 3→2, 5→4, 18→16, 22→24.
+- **Text** follows the app: 18 → `--text-title` (20), 30 → `--text-ring` (28).
+- **Corners:** a thin bar's 2 px → `--radius-pill`; a chart bar's top (3/1, 4/2, 6/3) → `--radius-bar` (4).
+- **Shadows:** the + button's blue glow, the nav and every menu → `--shadow-float`; small lifts → `--shadow-pill`;
+  dark cards → `--shadow-card`.
+- **Colours** from earlier palettes, a shade off a token, → that token; the old lime note on C2, C3, C7, C8, C9 →
+  the brand tint's ink and edge; the dark boards' #353642 → `--card-raised`.
+
+It always reads, without `--tidy` too: shadows with the colour first or `0px`, corners written as four
+values (`24px 24px 0 0`), 28 px text and the 3 and 6 px corners.
+
+Left as typed (and in the report): the yellow notes, the phone keyboard, and anything not listed. The design
+system boards (`DS…`) and the handover board (`HO`) are never tidied. A second run changes nothing.
+
+Expected differences when you compare before and after: spacing off by 1–4 px in places, sheet titles 2 px
+larger, the + button without its blue glow, chart bar tops squarer, a few tints a shade different, and the
+lime note now brand blue. Anything else: stop and report the board.

@@ -73,3 +73,83 @@ describe("convertBoard: the saved \"NOT EDITABLE YET\" copies", () => {
     expect(kept).toEqual({});
   });
 });
+
+describe("convertBoard: values already in the design system, written another way", () => {
+  it("reads a shadow with its colour first and 0px, sheet corners as four values, and 28 px text", () => {
+    const { html, kept } = convertBoard(
+      css,
+      editable(
+        '<div style="box-shadow: rgba(30, 31, 43, 0.06) 0px 1px 2px, rgba(30, 31, 43, 0.05) 0px 4px 16px; border-radius: 24px 24px 0 0; font-size: 28px">x</div><div style="border-radius: 0 0 20px 20px">y</div>',
+      ),
+    );
+    expect(html).toContain("box-shadow: var(--shadow-card)");
+    expect(html).toContain("border-radius: var(--radius-sheet) var(--radius-sheet) 0 0");
+    expect(html).toContain("font-size: var(--text-ring)");
+    expect(html).toContain("border-radius: 0 0 var(--radius-lg) var(--radius-lg)");
+    expect(kept).toEqual({});
+  });
+});
+
+describe("convertBoard with tidy: the decisions of 28 Dec (docs/design/audit/2026-12-28-off-system-values.md)", () => {
+  const tidy = (markup: string, theme: "light" | "dark" = "light") => convertBoard(css, editable(markup), { theme, tidy: true });
+
+  it("moves in-between spacing onto the scale: 6→8, 10→12, 14→16, 3→2, 5→4, 18→16, 22→24", () => {
+    const { html } = tidy('<div style="padding: 14px 10px; gap: 6px; margin: 3px 5px; padding-left: 18px; padding-right: 22px">x</div>');
+    expect(html).toContain(
+      'style="padding: var(--space-4) var(--space-3); gap: var(--space-2); margin: 2px var(--space-1); padding-left: var(--space-4); padding-right: var(--space-6)"',
+    );
+  });
+
+  it("follows the app's text sizes: 18 → title (20), 30 → ring (28)", () => {
+    const { html } = tidy('<b style="font-size: 18px">a</b><b style="font-size: 30px">b</b>');
+    expect(html).toContain('style="font-size: var(--text-title)"');
+    expect(html).toContain('style="font-size: var(--text-ring)"');
+  });
+
+  it("rounds thin bars as pills and gives chart bars 4 px tops", () => {
+    const { html } = tidy('<i style="height: 3px; border-radius: 2px"></i><i style="border-radius: 3px 3px 1px 1px"></i><i style="border-radius: 6px 6px 3px 3px"></i>');
+    expect(html).toContain('style="height: 3px; border-radius: var(--radius-pill)"');
+    expect(html.match(/border-radius: var\(--radius-bar\) var\(--radius-bar\) 0 0/g)).toHaveLength(2);
+  });
+
+  it("gives the + button, the nav and the menus the app's floating shadow", () => {
+    const { html } = tidy(
+      '<a style="box-shadow: 0 6px 18px rgba(74,91,217,0.35)"></a><nav style="box-shadow: 0 4px 20px rgba(30,31,43,0.12)"></nav><ul style="box-shadow: 0 8px 30px rgba(30,31,43,0.18)"></ul>',
+    );
+    expect(html.match(/box-shadow: var\(--shadow-float\)/g)).toHaveLength(3);
+  });
+
+  it("moves old-palette colours to their tokens, and the old lime note to the brand tint's ink and edge", () => {
+    const { html } = tidy('<p style="background: #E3F2EC; color: #9A6B00; border: 1px solid #DCEFA0"><span style="color: #2E3B00">x</span></p>');
+    expect(html).toContain('style="background: var(--positive-tint); color: var(--warning-fg); border: 1px solid var(--accent-banner-border)"');
+    expect(html).toContain('style="color: var(--accent-tint-ink)"');
+  });
+
+  it("dark boards: the raised surface is card-raised; the dark bar gradient's end (#8B7BEA) is right and stays", () => {
+    const { html } = tidy('<div style="background: #353642"></div><i style="background: #8B7BEA"></i>', "dark");
+    expect(html).toContain('style="background: var(--card-raised)"');
+    expect(html).toContain("var(--bar-to)");
+  });
+
+  it("leaves the yellow notes and the phone keyboard as they are", () => {
+    const { html } = tidy('<div style="background: #FFF6D6; color: #4D3D00; border: 1px solid #C99700">note</div><div style="color: #000000; font-size: 9px; box-shadow: 0 1px 0 rgba(0,0,0,0.3)">q</div>');
+    expect(html).toContain('style="background: #FFF6D6; color: #4D3D00; border: 1px solid #C99700"');
+    expect(html).toContain('style="color: #000000; font-size: 9px; box-shadow: 0 1px 0 rgba(0,0,0,0.3)"');
+  });
+
+  it("runs over a board that already links pocket.css, without linking it twice", () => {
+    const linked = editable('<div style="gap: 10px; font-size: 18px; border-radius: 2px; box-shadow: 0 4px 20px rgba(30,31,43,0.12)">x</div>').replace("</script>\n", `</script>\n${LINK}\n`);
+    const { html } = convertBoard(css, linked, { tidy: true });
+    expect(html.split(LINK)).toHaveLength(2);
+    expect(html).toContain('style="gap: var(--space-3); font-size: var(--text-title); border-radius: var(--radius-pill); box-shadow: var(--shadow-float)"');
+    const again = convertBoard(css, html, { tidy: true });
+    expect(again.html).toBe(html);
+    expect(again.changed).toBe(0);
+    expect(again.kept).toEqual({});
+  });
+
+  it("without tidy, decisions aren't applied: only exact matches change", () => {
+    const { html } = convertBoard(css, editable('<div style="gap: 10px; font-size: 18px">x</div>'));
+    expect(html).toContain('style="gap: 10px; font-size: 18px"');
+  });
+});
