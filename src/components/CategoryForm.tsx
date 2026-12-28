@@ -132,9 +132,9 @@ function BudgetField({ value, onChange, bad, unknown = false, hint }: { value: s
     </>
   );
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {unknown ? (
-        <div className="flex h-input items-center justify-between gap-2 rounded-field border border-border-field bg-card px-3.5">
+        <div className="flex h-input items-center justify-between gap-2 rounded-field border border-border-field bg-card px-4">
           <span className="flex min-w-0 items-center gap-2 text-row text-muted">{label}</span>
           <Skeleton shape="line" width="w-14" height="h-3.5" />
         </div>

@@ -99,7 +99,7 @@ export function AddMenu({ open, onClose, trip = null, rail = false }: Props) {
   const sorted = order.map((k) => ACTIONS.find((a) => a.key === k)!);
   const motion = rail ? "" : `${leaving ? "animate-fab-item-out" : "animate-fab-item-in"} origin-right motion-reduce:animate-none`;
   const actions = (place: string) => (
-    <div ref={group} role="group" aria-label={m.voice.menu} className={`${place} flex flex-col gap-2.5 ${leaving ? "pointer-events-none" : ""}`}>
+    <div ref={group} role="group" aria-label={m.voice.menu} className={`${place} flex flex-col gap-3 ${leaving ? "pointer-events-none" : ""}`}>
       {sorted.map((a, i) => (
         <Link
           key={a.key}
@@ -108,7 +108,7 @@ export function AddMenu({ open, onClose, trip = null, rail = false }: Props) {
           href={a.href}
           onClick={onClose}
           style={rail ? undefined : { animationDelay: leaving ? undefined : `calc(var(--stagger-fab-item) * ${sorted.length - 1 - i})` }}
-          className={`flex h-picker items-center gap-2.5 rounded-pill bg-card pr-4.5 pl-3.5 text-row font-semibold whitespace-nowrap text-text shadow-float ${motion} ${focusRing}`}
+          className={`flex h-picker items-center gap-2 rounded-pill bg-card px-4 text-row font-semibold whitespace-nowrap text-text shadow-float ${motion} ${focusRing}`}
         >
           <span className="text-accent-fg">
             <Icon name={a.icon} />

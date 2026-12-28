@@ -128,7 +128,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
         subtitle={fmt.periodRange(period.start, period.end)}
       />
 
-      <section ref={cardRef} className="flex flex-col gap-2.5 rounded-lg bg-card p-4 shadow-card">
+      <section ref={cardRef} className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card">
         <span className="text-label text-muted">{e.spendingForBudget}</span>
         <span className={`-mt-1 ${nothing ? "text-muted-2" : ""}`}>
           <Money pence={spending} size="card" />
@@ -240,7 +240,7 @@ export function BudgetPlan({ period, today, fromReview, incomePence, savingsPenc
 
       <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-linear-to-b from-transparent to-bg to-30% pt-6 pb-2">
         {cardAway && rows.length > 0 && !nothing ? (
-          <div role="status" className="flex animate-slim-in flex-col gap-2 rounded-lg bg-card px-3.5 py-3 shadow-card motion-reduce:animate-none">
+          <div role="status" className="flex animate-slim-in flex-col gap-2 rounded-lg bg-card px-4 py-3 shadow-card motion-reduce:animate-none">
             <span className="text-label">
               <Bold text={e.notInCategory(fmt.money(Math.max(0, free)))} part={fmt.money(Math.max(0, free))} />
             </span>

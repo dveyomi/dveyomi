@@ -72,7 +72,7 @@ describe("SegmentedControl", () => {
     const saving = screen.getByRole("radio", { name: "Saving, £400.00 waiting to be moved" });
     const dot = saving.querySelector("[data-dot]")!;
     expect(dot).toHaveAttribute("aria-hidden", "true");
-    expect(dot).toHaveClass("size-2", "rounded-pill", "bg-accent", "ml-1.5", "shrink-0");
+    expect(dot).toHaveClass("size-2", "rounded-pill", "bg-accent", "ml-2", "shrink-0");
     expect(screen.getByRole("radio", { name: "Spending" }).querySelector("[data-dot]")).toBeNull();
   });
 });

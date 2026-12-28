@@ -94,9 +94,9 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
       <div role="tabpanel" aria-label={o.views[view]} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className={`${view === "calendar" ? "flex" : "hidden lg:flex"} flex-col gap-4 lg:col-span-2`}>
           <CategoryLooksProvider categories={categories}>
-            <Card label={o.views.calendar} layout="flex flex-col gap-2.5">
+            <Card label={o.views.calendar} layout="flex flex-col gap-3">
               {view === "calendar" ? picker : null}
-              <PeriodFigures loading={period.loading} skeleton={<CalendarSkeleton />} layout="flex flex-col gap-2.5">
+              <PeriodFigures loading={period.loading} skeleton={<CalendarSkeleton />} layout="flex flex-col gap-3">
                 <SpentTotal
                   data={data}
                   totalPence={summary.totalPence}

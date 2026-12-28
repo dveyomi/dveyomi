@@ -81,7 +81,7 @@ function WithdrawalShapes({ editing }: { editing: boolean }) {
       <RowLoading icon="wallet" label={c.currency} />
       <RowLoading icon="calendar" label={c.date} />
       <NoteLoading />
-      <div className="mt-auto flex gap-2.5 pt-4">
+      <div className="mt-auto flex gap-2 pt-4">
         <Button size="bottom" variant="primary" className="flex-1" disabled>
           {editing ? c.save : c.newTitle}
         </Button>

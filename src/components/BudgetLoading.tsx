@@ -19,7 +19,7 @@ export function BudgetLoading() {
       <BudgetTabsControl value="spending" onChange={() => {}} />
       <SkeletonGroup>
         <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-2.5 rounded-lg bg-card p-4 shadow-card">
+          <section className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card">
             <span className="text-caption text-muted">{b.leftToSpend}</span>
             <Skeleton shape="block" width="w-42" height="h-8.5" radius="field" />
             <Skeleton shape="block" height="h-bar" radius="pill" />
@@ -39,7 +39,7 @@ export function BudgetLoading() {
               <div key={i} data-skeleton-row className="min-h-row-tall border-b border-border py-3 last:border-b-0">
                 <span className="flex items-center gap-3">
                   <Skeleton shape="circle" height="size-icon-circle" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span className="flex min-w-0 flex-1 flex-col gap-2">
                     <Skeleton shape="line" width="w-27" height="h-3.5" />
                     <Skeleton shape="line" width="w-17" height="h-3" />
                   </span>

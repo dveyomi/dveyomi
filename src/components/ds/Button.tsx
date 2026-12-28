@@ -7,22 +7,22 @@ export type ButtonVariant = "primary" | "tonal" | "tint" | "text" | "danger" | "
 
 const sizes: Record<ButtonVariant, Record<ButtonSize, string>> = {
   // 52 when it is the screen's main action at the bottom, 48 inside a card or an empty state (R68).
-  primary: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-5.5 text-row" },
-  tonal: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-5.5 text-row" },
+  primary: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-6 text-row" },
+  tonal: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-6 text-row" },
   // A text link is 44 tall, for "Decide later".
   // A tinted action beside a balance, 44 tall (X-CashC's Take out cash).
   tint: { bottom: "h-button w-full px-6 text-body", card: "h-icon-button px-4 text-row" },
   text: { bottom: "min-h-icon-button px-4 text-row", card: "min-h-icon-button px-4 text-row" },
   // Delete beside Save (E7): the grey fill, hugging its label.
-  danger: { bottom: "h-button px-5.5 text-body", card: "h-button-card px-5.5 text-row" },
+  danger: { bottom: "h-button px-6 text-body", card: "h-button-card px-6 text-row" },
   // A red text link, 44 tall: I1's Sign out.
   dangerText: { bottom: "min-h-icon-button px-4 text-row", card: "min-h-icon-button px-4 text-row" },
   // I3's Delete account: the red tint, full width.
-  dangerTint: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-5.5 text-row" },
+  dangerTint: { bottom: "h-button w-full px-6 text-body", card: "h-button-card px-6 text-row" },
   // An empty state's invitation inside a card, full width and 44 tall (D8e "Add a category").
   outline: { bottom: "h-icon-button w-full px-5 text-row", card: "h-icon-button w-full px-5 text-row" },
   // A1's Continue with Google: 52, full width, with its mark.
-  outlineInk: { bottom: "h-button w-full gap-2.5 px-6 text-body", card: "h-button-card gap-2.5 px-5.5 text-row" },
+  outlineInk: { bottom: "h-button w-full gap-2 px-6 text-body", card: "h-button-card gap-2 px-6 text-row" },
 };
 
 const looks: Record<ButtonVariant, string> = {

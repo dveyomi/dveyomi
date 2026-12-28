@@ -102,7 +102,7 @@ export function FeedbackForm({ initialKind, from: givenFrom }: { initialKind: Fe
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <SegmentedControl size="card" label={f.type} options={[{ value: "bug" as const, label: f.kinds.bug }, { value: "idea" as const, label: f.kinds.idea }]} value={kind} onChange={setKind} />
-      <div ref={messageBox} className="flex flex-col gap-1.5">
+      <div ref={messageBox} className="flex flex-col gap-2">
         <TextArea
           size="short"
           label={bug ? f.whatWentWrong : f.yourIdea}

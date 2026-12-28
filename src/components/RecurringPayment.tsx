@@ -122,7 +122,7 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
         <Button
           size="card"
           variant="text"
-          className="-ml-4 gap-1.5"
+          className="-ml-4 gap-2"
           disabled={pending}
           onClick={() => (paused ? act(() => resumeAction(payment.id), () => router.refresh()) : setSheet("pause"))}
         >
@@ -135,7 +135,7 @@ function PaymentScreen({ payment, options }: { payment: RecurringItem; options: 
           {general}
         </FormError>
       ) : null}
-      <div className="mt-auto flex gap-2.5 pt-4">
+      <div className="mt-auto flex gap-2 pt-4">
         <Button size="bottom" variant="danger" disabled={pending} onClick={() => setSheet("delete")}>
           {f.delete}
         </Button>

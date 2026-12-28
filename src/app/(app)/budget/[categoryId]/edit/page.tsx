@@ -6,6 +6,7 @@ import { EditCategoryLoading } from "@/components/lookLoading";
 import { CategoryForm } from "@/components/CategoryForm";
 import { categorySeries } from "@/components/categoryIcon";
 import { loadBudgetView } from "@/lib/data/budget";
+import { savedKey } from "@/lib/savedKey";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
@@ -39,6 +40,7 @@ async function EditCategory({ params }: Pick<PageProps<"/budget/[categoryId]/edi
   const budgetPence = view.summary?.categories.find((f) => f.categoryId === category.id && !f.noBudget)?.allocatedPence ?? null;
   return (
     <CategoryForm
+      key={savedKey(category, budgetPence)}
       category={{ ...category, kind: category.kind === "need" ? "need" : "want", colour: category.colour ?? colour }}
       suggestedColour={colour}
       budgetPence={budgetPence}

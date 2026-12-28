@@ -55,7 +55,7 @@ export function PlanLoading() {
         const fromReview = query.get("from") === "review";
         return (
           <LoadingScreen kind="back" title={fromReview ? e.nextBudgetTitle : m.budget.editTitle} subtitle={BLANK} backHref={fromReview ? "/review" : "/budget"} room="min-h-dvh pb-6">
-            <Card layout="flex flex-col gap-2.5">
+            <Card layout="flex flex-col gap-3">
               <span className="text-label text-muted">{e.spendingForBudget}</span>
               <span className="-mt-1">
                 <CardAmountRoom />
@@ -91,12 +91,12 @@ export function PlanLoading() {
 /** A row to share money with (D13, F6, D9d): its name over a full field with a note beside it. */
 function ShareRow({ mark, name }: { mark: ReactNode; name?: string }) {
   return (
-    <div className="flex flex-col gap-2.5 border-b border-border py-3">
+    <div className="flex flex-col gap-3 border-b border-border py-3">
       <span className="flex items-center gap-3 text-row font-medium">
         {mark}
         {name ?? <Skeleton shape="line" width="w-28" height="h-3.5" />}
       </span>
-      <span className="flex items-center gap-2.5">
+      <span className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
           <FieldLoading />
         </span>
@@ -223,7 +223,7 @@ export function QuestionLoading({ icon, label, question, choices, confirm }: { i
           )}
         </h2>
         {choices.map((choice, i) => (
-          <span key={i} className="flex min-h-picker items-center rounded-field border border-border-control bg-card px-3.5 text-row font-medium">
+          <span key={i} className="flex min-h-picker items-center rounded-field border border-border-control bg-card px-4 text-row font-medium">
             {choice ?? <Skeleton shape="line" width="w-28" height="h-3.5" />}
           </span>
         ))}

@@ -42,11 +42,11 @@ function PlaceLoading({ backLabel, backHref, moreLabel, caption, known, buttons,
           <h1 className="mt-2 flex max-w-full items-center text-heading font-semibold">
             {known ? <span className="truncate">{known.name}</span> : <LineRoom width="w-28" height="h-4" />}
           </h1>
-          <span className="mt-2.5 text-caption text-muted">{caption}</span>
+          <span className="mt-3 text-caption text-muted">{caption}</span>
           <span className={`flex items-center text-hero font-semibold tracking-tight tabular-nums ${known?.over ? "text-danger-fg" : ""}`}>{known ? known.amount : <LineRoom width="w-36" height="h-8.5" />}</span>
         </div>
         <Card>
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 text-label tabular-nums">
               {known ? (
                 <>

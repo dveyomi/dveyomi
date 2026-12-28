@@ -7,8 +7,8 @@ import { IconButton } from "./IconButton";
  */
 export function NumberedRow({ n, name, value, remove }: { n: number; name: string; value: string; remove?: { label: string; onClick: () => void } }) {
   return (
-    <li className={`flex min-h-picker items-center justify-between gap-2.5 rounded-field border border-border-field bg-card text-row ${remove ? "pl-3.5 pr-1" : "px-3.5"}`}>
-      <span className="flex min-w-0 items-center gap-2.5">
+    <li className={`flex min-h-picker items-center justify-between gap-3 rounded-field border border-border-field bg-card text-row ${remove ? "pl-4 pr-1" : "px-4"}`}>
+      <span className="flex min-w-0 items-center gap-3">
         <span aria-hidden="true" className="flex size-5.5 shrink-0 items-center justify-center rounded-full bg-accent-tint text-micro font-semibold text-accent-tint-ink">
           {n}
         </span>

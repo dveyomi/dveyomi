@@ -12,16 +12,16 @@ type Props = {
   action?: { label: string; href?: string; onClick?: () => void; inline?: boolean };
   /** Only where the board draws one (A2's weekend line has the info mark): in the tip's ink, first. */
   icon?: IconName;
-  /** Info without its edge, 10/12 of padding: a note under a chart or a plan line (B7e, G3). */
+  /** Info without its edge, 12 of padding: a note under a chart or a plan line (B7e, G3). */
   plain?: boolean;
 };
 
 const tones = {
-  amber: "bg-warning-tint text-warning-fg text-caption px-3 py-2.5",
-  danger: "bg-danger-tint text-danger-fg text-label px-3.5 py-3",
-  info: "border border-accent-banner-border bg-accent-tint text-accent-tint-ink text-label px-3.5 py-3",
+  amber: "bg-warning-tint text-warning-fg text-caption px-3 py-3",
+  danger: "bg-danger-tint text-danger-fg text-label px-3 py-3",
+  info: "border border-accent-banner-border bg-accent-tint text-accent-tint-ink text-label px-3 py-3",
 };
-const plainInfo = "bg-accent-tint text-accent-tint-ink text-label px-3 py-2.5";
+const plainInfo = "bg-accent-tint text-accent-tint-ink text-label px-3 py-3";
 
 const actionClasses = `${hitArea} shrink-0 text-label font-semibold whitespace-nowrap text-accent-fg ${focusRing}`;
 
@@ -43,7 +43,7 @@ export function Tip({ tone, children, action, icon, plain = false }: Props) {
       </div>
     );
   return (
-    <div className={`flex ${icon ? "items-start" : "items-center"} gap-2.5 rounded-field ${look}`}>
+    <div className={`flex ${icon ? "items-start" : "items-center"} gap-3 rounded-field ${look}`}>
       {icon ? <Icon name={icon} size="md" /> : null}
       <p className="min-w-0 flex-1">{children}</p>
       {action?.href !== undefined ? (

@@ -107,10 +107,10 @@ export function EditTripLoading() {
         ) : (
           <RowLoading icon="plane" label={t_.name} />
         )}
-        <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.flagHint}</p>
+        <p className="mx-1 -mt-2 text-caption text-muted">{t_.flagHint}</p>
         {trip ? <PickerRow label={t_.dates} value={formatTripRange(trip.startDate, trip.endDate, locale)} onOpen={nothing} /> : <RowLoading icon="calendar" label={t_.dates} />}
-        <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.datesNote}</p>
-        <div className="flex min-h-picker items-center gap-3 rounded-field border border-border-field bg-card py-1.5 pr-3 pl-3.5">
+        <p className="mx-1 -mt-2 text-caption text-muted">{t_.datesNote}</p>
+        <div className="flex min-h-picker items-center gap-3 rounded-field border border-border-field bg-card py-2 pr-3 pl-4">
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-row">{t_.setBudget}</span>
             <span className="text-caption text-muted">{budgetOn ? t_.budgetOnLine : t_.setBudgetHint}</span>

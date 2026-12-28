@@ -125,7 +125,7 @@ export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPen
           </div>
         </div>
       ) : null}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <PickerRow icon="calendar" label={f.date} value={fmt.dateLabel(date, today)} onOpen={() => setPicking("date")} />
         <FieldError announce>{error("date")}</FieldError>
       </div>

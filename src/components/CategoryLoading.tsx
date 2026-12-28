@@ -11,7 +11,7 @@ export function CategoryLoading() {
       <ScreenHeader kind="back" backHref="/budget" title={<span className="sr-only">{m.budget.categoryTitle}</span>} />
       <SkeletonGroup>
         <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-2.5 rounded-lg bg-card p-4 shadow-card">
+          <section className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card">
             <div className="flex items-center gap-3">
               <Skeleton shape="circle" height="size-icon-circle-lg" />
               <span className="flex flex-col gap-2">
@@ -29,11 +29,11 @@ export function CategoryLoading() {
             {Array.from({ length: 5 }, (_, i) => (
               <div key={i} className="flex h-row items-center gap-3 border-b border-border last:border-b-0">
                 <Skeleton shape="circle" height="size-icon-circle" />
-                <span className="flex flex-1 flex-col gap-1.5">
+                <span className="flex flex-1 flex-col gap-2">
                   <Skeleton shape="line" width="w-28" height="h-3.5" />
                   <Skeleton shape="line" width="w-10" height="h-3" />
                 </span>
-                <span className="flex flex-col items-end gap-1.5">
+                <span className="flex flex-col items-end gap-2">
                   <Skeleton shape="line" width="w-12" height="h-3.5" />
                   <Skeleton shape="line" width="w-16" height="h-3" />
                 </span>

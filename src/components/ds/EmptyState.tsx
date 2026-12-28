@@ -33,7 +33,7 @@ export function EmptyState({ icon, title, body, action, size = "card", children 
         <p className="max-w-75 text-row text-muted">{body}</p>
         {children}
         {action ? (
-          <Button size="card" variant="primary" href={action.href} className="mt-1.5">
+          <Button size="card" variant="primary" href={action.href} className="mt-2">
             {action.label}
           </Button>
         ) : null}
@@ -57,7 +57,7 @@ export function EmptyState({ icon, title, body, action, size = "card", children 
   }
   if (size === "screen") {
     return (
-      <section className="flex flex-col items-center gap-2.5 rounded-lg bg-card px-5 py-6 text-center shadow-card">
+      <section className="flex flex-col items-center gap-3 rounded-lg bg-card px-5 py-6 text-center shadow-card">
         <IconCircle icon={icon} tone="brand" size="xl" />
         <h2 className="text-title font-semibold">{title}</h2>
         <p className="text-label text-muted">{body}</p>

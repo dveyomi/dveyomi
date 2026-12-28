@@ -17,7 +17,7 @@ export function ColourSwatches({ label, value, onChange, names }: Props) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-label font-semibold text-muted">{label}</legend>
-      <div className="-mx-1.5 flex justify-between">
+      <div className="-mx-1 flex justify-between">
         {SERIES.map((s) => (
           <label key={s} className="relative flex size-icon-button cursor-pointer items-center justify-center rounded-pill">
             <input type="radio" name="colour" className="peer sr-only" checked={value === s} onChange={() => onChange(s)} aria-label={names[s]} />

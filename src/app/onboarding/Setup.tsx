@@ -260,7 +260,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
                 />
               ))}
             </ListCard>
-            <Button size="card" variant="text" className="-ml-4 gap-1.5 self-start" onClick={() => setSheet("own")}>
+            <Button size="card" variant="text" className="-ml-4 gap-2 self-start" onClick={() => setSheet("own")}>
               <Icon name="plus" size="sm" />
               {s.addOwn}
             </Button>
@@ -279,7 +279,7 @@ export function Setup({ today, pay: profilePay, holidays, currency: startCurrenc
         )}
       </div>
       {draft.step === 3 ? (
-        <div className="flex flex-col gap-2.5 pb-2">
+        <div className="flex flex-col gap-3 pb-2">
           <Button size="bottom" variant="primary" disabled={pending} onClick={() => save(true)}>
             {s.startBudgeting}
           </Button>

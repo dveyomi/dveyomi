@@ -46,7 +46,7 @@ export function RowsLoading({ n, icon = true }: { n: number; icon?: boolean }) {
   return Array.from({ length: n }, (_, i) => (
     <div key={i} data-skeleton-row className="flex min-h-row items-center gap-3 border-b border-border last:border-b-0">
       {icon ? <Skeleton shape="circle" height="size-icon-circle" /> : null}
-      <span className="flex flex-1 flex-col gap-1.5">
+      <span className="flex flex-1 flex-col gap-2">
         <Skeleton shape="line" width="w-28" height="h-3.5" />
         <Skeleton shape="line" width="w-20" height="h-3" />
       </span>
@@ -76,7 +76,7 @@ export function SummaryLoading({ label, line = true }: { label?: string; line?: 
           </>
         )}
       </span>
-      <span className="-mt-1.5">
+      <span className="-mt-1">
         <CardAmountRoom />
       </span>
       {line ? (
@@ -92,7 +92,7 @@ export function SummaryLoading({ label, line = true }: { label?: string; line?: 
 /** An amount's box: the field's own size and border. */
 export function FieldLoading({ width = "w-full" }: { width?: string }) {
   return (
-    <span className={`flex h-input shrink-0 items-center rounded-field border border-border-field bg-card px-3.5 ${width}`}>
+    <span className={`flex h-input shrink-0 items-center rounded-field border border-border-field bg-card px-4 ${width}`}>
       <Skeleton shape="line" width="w-14" height="h-3.5" />
     </span>
   );

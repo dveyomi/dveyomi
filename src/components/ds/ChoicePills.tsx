@@ -36,7 +36,7 @@ export function ChoicePills<T extends string>({ label, options, value, onChange 
   }
 
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1.5">
+    <div role="radiogroup" aria-label={label} className="flex gap-2">
       {options.map((o, i) => {
         const picked = o.value === value;
         return (

@@ -113,6 +113,6 @@ describe("Button hug (C2 Add another)", () => {
 
   it("ink outline (A1's Continue with Google): white, the Control edge, ink 16/600 words, 52 and full width", () => {
     render(<Button size="bottom" variant="outlineInk">Continue with Google</Button>);
-    expect(screen.getByRole("button", { name: "Continue with Google" })).toHaveClass("bg-card", "border", "border-border-control", "text-text", "font-semibold", "h-button", "w-full", "text-body", "gap-2.5");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toHaveClass("bg-card", "border", "border-border-control", "text-text", "font-semibold", "h-button", "w-full", "text-body", "gap-2");
   });
 });

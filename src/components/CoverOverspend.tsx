@@ -249,7 +249,7 @@ export function CoverOverspend({ over, categories, funds, target }: Props) {
           {amounts.map(({ source, pence, bad }) => (
             <div
               key={source.key}
-              className="flex flex-col gap-2.5 border-b border-border py-3"
+              className="flex flex-col gap-3 border-b border-border py-3"
             >
               <span className="flex items-center gap-3 text-row font-medium">
                 <IconCircle icon={source.icon} tone={source.tone} />
@@ -286,7 +286,7 @@ export function CoverOverspend({ over, categories, funds, target }: Props) {
               className={`flex min-h-12 items-center justify-between gap-2 text-label ${remaining === 0 && valid ? "text-positive-fg" : remaining < 0 || !valid ? "text-danger-fg" : "text-warning-fg"}`}
             >
               {remaining === 0 ? (
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <Icon name="check" size="sm" />
                   {b.allCovered}
                 </span>

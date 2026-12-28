@@ -95,11 +95,11 @@ export function SavingTab({ view, today, leftToSpendPence, trips, tripPromptFund
   return (
     <>
       <Card labelledBy={summaryId}>
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           <h2 id={summaryId} className="text-caption text-muted">
             {noFunds ? sv.savingThisBudget : sv.savedInFundsAndTrips}
           </h2>
-          <span className="-mt-1.5">
+          <span className="-mt-1">
             <Money pence={noFunds ? thisBudget : total} size="card" remember="saving" />
           </span>
           {noFunds ? <p className="text-caption text-muted">{sv.addFundToDecide}</p> : line ? <p className="text-caption text-muted">{line}</p> : null}
@@ -211,7 +211,7 @@ function WaitingRow({ prompt, today }: { prompt: WaitingPrompt; today: IsoDate }
   const sv = m.saving;
   const current = prompt.start <= today && today <= prompt.end;
   return (
-    <div className="-mx-4 mt-1.5 flex items-center gap-3 border-t border-border px-4 pt-3">
+    <div className="-mx-4 mt-2 flex items-center gap-3 border-t border-border px-4 pt-3">
       <IconCircle icon="download" tone="brand" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="text-row font-semibold">{sv.waiting(fmt.money(prompt.savingsPence))}</span>
@@ -219,7 +219,7 @@ function WaitingRow({ prompt, today }: { prompt: WaitingPrompt; today: IsoDate }
       </div>
       <Link
         href={`/budget/move?period=${prompt.periodId}`}
-        className={`${hitArea} flex h-9 shrink-0 items-center rounded-pill bg-accent px-3.5 text-label font-semibold text-accent-ink ${focusRing}`}
+        className={`${hitArea} flex h-9 shrink-0 items-center rounded-pill bg-accent px-4 text-label font-semibold text-accent-ink ${focusRing}`}
       >
         {sv.move}
       </Link>

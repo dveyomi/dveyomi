@@ -160,6 +160,8 @@
   --radius-cell: var(--radius-cell);
   --radius-check: var(--radius-check);
   --radius-skeleton: var(--radius-skeleton);
+  --radius-bar: var(--radius-bar);
+  --radius-bar-thin: var(--radius-bar-thin);
   --radius-swatch: var(--radius-swatch);
   --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);

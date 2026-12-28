@@ -39,7 +39,7 @@ export function MiniCard({ icon, tone, label, amount, line, action }: Props) {
     </>
   );
   return (
-    <div data-mini-card className="flex min-w-0 flex-col gap-1 rounded-lg bg-card p-3.5 shadow-card">
+    <div data-mini-card className="flex min-w-0 flex-col gap-1 rounded-lg bg-card p-3 shadow-card">
       {body}
       {link}
     </div>

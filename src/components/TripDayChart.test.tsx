@@ -54,6 +54,17 @@ describe("TripDayChart", () => {
     expect(bars[9]).toHaveClass("bg-accent");
   });
 
+  it("bar tops are 4 px; 2 px once there are 26 or more bars, under 12 px wide on a phone (28 Dec)", () => {
+    const { unmount } = render(<TripDayChart start="2026-08-10" end="2026-08-23" days={days("2026-08-10", 14, () => 5000)} />);
+    const fourteen = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
+    expect(fourteen[0]).toHaveClass("rounded-t-bar");
+    expect(fourteen[0]).not.toHaveClass("rounded-t-sm");
+    unmount();
+    render(<TripDayChart start="2026-08-01" end="2026-08-30" days={days("2026-08-01", 30, () => 5000)} />);
+    const thirty = screen.getByRole("img", { name: /Each day/ }).querySelectorAll("[data-bar]");
+    expect(thirty[0]).toHaveClass("rounded-t-bar-thin");
+  });
+
   it("a trip of 1 to 3 days keeps its bars a fixed width, centred (H5-5)", () => {
     render(<TripDayChart start="2026-06-06" end="2026-06-07" days={[{ date: "2026-06-06", pence: 14670 }, { date: "2026-06-07", pence: 9080 }]} />);
     expect(screen.getByRole("img", { name: /Each day/ })).toHaveAttribute("data-fixed");

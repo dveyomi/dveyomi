@@ -9,7 +9,7 @@ export function SettingsLoading() {
   const row = (i: number) => (
     <div key={i} className="flex min-h-row items-center gap-3 border-b border-border py-2 last:border-b-0">
       <Skeleton shape="circle" height="size-5.5" />
-      <div className="flex flex-1 flex-col gap-1.5">
+      <div className="flex flex-1 flex-col gap-2">
         <Skeleton shape="line" width="w-1/2" height="h-3.5" />
         <Skeleton shape="line" width="w-3/4" height="h-3" />
       </div>

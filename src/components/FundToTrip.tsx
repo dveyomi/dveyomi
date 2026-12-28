@@ -158,7 +158,7 @@ export function FundToTrip({
             ))}
           </ul>
         ) : null}
-        <button type="button" onClick={() => setAdding(true)} className={`flex min-h-icon-button items-center gap-1.5 rounded-md text-row font-semibold text-accent-fg ${focusRing}`}>
+        <button type="button" onClick={() => setAdding(true)} className={`flex min-h-icon-button items-center gap-2 rounded-md text-row font-semibold text-accent-fg ${focusRing}`}>
           <Icon name="plus" size="sm" />
           {t_.addAlreadyPaid}
         </button>

@@ -41,7 +41,7 @@ export function DatesLoading() {
       <div className="flex flex-col gap-2">
         <span className="px-1 text-label font-semibold text-muted">{p.eachBudgetStarts}</span>
         {titles.map((title) => (
-          <div key={title} className="flex min-h-row items-start gap-3 rounded-field border border-border-control bg-card px-3.5 py-3">
+          <div key={title} className="flex min-h-row items-start gap-3 rounded-field border border-border-control bg-card px-4 py-3">
             <RadioMark checked={false} />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-row font-semibold">{title}</span>

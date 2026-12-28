@@ -34,7 +34,7 @@ export function NameLoading({ label, value, placeholder, size = "row" }: { label
       {value !== undefined || placeholder !== undefined ? (
         <TextInput size={size} label={label} value={value ?? ""} placeholder={placeholder} readOnly />
       ) : (
-        <div className={`flex items-center rounded-field border border-border-field bg-card px-3.5 ${size === "row" ? "h-picker" : "h-input"}`}>
+        <div className={`flex items-center rounded-field border border-border-field bg-card px-4 ${size === "row" ? "h-picker" : "h-input"}`}>
           <Skeleton shape="line" width="w-28" height="h-3.5" />
         </div>
       )}
@@ -51,7 +51,7 @@ export function PillsLoading({ label, chosen, last }: { label: string; chosen?: 
       <div className="flex flex-wrap gap-2">
         {chosen ? <CategoryPill name={chosen.name} icon={chosen.icon} selected onClick={nothing} /> : null}
         {widths.map((w, i) => (
-          <span key={i} className="flex h-pill items-center rounded-pill border border-border-control bg-card px-3.5">
+          <span key={i} className="flex h-pill items-center rounded-pill border border-border-control bg-card px-4">
             <Skeleton shape="line" width={w} height="h-3" />
           </span>
         ))}
@@ -64,7 +64,7 @@ export function PillsLoading({ label, chosen, last }: { label: string; chosen?: 
 /** Note: what is in it, if anything, isn't known yet. */
 export function NoteLoading() {
   return (
-    <div className="flex h-picker items-center rounded-field border border-border-field bg-card px-3.5">
+    <div className="flex h-picker items-center rounded-field border border-border-field bg-card px-4">
       <Skeleton shape="line" width="w-20" height="h-3.5" />
     </div>
   );
@@ -72,7 +72,7 @@ export function NoteLoading() {
 
 /** A picker row: its icon and label, then its value when known, or a shape. */
 export function RowLoading({ icon, label, value, look = "field" }: { icon: IconName; label: string; value?: string; look?: "field" | "joined" | "grouped" }) {
-  const box = look === "field" ? "rounded-field border border-border-field bg-card px-3.5" : "border-b border-border last:border-b-0";
+  const box = look === "field" ? "rounded-field border border-border-field bg-card px-4" : "border-b border-border last:border-b-0";
   return (
     <div className={`flex h-picker items-center gap-2 text-row ${box}`}>
       <span className="flex min-w-0 flex-1 items-center gap-2 text-muted">

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EditFundLoading } from "@/components/lookLoading";
 import { FundForm } from "@/components/FundForm";
 import { freeColour } from "@/components/categoryIcon";
+import { savedKey } from "@/lib/savedKey";
 import { loadFunds } from "../../load";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,5 +25,5 @@ export default function Page({ params }: PageProps<"/budget/funds/[fundId]/edit"
 async function EditFund({ params }: Pick<PageProps<"/budget/funds/[fundId]/edit">, "params">) {
   const { fundId } = await params;
   const { view, today, fund } = await loadFunds(fundId);
-  return <FundForm fund={fund} suggestedColour={freeColour(view.funds)} today={today} />;
+  return <FundForm key={savedKey(fund?.name, fund?.icon, fund?.colour, fund?.targetPence, fund?.targetDate)} fund={fund} suggestedColour={freeColour(view.funds)} today={today} />;
 }
