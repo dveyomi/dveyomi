@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { NewDebtLoading } from "@/components/lookLoading";
 import { DebtForm } from "@/components/DebtForm";
 import { freeColour } from "@/components/categoryIcon";
+import { FreshAfterSave } from "@/components/FreshAfterSave";
 import { loadDebtPage } from "../load";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,5 +25,9 @@ export default async function Page() {
 
 async function NewDebt() {
   const { all, today, rules } = await loadDebtPage();
-  return <DebtForm debt={null} suggestedColour={freeColour(all)} today={today} rules={rules} />;
+  return (
+    <FreshAfterSave>
+      <DebtForm debt={null} suggestedColour={freeColour(all)} today={today} rules={rules} />
+    </FreshAfterSave>
+  );
 }

@@ -7,6 +7,7 @@ import { createRuleAction } from "@/app/(app)/expenses/recurring/actions";
 import { AmountHero, Button, CategoryPill, Icon, ListPickerSheet, ScreenHeader, FieldError, FormError, TwoLinePills } from "@/components/ds";
 import { suggestCategory } from "@/lib/calc/suggestCategory";
 import { CategoryLooksProvider, useCategoryLook } from "./CategoryLooks";
+import { useMarkSaved } from "./FreshAfterSave";
 import { NameField, PaymentRows, placeError, useChecked, type CategoryInfo, type Field, type Fields, type PaymentOptions } from "./recurringForm";
 
 /** How many category pills show before More (R43). */
@@ -44,6 +45,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", loading = false,
   const { fmt, m } = useI18n();
   const f = m.recurring.form;
   const router = useRouter();
+  const markSaved = useMarkSaved();
   const check = useChecked();
   const [values, setValues] = useState<Fields>({
     amount: "",
@@ -89,6 +91,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", loading = false,
           setGeneral(placed.general);
           return;
         }
+        markSaved();
         router.push("/expenses/recurring");
       } catch {
         setGeneral(m.recurring.failed);

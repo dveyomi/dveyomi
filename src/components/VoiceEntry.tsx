@@ -29,6 +29,7 @@ import { formatLocal, localToInputText, parseLocal, symbolOf } from "@/lib/cashC
 import { expenseDateRange, isIsoDate } from "@/lib/validation/expense";
 import type { VoiceEntry as Entry } from "@/lib/voice/entries";
 import { CategoryLooksProvider } from "./CategoryLooks";
+import { useMarkSaved } from "./FreshAfterSave";
 
 type Category = { id: string; name: string; kind: "need" | "want"; icon?: string | null; colour?: string | null };
 type Trip = { id: string; name: string; flag: string | null; startDate: IsoDate; endDate: IsoDate };
@@ -78,6 +79,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
   const { m, fmt, locale } = i18n;
   const v = m.voice;
   const router = useRouter();
+  const markSaved = useMarkSaved();
   const [text, setText] = useState("");
   const [stage, setStage] = useState<Stage>("say");
   const [rows, setRows] = useState<VoiceRow[]>([]);
@@ -190,10 +192,9 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
           // Not kept: drop the last batch's rows too, or the toast's Undo would remove those instead.
           try {
             window.sessionStorage.removeItem(VOICE_LAST);
-          } catch {
-            // Storage is off altogether, so the toast can't read the old batch either.
-          }
+          } catch {} // Storage is off altogether, so the toast can't read the old batch either.
         }
+        markSaved();
         const query = new URLSearchParams({ saved: String(chosen.length), total: String(totalPence) });
         if (oneDate) query.set("on", oneDate);
         if (result.tripId) {
@@ -204,8 +205,9 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
         return router.push(`/expenses?${query}`);
       }
       if (!("index" in result)) return setError(result.error);
-      const failed = chosen[result.index];
-      setError(`${v.entryFailed(failed.name, result.error)}${result.saved > 0 ? ` ${v.savedSome(result.saved)}` : ""}`);
+      // The ones before it are saved: they leave the list, so saving again can't add them twice.
+      setRows((rs) => rs.filter((r) => !chosen.slice(0, result.saved).includes(r)));
+      setError(`${v.entryFailed(chosen[result.index].name, result.error)}${result.saved > 0 ? ` ${v.savedSome(result.saved)}` : ""}`);
     });
   }
 
@@ -315,7 +317,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <ScreenHeader kind="back" title={v.checkTitle(rows.length)} subtitle={subtitle} backHref="/expenses/voice" />
+      <ScreenHeader kind="back" title={v.checkTitle(rows.length)} subtitle={subtitle} onBack={() => setStage("say")} />
       <FormError>{error}</FormError>
       {undoing?.error ? (
         <div className="flex flex-col items-start gap-2">

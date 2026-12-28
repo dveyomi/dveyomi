@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { VoiceLoading } from "@/components/VoiceLoading";
+import { FreshAfterSave } from "@/components/FreshAfterSave";
 import { VoiceEntry } from "@/components/VoiceEntry";
 import { loadCashSources } from "@/lib/data/cash";
 import { loadCategoryHints, loadExpenseOptions } from "@/lib/data/transactions";
@@ -42,5 +43,9 @@ async function Voice() {
   const cashSources = Object.fromEntries(Object.entries(cash).filter(([, sources]) => sources.some((s) => s.leftLocal > 0)));
   const period = budgetPeriodContaining(today, paydays);
   const { usage } = await loadCategoryHints(supabase, today);
-  return <VoiceEntry categories={categories} cashSources={cashSources} trips={trips} enabled={voiceEnabled()} today={today} period={period} usage={usage} />;
+  return (
+    <FreshAfterSave>
+      <VoiceEntry categories={categories} cashSources={cashSources} trips={trips} enabled={voiceEnabled()} today={today} period={period} usage={usage} />
+    </FreshAfterSave>
+  );
 }
