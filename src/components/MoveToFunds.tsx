@@ -80,7 +80,7 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
   const status =
     remaining === 0 && valid ? (
       <p className="flex min-h-12 items-center justify-between gap-2 text-label text-positive-fg">
-        <span className="flex items-center gap-1.5 font-semibold">
+        <span className="flex items-center gap-2 font-semibold">
           <Icon name="check" size="sm" />
           {sv.allMoved}
         </span>
@@ -120,7 +120,7 @@ export function MoveToFunds({ prompt, rows }: { prompt: Omit<WaitingPrompt, "pre
         {keptAsTyped ? <p className="text-caption text-muted">{sv.keptAmounts}</p> : null}
         <div>
           {rows.map((row) => (
-            <div key={row.id} className="flex flex-col gap-2.5 border-b border-border py-3">
+            <div key={row.id} className="flex flex-col gap-3 border-b border-border py-3">
               <span className="flex items-center gap-3">
                 {row.flag ? <FlagCircle flag={row.flag} /> : <IconCircle icon={row.icon ?? "savings"} tone={row.colour ?? 1} />}
                 <span className="min-w-0 flex-1 truncate text-row font-medium">{row.name}</span>

@@ -49,6 +49,8 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
   const cap = Math.max(1, average * 3);
   const tallest = Math.min(cap, Math.max(0, ...shown.map(perDay)));
   const fixed = buckets.length <= 3;
+  // Bar tops: 4, or 2 once bars are under 12 wide on a phone (26 or more), so thin bars never turn into domes.
+  const corner = buckets.length >= THIN_BARS ? "rounded-t-bar-thin" : "rounded-t-bar";
   // A capped bar's amount sits above it: room for it inside the chart, so it never leaves the card.
   const capped = shown.some((b) => perDay(b) > cap);
   return (
@@ -69,7 +71,7 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
             data-highlight={b === highlight ? "" : undefined}
             data-future={b.future ? "" : undefined}
             data-break={over ? "" : undefined}
-            className={`relative block w-full rounded-t-sm ${look}`}
+            className={`relative block w-full ${corner} ${look}`}
             // Nothing spent keeps a stub, so it reads as £0 rather than missing; days to come are full-height outlines.
             style={{ height: b.future ? "100%" : `${Math.max(4, ratio * 100)}%` }}
           >
@@ -103,6 +105,9 @@ function Bars({ buckets, highlight, label, onPick, pickLabel }: BarsProps) {
  * bar gets a break and its amount). Trips of 1 to 3 days keep fixed-width bars, centred. Tapping a week or
  * month opens its days or weeks (H5-2).
  */
+/** From this many bars, each is under 12 wide in a phone's 326-wide chart (28 Dec). */
+const THIN_BARS = 26;
+
 export function TripDayChart({ start, end, days, today, expensesHref }: { start: IsoDate; end: IsoDate; days: Day[]; today?: IsoDate; expensesHref?: string }) {
   const { m, fmt, locale } = useI18n();
   const t_ = m.trips;

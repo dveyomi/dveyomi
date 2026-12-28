@@ -33,13 +33,13 @@ export function Tooltip({ text, anchorPercent, open, onClose }: Props) {
       <span
         data-tooltip-point
         aria-hidden="true"
-        className="absolute top-full z-40 mt-1.5 size-2.5 -translate-x-1/2 rotate-45 bg-inverse"
+        className="absolute top-full z-40 mt-2 size-2.5 -translate-x-1/2 rotate-45 bg-inverse"
         style={{ left: `clamp(var(--space-3), ${at}%, calc(100% - var(--space-3)))` }}
       />
       <span
         role="tooltip"
         onClick={onClose}
-        className="absolute top-full z-40 mt-2.5 rounded-field bg-inverse px-3 py-2 text-caption whitespace-nowrap text-accent-ink"
+        className="absolute top-full z-40 mt-3 rounded-field bg-inverse px-3 py-2 text-caption whitespace-nowrap text-accent-ink"
         style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}
       >
         {text}

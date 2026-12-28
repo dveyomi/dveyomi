@@ -42,7 +42,7 @@ function DateAndNote({
   const [picking, setPicking] = useState(false);
   return (
     <>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <PickerRow icon="calendar" label={sv.date} value={fmt.dateLabel(date, today)} onOpen={() => setPicking(true)} />
         <FieldError announce>{error("date")}</FieldError>
       </div>
@@ -138,7 +138,7 @@ export function FundMoneySheet({
 
   return (
     <BottomSheet open onClose={onClose} title={adding ? sv.addMoneyTo(fund.name) : sv.withdrawFrom(fund.name)} dismiss="none">
-      <form onSubmit={(e) => void submit(e)} noValidate aria-busy={busy || undefined} className="flex flex-col gap-3.5">
+      <form onSubmit={(e) => void submit(e)} noValidate aria-busy={busy || undefined} className="flex flex-col gap-4">
         <div className="flex flex-wrap">
           <div className="basis-full">
             <FieldLabel id={amountId}>{sv.amount}</FieldLabel>
@@ -259,7 +259,7 @@ export function FundMoveSheet({
 
   return (
     <BottomSheet open onClose={onClose} title={sv.moveFrom(fund.name)} dismiss="cancel">
-      <form onSubmit={(e) => void submit(e)} noValidate aria-busy={busy || undefined} className="flex flex-col gap-3.5">
+      <form onSubmit={(e) => void submit(e)} noValidate aria-busy={busy || undefined} className="flex flex-col gap-4">
         <PickerRow icon="savings" label={sv.to} value={target?.name ?? ""} onOpen={() => setPicking(true)} />
         <div className="flex flex-wrap">
           <div className="basis-full">

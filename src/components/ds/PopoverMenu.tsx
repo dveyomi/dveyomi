@@ -65,7 +65,7 @@ export function PopoverMenu({ label, items, look = "bare" }: Props) {
   // another fund" onto two centred lines (audit 24 Dec). The boards' cards are 210 to 236 wide for the
   // same reason, all with 6 padding, items 10 from the edge and a 10 gap.
   const itemClass = (danger: boolean) =>
-    `flex h-menu-row w-full items-center gap-2.5 rounded-sm px-2.5 press-fill text-left text-row font-medium whitespace-nowrap ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
+    `flex h-menu-row w-full items-center gap-3 rounded-sm px-3 press-fill text-left text-row font-medium whitespace-nowrap ${danger ? "text-danger-fg" : "text-text"} ${focusRing}`;
 
   return (
     <div ref={root} className="relative shrink-0">
@@ -77,7 +77,7 @@ export function PopoverMenu({ label, items, look = "bare" }: Props) {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`flex size-icon-button items-center justify-center rounded-pill text-text ${look === "bare" ? "-mr-2.5" : ""} ${open || look === "filled" ? "bg-card-raised" : ""} press ${focusRing}`}
+        className={`flex size-icon-button items-center justify-center rounded-pill text-text ${look === "bare" ? "-mr-2" : ""} ${open || look === "filled" ? "bg-card-raised" : ""} press ${focusRing}`}
       >
         <Icon name="more" />
       </button>
@@ -88,7 +88,7 @@ export function PopoverMenu({ label, items, look = "bare" }: Props) {
           role="menu"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="absolute top-full right-0 z-30 mt-1 origin-menu animate-menu-in motion-reduce:animate-none w-max min-w-53 rounded-md bg-card p-1.5 shadow-float"
+          className="absolute top-full right-0 z-30 mt-1 origin-menu animate-menu-in motion-reduce:animate-none w-max min-w-53 rounded-md bg-card p-2 shadow-float"
         >
           {items.map((it, i) => (
             <div key={it.label}>

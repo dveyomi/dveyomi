@@ -35,7 +35,7 @@ function Block({
       <h3 id={id} className="text-heading font-semibold">
         {title}
       </h3>
-      <div className="flex flex-col gap-2.5 rounded-md bg-bg p-4">
+      <div className="flex flex-col gap-3 rounded-md bg-bg p-4">
         {children}
       </div>
     </section>
@@ -77,7 +77,7 @@ export function DsGallery() {
         <Button size="bottom" variant="primary">
           Carry over £373.83
         </Button>
-        <div className="flex gap-2.5">
+        <div className="flex gap-3">
           <Button size="bottom" variant="tonal" className="flex-1">
             Add another
           </Button>

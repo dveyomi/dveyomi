@@ -62,7 +62,7 @@ function ExpenseShapes({ row, backHref }: { row: OpenedRow | null; backHref: str
           </>
         )}
         <NoteLoading />
-        <div className="sticky bottom-0 mt-auto flex gap-2.5 bg-bg pt-4 pb-4">
+        <div className="sticky bottom-0 mt-auto flex gap-2 bg-bg pt-4 pb-4">
           <Button size="bottom" variant="danger" disabled>
             {f.delete}
           </Button>
@@ -154,7 +154,7 @@ function NewShapes({ saving }: { saving: boolean }) {
           </>
         )}
         <TextInput size="row" label={f.notePlaceholder} placeholder={f.notePlaceholder} value="" readOnly />
-        <div className="sticky bottom-0 mt-auto flex gap-2.5 bg-bg pt-4 pb-4">
+        <div className="sticky bottom-0 mt-auto flex gap-2 bg-bg pt-4 pb-4">
           {saving ? null : (
             <Button size="bottom" variant="tonal" hug disabled>
               {f.addAnother}

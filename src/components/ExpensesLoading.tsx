@@ -29,7 +29,7 @@ export function ExpensesLoading({ header = true }: { header?: boolean }) {
       </div>
       <SkeletonGroup>
         <div className="flex flex-col gap-4">
-          <Card layout="flex flex-col items-center gap-2.5">
+          <Card layout="flex flex-col items-center gap-3">
             <Skeleton shape="block" width="w-37.5" height="h-icon-button" radius="pill" />
             <CalendarSkeleton />
           </Card>
@@ -48,7 +48,7 @@ export function ExpensesLoading({ header = true }: { header?: boolean }) {
 /** The calendar card under its period row: the caption, the amount, the bills chip and five weeks of days. */
 export function CalendarSkeleton() {
   return (
-    <div className="flex w-full flex-col items-center gap-2.5">
+    <div className="flex w-full flex-col items-center gap-3">
       <Skeleton shape="line" width="w-27" height="h-3" />
       <Skeleton shape="block" width="w-37.5" height="h-8.5" radius="field" />
       <Skeleton shape="line" width="w-17.5" height="h-3" />
@@ -68,7 +68,7 @@ function ExpenseRowsSkeleton() {
       {Array.from({ length: 3 }, (_, i) => (
         <div key={i} data-skeleton-row className="flex h-row items-center gap-3 border-b border-border last:border-b-0">
           <Skeleton shape="circle" height="size-icon-circle" />
-          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="flex min-w-0 flex-1 flex-col gap-2">
             <Skeleton shape="line" width="w-27" height="h-3.5" />
             <Skeleton shape="line" width="w-17" height="h-3" />
           </span>

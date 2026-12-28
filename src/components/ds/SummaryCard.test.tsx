@@ -21,9 +21,9 @@ describe("SummaryCard", () => {
     expect(link).toHaveTextContent("5 payments");
   });
 
-  it("spaces its rows 10 apart when it ends with a bills or invite row (D1, E4), 12 otherwise (D3, D10–D13)", () => {
+  it("spaces its rows 12 apart whether or not it ends with a bills or invite row (28 Dec: no 10)", () => {
     const { container: withBills } = render(<SummaryCard label="Left to spend" amountPence={1} bills={bills} />);
-    expect(withBills.firstElementChild).toHaveClass("gap-2.5");
+    expect(withBills.firstElementChild).toHaveClass("gap-3");
     const { container: plain } = render(<SummaryCard label="Left to spend" amountPence={1} />);
     expect(plain.firstElementChild).toHaveClass("gap-3");
   });

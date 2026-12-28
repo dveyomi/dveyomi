@@ -28,7 +28,7 @@ export function RecurringLoading() {
           onChange={() => {}}
         />
         <Card>
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-3">
             <Skeleton shape="line" width="w-56" height="h-3" />
             <span className="flex gap-6">
               <Skeleton shape="block" width="w-28" height="h-8.5" radius="field" />
@@ -40,7 +40,7 @@ export function RecurringLoading() {
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} data-skeleton-row className="flex h-row items-center gap-3 border-b border-border last:border-b-0">
               <Skeleton shape="circle" height="size-icon-circle" />
-              <span className="flex flex-1 flex-col gap-1.5">
+              <span className="flex flex-1 flex-col gap-2">
                 <Skeleton shape="line" width="w-28" height="h-3.5" />
                 <Skeleton shape="line" width="w-20" height="h-3" />
               </span>
@@ -83,7 +83,7 @@ function PaymentShapes({ row }: { row: OpenedRow | null }) {
           <RowLoading look="grouped" icon="credit-card" label={f.paidFrom} />
           <RowLoading look="grouped" icon="pound" label={f.paysOffDebt} />
         </ListCard>
-        <div className="mt-auto flex gap-2.5 pt-4">
+        <div className="mt-auto flex gap-2 pt-4">
           <Button size="bottom" variant="danger" disabled>
             {f.delete}
           </Button>

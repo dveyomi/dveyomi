@@ -44,12 +44,12 @@ export function DebtScreen({ debt, today, debtCategoryId }: { debt: DebtView; to
       <div className="flex flex-col items-center text-center">
         <IconCircle icon={debtIcon(debt)} tone={colour} size="xl" />
         <h1 className="mt-2 max-w-full truncate text-heading font-semibold">{debt.name}</h1>
-        <span className="mt-2.5 text-caption text-muted">{debt.leftPence === 0 ? d.paidOffOn : d.leftToPay}</span>
+        <span className="mt-3 text-caption text-muted">{debt.leftPence === 0 ? d.paidOffOn : d.leftToPay}</span>
         <FadingAmount className="text-hero font-semibold tracking-tight tabular-nums" text={fmt.money(debt.leftPence)} remember={`debt:${debt.id}`} />
       </div>
 
       <Card>
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           <div className="flex justify-between gap-2 text-label tabular-nums">
             <span className="min-w-0 truncate font-semibold">{d.paidOfCard(fmt.moneyTrim(Math.max(0, debt.paidPence)), fmt.moneyTrim(debt.owedPence))}</span>
             {debt.monthlyPence ? <span className="shrink-0 text-muted">{d.perMonth(fmt.moneyTrim(debt.monthlyPence))}</span> : null}

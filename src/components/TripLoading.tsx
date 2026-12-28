@@ -36,7 +36,7 @@ export function TripLoading() {
           <div className="grid grid-cols-2 gap-3">
             {[0, 1].map((i) => (
               <div key={i} data-skeleton-card>
-                <Card layout="flex flex-col gap-2.5">
+                <Card layout="flex flex-col gap-3">
                   <Skeleton shape="circle" height="size-7" />
                   <Skeleton shape="line" width="w-2/3" height="h-3" />
                   <Skeleton shape="line" width="w-5/6" height="h-3" />

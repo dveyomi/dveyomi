@@ -39,7 +39,7 @@ function Block({ title, id, children }: { title: string; id: string; children: R
       <h3 id={id} className="text-heading font-semibold">
         {title}
       </h3>
-      <div className="flex flex-col gap-2.5 rounded-md bg-bg p-4">{children}</div>
+      <div className="flex flex-col gap-3 rounded-md bg-bg p-4">{children}</div>
     </section>
   );
 }
@@ -181,8 +181,8 @@ export function DsGallery2() {
       <Block title="Split bar" id="ds-split">
         <SplitBar firstPercent={72} />
         <div className="flex justify-between text-caption text-muted">
-          <span className="inline-flex items-center gap-1.5"><SplitSwatch part={1} />Card £2,225.15</span>
-          <span className="inline-flex items-center gap-1.5"><SplitSwatch part={2} />Cash £846.65</span>
+          <span className="inline-flex items-center gap-2"><SplitSwatch part={1} />Card £2,225.15</span>
+          <span className="inline-flex items-center gap-2"><SplitSwatch part={2} />Cash £846.65</span>
         </div>
       </Block>
 
@@ -191,7 +191,7 @@ export function DsGallery2() {
           Load again
         </Button>
         <SkeletonGroup key={loadKey}>
-          <div className="flex flex-col gap-2.5 rounded-lg bg-card p-4 shadow-card">
+          <div className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card">
             <span className="text-caption text-muted">Left to spend</span>
             <Skeleton shape="block" width="w-42" height="h-8.5" />
             <Skeleton shape="block" height="h-bar" radius="pill" />
@@ -201,7 +201,7 @@ export function DsGallery2() {
             {[0, 1].map((i) => (
               <div key={i} className="flex h-row items-center gap-3 border-b border-border last:border-b-0">
                 <Skeleton shape="circle" height="size-icon-circle" />
-                <div className="flex flex-1 flex-col gap-1.5">
+                <div className="flex flex-1 flex-col gap-2">
                   <Skeleton shape="line" width="w-1/2" height="h-3.5" />
                   <Skeleton shape="line" width="w-1/3" height="h-3" />
                 </div>

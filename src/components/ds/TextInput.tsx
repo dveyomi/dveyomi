@@ -34,19 +34,19 @@ const text = "text-body font-medium text-text tabular-nums placeholder:font-norm
 export function TextInput({ label, aside, size = "full", align = "start", leading, error, prefix, type = "text", ...input }: Props) {
   const errorId = useId();
   const border = error ? "border-danger-fg" : "border-border-field";
-  const width = size === "amount" ? "w-28 shrink-0 px-3" : "w-full min-w-0 px-3.5";
+  const width = size === "amount" ? "w-28 shrink-0 px-3" : "w-full min-w-0 px-4";
   const alignment = align === "end" ? "text-right" : "";
   const described = [input["aria-describedby"], error ? errorId : null].filter(Boolean).join(" ") || undefined;
   const props = { ...input, type, "aria-label": label, "aria-invalid": error ? true : input["aria-invalid"], "aria-describedby": described };
 
   if (size === "tall") {
     return (
-      <div className="flex flex-col gap-1.5">
-        <label className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
+        <label className="flex flex-col gap-2">
           <span aria-hidden="true" className="text-label font-medium">
             {label}
           </span>
-          <span data-field data-edge className={`flex h-picker items-center gap-1.5 px-4 ${look} ${border} focus-within:border-accent-selected focus-within:border-selected`}>
+          <span data-field data-edge className={`flex h-picker items-center gap-2 px-4 ${look} ${border} focus-within:border-accent-selected focus-within:border-selected`}>
             {prefix ? <span className="text-body text-muted">{prefix}</span> : null}
             <input {...props} className="h-full min-w-0 flex-1 bg-transparent text-body text-text tabular-nums outline-none placeholder:text-muted-2" />
           </span>
@@ -57,7 +57,7 @@ export function TextInput({ label, aside, size = "full", align = "start", leadin
   }
 
   const field = leading ? (
-    <label data-edge className={`flex h-input w-full min-w-0 items-center gap-2 px-3.5 ${look} ${border} focus-within:border-accent-selected focus-within:border-selected`}>
+    <label data-edge className={`flex h-input w-full min-w-0 items-center gap-2 px-4 ${look} ${border} focus-within:border-accent-selected focus-within:border-selected`}>
       <span className="flex min-w-0 items-center gap-2 text-row text-muted">{leading}</span>
       <input {...props} className={`ml-auto w-24 min-w-0 bg-transparent ${text} ${alignment}`} />
     </label>
@@ -69,7 +69,7 @@ export function TextInput({ label, aside, size = "full", align = "start", leadin
     aside === undefined ? (
       field
     ) : (
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">{field}</div>
         <span className="w-label shrink-0 text-right text-label text-muted tabular-nums">{aside}</span>
       </div>

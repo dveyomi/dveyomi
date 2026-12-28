@@ -64,7 +64,7 @@ export function CategoryField({
         />
       </div>
       {suggestion && suggestedName ? (
-        <p className="flex items-center gap-1.5 text-caption text-accent-fg">
+        <p className="flex items-center gap-2 text-caption text-accent-fg">
           <Icon name="history" size="sm" />
           {suggestion.why === "history" ? f.suggestedHistory(suggestedName, name.trim()) : f.suggestedWord(suggestion.word)}
         </p>

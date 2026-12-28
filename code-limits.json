@@ -29,7 +29,6 @@
     "src/components/WithdrawalForm.tsx": { "complexity": [48] },
     "src/components/ds/CalendarDay.tsx": { "complexity": [21] },
     "src/components/ds/ListRow.tsx": { "complexity": [37] },
-    "src/components/ds/SummaryCard.tsx": { "complexity": [21] },
     "src/components/ds/Toast.tsx": { "complexity": [21] },
     "src/components/expenseFormParts.tsx": { "lines": 437 },
     "src/lib/calc/budget.ts": { "complexity": [23] },

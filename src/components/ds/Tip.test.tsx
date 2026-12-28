@@ -65,19 +65,19 @@ describe("Tip", () => {
     expect(container.querySelector("svg")).toBeNull();
   });
 
-  it("plain info: no edge and 10/12 of padding, as B7e, B7f, B7g and G3 draw it (and their DK boards)", () => {
+  it("plain info: no edge and 12 of padding, as B7e, B7f, B7g and G3 draw it (and their DK boards)", () => {
     const { container } = render(
       <Tip tone="info" plain>
         A common guide is up to 50% of income on needs, 30% on wants and 20% saved.
       </Tip>,
     );
-    expect(container.firstElementChild).toHaveClass("bg-accent-tint", "text-accent-tint-ink", "text-label", "px-3", "py-2.5");
+    expect(container.firstElementChild).toHaveClass("bg-accent-tint", "text-accent-tint-ink", "text-label", "px-3", "py-3");
     expect(container.firstElementChild!.className).not.toMatch(/\bborder\b/);
   });
 
   it("danger reads at 14 on 12 of padding, as D10 and H3-10 draw it (not the amber tip's 13)", () => {
     const { container } = render(<Tip tone="danger">Move money from a category with some left, or take it from savings.</Tip>);
-    expect(container.firstElementChild).toHaveClass("text-label", "px-3.5", "py-3");
+    expect(container.firstElementChild).toHaveClass("text-label", "px-3", "py-3");
     expect(container.firstElementChild).not.toHaveClass("text-caption");
   });
 

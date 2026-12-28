@@ -62,7 +62,7 @@ export function AbroadPrompt({ txns, trips, today }: { txns: CashTxn[]; trips: {
       <span className="absolute -top-2 -right-2">
         <IconButton icon="close" label={m.common.close} tone="plain" onClick={notNow} />
       </span>
-      <div className="flex flex-col items-center gap-1.5 px-6 pt-1 text-center">
+      <div className="flex flex-col items-center gap-2 px-6 pt-1 text-center">
         <IconCircle icon="plane" tone="brand" size="lg" />
         <h2 id={headingId} className="text-heading font-semibold text-text">
           {t_.abroadTitle}

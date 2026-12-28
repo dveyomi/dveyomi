@@ -90,7 +90,7 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="relative mx-auto animate-sheet-in motion-reduce:animate-none mt-12 flex max-h-full w-full max-w-phone flex-col gap-3.5 overflow-y-auto rounded-t-sheet bg-card px-5 pt-3 pb-safe sheet-shadow outline-none"
+        className="relative mx-auto animate-sheet-in motion-reduce:animate-none mt-12 flex max-h-full w-full max-w-phone flex-col gap-4 overflow-y-auto rounded-t-sheet bg-card px-5 pt-3 pb-safe sheet-shadow outline-none"
       >
         <span data-handle aria-hidden="true" className="h-1 w-10 shrink-0 self-center rounded-pill bg-border-line" />
         <div className="flex items-center justify-between gap-3">
@@ -111,7 +111,7 @@ export function BottomSheet({ title, open, onClose, dismiss, aside, role = "dial
           )}
         </div>
         {description ? (
-          <p id={descriptionId} className="-mt-1.5 text-label text-muted">
+          <p id={descriptionId} className="-mt-1 text-label text-muted">
             {description}
           </p>
         ) : null}

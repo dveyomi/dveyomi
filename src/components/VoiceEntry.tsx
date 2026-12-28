@@ -289,7 +289,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
       <div className="flex flex-1 flex-col gap-4">
         <ScreenHeader kind="back" title={v.title} backHref="/expenses" />
         <ListCard startsWith="row">
-          <div className="flex flex-col gap-1.5 py-3">
+          <div className="flex flex-col gap-2 py-3">
             <span className="text-caption text-muted">{v.whatYouSaid}</span>
             <p className="text-row text-text">{`“${text.trim()}”`}</p>
           </div>
@@ -298,7 +298,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
           <strong className="block font-semibold">{v.nothingTitle}</strong>
           {v.nothingBody}
         </Tip>
-        <div className="mt-auto flex gap-2.5 pt-4 pb-4">
+        <div className="mt-auto flex gap-2 pt-4 pb-4">
           <Button size="bottom" variant="tonal" href="/expenses/new" className="flex-1">
             {v.manually}
           </Button>
@@ -348,7 +348,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
         }
       >
         {cashLines.map((c) => (
-          <p key={c.currency} className="border-t border-border-line pt-2.5 text-caption text-muted">
+          <p key={c.currency} className="border-t border-border-line pt-3 text-caption text-muted">
             {v.cashLine(formatLocal(c.local, c.currency, locale), fmt.money(c.home), fmt.money(c.leftAfter))}
           </p>
         ))}
@@ -395,7 +395,7 @@ function Voice({ categories, cashSources, trips, enabled, today, period, usage =
         </ul>
       </ListCard>
       <p className="text-center text-caption text-muted">{anyTagged ? v.tapRowsTrip(flag) : v.tapRows}</p>
-      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-1.5 border-t border-border bg-bg px-4 pt-3 pb-4">
+      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-border bg-bg px-4 pt-3 pb-4">
         <Button size="bottom" variant="primary" disabled={saving || included.length === 0 || undoing !== null} onClick={save}>
           {saving ? v.saving : v.save(included.length)}
         </Button>
@@ -534,7 +534,7 @@ function FixRow({
           </div>
         </div>
         <PickerRow icon="calendar" label={v.date} value={isIsoDate(date) ? fmt.dateLabel(date, today) : ""} onOpen={() => setDating(true)} />
-        <div className="flex gap-2.5 pb-4">
+        <div className="flex gap-2 pb-4">
           <Button size="bottom" variant="tonal" hug onClick={onRemove}>
             {v.remove}
           </Button>

@@ -1,0 +1,251 @@
+[
+ {
+  "category": "inline style number",
+  "value": "width: 768",
+  "times": 3,
+  "files": 3,
+  "where": [
+   "src/app/(app)/settings/feedback/FeedbackForm.tsx",
+   "src/components/ds/BottomNav.tsx",
+   "src/design/canvasCss.ts"
+  ]
+ },
+ {
+  "category": "inline style number",
+  "value": "left: 2026",
+  "times": 2,
+  "files": 2,
+  "where": [
+   "src/components/ds/FadingAmount.tsx",
+   "src/components/ds/SummaryCard.tsx"
+  ]
+ },
+ {
+  "category": "inline style number",
+  "value": "left: 0",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/lib/calc/budget.ts"
+  ]
+ },
+ {
+  "category": "line height (typed)",
+  "value": "leading-[a-z-]",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/design/canvasCss.ts"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "6px",
+  "times": 80,
+  "files": 49,
+  "where": [
+   "src/app/(app)/settings/SettingsLoading.tsx",
+   "src/app/(app)/settings/feedback/FeedbackForm.tsx",
+   "src/app/design/DsGallery2.tsx",
+   "src/app/onboarding/Setup.tsx",
+   "src/components/AbroadPrompt.tsx",
+   "src/components/AllExpenses.tsx",
+   "src/components/BudgetLoading.tsx",
+   "src/components/CategoryForm.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "10px",
+  "times": 60,
+  "files": 37,
+  "where": [
+   "src/app/design/DsGallery.tsx",
+   "src/app/design/DsGallery2.tsx",
+   "src/app/onboarding/Setup.tsx",
+   "src/components/BudgetLoading.tsx",
+   "src/components/BudgetPlan.tsx",
+   "src/components/CategoryLoading.tsx",
+   "src/components/CoverOverspend.tsx",
+   "src/components/DebtScreen.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "2px",
+  "times": 34,
+  "files": 27,
+  "where": [
+   "src/app/(app)/settings/feedback/FeedbackList.tsx",
+   "src/components/BudgetLoading.tsx",
+   "src/components/BudgetPlan.tsx",
+   "src/components/Calendar.tsx",
+   "src/components/CashPots.tsx",
+   "src/components/SpentSourcesSheet.tsx",
+   "src/components/TripDayChart.tsx",
+   "src/components/TripForm.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "14px",
+  "times": 33,
+  "files": 26,
+  "where": [
+   "src/components/Analytics.tsx",
+   "src/components/BudgetPlan.tsx",
+   "src/components/DailyAmountSheet.tsx",
+   "src/components/FundMoneySheet.tsx",
+   "src/components/SavingTab.tsx",
+   "src/components/TripForm.tsx",
+   "src/components/ds/AddMenu.tsx",
+   "src/components/ds/BannerCard.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "40px",
+  "times": 15,
+  "files": 15,
+  "where": [
+   "src/app/(app)/budget/(home)/loading.tsx",
+   "src/app/(app)/budget/(home)/page.tsx",
+   "src/app/(app)/budget/[categoryId]/page.tsx",
+   "src/app/(app)/expenses/(home)/loading.tsx",
+   "src/app/(app)/expenses/(home)/page.tsx",
+   "src/app/(app)/expenses/all/page.tsx",
+   "src/app/(app)/expenses/recurring/page.tsx",
+   "src/app/(app)/expenses/trips/page.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "22px",
+  "times": 6,
+  "files": 1,
+  "where": [
+   "src/components/ds/Button.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "3px",
+  "times": 4,
+  "files": 2,
+  "where": [
+   "src/components/ds/CalendarDay.tsx",
+   "src/components/ds/SegmentedControl.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "48px",
+  "times": 2,
+  "files": 2,
+  "where": [
+   "src/components/ds/BottomSheet.tsx",
+   "src/components/ds/Donut.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "5px",
+  "times": 2,
+  "files": 1,
+  "where": [
+   "src/components/ds/CalendarDay.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "96px",
+  "times": 2,
+  "files": 2,
+  "where": [
+   "src/app/(app)/review/page.tsx",
+   "src/app/(app)/settings/dates/BudgetDates.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "64px",
+  "times": 2,
+  "files": 2,
+  "where": [
+   "src/app/onboarding/Setup.tsx",
+   "src/app/privacy/page.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "112px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/components/TripForm.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "52px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/components/BudgetLoading.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "60px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/components/ds/EmptyState.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "18px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/components/ds/AddMenu.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "44px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/app/design/DsGallery.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "240px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/app/(app)/layout.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "36px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/app/(app)/settings/feedback/FeedbackForm.tsx"
+  ]
+ },
+ {
+  "category": "spacing (off the 4-step scale)",
+  "value": "140px",
+  "times": 1,
+  "files": 1,
+  "where": [
+   "src/app/login/page.tsx"
+  ]
+ }
+]

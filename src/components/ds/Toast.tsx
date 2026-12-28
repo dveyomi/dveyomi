@@ -190,7 +190,7 @@ export function Toast({ message, bold, subline, onUndo, onClose, position = "abo
       onBlur={blur}
       onKeyDown={key}
       style={style}
-      className={`flex min-h-14 touch-none items-center gap-2.5 rounded-md bg-inverse py-2.5 pr-2.5 pl-3.5 text-accent-ink shadow-toast select-none ${positions[position]} ${motion} ${dragging && !drag.still ? "translate-y-(--toast-dy)" : pressed ? "" : "motion-safe:transition-transform"}`}
+      className={`flex min-h-14 touch-none items-center gap-3 rounded-md bg-inverse py-3 pr-3 pl-4 text-accent-ink shadow-toast select-none ${positions[position]} ${motion} ${dragging && !drag.still ? "translate-y-(--toast-dy)" : pressed ? "" : "motion-safe:transition-transform"}`}
     >
       <span data-check aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-pill bg-accent text-accent-ink">
         <Icon name="check-drawn" size="xs" />
@@ -214,7 +214,7 @@ export function Toast({ message, bold, subline, onUndo, onClose, position = "abo
         </button>
       ) : null}
       {showLine ? (
-        <span data-time-left aria-hidden="true" className="absolute inset-x-3.5 bottom-1.5 h-0.5 overflow-hidden rounded-pill bg-toast-track">
+        <span data-time-left aria-hidden="true" className="absolute inset-x-4 bottom-2 h-0.5 overflow-hidden rounded-pill bg-toast-track">
           <span className="toast-line absolute inset-0 rounded-pill bg-toast-line" />
         </span>
       ) : null}

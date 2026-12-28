@@ -24,7 +24,7 @@ export function Card({
   label?: string;
   labelledBy?: string;
   padding?: keyof typeof paddings;
-  /** Its own layout inside: "flex flex-col gap-3", "pt-1 pb-3.5". */
+  /** Its own layout inside: "flex flex-col gap-3", "pt-1 pb-4". */
   layout?: string;
   children: ReactNode;
 }) {

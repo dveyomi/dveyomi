@@ -27,6 +27,8 @@ Used on: D1, D9, B7e, F1
 
 Pills and buttons 999. Cards 20. Bottom sheets 24 on the top corners. Inner cards 16. Fields, tips and pickers 12. Calendar cells 10. Screen padding 16, gap between cards 16, inside a card 12.
 
+Spacing scale (28 Dec): 2, 4, 8, 12, 16, 20, 24, 28, 32 and nothing in between (no 6, 10 or 14). Two card sizes: **Normal** (full width) 16 inside and 12 between its parts; **Compact** (side by side, choice boxes) 12 inside and 8 between. Fields, rows and buttons are 16 inside (card buttons 24, as bottom buttons); pills and tips 12; an icon and its label 8; an icon circle and its text 12; two buttons side by side 8. Chart bars have solid fills and 4 corners at the top, 2 once there are 26 or more bars.
+
 ### Money and words
 
 Rules every screen follows.

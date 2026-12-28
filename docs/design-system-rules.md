@@ -322,6 +322,14 @@ The Add expense form is the standard for every form (audit:
 
 ## 4. Tokens only
 
+- Spacing is on the scale 2, 4, 8, 12, 16, 20, 24, 28, 32 (in Tailwind `0.5` or a whole step), never in
+  between: no 6, 10 or 14, decided 28 Dec against five public design systems
+  (`docs/design/audit/2026-12-28-off-system-values.md`). A full-width card is **Normal** (16 inside, 12
+  between parts), a side-by-side card is **Compact** (12 inside, 8 between). **(tested: `spacingScale.test.ts`)**
+- A chart bar is a solid fill, never the gradient (that's for single-value bars, R86), with
+  `rounded-t-bar` (4) or `rounded-t-bar-thin` (2) once there are 26 or more bars, so thin bars never
+  turn into domes. **(tested: TripDayChart)**
+
 - Colours, sizes, radii and shadows come from `src/design/tokens.css`. No hex,
   rgb, px or arbitrary Tailwind values in components. **(tested)**
 - Every token has a light and a dark value, and the system-dark block matches

@@ -19,7 +19,7 @@ import { tripName, type Category, type DebtOption, type TripOption } from "./exp
 export function NewCategoryFields({ value, error, onChange }: { value: NewCategory; error: string | undefined; onChange: (next: NewCategory, nameChanged: boolean) => void }) {
   const f = useI18n().m.expenseForm;
   return (
-    <fieldset className="flex flex-col gap-3 rounded-field border border-border-field bg-card p-3.5">
+    <fieldset className="flex flex-col gap-3 rounded-field border border-border-field bg-card p-4">
       <legend className="sr-only">{f.newCategoryShort}</legend>
       <TextInput
         label={f.categoryName}
@@ -110,7 +110,7 @@ export function FormFooter({
   return (
     <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-bg pt-4 pb-4">
       {toast ? <Toast key={toast.id} position="inline" message={toast.message} subline={toast.subline} onUndo={onUndo} onClose={() => onCloseToast(toast.id)} /> : null}
-      <div className="flex gap-2.5">
+      <div className="flex gap-3">
         {editing ? (
           <Button size="bottom" variant="danger" disabled={busy} onClick={onDelete}>
             {deleting ? f.deleting : f.delete}
@@ -287,7 +287,7 @@ export function AmountSection({
         error={noCash ? undefined : error}
       />
       {automatic ? (
-        <p data-automatic className="-mt-2 flex items-center justify-center gap-1.5 text-caption text-muted">
+        <p data-automatic className="-mt-2 flex items-center justify-center gap-2 text-caption text-muted">
           <Icon name="repeat" size="sm" />
           {f.addedAutomatically}
         </p>

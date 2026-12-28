@@ -53,7 +53,7 @@ export function PeriodPicker({ title, sheetTitle, prev, next, groups }: Props) {
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={`inline-flex h-icon-button min-w-0 items-center gap-1.5 rounded-pill border border-border-control bg-bg px-4 text-row font-semibold whitespace-nowrap ${focusRing}`}
+        className={`inline-flex h-icon-button min-w-0 items-center gap-2 rounded-pill border border-border-control bg-bg px-4 text-row font-semibold whitespace-nowrap ${focusRing}`}
       >
         {title}
         <Icon name="chevron-down" size="sm" />

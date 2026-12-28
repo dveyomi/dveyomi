@@ -78,11 +78,11 @@ export function PaidBeforePicker({ trip, choices, categories, add }: Props) {
       </Button>
       <p className="mx-1 -mb-1 text-caption text-muted">{p.hint(from)}</p>
       {choices.length === 0 ? (
-        <Card layout="flex flex-col items-center gap-1.5 py-7 text-center">
+        <Card layout="flex flex-col items-center gap-2 py-7 text-center">
           <span className="text-body text-muted">{p.noneYet(from)}</span>
         </Card>
       ) : days.length === 0 ? (
-        <Card layout="flex flex-col items-center gap-1.5 py-7 text-center">
+        <Card layout="flex flex-col items-center gap-2 py-7 text-center">
           <span className="text-heading font-semibold">{p.noMatchTitle(query.trim())}</span>
           <span className="text-label text-muted">{p.noMatchBody}</span>
         </Card>

@@ -108,7 +108,7 @@ export function CategoryForm({ category, suggestedColour, budgetPence = null, cl
 
       <ColourSwatches label={c.colour} value={colour} onChange={setColour} names={c.colours} />
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <TextInput
           label={c.budgetEach}
           leading={

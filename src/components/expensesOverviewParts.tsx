@@ -83,7 +83,7 @@ export function SpentTotal({
           <Money pence={totalPence} size="card" remember={`spent:${data.window.current.start}`} />
         </span>
         {bills ? (
-          <span className="mt-1.5">
+          <span className="mt-2">
             <Chip size="tap" tone="brand" href="/expenses/recurring">
               {bills}
             </Chip>

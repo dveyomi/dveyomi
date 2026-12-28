@@ -72,7 +72,7 @@ export function DailyAmountSheet({ open, onClose, summary, period, names, allBil
           </li>
         ))}
       </ul>
-      <p className="rounded-field bg-accent-tint px-3.5 py-3 text-label text-accent-tint-ink">{belowZero ? b.safeBelowZero(fmt.money(0)) : b.safeTip}</p>
+      <p className="rounded-field bg-accent-tint px-4 py-3 text-label text-accent-tint-ink">{belowZero ? b.safeBelowZero(fmt.money(0)) : b.safeTip}</p>
       <div className="pt-1 pb-4">
         <Button size="bottom" variant="primary" onClick={onClose}>
           {m.common.done}
