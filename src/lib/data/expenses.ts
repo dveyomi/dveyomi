@@ -17,6 +17,8 @@ export type ExpenseTxn = Txn & {
   source: SpendSource;
   /** Added by a recurring payment on its due day (R38a): an ordinary expense that reads "Automatic". */
   automatic: boolean;
+  /** The debt it pays off, when it was loaded. */
+  debtId?: string | null;
   paidWith: "card" | "cash";
   /** Paid with cash: the local amount and its currency. */
   cash: { currency: string; amount: number } | null;
@@ -65,7 +67,7 @@ export async function loadExpensesView(
     allRows((count) =>
     supabase
       .from("transactions")
-      .select("id, name, amount_pence, date, category_id, fund_id, recurring_rule_id, source, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name, kind)", count)
+      .select("id, name, amount_pence, date, category_id, fund_id, debt_id, recurring_rule_id, source, paid_with, cash_currency, cash_amount, categories(name, kind), funds(name, kind)", count)
       .gte("date", window.previous.start)
       .lte("date", window.current.end)
       .order("date", { ascending: false })
@@ -96,6 +98,7 @@ export async function loadExpensesView(
       fundName: t.funds?.name ?? null,
       source: sourceOf(t.fund_id, t.funds),
       automatic: isAutomatic(t),
+      debtId: t.debt_id,
       paidWith: t.paid_with === "cash" ? ("cash" as const) : ("card" as const),
       cash: t.paid_with === "cash" && t.cash_currency && t.cash_amount ? { currency: t.cash_currency, amount: t.cash_amount } : null,
     })),

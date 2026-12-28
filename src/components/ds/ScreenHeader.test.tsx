@@ -4,7 +4,10 @@ import { IconButton } from "./IconButton";
 import { ScreenHeader } from "./ScreenHeader";
 
 const back = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
+const push = vi.fn();
+const steps = vi.hoisted(() => ({ to: 0 }));
+vi.mock("@/lib/trail", () => ({ stepsBackTo: () => steps.to, pathBefore: () => undefined, jumpBack: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back, push }) }));
 
 describe("ScreenHeader", () => {
   it("tab: the page title on the left, 22, with an action on the right", () => {
@@ -27,6 +30,19 @@ describe("ScreenHeader", () => {
   it("back goes to backHref when given", () => {
     render(<ScreenHeader kind="back" title="Grocery" backHref="/budget" />);
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/budget");
+  });
+
+  it("Back and Close go back to the screen you came from, and open it afresh when you didn't (R151)", () => {
+    back.mockReset();
+    const { rerender } = render(<ScreenHeader kind="close" title="Add expense" backHref="/expenses" />);
+    steps.to = 1;
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(back).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    steps.to = 0;
+    rerender(<ScreenHeader kind="close" title="Add expense" backHref="/budget" />);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(push).toHaveBeenCalledWith("/budget");
   });
 
   it("leftDisabled (setup while it saves): Back and Close are off", () => {

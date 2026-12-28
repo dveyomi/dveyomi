@@ -4,7 +4,7 @@ import { enGB as en } from "../src/i18n/messages";
 import { rx } from "./audit/say";
 import { adminClient, localStack, seedSignedInUser, STACK_MISSING, type SeededUser } from "./session";
 
-// Sheets, switches, pressing, ⋯ menus and what changed after an expense really move (R143 to R149), frame by frame at phone width, and
+// Sheets, switches, pressing, ⋯ menus and what changed after an expense really move (R143 to R150), frame by frame at phone width, and
 // don't with reduced motion. Class names alone can't show that: see the design-system rules on motion.
 
 const stack = localStack();
@@ -170,4 +170,49 @@ test("after adding an expense its row is tinted once, then Budget's bar and amou
   // The old amount was there for a moment, in its place, and has gone.
   expect(old.some((f) => f !== null)).toBe(true);
   expect(old.at(-1)).toBeNull();
+});
+
+test("a screen slides in from the right and back out, only on a tap that opens or closes one", async ({ page, baseURL }) => {
+  await page.context().addCookies(user!.cookies.map((c) => ({ ...c, url: baseURL! })));
+  // Every slide the browser really runs: what each whole-page picture does, and whether it can be seen.
+  await page.addInitScript(() => {
+    const w = window as unknown as { slides: string[] };
+    w.slides = [];
+    const start = Document.prototype.startViewTransition;
+    Document.prototype.startViewTransition = function (this: Document, how) {
+      const slide = start.call(this, how);
+      void slide.ready.then(() => {
+        const names = document.getAnimations().flatMap((a) => {
+          const on = (a.effect as KeyframeEffect).pseudoElement ?? "";
+          return on.includes("(root)") && a instanceof CSSAnimation && a.animationName.startsWith("screen-") ? [`${on.includes("new") ? "new" : "old"} ${a.animationName}`] : [];
+        });
+        const seen = getComputedStyle(document.documentElement, "::view-transition-group(root)").opacity;
+        w.slides.push(`${names.sort().join(", ")}, seen ${seen}`);
+      });
+      return slide;
+    };
+  });
+  const slides = async (act: () => Promise<unknown>) => {
+    await page.evaluate(() => ((window as unknown as { slides: string[] }).slides = []));
+    await act();
+    await page.waitForTimeout(1200);
+    return page.evaluate(() => (window as unknown as { slides: string[] }).slides);
+  };
+  const IN = ["new screen-right, old screen-aside-out, seen 1"];
+  const BACK = ["new screen-aside, old screen-right-out, seen 1"];
+  await page.goto("/budget");
+  await page.waitForLoadState("networkidle");
+  // Loading a page never slides, or holds the page up for one.
+  expect(await page.evaluate(() => (window as unknown as { slides: string[] }).slides)).toEqual([]);
+  const nav = page.getByRole("navigation", { name: en.shell.mainNav });
+  const trips = page.getByRole("link", { name: en.overview.trips, exact: true }).filter({ visible: true }).first();
+
+  expect(await slides(() => nav.getByRole("link", { name: en.shell.tabs.expenses }).click())).toEqual([]);
+  expect(await slides(() => trips.click())).toEqual(IN);
+  expect(await slides(() => page.getByRole("link", { name: en.common.back }).filter({ visible: true }).click())).toEqual(BACK);
+  // The browser's back is what an iPhone's swipe does: that has its own slide, so ours must not follow it.
+  expect(await slides(() => trips.click())).toEqual(IN);
+  expect(await slides(() => page.goBack())).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await slides(() => trips.click())).toEqual([]);
 });

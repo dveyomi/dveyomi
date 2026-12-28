@@ -70,13 +70,13 @@ describe("loadExpensesView", () => {
       fundId,
       fundName: "Holiday",
       source: { kind: "fund", fundId, name: "Holiday" },
-      automatic: false,
+      automatic: false, debtId: null,
       paidWith: "card",
       cash: null,
     });
     const spotify = view.transactions.find((t) => t.name === "Spotify")!;
-    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, source: { kind: "budget" }, automatic: true });
-    expect(view.transactions.find((t) => t.name === "Tesco")).toMatchObject({ automatic: false });
+    expect(spotify).toMatchObject({ categoryId: groceries, categoryName: "Groceries", fundName: null, source: { kind: "budget" }, automatic: true, debtId: null });
+    expect(view.transactions.find((t) => t.name === "Tesco")).toMatchObject({ automatic: false, debtId: null });
     expect(view.categories).toEqual([
       { id: groceries, name: "Groceries", kind: "need", icon: null, colour: null },
       { id: travel, name: "Travel", kind: "want", icon: null, colour: null },

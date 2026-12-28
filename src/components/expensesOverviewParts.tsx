@@ -98,11 +98,11 @@ export function SpentTotal({
 }
 
 /** The tapped day: its expenses (B2, B13), or what is due when it is ahead with none yet (B3). */
-export function DayPanel({ day, txns, due, returnTo, onShowRecent }: { day: IsoDate; txns: ExpenseTxn[]; due: UpcomingView["due"]; returnTo: string; onShowRecent: () => void }) {
+export function DayPanel({ day, today, txns, due, returnTo, onShowRecent }: { day: IsoDate; today: IsoDate; txns: ExpenseTxn[]; due: UpcomingView["due"]; returnTo: string; onShowRecent: () => void }) {
   return due.length > 0 && txns.length === 0 ? (
     <DueDay key={day} day={day} items={due} onShowRecent={onShowRecent} />
   ) : (
-    <DayExpenses key={day} day={day} txns={txns} returnTo={returnTo} onShowRecent={onShowRecent} />
+    <DayExpenses key={day} day={day} today={today} txns={txns} returnTo={returnTo} onShowRecent={onShowRecent} />
   );
 }
 

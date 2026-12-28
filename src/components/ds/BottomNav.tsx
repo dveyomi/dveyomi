@@ -87,7 +87,7 @@ export function BottomNavBar({ pathname, trip = null, inline = false }: BarProps
 
   const place = inline
     ? "flex"
-    : `fixed inset-x-4 bottom-safe z-30 mx-auto ${focused ? "hidden md:flex" : "flex"} md:inset-x-auto md:top-0 md:bottom-0 md:left-0 md:mx-0 md:w-60 md:max-w-none md:flex-col md:items-stretch md:justify-start md:gap-6 md:border-r md:border-border md:bg-card md:px-4 md:py-6`;
+    : `stays-put fixed inset-x-4 bottom-safe z-30 mx-auto ${focused ? "hidden md:flex" : "flex"} md:inset-x-auto md:top-0 md:bottom-0 md:left-0 md:mx-0 md:w-60 md:max-w-none md:flex-col md:items-stretch md:justify-start md:gap-6 md:border-r md:border-border md:bg-card md:px-4 md:py-6`;
 
   return (
     <nav aria-label={m.shell.mainNav} className={`${place} max-w-phone items-center justify-between gap-3`}>

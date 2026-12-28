@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { IconButton } from "./IconButton";
+import { useGoBack } from "./useGoBack";
 
 type Props = {
   /** tab: the page title on the left. back / close / trip: a round button on the left, the title centred. */
@@ -13,9 +13,9 @@ type Props = {
   subtitle?: string;
   /** On the right: a status chip or Trips on a tab, the ⋯ on a pushed or trip screen. */
   action?: ReactNode;
-  /** Where Back goes; without it, Back goes to the previous page. */
+  /** The screen Back or Close leads to, where you left it if you came from it (R151); without it, the previous page. */
   backHref?: string;
-  /** What Close does on a form. */
+  /** What Close does instead, when it stays on the page. */
   onClose?: () => void;
   /** What Back does when it stays on the page (setup's steps). */
   onBack?: () => void;
@@ -30,7 +30,7 @@ type Props = {
  */
 export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose, onBack, leftDisabled }: Props) {
   const { m } = useI18n();
-  const router = useRouter();
+  const goBack = useGoBack();
 
   if (kind === "tab") {
     return (
@@ -43,13 +43,16 @@ export function ScreenHeader({ kind, title, subtitle, action, backHref, onClose,
 
   const left =
     kind === "close" ? (
-      <IconButton icon="close" label={m.common.close} onClick={onClose ?? (() => router.back())} disabled={leftDisabled} />
+      <IconButton icon="close" label={m.common.close} onClick={onClose ?? (() => goBack(backHref))} disabled={leftDisabled} />
     ) : onBack ? (
       <IconButton icon="back" label={m.common.back} onClick={onBack} disabled={leftDisabled} />
     ) : backHref !== undefined ? (
-      <IconButton icon="back" label={m.common.back} href={backHref} />
+      <IconButton icon="back" label={m.common.back} href={backHref} onNavigate={(event) => {
+        event.preventDefault();
+        goBack(backHref);
+      }} />
     ) : (
-      <IconButton icon="back" label={m.common.back} onClick={() => router.back()} disabled={leftDisabled} />
+      <IconButton icon="back" label={m.common.back} onClick={() => goBack()} disabled={leftDisabled} />
     );
 
   return (

@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useId, useState } from "react";
 import { KeptExpenseToast } from "./KeptExpenseToast";
 import type { IsoDate } from "@/lib/calc";
+import { keepOpened } from "@/lib/openedRow";
 import { Button, Card, EmptyState, IconCircle, ListCard, ListRow } from "@/components/ds";
 import { rateText } from "@/lib/calc";
 import { formatLocal } from "@/lib/cashCurrency";
@@ -92,7 +93,7 @@ function PotCard({ pot, categories }: { pot: CashPot; categories: CashPotsProps[
         <ul>
           {pot.spends.map((s) => (
             <li key={s.id}>
-              <ListRow href={editHref(s.id, "/expenses/cash")} icon={<IconCircle icon="receipt" tone="neutral" />} title={s.name} detail={fmt.dayMonth(s.date)} amount={`${local(s.local)} · ${fmt.money(s.home)}`} />
+              <ListRow href={editHref(s.id, "/expenses/cash")} onClick={() => keepOpened(editHref(s.id, ""), { name: s.name, cash: { currency: pot.currency, amount: s.local } })} icon={<IconCircle icon="receipt" tone="neutral" />} title={s.name} detail={fmt.dayMonth(s.date)} amount={`${local(s.local)} · ${fmt.money(s.home)}`} />
             </li>
           ))}
         </ul>

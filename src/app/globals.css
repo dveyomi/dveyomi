@@ -543,3 +543,66 @@ body {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* The nav: while screens slide past, it stays where it is (R150). */
+@utility stays-put {
+  view-transition-name: main-nav;
+}
+
+/*
+ * Opening a screen and going back (R150). ScreenSlide says which way. The browser holds a picture of the old
+ * screen and slides it against the new one.
+ *
+ * The !important lines: React hides the whole-page picture (inline, and with an animation) unless a
+ * ViewTransition around the content changed. Ours sits beside it, so the page can keep its scroll and its fixed
+ * footers. e2e/motion.spec.ts fails if this stops working.
+ */
+html {
+  view-transition-name: root !important;
+}
+::view-transition {
+  pointer-events: none;
+  width: 100% !important;
+  height: 100% !important;
+}
+::view-transition-group(root) {
+  opacity: 1 !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: var(--motion-screen) var(--ease-bar-move) both;
+}
+html[data-slide="in"]::view-transition-old(root) {
+  animation-name: screen-aside-out;
+}
+html[data-slide="in"]::view-transition-new(root) {
+  animation-name: screen-right;
+}
+html[data-slide="back"]::view-transition-old(root) {
+  z-index: 1;
+  animation-name: screen-right-out;
+}
+html[data-slide="back"]::view-transition-new(root) {
+  animation-name: screen-aside;
+}
+@keyframes screen-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes screen-right-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes screen-aside {
+  from {
+    transform: translateX(-30%);
+  }
+}
+@keyframes screen-aside-out {
+  to {
+    transform: translateX(-30%);
+  }
+}
