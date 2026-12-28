@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n/client";
 import { useId } from "react";
 import { Button, EmptyState, ListCard, ListRow } from "@/components/ds";
 import { leftToPay, type DueItem } from "@/lib/calc";
+import { keepOpened } from "@/lib/openedRow";
 import { PaymentIcon } from "./RecurringScreen";
 
 /** How many payments Coming up lists; the rest are a tap away. */
@@ -18,6 +19,11 @@ export function ComingUp({ items, hasRules }: { items: DueItem[]; hasRules: bool
   const u = m.recurring.upcoming;
   const headingId = useId();
   const left = leftToPay(items);
+  // The payment's screen shows its next one, which a later row of the same payment isn't.
+  function open(ruleId: string) {
+    const next = items.find((x) => x.ruleId === ruleId);
+    if (next) keepOpened(`/expenses/recurring/${encodeURIComponent(ruleId)}`, { name: next.name, pence: next.pence, frequency: next.frequency, dateLabel: fmt.shortDate(next.date) });
+  }
   return (
     <ListCard labelledBy={headingId}>
       <div className="flex min-h-icon-button items-center justify-between gap-3 pt-2">
@@ -46,6 +52,7 @@ export function ComingUp({ items, hasRules }: { items: DueItem[]; hasRules: bool
               amount={fmt.money(item.pence)}
               amountTone="due"
               href={`/expenses/recurring/${encodeURIComponent(item.ruleId)}`}
+              onClick={() => open(item.ruleId)}
             />
           ))}
         </div>

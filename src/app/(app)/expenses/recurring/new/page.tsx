@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { NewPaymentLoading } from "@/components/RecurringLoading";
 import { NewRecurringPayment } from "@/components/NewRecurringPayment";
 import { loadPaymentOptions } from "@/lib/data/recurring";
 import { loadCategoryHints } from "@/lib/data/transactions";
@@ -13,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.recurring.form.newTitle) };
 }
 
-/** New recurring payment (E8); ?name= comes from a suggestion on the first visit (E5). No skeleton on a form (R111). */
+/** New recurring payment (E8); ?name= comes from a suggestion on the first visit (E5). While it loads: NewPaymentLoading (R111). */
 export default function Page({ searchParams }: PageProps<"/expenses/recurring/new">) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
-      <Suspense fallback={null}>
+      <Suspense fallback={<NewPaymentLoading />}>
         <NewPayment name={searchParams.then((p) => (typeof p.name === "string" ? p.name.slice(0, 50) : ""))} />
       </Suspense>
     </div>
