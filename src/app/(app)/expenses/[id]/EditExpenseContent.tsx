@@ -7,6 +7,7 @@ import { debtOptions, loadDebts } from "@/lib/data/debts";
 import { loadCategoryHints, loadExpenseOptions, loadTransaction } from "@/lib/data/transactions";
 import { listTrips } from "@/lib/data/trips";
 import { safeNext } from "@/lib/safeNext";
+import { savedKey } from "@/lib/savedKey";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { isId } from "@/lib/validation/budgetEdit";
@@ -34,26 +35,29 @@ export async function EditExpenseContent({ params, searchParams }: EditExpenseCo
   const { fmt } = await getServerI18n();
   const returnTo = safeNext(typeof query.returnTo === "string" ? query.returnTo : null, "/expenses");
 
+  const initial = {
+    name: txn.name,
+    amountText: fmt.inputText(txn.amountPence),
+    date: txn.date,
+    categoryId: txn.categoryId,
+    fundId: txn.fundId,
+    debtId: txn.debtId,
+    accountLabel: txn.accountLabel ?? "",
+    notes: txn.notes ?? "",
+    trip: txn.trip,
+    paidWith: txn.paidWith,
+    ...(txn.cash ? { cashCurrency: txn.cash.currency, cashText: localToInputText(txn.cash.amount, txn.cash.currency) } : {}),
+  };
+
   return (
     <ExpenseForm
+      key={savedKey(txn.id, initial, txn.repeat)}
       categories={categories}
       funds={funds}
       debts={debtOptions(debts, { debtId: txn.debtId, amountPence: txn.amountPence })}
       trips={trips}
       today={today}
-      initial={{
-        name: txn.name,
-        amountText: fmt.inputText(txn.amountPence),
-        date: txn.date,
-        categoryId: txn.categoryId,
-        fundId: txn.fundId,
-        debtId: txn.debtId,
-        accountLabel: txn.accountLabel ?? "",
-        notes: txn.notes ?? "",
-        trip: txn.trip,
-        paidWith: txn.paidWith,
-        ...(txn.cash ? { cashCurrency: txn.cash.currency, cashText: localToInputText(txn.cash.amount, txn.cash.currency) } : {}),
-      }}
+      initial={initial}
       cashSources={cashSources}
       hints={hints}
       returnTo={returnTo}

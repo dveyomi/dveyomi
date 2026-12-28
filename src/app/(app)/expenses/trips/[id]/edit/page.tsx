@@ -6,6 +6,7 @@ import { ScreenHeader } from "@/components/ds";
 import { TripEditForm } from "@/components/TripEditForm";
 import { flagFor, tripSpentPence } from "@/lib/calc";
 import { listTrips, loadTrip, loadTripPlan, tripTransactions } from "@/lib/data/trips";
+import { savedKey } from "@/lib/savedKey";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 
@@ -28,6 +29,7 @@ async function EditContent({ params, searchParams }: { params: Promise<{ id: str
   });
   return (
     <TripEditForm
+      key={savedKey(trip.name, trip.place, trip.startDate, trip.endDate, trip.flag, trip.budgetPence, query.budget)}
       trip={{ ...trip, flag: trip.flag ?? flagFor(trip.name) }}
       costs={plan.costs}
       spentPence={tripSpentPence(txns, plan.costs)}
