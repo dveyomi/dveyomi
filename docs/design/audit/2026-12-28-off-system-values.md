@@ -114,4 +114,13 @@ the app, and the converter's report checked for new kept values.
   - **Normal** (full-width cards: Left to spend, balance, question, ask, banners): 16 inside, 12 between parts.
   - **Compact** (cards side by side, e.g. Cash and How you paid; choice boxes): 12 inside, 8 between parts.
   - Rule: side-by-side cards are always Compact; full-width cards are always Normal.
-- **b and g:** still open.
+- **b. Corners:**
+  - **No 2 px corner token for bars.** Every 2 px corner on the boards is on a thin bar 3–4 px tall
+    (calendar day bars, row progress bars and their fills), where 2 px just makes the ends round. These map
+    to `--radius-pill`, as the app already draws them: every bar is fully rounded, whatever its height.
+  - **Chart bars** (the trip each-day / weekly / monthly chart) have solid fills, never the gradient
+    (light periwinkle `--accent-banner-border` for each bar, `--accent` for today or the picked bar).
+    Their top corners are **4 px**, dropping to **2 px on bars under 12 px wide** (a month or longer of
+    daily bars), so thin bars never turn into domes and stay slightly square. Two chart-only tokens:
+    `--radius-bar` 4px and `--radius-bar-thin` 2px. Replaces today's `rounded-t-sm` (8 px).
+- **g:** still open.
