@@ -26,12 +26,14 @@ describe("a progress bar moves only when its amount changed (R147, Motion 5B)", 
     const first = render(<Bar at={60} />);
     first.rerender(<Bar at={75} />);
     expect(fill()).toHaveClass("animate-bar-move", "motion-reduce:animate-none");
-    expect(fill().style.getPropertyValue("--bar-from")).toBe("60%");
+    expect(fill().style.getPropertyValue("--bar-move-from")).toBe("60%");
+    // The width has its own name: --bar-from is the bar's starting colour, and a width there blanks the gradient.
+    expect(fill().style.getPropertyValue("--bar-from")).toBe("");
     expect(fill().style.width).toBe("75%");
     first.unmount();
     render(<Bar at={90} />);
     expect(fill()).toHaveClass("animate-bar-move");
-    expect(fill().style.getPropertyValue("--bar-from")).toBe("75%");
+    expect(fill().style.getPropertyValue("--bar-move-from")).toBe("75%");
   });
 
   it("stays still when nothing changed, for another bar, and once it has moved", () => {
@@ -110,7 +112,7 @@ describe("a big amount fades to its new value (R149, Motion 8B)", () => {
     const { rerender } = render(card(200000, 0));
     expect(fill()).not.toHaveClass("animate-bar-move");
     rerender(card(150000, 25));
-    expect(fill().style.getPropertyValue("--bar-from")).toBe("0%");
+    expect(fill().style.getPropertyValue("--bar-move-from")).toBe("0%");
     expect(document.querySelector("[data-leaving]")).toHaveTextContent("£2,000.00");
   });
 

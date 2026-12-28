@@ -121,6 +121,7 @@ export function ExpensesOverview({ data, today, initialView, trips = [], upcomin
               {!welcome ? invite : null}
               {openDay ? (
                 <DayPanel
+                  today={today}
                   day={openDay}
                   txns={inWindow.filter((t) => t.date === openDay)}
                   due={dueOn(openDay, today, dueNow, upcoming)}

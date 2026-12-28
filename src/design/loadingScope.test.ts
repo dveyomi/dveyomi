@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // A loading.tsx wraps its page and every route under it (Next's loading convention), so an
-// /expenses/loading.tsx put the Expenses skeleton on its forms too, which R111 forbids. A tab's
+// /expenses/loading.tsx put the Expenses skeleton on its forms too. A tab's
 // skeleton lives in a route group holding only that tab's page: expenses/(home)/loading.tsx.
 
 const APP = join(process.cwd(), "src/app");
@@ -17,7 +17,7 @@ function files(dir: string): string[] {
 
 const pagesUnder = (dir: string) => files(dir).filter((f) => /\/page\.tsx$/.test(f));
 
-describe("loading.tsx scope (R111)", () => {
+describe("loading.tsx scope", () => {
   const loadings = files(APP).filter((f) => /\/loading\.tsx$/.test(f));
 
   it("finds the tab skeletons", () => {

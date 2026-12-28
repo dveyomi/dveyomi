@@ -22,6 +22,10 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   On 27 Dec the canvas missed #67's and #69's motion settings for a day because nobody copied them.
   `canvasCss.test.ts` fails when the repo copy is stale and `changes.test.ts` when no change file carries
   its fingerprint.
+- **A token name means one thing.** A motion or layout setting never reuses a colour's name. On 27 Dec the
+  bar slide stored its starting width in `--bar-from`, the bar's starting colour, so every gradient bar that
+  slid to a new amount drew blank (fixed as `--bar-move-from`). `tokens.test.ts` ("one name, one meaning")
+  fails when a name in the shared block is also a colour.
 - **One to one, never "closest".** If a board shows a component, build that component from
   `docs/design/design-system.md` in `src/components/ds/`. Never stand in the nearest existing piece for it.
 - **`src/components/ui/` is gone (Task 14) and stays gone.** Every screen is built from
@@ -92,9 +96,13 @@ https://claude.ai/artifact/Vm8irBABqmkKtrUrGAvCRh; the snapshot is what the buil
   category row is two lines beside the circle with the amount centred, and the bar under them
   from the text's edge (12 padding, 8 above the bar). **(tested: BudgetLoading.test.tsx)**
 - A `loading.tsx` wraps every route under its folder, so a tab's skeleton sits in a route group
-  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). A form
-  never shows a skeleton (R111): `/expenses/loading.tsx` once put SL1 on the add form.
-  **(tested: src/design/loadingScope.test.ts)**
+  holding only that tab's page (`expenses/(home)/loading.tsx`, `budget/(home)/loading.tsx`). `/expenses/loading.tsx`
+  once put SL1 on the add form. **(tested: src/design/loadingScope.test.ts)**
+- No screen opens blank (R111): a page's `Suspense` always has a `fallback` that draws the screen. A form's
+  is a ds `SkeletonForm` made of `formLoading.tsx`'s parts, in the same order and sizes as the form so nothing
+  moves when it arrives. A row that opens a saved thing calls `keepOpened` as it is tapped, so the fallback
+  shows what the row knew. `fallback={null}` left 33 screens empty for over a second on a slow connection.
+  **(tested: src/design/noBlankScreens.test.ts, screenLoading.test.tsx, e2e/loading.spec.ts)**
 - When redesigning a screen, keep everything that was on it unless removing it
   was agreed. (The Left to spend gauge was once dropped by accident.)
 - Check both light and dark mode for every screen you change.

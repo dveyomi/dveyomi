@@ -4,6 +4,7 @@ import { JustAddedFromLink } from "@/components/JustAddedFromLink";
 import { PageMemory } from "@/components/PageMemory";
 import { ScreenSlide } from "@/components/ScreenSlide";
 import { SkipLink } from "./SkipLink";
+import { FormFactsLoader } from "./FormFactsLoader";
 import { ProfilePrefs } from "./ProfilePrefs";
 import { RecurringCatchUp } from "./RecurringCatchUp";
 import { SignedInSync } from "./SignedInSync";
@@ -43,6 +44,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       {/* Keeps this device's language and currency cookies in step with the profile. */}
       <Suspense fallback={null}>
         <ProfilePrefs />
+      </Suspense>
+      {/* What the forms are laid out from, so their loading state matches them (R111). */}
+      <Suspense fallback={null}>
+        <FormFactsLoader />
       </Suspense>
       {/* Adds recurring payments due since the last run; never blocks rendering. */}
       <Suspense fallback={null}>

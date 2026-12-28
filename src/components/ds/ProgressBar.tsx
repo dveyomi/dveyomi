@@ -51,7 +51,7 @@ export function ProgressBar({ valuePercent, size, tone = "default", colour, befo
     if (remember === undefined || !fill.current) return;
     const was = changedFrom(`bar:${remember}`, width);
     if (was === undefined) return;
-    fill.current.style.setProperty("--bar-from", was);
+    fill.current.style.setProperty("--bar-move-from", was);
     playOnce(fill.current, "animate-bar-move");
   }, [remember, width]);
   const bar = (

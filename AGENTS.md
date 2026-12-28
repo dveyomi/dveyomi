@@ -8,6 +8,30 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Before you write code: what GitHub rejects
+
+GitHub checks every pull request and refuses to merge it if any check fails. Know the limits before you
+start, and shape the code to fit them as you write it:
+
+- **No app file over 400 lines, and no function scoring over 20 for complexity** (`npm run lint`; tests,
+  generated types and the wording files have no length limit). Plan the split as you write: the
+  calculations in a `…Logic.ts` file, the screen pieces in a `…Parts.tsx` file, as the expense form and the
+  Expenses screen do. Don't write one big file and split it once GitHub fails it.
+- **Code that was already over is listed in `code-limits.json`.** It may shrink, never grow. When you bring
+  one down, lower or remove its entry. Raising a number or adding a file needs David's yes.
+- **No unused code** (`npm run unused`, Knip): no file, export or package that nothing uses. Delete what you
+  replace in the same change.
+- **Start every branch from the latest `claude/gallant-maxwell-2gontg`.** A branch made before a limit was
+  added has neither the rule nor its lint setting, so it passes on your machine and fails on GitHub (#68 did,
+  on 27 Dec).
+- **Run `npm run check` before every push.** It runs exactly what GitHub's first job runs: types, lint,
+  unused code and the unit tests. Add `npm run test:db` (with `npx supabase start`) when you touch the
+  database or its tests.
+- **The push guard** (`.githooks/pre-push`, switched on by `npm install`) runs types, lint and unused code
+  before every `git push`, about a minute, and refuses the push if one fails. Fix the problem; don't push
+  with `--no-verify`. `src/design/pushGuard.test.ts` keeps `npm run check` and the guard in step with
+  GitHub's checks.
+
 ## Design system
 
 Before changing any screen, component or style, read `docs/design-system-rules.md`
@@ -62,11 +86,7 @@ changed with no change file for it.
   own messages (`enGB.x.y` in an English-only test, `words(page)` from `e2e/audit/say.ts` in one that runs in
   both languages): a typed "Add money" goes stale when the string changes and isn't on the Chinese screen.
   `src/design/e2eWords.test.ts` fails on a locator given a copy of an app string, or any Chinese.
-- **Code has size limits.** `npm run lint` fails on a function scoring over 20 for complexity or an app
-  file over 400 lines (tests, generated types and the wording files have no length limit). Split it; don't
-  raise the number. Code that was already over is listed in `code-limits.json`: it may shrink, never grow.
-  When you bring it down, lower or remove its entry. Raising or adding one needs David's yes.
-- **No unused code.** `npm run unused` (Knip) fails on files, exports and packages nothing uses.
+- **Code size, complexity and unused code** are at the top of this file, under "Before you write code".
 - **GitHub runs every check** (types, lint, unused code, unit and database tests) on each pull request and once
   a day (`.github/workflows/checks.yml`). Don't merge with a red check, and don't call a failing
   test "already failing on main": find out why.

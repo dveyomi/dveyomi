@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PaymentLoading } from "@/components/RecurringLoading";
 import { RecurringPayment } from "@/components/RecurringPayment";
 import { loadPaymentOptions, loadRecurringView } from "@/lib/data/recurring";
 import { createClient, getUserId } from "@/lib/supabase/server";
@@ -13,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: m.shell.pageTitle(m.recurring.form.detailTitle) };
 }
 
-/** A recurring payment (E7): see and change it, pause it or delete it. No skeleton on a form (R111). */
+/** A recurring payment (E7): see and change it, pause it or delete it. While it loads: PaymentLoading (R111). */
 export default function Page({ params }: PageProps<"/expenses/recurring/[id]">) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-phone flex-col px-4 pt-5 pb-6">
-      <Suspense fallback={null}>
+      <Suspense fallback={<PaymentLoading />}>
         <Payment params={params} />
       </Suspense>
     </div>

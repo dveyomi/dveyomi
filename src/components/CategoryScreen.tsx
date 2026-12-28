@@ -10,6 +10,7 @@ import { BottomSheet, Button, EmptyState, ExpenseRow, FormError, Icon, IconCircl
 import { categoryIcon, categorySeries } from "./categoryIcon";
 import { editHref } from "./TransactionList";
 import { formatLocal } from "@/lib/cashCurrency";
+import { keepOpened } from "@/lib/openedRow";
 import type { CategoryFigure, IsoDate, Period } from "@/lib/calc";
 import type { CategoryUse } from "@/lib/data/budgetEdit";
 import type { CategoryTxn } from "@/lib/data/category";
@@ -129,6 +130,7 @@ export function CategoryScreen({ period, category, categories, figure, daysLeft,
                     detail={paidWith(t)}
                     paidWith={t.date === today ? m.dates.today : fmt.shortDate(t.date)}
                     href={editHref(t.id, `/budget/${category.id}`)}
+                    onOpen={() => keepOpened(editHref(t.id, ""), { name: t.name, pence: t.amountPence, cash: t.cash, category: { name: category.name, icon }, dateLabel: fmt.dateLabel(t.date, today), expense: { ...t, categoryId: category.id } })}
                   />
                 </li>
               ))}

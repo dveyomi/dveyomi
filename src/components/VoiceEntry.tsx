@@ -7,7 +7,6 @@ import { readVoiceAction, removeExpenseAction, saveVoiceEntriesAction } from "@/
 import {
   BottomSheet,
   Button,
-  CategoryPill,
   Checkbox,
   Chip,
   DatePickerSheet,
@@ -24,6 +23,7 @@ import {
   Tip,
   TripTag,
 } from "@/components/ds";
+import { CategoryChoice } from "./CategoryChoice";
 import { addDays, allocateCash, type CashSource, type IsoDate } from "@/lib/calc";
 import { formatLocal, localToInputText, parseLocal, symbolOf } from "@/lib/cashCurrency";
 import { expenseDateRange, isIsoDate } from "@/lib/validation/expense";
@@ -529,11 +529,8 @@ function FixRow({
           <span id={categoryLabel} className="text-label font-semibold text-muted">
             {v.category}
           </span>
-          <div role="group" aria-labelledby={categoryLabel} className="flex flex-wrap gap-2">
-            {pills.map((c) => (
-              <CategoryPill key={c.id} name={c.name} selected={c.id === categoryId} onClick={() => setCategoryId(c.id)} />
-            ))}
-            {all || categories.length <= PILLS ? null : <CategoryPill name={v.moreCategories} onClick={() => setAll(true)} />}
+          <div role="group" aria-labelledby={categoryLabel} className="relative flex flex-wrap gap-2">
+            <CategoryChoice pills={pills} chosenId={categoryId} onChoose={setCategoryId} onMore={all ? null : () => setAll(true)} />
           </div>
         </div>
         <PickerRow icon="calendar" label={v.date} value={isIsoDate(date) ? fmt.dateLabel(date, today) : ""} onOpen={() => setDating(true)} />
