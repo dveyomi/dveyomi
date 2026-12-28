@@ -74,9 +74,10 @@ for the `--cat-tint-*` set; the old chart colours on the H4 boards and RP2 (#3E8
 **d. The old lime brand, still on C2, C3, C7, C8 and C9:** the info box's border #DCEFA0 and text #2E3B00.
 *Proposal:* the accent tint and its ink, as everywhere else.
 
-**e. Dark boards.** #353642 (about 140 uses) is a dark surface that isn't a token; #8B7BEA (33) is the light
-`--accent-2` where dark uses #A693F5; their shadows are typed per board. *Proposal:* #353642 to
-`--card-raised` (#2A2B35) or added as a dark-only token if it must stay lighter; the rest to their dark tokens.
+**e. Dark boards.** #353642 (about 140 uses) is a dark surface that isn't a token, and their shadows are typed
+per board. (#8B7BEA on the dark boards is right: it's where the dark bar gradient ends, `--bar-to`, decided
+26 Dec.) *Proposal:* #353642 to `--card-raised` (#2A2B35), or added as a dark-only token if it must stay
+lighter; the shadows to their dark tokens.
 
 **f. Shadows the app doesn't have.** The + button's blue glow `0 6px 18px rgba(74,91,217,0.35)` (88 uses) and
 the nav's `0 4px 20px rgba(30,31,43,0.12)` (50) differ from the app, which uses `--shadow-float`
