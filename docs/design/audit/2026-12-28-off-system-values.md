@@ -123,4 +123,8 @@ the app, and the converter's report checked for new kept values.
     Their top corners are **4 px**, dropping to **2 px on bars under 12 px wide** (a month or longer of
     daily bars), so thin bars never turn into domes and stay slightly square. Two chart-only tokens:
     `--radius-bar` 4px and `--radius-bar-thin` 2px. Replaces today's `rounded-t-sm` (8 px).
-- **g:** still open.
+- **g. Text sizes: the boards follow the app.** Neither 18 nor 30 px is a phone size in the app (18 is only
+  `--text-heading` on wider screens). On the boards: sheet titles, flags and currency symbols at 18 px
+  become **20 px** (`--text-title`, as the app draws them); the 30 px letter in New / Edit category's round
+  icon (D4–D7) becomes **28 px** (`--text-ring`).
+- **All seven decisions (a–g) are made.**
