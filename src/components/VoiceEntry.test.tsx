@@ -76,7 +76,8 @@ describe("VoiceEntry: say it (C11, CT11)", () => {
 
 describe("VoiceEntry: Claude reads it (C12)", () => {
   it("shows what was said and the steps while reading, with the day it picked up", async () => {
-    actions.readVoiceAction.mockReturnValue(new Promise(() => {}));
+    let finish = (_: { entries: [] }) => {};
+    actions.readVoiceAction.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     render(<VoiceEntry {...home} />);
     await readText();
     expect(screen.getByText("Yesterday. Tesco 34.20, Uber home 142, which was 14.20, and boats 8.99")).toBeInTheDocument();
@@ -85,6 +86,8 @@ describe("VoiceEntry: Claude reads it (C12)", () => {
     expect(screen.getByText("No currency said, so it's pounds, paid by card")).toBeInTheDocument();
     expect(screen.getByText("Matching each one to your categories")).toBeInTheDocument();
     expect(screen.getByText(/Only the text goes to Claude/)).toBeInTheDocument();
+    // Finished, or React holds every later test's "Saving…" until it is.
+    await act(async () => finish({ entries: [] }));
   });
 });
 
@@ -210,6 +213,25 @@ describe("VoiceEntry: check the entries at home (C13, C14)", () => {
     await readText();
     await save(/^Save 3 expenses/);
     expect(screen.getByRole("alert")).toHaveTextContent("Boots: Choose a category. 2 saved before this one.");
+  });
+
+  it("after a save that stopped partway, only what isn't saved can be saved again", async () => {
+    actions.saveVoiceEntriesAction.mockResolvedValue({ error: "Choose a category.", index: 2, saved: 2 });
+    render(<VoiceEntry {...home} />);
+    await readText();
+    await save(/^Save 3 expenses/);
+    expect(rows()).toHaveLength(1);
+    await screen.findByRole("button", { name: /^Save 1 expense/ });
+    actions.saveVoiceEntriesAction.mockResolvedValue({ ids: ["t3"], tripId: null });
+    await save(/^Save 1 expense/);
+    expect(actions.saveVoiceEntriesAction.mock.lastCall![0]).toEqual([expect.objectContaining({ name: "Boots" })]);
+  });
+
+  it("Back from checking goes to what you said, to change it", async () => {
+    render(<VoiceEntry {...home} />);
+    await readText("Tesco 34.20");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("What you spent")).toHaveValue("Tesco 34.20");
   });
 });
 

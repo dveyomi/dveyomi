@@ -9,6 +9,7 @@ import type { IsoDate } from "@/lib/calc";
 import { CURRENCIES } from "@/lib/locale";
 import { amountRequiredError } from "@/lib/validation/common";
 import { NoteField } from "./expenseFormRows";
+import { useMarkSaved } from "./FreshAfterSave";
 import type { ContributionSource } from "@/lib/validation/funds";
 
 type TripPot = { id: string; name: string; flag: string | null; startDate: IsoDate; fundId: string | null };
@@ -37,6 +38,7 @@ export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPen
   const { m, fmt, currency } = i18n;
   const f = m.expenseForm;
   const router = useRouter();
+  const markSaved = useMarkSaved();
   const fundsId = useId();
   const tripsId = useId();
   const tripFunds = new Set(trips.map((t) => t.fundId).filter(Boolean));
@@ -66,6 +68,7 @@ export function SavingEntry({ funds, trips = [], today, returnTo, leftToSpendPen
     try {
       const result = await addToFundAction(fundId, { amountPence, date, note, source });
       if (result.error) return setProblem({ message: result.error, field: result.field });
+      markSaved();
       router.push(returnTo);
     } catch {
       setProblem({ message: m.saving.failed });

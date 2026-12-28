@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AddEntryTabs } from "@/components/AddEntryTabs";
 import { ExpenseForm } from "@/components/ExpenseForm";
+import { FreshAfterSave } from "@/components/FreshAfterSave";
 import { SavingEntry } from "@/components/SavingEntry";
 import { debtOptions, loadDebts } from "@/lib/data/debts";
 import { loadCashSources } from "@/lib/data/cash";
@@ -42,30 +43,32 @@ export async function NewExpenseContent({ searchParams }: { searchParams: Promis
   const returnTo = safeNext(typeof params.returnTo === "string" ? params.returnTo : null, "/expenses");
 
   return (
-    <AddEntryTabs
-      key={entryKey(params)}
-      initial={params.entry === "saving" ? "saving" : "expense"}
-      returnTo={returnTo}
-      expense={
-        <ExpenseForm
-          categories={categories}
-          funds={funds}
-          debts={debtOptions(debts)}
-          trips={trips}
-          today={today}
-          initial={newExpenseValues(params, categories, today, debts.debts, trips)}
-          hints={hints}
-          initialRepeat={FREQUENCIES.find((f) => f === params.repeat) ?? null}
-          returnTo={returnTo}
-          cashSources={cashSources}
-          save={saveExpenseAction.bind(null, { returnTo })}
-          addAnother={addAnotherExpenseAction}
-          undo={removeExpenseAction}
-          due={[...upcoming.due, ...upcoming.next]}
-          inTabs
-        />
-      }
-      saving={<SavingEntry funds={funds} trips={trips} initialFundId={typeof params.fund === "string" ? params.fund : undefined} today={today} returnTo={returnTo} leftToSpendPence={budget.summary?.leftToSpendPence ?? null} />}
-    />
+    <FreshAfterSave>
+      <AddEntryTabs
+        key={entryKey(params)}
+        initial={params.entry === "saving" ? "saving" : "expense"}
+        returnTo={returnTo}
+        expense={
+          <ExpenseForm
+            categories={categories}
+            funds={funds}
+            debts={debtOptions(debts)}
+            trips={trips}
+            today={today}
+            initial={newExpenseValues(params, categories, today, debts.debts, trips)}
+            hints={hints}
+            initialRepeat={FREQUENCIES.find((f) => f === params.repeat) ?? null}
+            returnTo={returnTo}
+            cashSources={cashSources}
+            save={saveExpenseAction.bind(null, { returnTo })}
+            addAnother={addAnotherExpenseAction}
+            undo={removeExpenseAction}
+            due={[...upcoming.due, ...upcoming.next]}
+            inTabs
+          />
+        }
+        saving={<SavingEntry funds={funds} trips={trips} initialFundId={typeof params.fund === "string" ? params.fund : undefined} today={today} returnTo={returnTo} leftToSpendPence={budget.summary?.leftToSpendPence ?? null} />}
+      />
+    </FreshAfterSave>
   );
 }

@@ -33,6 +33,7 @@ describe("Add expense opened from a link", () => {
   it("the screen is keyed by its link", async () => {
     const el = await NewExpenseContent({ searchParams: Promise.resolve({ date: "2026-12-21" }) });
     expect(isValidElement(el)).toBe(true);
-    expect(el.key).toBe(entryKey({ date: "2026-12-21" }));
+    // Inside FreshAfterSave.
+    expect(el.props.children.key).toBe(entryKey({ date: "2026-12-21" }));
   });
 });

@@ -9,6 +9,7 @@ import { payoffMonth, type IsoDate } from "@/lib/calc";
 import type { DebtView } from "@/lib/data/debts";
 import { isIsoDate } from "@/lib/validation/expense";
 import { parseColour, suggestIcon } from "./categoryIcon";
+import { useMarkSaved } from "./FreshAfterSave";
 import { AmountSheet, LookForm } from "./LookForm";
 
 type Sheet = "owed" | "monthly" | "payBy" | "rule";
@@ -33,6 +34,7 @@ export function DebtForm({
   const { fmt, m } = useI18n();
   const d = m.debts;
   const router = useRouter();
+  const markSaved = useMarkSaved();
   const [name, setName] = useState(debt?.name ?? "");
   const [picked, setPicked] = useState<IconName | null>(iconNames.find((n) => n === debt?.icon) ?? null);
   const [colour, setColour] = useState<Series>(parseColour(debt?.colour) ?? parseColour(suggestedColour) ?? 1);
@@ -65,6 +67,7 @@ export function DebtForm({
         ...(ruleId !== initialRule ? { ruleId } : {}),
       });
       if (result.error) return setError({ field: result.field, message: result.error });
+      markSaved();
       router.push(backHref);
     });
   }

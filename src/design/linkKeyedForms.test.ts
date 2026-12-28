@@ -39,3 +39,21 @@ describe("edit forms get a fresh copy when what's saved changes", () => {
     it(file, () => expect(readFileSync(file, "utf8")).toMatch(new RegExp(`<${form}\\s+key=\\{savedKey\\(`)));
   }
 });
+
+/** A form that adds something and leaves with router.push would reopen filled in with it, ready to add twice. */
+const ADD_SCREENS: [screen: string, form: string, formFile: string][] = [
+  ["src/app/(app)/expenses/voice/page.tsx", "VoiceEntry", "src/components/VoiceEntry.tsx"],
+  ["src/app/(app)/expenses/new/NewExpenseContent.tsx", "AddEntryTabs", "src/components/SavingEntry.tsx"],
+  ["src/app/(app)/expenses/recurring/new/page.tsx", "NewRecurringPayment", "src/components/NewRecurringPayment.tsx"],
+  ["src/app/(app)/budget/funds/new/page.tsx", "FundForm", "src/components/FundForm.tsx"],
+  ["src/app/(app)/budget/debts/new/page.tsx", "DebtForm", "src/components/DebtForm.tsx"],
+];
+
+describe("add forms open empty after a save", () => {
+  for (const [screen, form, formFile] of ADD_SCREENS) {
+    it(screen, () => {
+      expect(readFileSync(screen, "utf8")).toMatch(new RegExp(`<FreshAfterSave>\\s*<${form}`));
+      expect(readFileSync(formFile, "utf8")).toMatch(/markSaved\(\);/);
+    });
+  }
+});
