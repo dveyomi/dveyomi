@@ -8,7 +8,7 @@ describe("ChoicePills (F6's 0% 20% 30% 50%)", () => {
     const onChange = vi.fn();
     render(<ChoicePills label="Share for Investment" value="20" onChange={onChange} options={["0", "20", "30", "50"].map((v) => ({ value: v, label: `${v}%` }))} />);
     const group = screen.getByRole("radiogroup", { name: "Share for Investment" });
-    expect(group).toHaveClass("flex", "gap-1.5");
+    expect(group).toHaveClass("flex", "gap-2");
     const picked = screen.getByRole("radio", { name: "20%" });
     expect(picked).toHaveAttribute("aria-checked", "true");
     expect(picked).toHaveClass("h-9", "flex-1", "bg-accent-tint", "text-accent-tint-ink", "border-accent-selected");

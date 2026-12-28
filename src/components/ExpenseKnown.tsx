@@ -59,7 +59,7 @@ export function ExpenseKnown({ name, pence, cash, expense, facts }: { name: stri
   return (
     <CategoryLooksProvider categories={facts.categories}>
       {expense.automatic ? (
-        <p className="-mt-2 flex items-center justify-center gap-1.5 text-caption text-muted">
+        <p className="-mt-2 flex items-center justify-center gap-2 text-caption text-muted">
           <Icon name="repeat" size="sm" />
           {f.addedAutomatically}
         </p>
@@ -89,7 +89,7 @@ export function ExpenseKnown({ name, pence, cash, expense, facts }: { name: stri
         </PickerGroup>
       )}
       {view.tripRow ? (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <RowLoading icon="plane" label={f.trip} value={view.tripRow.value} />
           {view.tripRow.hint ? <p className="px-1 text-caption text-muted">{view.tripRow.hint}</p> : null}
         </div>

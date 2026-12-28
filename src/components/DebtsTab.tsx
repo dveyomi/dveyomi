@@ -73,14 +73,14 @@ export function DebtsTab({ view, debtCategoryId, today }: DebtsTabProps) {
       <div className="flex flex-col gap-4">
         {view.debts.length > 0 ? (
           <Card labelledBy={totalId}>
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3">
               <h2 id={totalId} className="text-caption text-muted">
                 {d.leftToPay}
               </h2>
-              <span className="-mt-1.5">
+              <span className="-mt-1">
                 <Money pence={left} size="card" tone="neutral" remember="debts" />
               </span>
-              <p className="-mt-1.5 text-caption text-muted tabular-nums">
+              <p className="-mt-1 text-caption text-muted tabular-nums">
                 {d.summary(fmt.moneyTrim(paid), view.debts.length)}
               </p>
               <ProgressBar

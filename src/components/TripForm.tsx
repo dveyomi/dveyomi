@@ -250,18 +250,18 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
           </button>
         }
       />
-      <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.flagHint}</p>
+      <p className="mx-1 -mt-2 text-caption text-muted">{t_.flagHint}</p>
       <PickerRow label={t_.dates} value={rangeText} onOpen={() => setSheet("dates")} />
       {datesError ? <FormError>{datesError}</FormError> : null}
       {saved ? (
-        <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.datesNote}</p>
+        <p className="mx-1 -mt-2 text-caption text-muted">{t_.datesNote}</p>
       ) : stopsOpen ? (
-        <section aria-labelledby="trip-stops-step" className="flex flex-col gap-2.5">
-          <h2 id="trip-stops-step" className="mx-1 -mb-1.5 mt-1 text-caption font-semibold text-muted">
+        <section aria-labelledby="trip-stops-step" className="flex flex-col gap-3">
+          <h2 id="trip-stops-step" className="mx-1 -mb-1 mt-1 text-caption font-semibold text-muted">
             {t_.stopsOptional}
           </h2>
           {stops.length > 0 ? (
-            <ul aria-labelledby="trip-stops-step" className="flex flex-col gap-2.5">
+            <ul aria-labelledby="trip-stops-step" className="flex flex-col gap-3">
               {stops.map((s, i) => (
                 <NumberedRow
                   key={`${s.startDate}-${s.place}`}
@@ -284,22 +284,22 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
               {t_.stopsOffDates(stopsOff.length <= 2 ? stopsOff.join(t_.and) : `${stopsOff.slice(0, -1).join(", ")}${t_.and}${stopsOff.at(-1)}`, stopsOff.length)}
             </p>
           ) : null}
-          <button type="button" onClick={() => setSheet("stop")} className={`-mt-1.5 flex min-h-icon-button items-center gap-1.5 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
+          <button type="button" onClick={() => setSheet("stop")} className={`-mt-1 flex min-h-icon-button items-center gap-2 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
             <Icon name="plus" size="sm" />
             {t_.addStop}
           </button>
-          <p className="-mt-1.5 text-caption text-muted">{t_.firstStopOnly}</p>
+          <p className="-mt-1 text-caption text-muted">{t_.firstStopOnly}</p>
         </section>
       ) : (
         <>
-          <p className="mx-1 -mt-2.5 text-caption text-muted">{t_.datesNote}</p>
-          <button type="button" onClick={() => setStopsOpen(true)} className={`-mt-1.5 flex min-h-icon-button items-center gap-1.5 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
+          <p className="mx-1 -mt-2 text-caption text-muted">{t_.datesNote}</p>
+          <button type="button" onClick={() => setStopsOpen(true)} className={`-mt-1 flex min-h-icon-button items-center gap-2 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
             <Icon name="plus" size="sm" />
             {t_.addStopsLine}
           </button>
         </>
       )}
-      <div className="flex min-h-picker items-center gap-3 rounded-field border border-border-field bg-card py-1.5 pr-3 pl-3.5">
+      <div className="flex min-h-picker items-center gap-3 rounded-field border border-border-field bg-card py-2 pr-3 pl-4">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-row">{t_.setBudget}</span>
           <span className="text-caption text-muted">{saved && budgetOn ? t_.budgetOnLine : budgetOn ? t_.setBudgetOnHint : t_.setBudgetHint}</span>
@@ -357,7 +357,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
                 </ul>
               </Card>
             ) : null}
-            <button type="button" onClick={() => setSheet("cost")} className={`flex min-h-icon-button items-center gap-1.5 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
+            <button type="button" onClick={() => setSheet("cost")} className={`flex min-h-icon-button items-center gap-2 self-start px-1 text-label font-semibold text-accent-fg ${focusRing}`}>
               <Icon name="plus" size="sm" />
               {t_.addCost}
             </button>
@@ -375,7 +375,7 @@ export function TripForm({ initial, save, submitLabel, onSaved, startWithBudget 
                 </div>
                 {gain ? (
                   // H1-13: the gain in a positive chip, in the sum line's place.
-                  <p className="flex items-center gap-1.5 text-caption text-muted">
+                  <p className="flex items-center gap-2 text-caption text-muted">
                     <Chip size="read" tone="positive">
                       +{fmt.moneyTrim(gain.gainPence)}
                     </Chip>

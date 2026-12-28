@@ -58,8 +58,8 @@ export function SummaryCard({ label, amountPence = 0, figures, amountSize = "car
   const spentShare = bar ? (bar.totalPence > 0 ? (bar.spentPence / bar.totalPence) * 100 : 0) : 0;
 
   return (
-    // 10 apart above a bills or invite row (D1, D1b, E4), 12 everywhere else (D3, D9–D13).
-    <section className={`flex flex-col ${bills || invite || figures ? "gap-2.5" : "gap-3"} rounded-lg bg-card p-4 shadow-card`}>
+    // Rows 12 apart, whatever the last row is (28 Dec: no 10).
+    <section className={`flex flex-col gap-3 rounded-lg bg-card p-4 shadow-card`}>
       {icon ? (
         <div className="flex items-center gap-3">
           {icon}
@@ -103,14 +103,14 @@ export function SummaryCard({ label, amountPence = 0, figures, amountSize = "car
             {status}
           </div>
           {amountAside ? (
-            <span className="-mt-1.5 flex items-center gap-2.5">
+            <span className="-mt-1 flex items-center gap-3">
               <span className={amountTone === "over" ? "text-danger-fg" : ""}>
                 <Money pence={amountPence} size="card" rollFrom={amountRollFrom} remember={remember} />
               </span>
               {amountAside}
             </span>
           ) : (
-            <span className={`-mt-1.5 ${amountTone === "over" ? "text-danger-fg" : ""}`}>
+            <span className={`-mt-1 ${amountTone === "over" ? "text-danger-fg" : ""}`}>
               <Money pence={amountPence} size="card" remember={remember} />
             </span>
           )}

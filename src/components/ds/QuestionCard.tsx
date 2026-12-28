@@ -48,7 +48,7 @@ export function QuestionCard({ label, amountPence, context, question, choices, v
       ) : (
         <>
           <span className="text-caption text-muted">{label}</span>
-          <span className="-mt-1.5">
+          <span className="-mt-1">
             <Money pence={amountPence} size="card" />
           </span>
         </>
@@ -76,7 +76,7 @@ export function QuestionCard({ label, amountPence, context, question, choices, v
                 role="radio"
                 aria-checked={picked}
                 onClick={() => onChange(choice.id)}
-                className={`flex min-h-picker items-center justify-between gap-2 rounded-field px-3.5 text-left text-row ${
+                className={`flex min-h-picker items-center justify-between gap-2 rounded-field px-4 text-left text-row ${
                   picked ? "border-selected border-accent-selected bg-accent-tint font-semibold" : "border border-border-control bg-card font-medium"
                 } ${focusRing}`}
               >

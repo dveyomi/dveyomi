@@ -51,7 +51,7 @@ export function DetailRows({
   const f = m.expenseForm;
   return (
     <>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         {canRepeat ? (
           <PickerGroup>
             <PickerRow look="joined" icon="calendar" label={f.date} value={dateLabel} onOpen={() => onOpen("date")} />
@@ -64,14 +64,14 @@ export function DetailRows({
         <FieldError announce>{errorFor("repeat")}</FieldError>
       </div>
       {trip ? (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <PickerRow icon="plane" label={f.trip} value={trip.value} onOpen={() => onOpen("trip")} />
           {trip.hint ? <p className="px-1 text-caption text-muted">{trip.hint}</p> : null}
           <FieldError announce>{errorFor("trip")}</FieldError>
         </div>
       ) : null}
       {paidFrom !== null ? (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <PickerRow icon="savings" label={f.paidFrom} value={paidFrom} onOpen={() => onOpen("from")} />
           <FieldError announce>{errorFor("fund")}</FieldError>
         </div>

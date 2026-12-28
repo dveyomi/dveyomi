@@ -23,7 +23,7 @@ type Props = {
 const amountLooks: Record<Tone, string> = {
   spent: "text-cell text-text",
   refund: "text-cell text-positive-fg",
-  due: "rounded-check border border-dashed border-accent-soft px-0.75 text-nano text-accent-tint-ink",
+  due: "rounded-check border border-dashed border-accent-soft px-0.5 text-nano text-accent-tint-ink",
 };
 
 /**
@@ -43,7 +43,7 @@ export function CalendarDay({ label, day, state, selected = false, amount, bar, 
   const amountLook = !amount
     ? ""
     : selected && amount.tone === "due"
-      ? "rounded-check border border-dashed border-accent-ink px-0.75 text-nano text-accent-ink"
+      ? "rounded-check border border-dashed border-accent-ink px-0.5 text-nano text-accent-ink"
       : selected
         ? "text-cell text-accent-ink"
         : amountLooks[amount.tone];
@@ -54,19 +54,19 @@ export function CalendarDay({ label, day, state, selected = false, amount, bar, 
       aria-current={state === "today" ? "date" : undefined}
       aria-pressed={selected}
       onClick={onClick}
-      className={`relative flex h-13 min-w-0 flex-col items-center gap-0.5 rounded-cell pt-1.25 ${look} ${trip && !selected ? "trip-stripes" : ""} ${focusRing}`}
+      className={`relative flex h-13 min-w-0 flex-col items-center gap-0.5 rounded-cell pt-1 ${look} ${trip && !selected ? "trip-stripes" : ""} ${focusRing}`}
     >
       <span className={`text-micro font-semibold whitespace-nowrap ${dateInk}`}>{day}</span>
       {amount ? <span className={`max-w-full truncate font-semibold whitespace-nowrap tabular-nums ${amountLook}`}>{amount.text}</span> : null}
       {bar ? (
-        <span data-bar className="absolute inset-x-1.5 bottom-1.25 h-bar-cal rounded-pill bg-border-line">
+        <span data-bar className="absolute inset-x-2 bottom-1 h-bar-cal rounded-pill bg-border-line">
           <span data-fill data-drawn="calendar-fill" className="relative block h-full rounded-pill bg-accent-soft" style={{ width: `${bar.percent}%` }}>
             {bar.broken ? <span data-break className="absolute -top-0.5 right-3/10 h-1.75 w-0.75 -skew-x-20 bg-bg" /> : null}
           </span>
         </span>
       ) : null}
       {trip ? (
-        <span data-trip className={`absolute top-0.5 right-0.75 ${selected ? "text-accent-ink" : "text-accent-fg"}`}>
+        <span data-trip className={`absolute top-0.5 right-0.5 ${selected ? "text-accent-ink" : "text-accent-fg"}`}>
           <Icon name="plane" size="2xs" />
         </span>
       ) : null}

@@ -36,7 +36,7 @@ function Box({ checked }: { checked: boolean }) {
 export function Checkbox({ label, hideLabel = false, checked, onChange, look = "box", icon, tone = "brand", line, end }: Props) {
   if (look === "lead")
     return (
-      <label className="flex min-h-row w-full cursor-pointer items-center gap-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-fg">
+      <label className="flex min-h-row w-full cursor-pointer items-center gap-3 py-3 has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-fg">
         <input
           type="checkbox"
           aria-label={[label, line, end].filter(Boolean).join(", ")}

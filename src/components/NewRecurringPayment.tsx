@@ -128,7 +128,7 @@ function NewPayment({ usage, lastByName = {}, initialName = "", loading = false,
           />
         </div>
         {showSuggested ? (
-          <p className="flex items-center gap-1.5 text-caption text-accent-fg">
+          <p className="flex items-center gap-2 text-caption text-accent-fg">
             <Icon name="tag" size="sm" />
             {f.suggested(values.name.trim())}
           </p>

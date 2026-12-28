@@ -37,7 +37,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
   if (look === "select") {
     // Setup's Payday (A2): the label above (14/500), the value alone in ink 16, a chevron.
     return (
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <span aria-hidden="true" className="text-label font-medium">
           {label}
         </span>
@@ -45,7 +45,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
           type="button"
           onClick={onOpen}
           aria-label={`${label} ${value}`}
-          className={`press-fill flex h-picker w-full items-center justify-between gap-1.5 rounded-field border border-border-field bg-card px-4 text-body ${focusRing}`}
+          className={`press-fill flex h-picker w-full items-center justify-between gap-2 rounded-field border border-border-field bg-card px-4 text-body ${focusRing}`}
         >
           <span className="min-w-0 truncate text-left text-text">{value}</span>
           <span data-chevron className="text-muted">
@@ -83,7 +83,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
       type="button"
       onClick={onOpen}
       aria-label={`${label} ${value}`}
-      className={`flex h-picker w-full items-center gap-2 text-row ${look === "joined" ? "press-row border-b border-border last:border-b-0" : "press-fill rounded-field border border-border-field bg-card px-3.5"} ${focusRing}`}
+      className={`flex h-picker w-full items-center gap-2 text-row ${look === "joined" ? "press-row border-b border-border last:border-b-0" : "press-fill rounded-field border border-border-field bg-card px-4"} ${focusRing}`}
     >
       <span data-row-label className={`flex shrink-0 items-center gap-2 whitespace-nowrap text-muted ${wideLabel ? "min-w-label" : "w-label"}`}>
         {icon ? <Icon name={icon} size="sm" /> : null}
@@ -100,7 +100,7 @@ export function PickerRow({ icon, label, value, onOpen, look = "field", strong =
 /** Rows that answer one question in one field box: Date with Repeat, Next payment with How often (R42). */
 export function PickerGroup({ children }: { children: ReactNode }) {
   return (
-    <div data-picker-group className="flex flex-col rounded-field border border-border-field bg-card px-3.5">
+    <div data-picker-group className="flex flex-col rounded-field border border-border-field bg-card px-4">
       {children}
     </div>
   );

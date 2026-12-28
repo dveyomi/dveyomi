@@ -57,7 +57,7 @@
   --tracking-app-name: -0.6px; /* Pocket on sign-in (A1) */
   --text-app-name: 28px; /* Pocket on sign-in (A1) */
 
-  /* Spacing: 4px steps */
+  /* Spacing: 2 (Tailwind 0.5), then 4px steps; nothing in between (28 Dec, spacingScale.test.ts) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -76,6 +76,8 @@
   --radius-cell: 10px; /* calendar day cells */
   --radius-check: 6px; /* checkbox */
   --radius-skeleton: 6px; /* a skeleton line */
+  --radius-bar: 4px; /* a chart bar's top corners (28 Dec) */
+  --radius-bar-thin: 2px; /* a chart bar's top corners when it is under 12 wide: 26 or more bars (28 Dec) */
   --radius-swatch: 3px; /* the 10 square beside a split bar's amount (How you paid, 26 Dec) */
   --radius-pill: 999px;
 

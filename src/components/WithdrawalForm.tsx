@@ -141,7 +141,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [], fromB
         disabled={used}
       />
       {isHome ? null : (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <RowInput
             label={c.bankTook}
             inputMode="decimal"
@@ -191,7 +191,7 @@ export function WithdrawalForm({ id, initial, used, today, tripMoney = [], fromB
       />
       {used ? null : <Tip tone="info">{moves}</Tip>}
       {/* DSR §7: Delete beside Save is the ds danger button, as on an expense and a recurring payment. */}
-      <div className="mt-auto flex gap-2.5 pt-4">
+      <div className="mt-auto flex gap-2 pt-4">
         {id && !used ? (
           <Button size="bottom" variant="danger" onClick={() => setConfirming(true)} disabled={busy}>
             {m.common.delete}

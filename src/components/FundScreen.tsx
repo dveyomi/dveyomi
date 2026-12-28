@@ -79,12 +79,12 @@ export function FundScreen({
       <div className="flex flex-col items-center text-center">
         <IconCircle icon={fundIcon(fund)} tone={colour} size="xl" />
         <h1 className="mt-2 max-w-full truncate text-heading font-semibold">{fund.name}</h1>
-        <span className="mt-2.5 text-caption text-muted">{sv.saved}</span>
+        <span className="mt-3 text-caption text-muted">{sv.saved}</span>
         <FadingAmount className={`text-hero font-semibold tracking-tight tabular-nums ${fund.balancePence < 0 ? "text-danger-fg" : ""}`} text={fmt.money(fund.balancePence)} remember={`fund:${fund.id}`} />
       </div>
 
       <Card>
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           <div className="flex justify-between gap-2 text-label tabular-nums">
             <span className="min-w-0 truncate font-semibold">{left}</span>
             {right ? <span className="shrink-0 text-muted">{right}</span> : null}

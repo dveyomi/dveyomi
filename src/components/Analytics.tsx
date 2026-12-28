@@ -247,7 +247,7 @@ export function NeedsWantsCard({ summary, kinds, names, incomePence }: NeedsWant
     </div>
   );
   return (
-    <Card labelledBy={headingId} padding="sides" layout="pt-1 pb-3.5">
+    <Card labelledBy={headingId} padding="sides" layout="pt-1 pb-4">
       <div className="flex min-h-12 items-center justify-between gap-3">
         <h2 id={headingId} className="text-heading font-semibold">
           {o.needsAndWants}

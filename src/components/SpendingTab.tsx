@@ -110,7 +110,7 @@ export function SpendingTab({ period, summary, categories: all, today, review, u
         aria-haspopup="dialog"
         aria-label={b.perDayHow(fmt.money(perDayPence))}
         onClick={() => onExplain(true)}
-        className={`-my-2.5 inline-flex min-h-icon-button items-center gap-1.5 rounded-sm ${focusRing}`}
+        className={`-my-2 inline-flex min-h-icon-button items-center gap-2 rounded-sm ${focusRing}`}
       >
         <Bold text={b.perDayLine(fmt.money(perDayPence), days)} part={fmt.money(perDayPence)} />
         {/* ⓘ, not ›: it opens an explanation sheet, not a page (R126). */}

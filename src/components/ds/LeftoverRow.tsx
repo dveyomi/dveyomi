@@ -9,7 +9,7 @@ import { useI18n } from "@/i18n/client";
 export function LeftoverRow({ amountPence, label, where }: { amountPence: number; label: string; where: string }) {
   const { m, fmt } = useI18n();
   return (
-    <p className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5 text-label">
+    <p className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-label">
       <span className="shrink-0 text-muted tabular-nums">{m.ds.amountLabel(fmt.money(amountPence), label)}</span>
       <span className="min-w-0 text-right">{where}</span>
     </p>

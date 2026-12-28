@@ -47,7 +47,7 @@ export function TripMoneyCards({ trip, view, cash, pot, anySpent }: { trip: Trip
   if (!anySpent) return <NothingSpentCard trip={trip} takeOut={takeOut} />;
   if (!pot) return null;
   return (
-    <div className="grid grid-cols-2 gap-2.5">
+    <div className="grid grid-cols-2 gap-3">
       <MiniCard icon="wallet" tone="brand" label={v.tripMoney} amount={fmt.money(Math.max(0, pot.balancePence - cashHomePence))} line={v.forCard} />
       <MiniCard icon="banknote" tone={2} label={v.cash} amount={fmt.money(cashHomePence)} line={v.cashLeft(cashText)} action={takeOut} />
     </div>
@@ -82,7 +82,7 @@ export function PaidBeforeCard({ tripId, view }: { tripId: string; view: TripSum
   const id = useId();
   if (view.before.length === 0) return null;
   return (
-    <Card labelledBy={id} layout="flex flex-col px-4 pt-3 pb-1.5">
+    <Card labelledBy={id} layout="flex flex-col px-4 pt-3 pb-2">
       <div className="flex items-center justify-between gap-3">
         <h2 id={id} className="text-heading font-semibold">
           {m.paidBefore.title}
@@ -110,7 +110,7 @@ export function PaidBeforeCard({ tripId, view }: { tripId: string; view: TripSum
       </ul>
       <Link
         href={`/expenses/trips/${tripId}/before`}
-        className={`flex min-h-icon-button items-center gap-1.5 border-t border-border-line text-label font-semibold text-accent-fg ${focusRing}`}
+        className={`flex min-h-icon-button items-center gap-2 border-t border-border-line text-label font-semibold text-accent-fg ${focusRing}`}
       >
         <Icon name="plus" size="sm" />
         {m.paidBefore.addAnother}
@@ -127,7 +127,7 @@ export function TripPlanCard({ trip, costs, view, onAddCost }: { trip: Trip; cos
   if (view.stage === "after" || view.over || (!plan && costs.length === 0)) return null;
   const amount = fmt.moneyWhole(plan ? (trip.budgetPence ?? 0) : view.knownPence);
   return (
-    <Card labelledBy={id} padding="sides" layout="pt-3 pb-1.5">
+    <Card labelledBy={id} padding="sides" layout="pt-3 pb-2">
       <div className="flex items-center justify-between">
         <h2 id={id} className="text-heading font-semibold">
           {m.trips.planTitle}
@@ -146,7 +146,7 @@ export function TripPlanCard({ trip, costs, view, onAddCost }: { trip: Trip; cos
           </li>
         ) : null}
       </ul>
-      <button type="button" onClick={onAddCost} className={`flex min-h-icon-button w-full items-center gap-1.5 border-t border-border-line text-label font-semibold text-accent-fg ${focusRing}`}>
+      <button type="button" onClick={onAddCost} className={`flex min-h-icon-button w-full items-center gap-2 border-t border-border-line text-label font-semibold text-accent-fg ${focusRing}`}>
         <Icon name="plus" size="sm" />
         {m.trips.addCost}
       </button>
@@ -199,8 +199,8 @@ export function PlanVsSpentCard({ costs, view }: { costs: TripCostView[]; view: 
   const id = useId();
   if (view.stage !== "after" || !view.plan) return null;
   return (
-    <Card labelledBy={id} padding="sides" layout="pt-1.5 pb-1.5">
-      <div className="flex items-center justify-between pt-2.5 pb-1">
+    <Card labelledBy={id} padding="sides" layout="pt-2 pb-2">
+      <div className="flex items-center justify-between pt-3 pb-1">
         <h2 id={id} className="text-heading font-semibold">
           {m.tripView.planVsSpent}
         </h2>
@@ -298,12 +298,12 @@ export function HowPaidCard({ txns, cash, view }: { txns: TripTxn[]; cash: TripC
       </div>
       <SplitBar firstPercent={paidCash ? split.cardPercent : 100} />
       <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-caption text-muted">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           {paidCash ? <SplitSwatch part={1} /> : null}
           {m.trips.cardAmount(fmt.money(split.cardPence))}
         </span>
         {paidCash ? (
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <SplitSwatch part={2} />
             {showLeft ? `${cashAmount} · ${m.tripView.cashLeft(cashText)}` : cashAmount}
           </span>

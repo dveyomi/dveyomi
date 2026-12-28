@@ -34,7 +34,7 @@ export function AllExpenses({ data, today }: { data: ExpensesView; today: IsoDat
       <div className="flex flex-col gap-4">
         <ScreenHeader kind="back" title={o.allExpenses} backHref={expensesHref({ range, month: win.month })} />
         <KeptExpenseToast today={today} />
-        <Card padding="sides" layout="py-1.5">
+        <Card padding="sides" layout="py-2">
           {picker}
           {inWindow.length === 0 && !period.loading ? (
             <EmptyState icon="receipt" title={o.noExpensesTitle} body={o.allEmptyBody} action={{ label: o.addExpense, href: `/expenses/new?returnTo=${encodeURIComponent(here)}` }} />

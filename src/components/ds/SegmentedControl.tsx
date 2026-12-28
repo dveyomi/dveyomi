@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
     <div
       role="radiogroup"
       aria-label={label}
-      className={`isolate flex rounded-pill bg-card-raised p-0.75 text-label ${inline ? "max-w-full self-center" : "w-full"} ${size === "card" ? "h-segment-card" : "h-segment"}`}
+      className={`isolate flex rounded-pill bg-card-raised p-0.5 text-label ${inline ? "max-w-full self-center" : "w-full"} ${size === "card" ? "h-segment-card" : "h-segment"}`}
     >
       {options.map((option, i) => {
         const selected = i === current;
@@ -74,7 +74,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             tabIndex={selected ? 0 : -1}
             onClick={() => pick(i)}
             onKeyDown={onKeyDown}
-            className={`${hitArea} flex min-w-0 items-center justify-center rounded-pill ${inline ? "gap-1.5 px-4" : "flex-1 px-2"} ${
+            className={`${hitArea} flex min-w-0 items-center justify-center rounded-pill ${inline ? "gap-2 px-4" : "flex-1 px-2"} ${
               selected ? "font-semibold text-text" : "text-muted"
             } ${focusRing}`}
           >
@@ -90,7 +90,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             <span data-name={option.label} className={`truncate ${inline ? "keep-bold-width" : ""}`}>
               {option.label}
             </span>
-            {option.dot ? <span data-dot aria-hidden="true" className="ml-1.5 size-2 shrink-0 rounded-pill bg-accent" /> : null}
+            {option.dot ? <span data-dot aria-hidden="true" className="ml-2 size-2 shrink-0 rounded-pill bg-accent" /> : null}
           </button>
         );
       })}

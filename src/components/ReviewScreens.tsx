@@ -577,7 +577,7 @@ export function LeftoverSplit({
           {rows.map((row) => (
             <div
               key={row.key}
-              className="flex flex-col gap-2.5 border-b border-border py-3"
+              className="flex flex-col gap-3 border-b border-border py-3"
             >
               <span className="flex items-center gap-3 text-row font-medium">
                 <IconCircle icon={row.icon} tone={row.tone} />
@@ -609,7 +609,7 @@ export function LeftoverSplit({
           >
             {remaining === 0 && valid ? (
               <>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <Icon name="check" size="sm" />
                   {r.allSplit}
                 </span>

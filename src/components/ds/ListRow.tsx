@@ -113,7 +113,7 @@ export function ListRow({ icon, title, amount, amountTone = "default", detail, s
           <span className={`min-w-0 truncate text-row ${weight}`}>{title}</span>
           {amountPart}
         </span>
-        <span className="mt-1.5 mb-1 block">
+        <span className="mt-2 mb-1 block">
           <ProgressBar {...bar} />
         </span>
         {detailEl}
