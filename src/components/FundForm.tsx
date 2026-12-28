@@ -9,6 +9,7 @@ import { flagFor, monthlyToTarget, type IsoDate, type YearMonth } from "@/lib/ca
 import type { FundView } from "@/lib/data/funds";
 import { isIsoDate } from "@/lib/validation/expense";
 import { parseColour, suggestIcon } from "./categoryIcon";
+import { useMarkSaved } from "./FreshAfterSave";
 import { AmountSheet, LookForm } from "./LookForm";
 
 /**
@@ -20,6 +21,7 @@ export function FundForm({ fund, suggestedColour, today }: { fund: FundView | nu
   const { fmt, m } = useI18n();
   const sv = m.saving;
   const router = useRouter();
+  const markSaved = useMarkSaved();
   const [name, setName] = useState(fund?.name ?? "");
   const [picked, setPicked] = useState<IconName | null>(iconNames.find((n) => n === fund?.icon) ?? null);
   const [colour, setColour] = useState<Series>(parseColour(fund?.colour) ?? parseColour(suggestedColour) ?? 1);
@@ -38,6 +40,7 @@ export function FundForm({ fund, suggestedColour, today }: { fund: FundView | nu
     startPending(async () => {
       const result = await saveFundAction(fund?.id ?? null, { name, targetPence: targetPence ?? 0, targetDate: by, icon, colour: String(colour) });
       if (result.error) return setError({ field: result.field, message: result.error });
+      markSaved();
       router.push(backHref);
     });
   }

@@ -2,6 +2,7 @@ import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FreshAfterSave } from "@/components/FreshAfterSave";
 import { NewPaymentLoading } from "@/components/RecurringLoading";
 import { NewRecurringPayment } from "@/components/NewRecurringPayment";
 import { loadPaymentOptions } from "@/lib/data/recurring";
@@ -29,5 +30,9 @@ async function NewPayment({ name }: { name: Promise<string> }) {
   if (!(await getUserId())) redirect("/login");
   const [supabase, today, initialName] = await Promise.all([createClient(), getToday(), name]);
   const [options, hints] = await Promise.all([loadPaymentOptions(supabase), loadCategoryHints(supabase, today)]);
-  return <NewRecurringPayment key={initialName} {...options} today={today} usage={hints.usage} lastByName={hints.lastByName} initialName={initialName} />;
+  return (
+    <FreshAfterSave>
+      <NewRecurringPayment key={initialName} {...options} today={today} usage={hints.usage} lastByName={hints.lastByName} initialName={initialName} />
+    </FreshAfterSave>
+  );
 }

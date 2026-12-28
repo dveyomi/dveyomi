@@ -1,6 +1,7 @@
 import { getServerI18n } from "@/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FreshAfterSave } from "@/components/FreshAfterSave";
 import { FundForm } from "@/components/FundForm";
 import { freeColour } from "@/components/categoryIcon";
 import { loadFunds } from "../load";
@@ -23,5 +24,9 @@ export default async function Page() {
 
 async function NewFund() {
   const { view, today } = await loadFunds();
-  return <FundForm fund={null} suggestedColour={freeColour(view.funds)} today={today} />;
+  return (
+    <FreshAfterSave>
+      <FundForm fund={null} suggestedColour={freeColour(view.funds)} today={today} />
+    </FreshAfterSave>
+  );
 }
